@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8. Classes in TypeScript — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t8">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <!-- UML: hollow triangle = "implements / extends", diamond = "has (owns)" -->
+      <marker id="uml-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+      <marker id="uml-dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 8 — Classes in TypeScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 08 · Part C: Object-Oriented TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Classes in TypeScript</h1>
+      <p class="lead">You already know JavaScript classes from the <a href="../../02-oops/index.html">OOP docs</a>: <code>class</code>, <code>constructor</code>, methods, <code>new</code>. TypeScript keeps all of that and adds <b>types</b> on top. In this chapter you learn how to type a class properly, which new short forms TypeScript gives you, the strange fact that a class is <b>two things at once</b>, and, most important, <b>when</b> a class is the right tool and when a simple <code>type</code> or a function is better.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 40+ runnable examples</span>
+        <span class="pill">🗺️ 8 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to declare typed properties and typed constructors</li>
+            <li>What <code>strictPropertyInitialization</code> checks, and when <code>!</code> is OK</li>
+            <li>Parameter properties: <code>constructor(private readonly repo: Repo)</code></li>
+            <li>Optional properties, default values and <code>readonly</code></li>
+            <li>Methods vs arrow-function properties, and the <code>this</code> problem</li>
+            <li>Why a class is both a <b>type</b> and a <b>value</b> (<code>User</code> vs <code>typeof User</code>)</li>
+            <li>Why classes are compared by <b>shape</b>, until they have private members</li>
+            <li>Narrowing with <code>instanceof</code></li>
+            <li>When to use a class, an interface, or a plain object</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>JavaScript classes, <code>this</code>, <code>new</code> and prototypes (<a href="../../02-oops/index.html">OOP docs</a>)</li>
+            <li>Object types and interfaces (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+            <li>Union types and narrowing (<a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+            <li>Typing <code>this</code> in functions (<a href="03-functions.html">Chapter 3</a>) helps in section 6</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">This is the first chapter of <b>Part C</b>. Part C is about OOP <b>with</b> TypeScript, and about choosing the right tool: every chapter ends with a <b>When / Why / Where</b> table.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. CLASS PROPERTIES
+           ====================================================== -->
+      <h2 id="class-properties"><span class="sec-num">01</span> Declaring Class Properties with Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>property</b> (also called a <b>field</b>) is a variable that lives inside each object made by the class. In JavaScript you can create a property anywhere, just by writing <code>this.x = 1</code>. In TypeScript you must <b>declare</b> every property at the top of the class, with its type, <b>before</b> you use it. The list of declared properties is the <b>shape</b> of every instance.</p>
+      </div>
+
+      <p>Here is a class in plain JavaScript. It works, but nothing tells you what a <code>Product</code> contains. You have to read the constructor to find out:</p>
+
+<pre data-run data-title="product.js"><code data-lang="js">class Product {
+  constructor(name, price) {
+    this.name = name;
+    this.price = price;
+  }
+  label() {
+    return `${this.name}: ₹${this.price}`;
+  }
+}
+
+const p = new Product("Pen", 12);
+p.prise = 15;          // typo: makes a NEW property, price stays 12
+console.log(p.label());
+console.log(p);</code></pre>
+
+      <p>The typo <code>p.prise</code> silently created a new property. Now the same class in TypeScript. The two lines at the top are <b>property declarations</b>:</p>
+
+<pre data-run data-title="product.ts"><code>class Product {
+  name: string;   // every Product has a name, and it is a string
+  price: number;  // every Product has a price, and it is a number
+
+  constructor(name: string, price: number) {
+    this.name = name;
+    this.price = price;
+  }
+
+  label(): string {
+    return `${this.name}: ₹${this.price}`;
+  }
+}
+
+const p = new Product("Pen", 12);
+p.prise = 15; // ❌ Property 'prise' does not exist on type 'Product'
+p.price = "15"; // ❌ a price must be a number
+console.log(p.label());</code></pre>
+
+      <p>Now the class <b>explains itself</b>: the first lines are a list of everything a <code>Product</code> holds. And the compiler refuses both mistakes.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="A class declares the shape at the top; every object made with new gets that shape">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="300" height="210" rx="12"/></g>
+          <text class="d-strong" x="40" y="50">class Product</text>
+          <g class="c-yellow"><rect class="d-tint" x="40" y="66" width="260" height="62" rx="8"/></g>
+          <text class="d-mono" x="54" y="92">name: string;</text>
+          <text class="d-mono" x="54" y="114">price: number;</text>
+          <text class="d-muted" x="54" y="148">↑ the shape (declarations)</text>
+          <text class="d-mono" x="54" y="180">constructor(…)</text>
+          <text class="d-mono" x="54" y="204">label(): string</text>
+          <path class="d-line d-arrow" d="M320,120 L430,70" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M320,130 L430,180" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="372" y="128">new</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="30" width="290" height="80" rx="10"/></g>
+          <text class="d-strong" x="456" y="56">p1: Product</text>
+          <text class="d-mono" x="456" y="80">name = "Pen"</text>
+          <text class="d-mono" x="456" y="100">price = 12</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="140" width="290" height="80" rx="10"/></g>
+          <text class="d-strong" x="456" y="166">p2: Product</text>
+          <text class="d-mono" x="456" y="190">name = "Book"</text>
+          <text class="d-mono" x="456" y="210">price = 300</text>
+        </svg>
+        <figcaption>The declarations at the top of the class describe the <b>shape</b> that every instance will have.</figcaption>
+      </figure>
+
+      <h3>Property with an initial value (inference works here too)</h3>
+      <p>If you give a property a starting value, you can leave out the type. TypeScript <b>infers</b> it from the value, exactly like with <code>let</code>:</p>
+
+<pre data-run data-title="counter.ts"><code>class Counter {
+  count = 0;              // inferred: number
+  label = "clicks";       // inferred: string
+  history: number[] = []; // an empty array needs a type, or it is never[]
+
+  increment(): void {
+    this.count++;
+    this.history.push(this.count);
+  }
+}
+
+const c = new Counter();
+c.increment();
+c.increment();
+console.log(c.label, c.count, c.history);
+c.count = "three"; // ❌ count is a number</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: an empty array or null needs a type</span>With <code>items = []</code>, TypeScript can't guess what will go in the array. Always write the type for empty arrays and for values that start as <code>null</code>: <code>items: string[] = []</code>, <code>selected: User | null = null</code>.</div>
+
+      <h3>The property list is the JavaScript class-field syntax</h3>
+      <p>Writing <code>count = 0</code> inside a class is normal modern JavaScript (a <b>class field</b>). TypeScript only adds the <code>: type</code> part. A field with <b>no</b> value, like <code>name: string;</code>, is only a declaration for the type checker. Click <b>⇄ JS</b> on this box to see what is left after compiling:</p>
+
+<pre data-run data-title="fields.ts"><code>class Point {
+  x: number;
+  y: number;
+  readonly createdAt = Date.now();
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+}
+
+const pt = new Point(3, 4);
+console.log(pt.x, pt.y, typeof pt.createdAt);
+console.log(Object.keys(pt));</code></pre>
+
+      <p>The types are gone in the JavaScript, but the fields are still there (with target <code>es2022</code> and newer they stay as real class fields).</p>
+
+      <h3>Methods, getters and static members get types too</h3>
+
+<pre data-run data-title="temperature.ts"><code>class Temperature {
+  static readonly FREEZING = 0; // belongs to the class, not to each object
+  celsius: number;
+
+  constructor(celsius: number) {
+    this.celsius = celsius;
+  }
+
+  // a getter: read it like a property, it runs a function
+  get fahrenheit(): number {
+    return this.celsius * 9 / 5 + 32;
+  }
+
+  isFreezing(): boolean {
+    return this.celsius &lt;= Temperature.FREEZING;
+  }
+
+  static fromFahrenheit(f: number): Temperature {
+    return new Temperature((f - 32) * 5 / 9);
+  }
+}
+
+const t = Temperature.fromFahrenheit(212);
+console.log(t.celsius, t.fahrenheit, t.isFreezing());
+t.fahrenheit = 50; // ❌ there is a getter but no setter, so it is read-only</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Declare every property at the top of the class, with its type: <code>name: string;</code></li>
+          <li>With a starting value, the type is inferred: <code>count = 0</code>.</li>
+          <li>Empty arrays and <code>null</code> starting values need a written type.</li>
+          <li>Typos and wrong types on properties become compile errors.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. CONSTRUCTORS
+           ====================================================== -->
+      <h2 id="constructors"><span class="sec-num">02</span> Typed Constructors</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>constructor</b> is the function that runs when you write <code>new Product(…)</code>. Its job is to give every property a correct first value. In TypeScript you type its <b>parameters</b> like any function. You <b>never</b> write a return type on a constructor: it always returns the new instance.</p>
+      </div>
+
+<pre data-run data-title="user.ts"><code>class User {
+  id: number;
+  email: string;
+  name: string;
+
+  constructor(id: number, email: string, name: string) {
+    this.id = id;
+    this.email = email.trim().toLowerCase(); // the constructor can clean input
+    this.name = name;
+  }
+}
+
+const u = new User(1, "  Asha@Mail.COM ", "Asha");
+console.log(u);
+
+new User("1", "a@b.c", "Ravi"); // ❌ id must be a number
+new User(2, "a@b.c");           // ❌ missing the name argument</code></pre>
+
+      <h3>Too many parameters? Use an options object</h3>
+      <p>Three parameters of the same type in a row are easy to mix up: was it <code>(email, name)</code> or <code>(name, email)</code>? TypeScript can't help, because both are strings. When a constructor needs more than two or three values, take <b>one object</b> instead. Then every value has a name at the call site:</p>
+
+<pre data-run data-title="options-object.ts"><code>interface OrderInit {
+  customer: string;
+  items: string[];
+  express?: boolean; // optional
+  note?: string;
+}
+
+class Order {
+  customer: string;
+  items: string[];
+  express: boolean;
+  note: string;
+
+  constructor(init: OrderInit) {
+    this.customer = init.customer;
+    this.items = [...init.items];      // copy, so the caller can't change our array later
+    this.express = init.express ?? false;
+    this.note = init.note ?? "";
+  }
+}
+
+const o = new Order({ customer: "Meera", items: ["Pen", "Ink"], express: true });
+console.log(o);
+
+new Order({ customer: "Ravi", itmes: [] }); // ❌ typo caught: 'itmes'</code></pre>
+
+      <h3>A constructor protects the rules (validation)</h3>
+      <p>A big reason to use a class is that the constructor is a <b>gate</b>. Every object must pass through it, so you can refuse bad data once, in one place. After that, every <code>Percent</code> in your program is known to be valid:</p>
+
+<pre data-run data-title="percent.ts"><code>class Percent {
+  readonly value: number;
+
+  constructor(value: number) {
+    if (!Number.isFinite(value) || value &lt; 0 || value &gt; 100) {
+      throw new RangeError(`Percent must be 0..100, got ${value}`);
+    }
+    this.value = value;
+  }
+
+  of(amount: number): number {
+    return (amount * this.value) / 100;
+  }
+}
+
+const discount = new Percent(15);
+console.log(discount.of(2000)); // 300
+
+try {
+  new Percent(150);
+} catch (e) {
+  console.log((e as Error).message);
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Input data passes through the constructor gate; bad data is rejected, good data becomes a valid object">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="60" width="150" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="95" y="94">raw input</text>
+          <text class="d-mono d-center" x="95" y="118">150, -3, 15…</text>
+          <path class="d-line d-arrow" d="M170,100 L270,100" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="280" y="40" width="190" height="120" rx="10"/></g>
+          <text class="d-strong d-center" x="375" y="80">🚪 constructor</text>
+          <text class="d-muted d-center" x="375" y="104">checks the rules</text>
+          <text class="d-muted d-center" x="375" y="124">once, in one place</text>
+          <path class="d-line d-arrow" d="M470,75 L580,45" marker-end="url(#arrow-green)"/>
+          <path class="d-line d-arrow" d="M470,125 L580,155" marker-end="url(#arrow-red)"/>
+          <g class="c-green"><rect class="d-tint" x="590" y="15" width="150" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="665" y="42">✓ Percent(15)</text>
+          <text class="d-muted d-center" x="665" y="62">always valid</text>
+          <g class="c-red"><rect class="d-tint" x="590" y="125" width="150" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="665" y="152">✖ RangeError</text>
+          <text class="d-muted d-center" x="665" y="172">no object made</text>
+        </svg>
+        <figcaption>The constructor is the only door into the class. Check the rules there, and every instance is valid forever after.</figcaption>
+      </figure>
+
+      <h3>Constructor overloads</h3>
+      <p>Sometimes a class can be made in two ways. You can write <b>overload signatures</b> (<a href="03-functions.html">Chapter 3</a>) for a constructor too. Often, though, two <b>static factory methods</b> with clear names are easier to read (Chapter 10 goes deeper):</p>
+
+<pre data-run data-title="money-overloads.ts"><code>class Money {
+  readonly paise: number;
+
+  constructor(rupees: number);
+  constructor(rupees: number, paise: number);
+  constructor(rupees: number, paise = 0) {
+    this.paise = rupees * 100 + paise;
+  }
+
+  // the clearer alternative: named factories
+  static fromPaise(p: number): Money {
+    return new Money(0, p);
+  }
+
+  toString(): string {
+    return `₹${(this.paise / 100).toFixed(2)}`;
+  }
+}
+
+console.log(String(new Money(5)), String(new Money(5, 50)), String(Money.fromPaise(1999)));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: don't call methods that use unset fields from the constructor</span>TypeScript checks that every property is <b>assigned</b> by the end of the constructor. It does <b>not</b> check the order. If the constructor calls <code>this.describe()</code> before <code>this.name = …</code>, <code>describe()</code> sees <code>undefined</code> with no error. Assign all fields first, then call methods.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Type constructor parameters like any function; never write a return type.</li>
+          <li>More than 2–3 parameters? Take one <b>options object</b> with an interface.</li>
+          <li>The constructor is the gate: validate there, and every instance is valid.</li>
+          <li>Overloads work on constructors, but named static factories are often clearer.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. STRICT PROPERTY INITIALIZATION
+           ====================================================== -->
+      <h2 id="strict-init"><span class="sec-num">03</span> strictPropertyInitialization and the ! Operator</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b><code>strictPropertyInitialization</code></b> is a check (part of <code>strict</code>) that says: "every property whose type does not allow <code>undefined</code> must get a value, either where it is declared or in the constructor". The <b>definite assignment operator</b> <code>!</code> (written <code>name!: string</code>) tells TypeScript: "trust me, something else will set this before it is used".</p>
+      </div>
+
+      <p>Forget to set a property, and you get error <b>TS2564</b>:</p>
+
+<pre data-run data-title="forgot.ts"><code>class Profile {
+  name: string;
+  bio: string; // ❌ TS2564: not initialized in the constructor
+
+  constructor(name: string) {
+    this.name = name;
+    // forgot this.bio = …
+  }
+}
+
+const p = new Profile("Asha");
+console.log(p.bio.length); // would crash: bio is undefined</code></pre>
+
+      <p>Without this check, <code>p.bio</code> is <code>undefined</code> at runtime while its type says <code>string</code>. The type would be a lie, and <code>p.bio.length</code> would crash. There are four honest ways to fix the error:</p>
+
+<pre data-run data-title="four-fixes.ts"><code>class Profile {
+  name: string;
+  bio1 = "";                // fix 1: give a starting value
+  bio2: string;             // fix 2: set it in the constructor
+  bio3?: string;            // fix 3: make it optional (type: string | undefined)
+  bio4: string | null = null; // fix 4: say "no value yet" with null
+
+  constructor(name: string) {
+    this.name = name;
+    this.bio2 = "Hello!";
+  }
+}
+
+const p = new Profile("Asha");
+console.log(p.bio1, p.bio2, p.bio3, p.bio4);
+console.log(p.bio3?.length ?? 0); // check first: prints 0
+console.log(p.bio3.length); // ❌ bio3 might be undefined: you must check first</code></pre>
+
+      <h3>The definite assignment operator <code>!</code></h3>
+      <p>Sometimes a property <b>is</b> set before use, but not in the constructor, so TypeScript can't see it. Examples: an <code>init()</code> method that a framework always calls first, or a decorator from a library like TypeORM or Angular. Then <code>!</code> removes the false error:</p>
+
+<pre data-run data-title="definite.ts"><code>class Game {
+  // set by start(), which the engine always calls before update()
+  board!: string[][];
+  score = 0;
+
+  start(size: number): void {
+    this.board = Array.from({ length: size }, () =&gt; Array(size).fill("."));
+  }
+
+  update(): void {
+    this.score++;
+    console.log(`turn ${this.score}, board is ${this.board.length}×${this.board.length}`);
+  }
+}
+
+const g = new Game();
+g.start(3);
+g.update();
+
+const broken = new Game();
+try {
+  broken.update(); // no compile error… but start() was never called
+} catch (e) {
+  console.log("runtime crash:", (e as Error).message);
+}</code></pre>
+
+      <div class="callout danger"><span class="callout-title"><code>!</code> switches the check off: use it rarely</span><code>!</code> does not set anything. It only tells the compiler to stop checking. If you are wrong, you are back to JavaScript's <i>"Cannot read properties of undefined"</i>. Before writing <code>!</code>, ask: can I set it in the constructor? Can I make it optional and check it? Use <code>!</code> only when a framework truly sets the value (TypeORM entities, Angular <code>@ViewChild</code>, test <code>beforeEach</code> blocks).</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Decision tree: is the property always set in the constructor? Then plain type. Can it really be missing? optional or null. Set by a framework later? Use the exclamation mark.">
+          <g class="c-blue"><rect class="d-tint" x="270" y="10" width="220" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="40">Property has no value yet?</text>
+          <path class="d-line d-arrow" d="M300,60 L120,110" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M380,60 L380,110" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M460,60 L640,110" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="170" y="80">known at new</text>
+          <text class="d-muted d-center" x="430" y="92">can be missing</text>
+          <text class="d-muted d-center" x="610" y="80">set later by a framework</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="115" width="210" height="100" rx="10"/></g>
+          <text class="d-strong d-center" x="125" y="145">set it in constructor</text>
+          <text class="d-mono d-center" x="125" y="172">name: string;</text>
+          <text class="d-muted d-center" x="125" y="196">best ✓</text>
+          <g class="c-yellow"><rect class="d-tint" x="275" y="115" width="210" height="100" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="145">say it in the type</text>
+          <text class="d-mono d-center" x="380" y="172">bio?: string</text>
+          <text class="d-mono d-center" x="380" y="196">user: User | null</text>
+          <g class="c-red"><rect class="d-tint" x="530" y="115" width="210" height="100" rx="10"/></g>
+          <text class="d-strong d-center" x="635" y="145">definite assignment</text>
+          <text class="d-mono d-center" x="635" y="172">repo!: Repo;</text>
+          <text class="d-muted d-center" x="635" y="196">last choice ⚠</text>
+        </svg>
+        <figcaption>Choose from left to right. <code>!</code> is the last option, not the first.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">Where does the flag live?</span><code>strictPropertyInitialization</code> is part of the <code>strict</code> family (<a href="07-modules-config.html">Chapter 7</a>), which is on by default since TypeScript 6. It only works together with <code>strictNullChecks</code>. Don't turn it off: it is the check that makes your class types honest.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Every non-optional property must be set at its declaration or in the constructor (TS2564).</li>
+          <li>Honest fixes: a starting value, set it in the constructor, <code>?</code>, or <code>| null</code>.</li>
+          <li><code>name!: string</code> turns the check off for one property. It sets nothing.</li>
+          <li>Use <code>!</code> only when a framework or an always-called <code>init()</code> sets the value.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. PARAMETER PROPERTIES
+           ====================================================== -->
+      <h2 id="parameter-properties"><span class="sec-num">04</span> Parameter Properties</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>parameter property</b> is a short form. If you put <code>public</code>, <code>private</code>, <code>protected</code> or <code>readonly</code> in front of a constructor parameter, TypeScript <b>declares</b> a property with that name <b>and</b> copies the argument into it. Three lines of boilerplate become one word.</p>
+      </div>
+
+      <p>Look at a typical service. The constructor only <b>stores</b> what it gets:</p>
+
+<pre data-run data-title="long-form.ts"><code>interface UserRepository { findName(id: number): string }
+interface Logger { log(msg: string): void }
+
+class UserService {
+  private readonly repo: UserRepository;
+  private readonly logger: Logger;
+
+  constructor(repo: UserRepository, logger: Logger) {
+    this.repo = repo;
+    this.logger = logger;
+  }
+
+  greet(id: number): string {
+    this.logger.log(`greet ${id}`);
+    return `Hello, ${this.repo.findName(id)}!`;
+  }
+}
+
+const svc = new UserService({ findName: () =&gt; "Asha" }, { log: (m) =&gt; console.log("[log]", m) });
+console.log(svc.greet(1));</code></pre>
+
+      <p>With parameter properties, the same class is much shorter. It means <b>exactly</b> the same thing:</p>
+
+<pre data-run data-title="short-form.ts"><code>interface UserRepository { findName(id: number): string }
+interface Logger { log(msg: string): void }
+
+class UserService {
+  constructor(
+    private readonly repo: UserRepository,
+    private readonly logger: Logger,
+  ) {}
+
+  greet(id: number): string {
+    this.logger.log(`greet ${id}`);
+    return `Hello, ${this.repo.findName(id)}!`;
+  }
+}
+
+const svc = new UserService({ findName: () =&gt; "Asha" }, { log: (m) =&gt; console.log("[log]", m) });
+console.log(svc.greet(1));
+svc.repo; // ❌ repo is private: only the class can use it</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="The short form constructor(private readonly repo) expands into a property declaration plus an assignment">
+          <g class="c-purple"><rect class="d-tint" x="20" y="50" width="300" height="110" rx="12"/></g>
+          <text class="d-strong" x="40" y="80">you write</text>
+          <text class="d-mono" x="40" y="112">constructor(</text>
+          <text class="d-mono" x="56" y="134">private readonly repo: Repo</text>
+          <text class="d-mono" x="40" y="152">) {}</text>
+          <path class="d-line d-arrow" d="M320,105 L420,105" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="370" y="96">means</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="20" width="310" height="180" rx="12"/></g>
+          <text class="d-strong" x="450" y="50">TypeScript reads it as</text>
+          <text class="d-mono" x="450" y="82">private readonly repo: Repo;</text>
+          <text class="d-muted" x="450" y="100">↑ 1. declare the property</text>
+          <text class="d-mono" x="450" y="132">constructor(repo: Repo) {</text>
+          <text class="d-mono" x="466" y="154">this.repo = repo;</text>
+          <text class="d-mono" x="450" y="176">}  <tspan class="d-muted">← 2. store the argument</tspan></text>
+        </svg>
+        <figcaption>One modifier word in front of a parameter = a declared property + the assignment.</figcaption>
+      </figure>
+
+      <h3>The rules</h3>
+      <ul>
+        <li>You need at least one modifier: <code>public</code>, <code>private</code>, <code>protected</code> or <code>readonly</code> (or <code>override</code>). A plain parameter <code>repo: Repo</code> is just a parameter, not a property.</li>
+        <li>You can mix parameter properties with normal parameters and with a constructor body.</li>
+        <li>They don't work with <code>#private</code> names (<code>constructor(#repo)</code> is not allowed).</li>
+      </ul>
+
+<pre data-run data-title="mixed.ts"><code>class Rectangle {
+  readonly area: number;
+
+  constructor(
+    public readonly width: number,  // parameter property
+    public readonly height: number, // parameter property
+    unit: string,                   // plain parameter: NOT a property
+  ) {
+    this.area = width * height;
+    console.log(`made ${width}×${height} ${unit}`);
+  }
+}
+
+const r = new Rectangle(3, 4, "cm");
+console.log(r.width, r.height, r.area);
+console.log(r.unit); // ❌ unit was only a parameter
+r.width = 10;        // ❌ readonly</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Parameter properties create JavaScript code</span>Click <b>⇄ JS</b> on the box above: TypeScript <b>writes</b> <code>this.width = width;</code> for you. That makes this one of the few TypeScript features that is not "just delete the types". Node's built-in TypeScript support (type stripping) refuses it, and the flag <code>erasableSyntaxOnly</code> forbids it (<a href="01-getting-started.html#running-ts">Chapter 1</a>). NestJS and Angular use parameter properties everywhere; projects that run <code>.ts</code> files directly with Node often avoid them.</div>
+
+      <h3>When not to use them</h3>
+      <p>Use the short form when the constructor <b>only stores</b> its arguments. When the constructor <b>checks</b> or <b>changes</b> the input, write the long form, so the rule is easy to see:</p>
+
+<pre data-run data-title="when-long.ts"><code>class Email {
+  readonly value: string; // long form: the input is checked and changed
+
+  constructor(raw: string) {
+    const v = raw.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw new Error(`bad email: ${raw}`);
+    this.value = v;
+  }
+}
+
+console.log(new Email(" Asha@Example.com ").value);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>constructor(private readonly repo: Repo) {}</code> declares <b>and</b> stores <code>repo</code>.</li>
+          <li>You need a modifier (<code>public</code>/<code>private</code>/<code>protected</code>/<code>readonly</code>), else it's only a parameter.</li>
+          <li>Great for services with dependencies; write it out when you validate input.</li>
+          <li>They emit code, so <code>erasableSyntaxOnly</code> and Node type stripping reject them.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. OPTIONAL & DEFAULTS
+           ====================================================== -->
+      <h2 id="optional-defaults"><span class="sec-num">05</span> Optional Properties and Default Values</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>optional property</b> (<code>nickname?: string</code>) may have no value: its type becomes <code>string | undefined</code>, and you must check it before use. A <b>default value</b> (<code>role = "member"</code>) always has a value: if nobody gives one, the default is used. A <b><code>readonly</code></b> property can be set only once, at its declaration or in the constructor.</p>
+      </div>
+
+<pre data-run data-title="member.ts"><code>type Role = "member" | "admin";
+
+class Member {
+  readonly id: number;
+  name: string;
+  nickname?: string;          // optional: may be undefined
+  role: Role = "member";      // default value
+  readonly joinedAt = new Date();
+
+  constructor(id: number, name: string, nickname?: string) {
+    this.id = id;
+    this.name = name;
+    this.nickname = nickname;
+  }
+
+  displayName(): string {
+    // nickname is string | undefined, so we need a fallback
+    return this.nickname ?? this.name;
+  }
+}
+
+const a = new Member(1, "Asha Verma", "Ash");
+const b = new Member(2, "Ravi Kumar");
+console.log(a.displayName(), "|", b.displayName(), "|", b.role);
+
+b.role = "admin";            // fine: role is not readonly
+b.role = "owner";            // ❌ not a Role
+b.id = 99;                   // ❌ id is readonly
+console.log(b.nickname.toUpperCase()); // ❌ nickname might be undefined</code></pre>
+
+      <h3>Optional parameter vs default parameter</h3>
+      <p>Default parameter values work in constructors too. Combine them with parameter properties and you get very short code:</p>
+
+<pre data-run data-title="defaults-params.ts"><code>class Pager {
+  constructor(
+    public readonly total: number,
+    public readonly pageSize = 10,  // default: type inferred as number
+    public page = 1,
+  ) {}
+
+  get pages(): number {
+    return Math.ceil(this.total / this.pageSize);
+  }
+}
+
+console.log(new Pager(95).pages);        // 10
+console.log(new Pager(95, 20).pages);    // 5
+const p = new Pager(95, 20, 3);
+console.log(p.page, "of", p.pages);</code></pre>
+
+      <h3><code>readonly</code> is a compile-time promise only</h3>
+      <p><code>readonly</code> is a <b>type</b>, so it disappears after compiling. JavaScript code (or a cast) can still change the value. If you need <b>runtime</b> protection, add <code>Object.freeze</code>:</p>
+
+<pre data-run data-title="readonly-runtime.ts"><code>class Config {
+  readonly apiUrl: string;
+  readonly retries: number;
+
+  constructor(apiUrl: string, retries: number) {
+    this.apiUrl = apiUrl;
+    this.retries = retries;
+    Object.freeze(this); // runtime protection as well
+  }
+}
+
+const cfg = new Config("https://api.shop.in", 3);
+
+// a cast lies to the compiler; freeze still blocks it (an ES module runs in strict mode, so it throws)
+try {
+  (cfg as { retries: number }).retries = 5;
+} catch (e) {
+  console.log("blocked at runtime:", (e as Error).constructor.name);
+}
+console.log(cfg.retries); // still 3
+
+cfg.retries = 5; // ❌ the compiler blocks it (and at runtime, freeze throws)</code></pre>
+
+      <div class="callout warn"><span class="callout-title"><code>readonly</code> is shallow</span><code>readonly tags: string[]</code> stops you from <b>replacing</b> the array, but not from <code>tags.push("x")</code>. To block changes inside the array, use <code>readonly tags: readonly string[]</code> (or <code>ReadonlyArray&lt;string&gt;</code>). Chapter 9 shows how to expose lists safely.</div>
+
+<pre data-run data-title="shallow.ts"><code>class Post {
+  readonly tags: string[] = ["ts"];
+  readonly safeTags: readonly string[] = ["ts"];
+}
+
+const post = new Post();
+post.tags.push("oops");      // allowed: readonly only protects the property itself
+post.tags = [];              // ❌ cannot replace the array
+post.safeTags.push("oops");  // ❌ readonly string[] has no push
+console.log(post.tags);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Optional vs <code>| undefined</code> (exactOptionalPropertyTypes)</span>By default, <code>nickname?: string</code> and <code>nickname: string | undefined</code> are almost the same. With the extra flag <code>exactOptionalPropertyTypes</code> (Chapter 7), <code>?</code> means "may be <b>missing</b>" and you can no longer assign <code>undefined</code> to it on purpose. Most projects leave this flag off.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>x?: T</code> = may be <code>undefined</code>; check it before use.</li>
+          <li><code>x = value</code> = always has a value; the type is inferred.</li>
+          <li><code>readonly</code> = set once; it's a compile-time check. Add <code>Object.freeze</code> for runtime safety.</li>
+          <li><code>readonly</code> is shallow: use <code>readonly T[]</code> to protect the array contents.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. METHODS VS ARROWS
+           ====================================================== -->
+      <h2 id="methods-vs-arrows"><span class="sec-num">06</span> Methods vs Arrow-Function Properties</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>method</b> (<code>handle() { … }</code>) is stored <b>once</b>, on the class's <b>prototype</b>, and shared by all instances. Its <code>this</code> depends on <b>how it is called</b>. An <b>arrow-function property</b> (<code>handle = () =&gt; { … }</code>) is a field: <b>each instance gets its own copy</b> of the function, and its <code>this</code> is always that instance.</p>
+      </div>
+
+      <p>This is the famous <b><code>this</code> problem</b>. When you pass a method somewhere as a callback, it loses its object:</p>
+
+<pre data-run data-title="this-lost.ts"><code>class Clicker {
+  count = 0;
+
+  click() {
+    this.count++; // "this" depends on HOW click is called
+    return this.count;
+  }
+}
+
+const c = new Clicker();
+console.log(c.click()); // 1: called as c.click(), so this = c
+
+const handler = c.click; // take the function out of the object…
+try {
+  handler(); // …and call it alone: this is undefined
+} catch (e) {
+  console.log("crash:", (e as Error).message);
+}</code></pre>
+
+      <p>TypeScript does <b>not</b> catch this by default. Two fixes:</p>
+
+<pre data-run data-title="this-fixed.ts"><code>class Clicker {
+  count = 0;
+
+  // fix 1: an arrow-function property. "this" is captured when the object is made.
+  click = (): number =&gt; {
+    this.count++;
+    return this.count;
+  };
+
+  // a normal method, for comparison
+  reset(): void {
+    this.count = 0;
+  }
+}
+
+const c = new Clicker();
+const handler = c.click;
+handler();
+handler();
+console.log("after 2 detached calls:", c.count);
+
+// fix 2: keep the method, bind it (or wrap it) where you pass it
+const resetFn = c.reset.bind(c);
+resetFn();
+console.log("after reset:", c.count);
+setTimeout(() =&gt; c.reset(), 0); // a wrapper arrow works too</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="A method lives once on the prototype and is shared; an arrow property is copied into every instance">
+          <text class="d-strong" x="20" y="24">method: one shared copy</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="66">Clicker.prototype</text>
+          <text class="d-mono d-center" x="120" y="88">reset()</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="170" width="90" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="65" y="205">c1</text>
+          <g class="c-green"><rect class="d-tint" x="130" y="170" width="90" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="175" y="205">c2</text>
+          <path class="d-line d-arrow" d="M65,170 L100,102" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M175,170 L140,102" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="120" y="250">1 function for 1000 objects</text>
+
+          <text class="d-strong" x="400" y="24">arrow property: one copy per object</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="50" width="160" height="110" rx="8"/></g>
+          <text class="d-mono" x="414" y="78">c1</text>
+          <g class="c-orange"><rect class="d-tint" x="414" y="92" width="132" height="50" rx="6"/></g>
+          <text class="d-mono d-center" x="480" y="122">click = () =&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="580" y="50" width="160" height="110" rx="8"/></g>
+          <text class="d-mono" x="594" y="78">c2</text>
+          <g class="c-orange"><rect class="d-tint" x="594" y="92" width="132" height="50" rx="6"/></g>
+          <text class="d-mono d-center" x="660" y="122">click = () =&gt;</text>
+          <text class="d-muted d-center" x="570" y="190">"this" is fixed to its own object</text>
+          <text class="d-muted d-center" x="570" y="250">1000 objects = 1000 functions</text>
+        </svg>
+        <figcaption>Methods are shared through the prototype. Arrow properties are fields, copied into every instance.</figcaption>
+      </figure>
+
+      <p>You can prove it in code. The arrow function is an <b>own property</b> of each object; the method is not:</p>
+
+<pre data-run data-title="prove-it.ts"><code>class A {
+  method(): string { return "m"; }
+  arrow = (): string =&gt; "a";
+}
+
+const x = new A();
+const y = new A();
+console.log("same method?", x.method === y.method); // true: shared
+console.log("same arrow?", x.arrow === y.arrow);    // false: one each
+console.log("own keys:", Object.keys(x));          // only "arrow"</code></pre>
+
+      <h3>Arrow properties and inheritance</h3>
+      <p>An arrow property is not on the prototype, so a child class can't call it with <code>super</code>:</p>
+
+<pre data-run data-title="arrow-super.ts"><code>class Base {
+  greet(): string { return "hi from method"; }
+  wave = (): string =&gt; "wave from arrow";
+}
+
+class Child extends Base {
+  override greet(): string {
+    return super.greet() + " (+child)"; // works: greet is on the prototype
+  }
+  shout(): string {
+    return super.wave(); // ❌ wave is a property, not a method on Base.prototype
+  }
+}
+
+console.log(new Child().greet());</code></pre>
+
+      <h3>Let TypeScript catch a lost <code>this</code></h3>
+      <p>You can add a fake first parameter called <code>this</code> to a method (<a href="03-functions.html#this-typing">Chapter 3</a>). Then calling it without its object is a compile error. Linters (the <code>unbound-method</code> rule of typescript-eslint) catch it too:</p>
+
+<pre data-run data-title="this-param.ts"><code>class Timer {
+  seconds = 0;
+
+  tick(this: Timer): void {
+    this.seconds++;
+  }
+}
+
+const t = new Timer();
+t.tick();
+const f = t.tick;
+f(); // ❌ the 'this' of type 'void' is not a Timer</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Method <code>m() {}</code></th><th>Arrow property <code>m = () =&gt; {}</code></th></tr>
+        <tr><td>Stored</td><td>once, on the prototype</td><td>in every instance</td></tr>
+        <tr><td><code>this</code></td><td>depends on the call</td><td>always the instance</td></tr>
+        <tr><td>Pass as callback</td><td>needs <code>bind</code> or a wrapper</td><td>works as is</td></tr>
+        <tr><td><code>super.m()</code> / override</td><td>yes</td><td>no <code>super</code> call</td></tr>
+        <tr><td>Memory</td><td>small</td><td>one function per object</td></tr>
+        <tr><td>Use for</td><td>almost everything</td><td>event handlers, callbacks</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Methods are shared on the prototype; their <code>this</code> depends on the call.</li>
+          <li>Passing <code>obj.method</code> as a callback loses <code>this</code>.</li>
+          <li>Arrow properties keep <code>this</code>, but cost one function per instance and can't be used with <code>super</code>.</li>
+          <li>Default to methods. Use arrows for handlers you pass around, or <code>bind</code> / wrap at the call site.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. CLASS IS TYPE AND VALUE
+           ====================================================== -->
+      <h2 id="class-type-value"><span class="sec-num">07</span> A Class Is a Type and a Value</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Most things in TypeScript are <b>either</b> a type (only for the checker) <b>or</b> a value (exists when the code runs). A class is <b>both at once</b>. The name <code>User</code> means two things:</p>
+        <ul>
+          <li>As a <b>type</b>, <code>User</code> means "an <b>instance</b> of User" (an object made with <code>new User</code>).</li>
+          <li>As a <b>value</b>, <code>User</code> is the <b>constructor function</b> itself. Its type is written <code>typeof User</code>.</li>
+        </ul>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="class User creates a type User for instances and a value User, the constructor, whose type is typeof User">
+          <g class="c-purple"><rect class="d-tint" x="270" y="10" width="220" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="380" y="46">class User { … }</text>
+          <path class="d-line d-arrow" d="M320,70 L170,120" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M440,70 L590,120" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="125" width="320" height="120" rx="12"/></g>
+          <text class="d-strong" x="40" y="155">🏷️ the TYPE  User</text>
+          <text class="d-muted" x="40" y="180">= the shape of one instance</text>
+          <text class="d-mono" x="40" y="206">let u: User = new User("Asha");</text>
+          <text class="d-muted" x="40" y="230">erased after compiling</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="125" width="320" height="120" rx="12"/></g>
+          <text class="d-strong" x="440" y="155">⚙️ the VALUE  User</text>
+          <text class="d-muted" x="440" y="180">= the constructor function</text>
+          <text class="d-mono" x="440" y="206">let C: typeof User = User;</text>
+          <text class="d-muted" x="440" y="230">still there at runtime</text>
+        </svg>
+        <figcaption>One name, two meanings. Where a <b>type</b> is expected, <code>User</code> means an instance. Where a <b>value</b> is expected, it means the class itself.</figcaption>
+      </figure>
+
+<pre data-run data-title="type-and-value.ts"><code>class User {
+  static count = 0;
+  constructor(public name: string) {
+    User.count++;
+  }
+  hello(): string { return `Hi, I'm ${this.name}`; }
+}
+
+// User as a TYPE: an instance
+const u: User = new User("Asha");
+console.log(u.hello());
+
+// User as a VALUE: the class itself (a function)
+const Ctor: typeof User = User;
+const v = new Ctor("Ravi");
+console.log(v.hello(), "| made so far:", Ctor.count);
+console.log(typeof User); // "function"
+
+const wrong: User = User;       // ❌ the class is not an instance
+const wrong2: typeof User = u;  // ❌ an instance is not the class</code></pre>
+
+      <h3>Why you need <code>typeof MyClass</code></h3>
+      <p>You use it when you pass the <b>class itself</b> around, not an object: a factory, a plugin registry, a dependency-injection container. Here a registry stores shape classes and builds them by name:</p>
+
+<pre data-run data-title="registry.ts"><code>class Circle {
+  constructor(public size: number) {}
+  area(): number { return Math.PI * this.size ** 2; }
+}
+class Square {
+  constructor(public size: number) {}
+  area(): number { return this.size ** 2; }
+}
+
+// the values in this record are CLASSES, not instances
+const shapes: Record&lt;string, typeof Circle | typeof Square&gt; = {
+  circle: Circle,
+  square: Square,
+};
+
+function build(kind: string, size: number) {
+  const ShapeClass = shapes[kind];
+  return new ShapeClass(size);
+}
+
+console.log(build("square", 3).area());
+console.log(build("circle", 1).area().toFixed(2));</code></pre>
+
+      <p><code>typeof Circle</code> only accepts <code>Circle</code> (or something with exactly its statics). To accept <b>any</b> class that can make a certain kind of object, use a <b>constructor type</b>: <code>new (...args) =&gt; T</code>. Chapter 10 covers this in depth:</p>
+
+<pre data-run data-title="ctor-type.ts"><code>interface Shape { area(): number }
+
+class Circle implements Shape {
+  constructor(public r: number) {}
+  area(): number { return Math.PI * this.r ** 2; }
+}
+class Square implements Shape {
+  constructor(public side: number) {}
+  area(): number { return this.side ** 2; }
+}
+
+// "any class whose constructor takes a number and makes a Shape"
+type ShapeClass = new (size: number) =&gt; Shape;
+
+function makeAll(classes: ShapeClass[], size: number): Shape[] {
+  return classes.map((C) =&gt; new C(size));
+}
+
+console.log(makeAll([Circle, Square], 2).map((s) =&gt; s.area().toFixed(1)));
+
+// InstanceType goes from the class type back to the instance type
+type C = InstanceType&lt;typeof Circle&gt;; // = Circle
+const c: C = new Circle(5);
+console.log(c.r);</code></pre>
+
+      <h3>Where does each part live?</h3>
+      <p>Static members belong to the <b>value</b> (the class). Instance members belong to the <b>type</b> (each object). That's why <code>u.count</code> is an error, but <code>User.count</code> works:</p>
+
+<pre data-run data-title="static-vs-instance.ts"><code>class Ticket {
+  static nextId = 1;           // on the class (typeof Ticket)
+  readonly id = Ticket.nextId++; // on each instance (Ticket)
+}
+
+const a = new Ticket();
+const b = new Ticket();
+console.log(a.id, b.id, Ticket.nextId);
+console.log(a.nextId); // ❌ nextId is static: it lives on the class
+console.log(Ticket.id); // ❌ id lives on each instance, not on the class</code></pre>
+
+      <div class="callout note"><span class="callout-title">Only classes (and enums) are both</span>An <code>interface</code> or <code>type</code> is <b>only</b> a type: it disappears, so you can't do <code>new MyInterface()</code> or <code>x instanceof MyInterface</code>. A class leaves real code behind. That's the key reason the next sections work: <code>instanceof</code> needs a value.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>User</code> as a type = an instance. <code>typeof User</code> = the class (constructor) itself.</li>
+          <li>Use <code>typeof MyClass</code> when you pass the class itself (registries, factories, DI).</li>
+          <li><code>new (...args: A) =&gt; T</code> accepts any matching class; <code>InstanceType&lt;C&gt;</code> goes back to the instance.</li>
+          <li>Static members are on the value; instance members are on the type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. STRUCTURAL CLASSES
+           ====================================================== -->
+      <h2 id="structural-classes"><span class="sec-num">08</span> Classes Are Compared by Shape</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>TypeScript checks types by <b>shape</b> (<b>structural typing</b>, <a href="04-objects-interfaces.html#structural-typing">Chapter 4</a>), and classes are no exception. If two classes have the same public members, TypeScript treats them as the <b>same type</b>, even if they have different names. Any plain object with the right shape also counts as an instance type. This changes once a class has <b><code>private</code></b>, <b><code>protected</code></b> or <b><code>#private</code></b> members.</p>
+      </div>
+
+<pre data-run data-title="same-shape.ts"><code>class Cat {
+  constructor(public name: string) {}
+  speak(): string { return "meow"; }
+}
+class Robot {
+  constructor(public name: string) {}
+  speak(): string { return "beep"; }
+}
+
+function hello(c: Cat): void {
+  console.log(`${c.name} says ${c.speak()}`);
+}
+
+hello(new Cat("Tom"));
+hello(new Robot("R2"));                          // allowed! same shape as Cat
+hello({ name: "Fake", speak: () =&gt; "I'm a plain object" }); // also allowed
+
+const r: Cat = new Robot("X");
+console.log(r instanceof Cat); // false at runtime: the type said Cat…</code></pre>
+
+      <p>Surprised? The type <code>Cat</code> only means "has a <code>name: string</code> and a <code>speak(): string</code>". It does <b>not</b> mean "was made by <code>new Cat</code>". This is great for tests (pass a small fake object instead of a real class), but it can also mix up two classes that look alike.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Public-only classes with the same shape are compatible; a class with a private member only accepts its own instances">
+          <g class="c-green"><rect class="d-tint" x="20" y="20" width="340" height="190" rx="12"/></g>
+          <text class="d-strong" x="40" y="48">public members only</text>
+          <g class="c-blue"><rect class="d-tint" x="40" y="66" width="130" height="64" rx="8"/></g>
+          <text class="d-mono d-center" x="105" y="92">Cat</text>
+          <text class="d-mono d-center" x="105" y="114">name, speak</text>
+          <g class="c-blue"><rect class="d-tint" x="210" y="66" width="130" height="64" rx="8"/></g>
+          <text class="d-mono d-center" x="275" y="92">Robot</text>
+          <text class="d-mono d-center" x="275" y="114">name, speak</text>
+          <path class="d-line d-arrow d-arrow-start" d="M172,98 L208,98" marker-end="url(#arrow-green)" marker-start="url(#arrow-green)"/>
+          <text class="d-text" x="40" y="170">✓ same shape = same type</text>
+          <text class="d-muted" x="40" y="194">(names don't matter)</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="20" width="340" height="190" rx="12"/></g>
+          <text class="d-strong" x="420" y="48">with a private member</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="66" width="130" height="64" rx="8"/></g>
+          <text class="d-mono d-center" x="485" y="92">Euro</text>
+          <text class="d-mono d-center" x="485" y="114">private cents</text>
+          <g class="c-blue"><rect class="d-tint" x="590" y="66" width="130" height="64" rx="8"/></g>
+          <text class="d-mono d-center" x="655" y="92">Rupee</text>
+          <text class="d-mono d-center" x="655" y="114">private cents</text>
+          <text class="d-strong d-center" x="570" y="104">✖</text>
+          <text class="d-text" x="420" y="170">✖ not compatible</text>
+          <text class="d-muted" x="420" y="194">private ties the type to its class</text>
+        </svg>
+        <figcaption>Public members: compared by shape. A <code>private</code>/<code>protected</code>/<code>#</code> member makes the class behave like a <b>named</b> type.</figcaption>
+      </figure>
+
+      <h3>Private members make a class "nominal"</h3>
+      <p>When a class has a <code>private</code>, <code>protected</code> or <code>#private</code> member, TypeScript says: two types are compatible only if that member comes <b>from the same class declaration</b>. So two money classes with the same fields are no longer mixed up:</p>
+
+<pre data-run data-title="nominal-private.ts"><code>class Rupees {
+  constructor(private readonly paise: number) {}
+  add(other: Rupees): Rupees { return new Rupees(this.paise + other.paise); }
+  toString(): string { return `₹${this.paise / 100}`; }
+}
+class Euros {
+  constructor(private readonly paise: number) {}
+  add(other: Euros): Euros { return new Euros(this.paise + other.paise); }
+  toString(): string { return `€${this.paise / 100}`; }
+}
+
+const a = new Rupees(5000);
+console.log(String(a.add(new Rupees(250))));
+a.add(new Euros(100)); // ❌ Euros has its own private 'paise'
+a.add({ paise: 1, add: a.add, toString: a.toString }); // ❌ a plain object can't fake a private member</code></pre>
+
+      <p>The same works with JavaScript's <code>#private</code> fields, which are private at runtime too (Chapter 9 compares the two):</p>
+
+<pre data-run data-title="nominal-hash.ts"><code>class UserId {
+  #value: string;
+  constructor(value: string) { this.#value = value; }
+  get value(): string { return this.#value; }
+}
+class OrderId {
+  #value: string;
+  constructor(value: string) { this.#value = value; }
+  get value(): string { return this.#value; }
+}
+
+function loadUser(id: UserId): void {
+  console.log("loading user", id.value);
+}
+
+loadUser(new UserId("u-1"));
+loadUser(new OrderId("o-9")); // ❌ an OrderId is not a UserId</code></pre>
+
+      <div class="callout tip"><span class="callout-title">A cheap trick for "different IDs that are all strings"</span>Mixing up a user id and an order id is a classic bug. A class with one <code>#private</code> field, like above, gives you a separate type for each. Chapter 14 shows a lighter way with no class at all: <b>branded types</b>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A class type means "has these members", not "made by this class".</li>
+          <li>Two classes with the same public members are interchangeable; so is a plain object of that shape.</li>
+          <li>A <code>private</code>, <code>protected</code> or <code>#private</code> member makes the type accept only real instances (of that class or its subclasses).</li>
+          <li>The type <code>Cat</code> never guarantees <code>instanceof Cat</code> at runtime.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. INSTANCEOF
+           ====================================================== -->
+      <h2 id="instanceof"><span class="sec-num">09</span> Narrowing with instanceof</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>x instanceof MyClass</code> is a JavaScript check that runs while the program runs: "was this object made by <code>MyClass</code> (or a subclass)?". TypeScript understands it: inside <code>if (x instanceof MyClass)</code>, the type of <code>x</code> <b>narrows</b> to <code>MyClass</code> (<a href="05-unions-narrowing.html#in-instanceof">Chapter 5</a>).</p>
+      </div>
+
+<pre data-run data-title="instanceof-narrow.ts"><code>class Card {
+  constructor(public last4: string) {}
+  charge(amount: number): string { return `charged ₹${amount} to card ••${this.last4}`; }
+}
+class Upi {
+  constructor(public vpa: string) {}
+  collect(amount: number): string { return `UPI request ₹${amount} to ${this.vpa}`; }
+}
+
+function pay(method: Card | Upi, amount: number): string {
+  if (method instanceof Card) {
+    return method.charge(amount);   // here method: Card
+  }
+  return method.collect(amount);    // here method: Upi (the only option left)
+}
+
+console.log(pay(new Card("4242"), 500));
+console.log(pay(new Upi("asha@okbank"), 120));</code></pre>
+
+      <h3>The most common use: errors in <code>catch</code></h3>
+      <p>In a <code>catch</code> block the error has type <code>unknown</code> (anything can be thrown). <code>instanceof</code> is how you find out what you got:</p>
+
+<pre data-run data-title="catch-instanceof.ts"><code>class NotFoundError extends Error {
+  override name = "NotFoundError";
+  constructor(public resource: string, public id: string) {
+    super(`${resource} ${id} not found`);
+  }
+}
+class ValidationError extends Error {
+  override name = "ValidationError";
+  constructor(public field: string, message: string) {
+    super(message);
+  }
+}
+
+function findUser(id: string): string {
+  if (id === "") throw new ValidationError("id", "id is empty");
+  throw new NotFoundError("User", id);
+}
+
+for (const id of ["", "42"]) {
+  try {
+    findUser(id);
+  } catch (e) {
+    if (e instanceof NotFoundError) {
+      console.log(`404: ${e.resource} #${e.id}`);
+    } else if (e instanceof ValidationError) {
+      console.log(`400: field "${e.field}": ${e.message}`);
+    } else {
+      throw e; // something unexpected: don't hide it
+    }
+  }
+}</code></pre>
+
+      <h3><code>instanceof</code> can't be used with interfaces or types</h3>
+      <p>Interfaces and type aliases are erased, so there is nothing to check against at runtime:</p>
+
+<pre data-run data-title="instanceof-interface.ts"><code>interface Dog { bark(): string }
+type Bird = { fly(): string };
+
+// use a property check instead: "in" works at runtime
+function act(pet: Dog | Bird): string {
+  return "bark" in pet ? pet.bark() : pet.fly();
+}
+
+console.log(act({ fly: () =&gt; "flap flap" }));
+
+const isDog = (x: object) =&gt; x instanceof Dog; // ❌ 'Dog' only refers to a type</code></pre>
+
+      <div class="callout warn"><span class="callout-title">When <code>instanceof</code> lies</span>
+        <ul style="margin:6px 0 0">
+          <li><b>Plain objects</b> pass the type check (shape!) but fail <code>instanceof</code>. Data from <code>JSON.parse</code> is never an instance of your class.</li>
+          <li><b>Two copies of a library</b> in <code>node_modules</code>, or objects from another <b>iframe</b>/realm, have different classes with the same name: <code>instanceof</code> says <code>false</code>.</li>
+          <li>For data, prefer a <b>discriminated union</b> (<code>kind: "card"</code>) and narrow on the tag. Use <code>instanceof</code> for real class instances you created, like errors.</li>
+        </ul>
+      </div>
+
+<pre data-run data-title="json-not-instance.ts"><code>class Point {
+  constructor(public x: number, public y: number) {}
+  length(): number { return Math.hypot(this.x, this.y); }
+}
+
+const fromServer = JSON.parse('{"x":3,"y":4}') as Point; // a promise to the compiler…
+console.log(fromServer instanceof Point);  // false: it's a plain object
+console.log(typeof fromServer.length);     // "undefined": no methods!
+
+// the honest way: build a real instance from the data
+const real = new Point(fromServer.x, fromServer.y);
+console.log(real instanceof Point, real.length());</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>if (x instanceof C)</code> narrows <code>x</code> to <code>C</code> inside the block.</li>
+          <li>Perfect for <code>catch (e)</code>, where <code>e</code> is <code>unknown</code>.</li>
+          <li>Doesn't work with interfaces/types (they're erased) or with plain objects from JSON.</li>
+          <li>For data, narrow on a tag field instead (discriminated unions).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. CLASS VS INTERFACE VS OBJECT
+           ====================================================== -->
+      <h2 id="class-vs-interface"><span class="sec-num">10</span> Class vs Interface vs Plain Object</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>You have three ways to describe "a thing with data" in TypeScript:</p>
+        <ul>
+          <li>a <b>type / interface</b> + plain objects: only a shape, no runtime cost, no behavior;</li>
+          <li>a <b>class</b>: a shape <b>plus</b> methods <b>plus</b> rules kept by a constructor, with real code at runtime;</li>
+          <li><b>functions</b> that take and return plain objects (no <code>this</code> at all).</li>
+        </ul>
+        <p>None is "the best". The question is: <b>does this data have rules that must always hold?</b></p>
+      </div>
+
+      <h3>Version A: data only (interface + plain objects)</h3>
+      <p>A product coming from an API just <b>moves around</b>: you read it, show it, send it on. A type is enough, and plain objects work directly with <code>JSON.parse</code> and <code>JSON.stringify</code>:</p>
+
+<pre data-run data-title="data-only.ts"><code>interface ProductDto {
+  id: string;
+  name: string;
+  price: number;
+}
+
+const json = '[{"id":"p1","name":"Pen","price":12},{"id":"p2","name":"Book","price":300}]';
+const products: ProductDto[] = JSON.parse(json);
+
+const cheap = products.filter((p) =&gt; p.price &lt; 100);
+console.log(cheap.map((p) =&gt; p.name));
+console.log(JSON.stringify(cheap)); // plain objects go straight back to JSON</code></pre>
+
+      <h3>Version B: data with rules (a class)</h3>
+      <p>A shopping cart has <b>rules</b>: quantity must be at least 1, the total must match the lines, you can't add the same product twice as two lines. If the cart were a plain object, <b>any</b> code could break these rules (<code>cart.lines.push(…)</code>). A class keeps the data and its rules together, and only its methods can change the data:</p>
+
+<pre data-run data-title="cart-class.ts"><code>interface ProductDto { id: string; name: string; price: number }
+
+class Cart {
+  #lines = new Map&lt;string, { product: ProductDto; qty: number }&gt;();
+
+  add(product: ProductDto, qty = 1): void {
+    if (!Number.isInteger(qty) || qty &lt; 1) throw new RangeError("qty must be 1 or more");
+    const line = this.#lines.get(product.id);
+    if (line) line.qty += qty;                 // same product: one line, more qty
+    else this.#lines.set(product.id, { product, qty });
+  }
+
+  remove(productId: string): void {
+    this.#lines.delete(productId);
+  }
+
+  get total(): number {
+    let sum = 0;
+    for (const { product, qty } of this.#lines.values()) sum += product.price * qty;
+    return sum;
+  }
+
+  get itemCount(): number {
+    return [...this.#lines.values()].reduce((n, l) =&gt; n + l.qty, 0);
+  }
+}
+
+const pen = { id: "p1", name: "Pen", price: 12 };
+const cart = new Cart();
+cart.add(pen, 2);
+cart.add(pen);       // merged into the same line
+cart.add({ id: "p2", name: "Book", price: 300 });
+console.log(cart.itemCount, "items, total ₹" + cart.total);
+cart.total = 0;      // ❌ total is computed: you can't set it
+// cart.#lines.clear() would not even parse in JavaScript: #lines is private at runtime too</code></pre>
+
+      <h3>Version C: functions over plain data</h3>
+      <p>For data with <b>simple</b> rules, plain functions are often enough. The data stays a plain object (easy to save, send and test), and the rules live in functions next to it. React state and Redux reducers work this way:</p>
+
+<pre data-run data-title="cart-functions.ts"><code>interface Line { productId: string; price: number; qty: number }
+type CartState = readonly Line[];
+
+function addLine(cart: CartState, productId: string, price: number, qty = 1): CartState {
+  const existing = cart.find((l) =&gt; l.productId === productId);
+  if (existing) {
+    return cart.map((l) =&gt; (l.productId === productId ? { ...l, qty: l.qty + qty } : l));
+  }
+  return [...cart, { productId, price, qty }];
+}
+
+const cartTotal = (cart: CartState): number =&gt; cart.reduce((s, l) =&gt; s + l.price * l.qty, 0);
+
+let state: CartState = [];
+state = addLine(state, "p1", 12, 2);
+state = addLine(state, "p1", 12);
+state = addLine(state, "p2", 300);
+console.log(cartTotal(state), JSON.stringify(state));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Decision flow: data only goes to type or interface; data with rules goes to a class if there is state that changes, or functions over immutable data if not">
+          <g class="c-purple"><rect class="d-tint" x="250" y="10" width="260" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="40">Does it have rules / behavior?</text>
+          <path class="d-line d-arrow" d="M300,60 L140,110" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M460,60 L590,110" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="200" y="80">no, it just moves</text>
+          <text class="d-muted d-center" x="560" y="80">yes</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="115" width="250" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="145" y="145">type / interface</text>
+          <text class="d-muted d-center" x="145" y="170">API responses, DTOs,</text>
+          <text class="d-muted d-center" x="145" y="190">props, config</text>
+          <text class="d-mono d-center" x="145" y="214">zero runtime cost</text>
+          <g class="c-yellow"><rect class="d-tint" x="470" y="115" width="260" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="600" y="145">state changes over time?</text>
+          <path class="d-line d-arrow" d="M520,165 L440,215" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M680,165 L680,215" marker-end="url(#arrow)"/>
+          <text class="d-muted" x="430" y="190">yes, many instances</text>
+          <text class="d-muted" x="690" y="195">simple</text>
+          <g class="c-green"><rect class="d-tint" x="330" y="220" width="200" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="248">class</text>
+          <text class="d-muted d-center" x="430" y="272">Cart, Account, Order</text>
+          <g class="c-orange"><rect class="d-tint" x="560" y="220" width="190" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="655" y="248">functions</text>
+          <text class="d-muted d-center" x="655" y="272">over plain data</text>
+        </svg>
+        <figcaption>Start from the simplest tool that keeps your rules safe. Reach for a class when state and its rules must stay together.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>type / interface</th><th>class</th><th>functions + plain data</th></tr>
+        <tr><td>Runtime code</td><td>none</td><td>yes (constructor, prototype)</td><td>only the functions</td></tr>
+        <tr><td>Works with JSON</td><td>directly</td><td>needs <code>new</code> / <code>fromJSON</code></td><td>directly</td></tr>
+        <tr><td>Can protect rules</td><td>no</td><td>yes (private state, constructor)</td><td>by convention</td></tr>
+        <tr><td><code>instanceof</code></td><td>no</td><td>yes</td><td>no</td></tr>
+        <tr><td>Inheritance</td><td><code>extends</code> (shapes only)</td><td><code>extends</code> (code too)</td><td>composition</td></tr>
+        <tr><td>Typical use</td><td>DTOs, props, API types</td><td>models with rules, services, errors</td><td>state updates, utilities</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">A good mix: interface for the contract, class for the code</span>Very common in real apps: describe <b>what</b> something can do with an interface (<code>interface PaymentGateway</code>), and write one or more classes that <b>implement</b> it (<code>class StripeGateway implements PaymentGateway</code>). Code that uses it depends only on the interface. Chapter 9 is all about this.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Data that only moves around → <code>type</code>/<code>interface</code> + plain objects.</li>
+          <li>Data + rules + changing state, many instances → <b>class</b>.</li>
+          <li>Simple rules over immutable data → plain <b>functions</b>.</li>
+          <li>Interfaces describe contracts; classes implement them.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. WHEN WHY WHERE
+           ====================================================== -->
+      <h2 id="when-why-where"><span class="sec-num">11</span> When, Why, Where: the Summary Table</h2>
+
+      <p>Every chapter of Part C ends its lessons with this table. For each tool: the situation that calls for it, the problem it solves, when it makes code <b>worse</b>, and where you will meet it in real code.</p>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Concept</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Class</td><td>Data <b>and</b> the rules that change it belong together, and you need many instances (many <code>Order</code>s, many <code>Account</code>s)</td><td>Keeps state and its rules in one place, so nobody can break them from outside</td><td>You only need a bag of data (use <code>type</code>/<code>interface</code>) or one stateless function</td><td>Models, services, errors, Angular/Lit components</td></tr>
+        <tr><td>Interface / type only</td><td>Data just moves around (API responses, DTOs, props)</td><td>No runtime cost, works with plain JSON</td><td>The data has rules that must always be checked</td><td>API response types, React props</td></tr>
+        <tr><td>Parameter properties</td><td>The constructor only stores what it receives (services with dependencies)</td><td>Removes boilerplate</td><td>The constructor validates or transforms input (write it out); your project uses <code>erasableSyntaxOnly</code></td><td>NestJS and Angular services</td></tr>
+        <tr><td><code>readonly</code></td><td>A value must never change after creation (<code>id</code>, <code>createdAt</code>, injected services)</td><td>The compiler blocks accidental writes</td><td>You need <b>runtime</b> protection: <code>readonly</code> disappears after compiling; add <code>Object.freeze</code></td><td>Entity ids, config objects</td></tr>
+        <tr><td>Definite assignment <code>!</code></td><td>A framework or an <code>init()</code> method sets the property, and TypeScript can't see it</td><td>Removes a false error</td><td>You are hiding a real "might be undefined" bug</td><td>TypeORM entities, Angular <code>@ViewChild</code></td></tr>
+        <tr><td>Arrow-function property</td><td>The method is passed around as a callback (<code>button.onclick = this.handleClick</code>)</td><td><code>this</code> stays correct</td><td>You create thousands of instances (one function copy each) or need <code>super.method()</code></td><td>Event handlers, React class components</td></tr>
+        <tr><td><code>typeof MyClass</code></td><td>You pass the <b>class itself</b>, not an instance (to a factory or registry)</td><td>Types the constructor</td><td>Any class with the right constructor should work: use <code>new (...) =&gt; T</code></td><td>DI containers, plugin registries</td></tr>
+        <tr><td><code>instanceof</code></td><td>You check real instances you created (errors, classes)</td><td>Narrows the type and checks at runtime</td><td>Data from JSON or another realm; interfaces (they're erased)</td><td><code>catch</code> blocks, error handling middleware</td></tr>
+        <tr><td><code>#private</code> / <code>private</code></td><td>Two classes look alike but must not be mixed (ids, money)</td><td>Turns the class into a "named" type</td><td>Plain data meant to be faked easily in tests</td><td>Value objects, ids</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">The golden rule of Part C</span>For every tool you use in a project, write one line in your README: <i>"I used X here because …, I didn't use Y because …"</i>. If you can't finish the sentence, you probably don't need X. The exercises below ask you to do exactly that.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Every tool has a "use it when" <b>and</b> an "avoid when".</li>
+          <li>Default to the simplest tool: a type before a class, a method before an arrow property, a constructor before <code>!</code>.</li>
+          <li>Write down why you chose each tool; it turns knowing into mastering.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">12</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧱 A typed class</h4>
+<pre><code>class Product {
+  name: string;          // declared
+  price = 0;             // inferred
+  tags: string[] = [];   // empty → typed
+  constructor(name: string) {
+    this.name = name;
+  }
+  label(): string { return this.name; }
+}</code></pre></div>
+        <div class="card"><h4>⚡ Parameter properties</h4>
+<pre><code>class Service {
+  constructor(
+    private readonly repo: Repo,
+    public name = "svc",
+  ) {}
+}
+// = declare + this.repo = repo</code></pre></div>
+        <div class="card"><h4>❓ Optional, default, readonly</h4>
+<pre><code>nick?: string;          // T | undefined
+role: Role = "member";  // default
+readonly id: number;    // set once
+readonly tags: readonly string[];</code></pre></div>
+        <div class="card"><h4>🚧 TS2564 fixes</h4><ul>
+          <li>give a starting value</li>
+          <li>set it in the constructor</li>
+          <li><code>x?: T</code> or <code>x: T | null = null</code></li>
+          <li>last resort: <code>x!: T</code> (framework sets it)</li>
+        </ul></div>
+        <div class="card"><h4>🎯 this</h4><ul>
+          <li>method: shared, <code>this</code> = caller</li>
+          <li><code>f = () =&gt; {}</code>: per instance, <code>this</code> fixed</li>
+          <li>or <code>obj.m.bind(obj)</code> / <code>() =&gt; obj.m()</code></li>
+          <li><code>m(this: Cls)</code> → compile error when detached</li>
+        </ul></div>
+        <div class="card"><h4>🪞 Type vs value</h4>
+<pre><code>let u: User = new User();     // instance
+let C: typeof User = User;    // the class
+type Ctor = new (n: string) =&gt; User;
+type I = InstanceType&lt;typeof User&gt;;</code></pre></div>
+        <div class="card"><h4>🔍 Shape &amp; instanceof</h4><ul>
+          <li>same public members = same type</li>
+          <li><code>private</code> / <code>#x</code> = only real instances</li>
+          <li><code>if (e instanceof MyError)</code> narrows</li>
+          <li>JSON objects are never instances</li>
+        </ul></div>
+        <div class="card"><h4>🤔 Which tool?</h4><ul>
+          <li>data only → <code>interface</code></li>
+          <li>data + rules + state → <code>class</code></li>
+          <li>simple rules → functions</li>
+          <li>contract → interface, code → class</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">13</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">You write <code>class A { x: number; }</code> with no constructor. What happens with strict on?</p>
+          <div class="opts">
+            <button class="opt">Nothing: <code>x</code> starts as 0</button>
+            <button class="opt" data-correct>Error TS2564: <code>x</code> is not initialized</button>
+            <button class="opt">A runtime error when you call <code>new A()</code></button>
+            <button class="opt"><code>x</code> becomes <code>any</code></button>
+          </div>
+          <div class="explain"><code>strictPropertyInitialization</code> wants every non-optional property set at its declaration or in the constructor. Otherwise it would be <code>undefined</code> while its type says <code>number</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>constructor(private readonly repo: Repo) {}</code> do?</p>
+          <div class="opts">
+            <button class="opt">Only types the parameter; <code>repo</code> is lost after the constructor</button>
+            <button class="opt" data-correct>Declares a private readonly property <code>repo</code> and assigns the argument to it</button>
+            <button class="opt">Makes the whole constructor private</button>
+            <button class="opt">Creates a global variable <code>repo</code></button>
+          </div>
+          <div class="explain">That's a <b>parameter property</b>: one modifier word = declare the property + <code>this.repo = repo</code>. Without a modifier, <code>repo</code> would be just a parameter.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When is <code>user!: User</code> (definite assignment) a good idea?</p>
+          <div class="opts">
+            <button class="opt">Whenever TS2564 annoys you</button>
+            <button class="opt">When the value might really be missing</button>
+            <button class="opt" data-correct>When a framework or an always-called <code>init()</code> sets it, and TypeScript can't see that</button>
+            <button class="opt">To make the property readonly</button>
+          </div>
+          <div class="explain"><code>!</code> switches the check off; it sets nothing. If the value can really be missing, say so in the type (<code>?</code> or <code>| null</code>) and check it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You pass <code>button.addEventListener("click", this.onClick)</code>, and <code>onClick</code> is a normal method that uses <code>this.count</code>. What happens on click?</p>
+          <div class="opts">
+            <button class="opt">It works: methods always remember their object</button>
+            <button class="opt" data-correct><code>this</code> is not your object anymore, so <code>this.count</code> is wrong or crashes</button>
+            <button class="opt">TypeScript always reports an error</button>
+            <button class="opt">The browser binds it for you</button>
+          </div>
+          <div class="explain">A method's <code>this</code> depends on how it's called. Fix it with an arrow-function property, <code>this.onClick.bind(this)</code>, or <code>() =&gt; this.onClick()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is a downside of arrow-function properties (<code>m = () =&gt; {}</code>)?</p>
+          <div class="opts">
+            <button class="opt">Their <code>this</code> changes on every call</button>
+            <button class="opt">They can't have typed parameters</button>
+            <button class="opt" data-correct>Every instance gets its own copy, and a subclass can't call them with <code>super</code></button>
+            <button class="opt">They don't work with <code>new</code></button>
+          </div>
+          <div class="explain">Arrow properties are fields, not prototype methods: one function per object and no <code>super.m()</code>. Default to methods; use arrows for callbacks.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>function register(c: typeof Plugin)</code>, what must you pass?</p>
+          <div class="opts">
+            <button class="opt">An instance: <code>new Plugin()</code></button>
+            <button class="opt" data-correct>The class itself: <code>Plugin</code></button>
+            <button class="opt">The string <code>"Plugin"</code></button>
+            <button class="opt">An interface</button>
+          </div>
+          <div class="explain">The type <code>Plugin</code> means an instance; <code>typeof Plugin</code> means the constructor (the class value). Use it when you pass classes to registries or factories.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>class Cat { name = ""; }</code> and <code>class Dog { name = ""; }</code>. Is <code>const c: Cat = new Dog()</code> allowed?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Yes: same shape, so the same type</button>
+            <button class="opt">No: the class names differ</button>
+            <button class="opt">Only with <code>as Cat</code></button>
+            <button class="opt">Only if Dog extends Cat</button>
+          </div>
+          <div class="explain">TypeScript compares classes by <b>shape</b>. Names don't matter. (At runtime, <code>c instanceof Cat</code> is still <code>false</code>.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What makes two look-alike classes <b>incompatible</b>?</p>
+          <div class="opts">
+            <button class="opt">Different class names</button>
+            <button class="opt">Different method bodies</button>
+            <button class="opt" data-correct>A <code>private</code>, <code>protected</code> or <code>#private</code> member</button>
+            <button class="opt">A static method</button>
+          </div>
+          <div class="explain">A private member is tied to the class that declared it, so only real instances (or subclasses) match. That turns the class into a "named" type.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>if (x instanceof MyInterface)</code> fail to compile?</p>
+          <div class="opts">
+            <button class="opt">Interfaces can't be used in <code>if</code></button>
+            <button class="opt" data-correct>Interfaces are erased: there is no value to check against at runtime</button>
+            <button class="opt">You must write <code>instanceof typeof MyInterface</code></button>
+            <button class="opt">It compiles, but always returns <code>false</code></button>
+          </div>
+          <div class="explain"><code>instanceof</code> needs a constructor at runtime. Only classes leave one. For interfaces, check a property (<code>"bark" in pet</code>), a tag field, or write a type guard.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const p = JSON.parse(text) as Point</code>, where <code>Point</code> is a class with a <code>length()</code> method. What is true?</p>
+          <div class="opts">
+            <button class="opt"><code>p instanceof Point</code> is <code>true</code></button>
+            <button class="opt" data-correct><code>p</code> is a plain object: <code>p.length()</code> crashes, even though it compiles</button>
+            <button class="opt">TypeScript checks the JSON against the class</button>
+            <button class="opt"><code>JSON.parse</code> calls the constructor</button>
+          </div>
+          <div class="explain"><code>as</code> is a promise to the compiler, not a conversion. Build a real instance (<code>new Point(p.x, p.y)</code>), or keep API data as an <code>interface</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your app reads <code>Order</code>s from an API and only shows them in a table. What should <code>Order</code> be?</p>
+          <div class="opts">
+            <button class="opt">A class with getters for every field</button>
+            <button class="opt" data-correct>An <code>interface</code> (or <code>type</code>)</button>
+            <button class="opt">An abstract class</button>
+            <button class="opt">A class with only static methods</button>
+          </div>
+          <div class="explain">The data only moves around and has no rules to protect. A type costs nothing and works with JSON directly. A class would need converting every object.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>readonly items: string[]</code>. Which line compiles?</p>
+          <div class="opts">
+            <button class="opt"><code>this.items = []</code> in a normal method</button>
+            <button class="opt" data-correct><code>this.items.push("x")</code></button>
+            <button class="opt">Both</button>
+            <button class="opt">Neither</button>
+          </div>
+          <div class="explain"><code>readonly</code> is shallow: it blocks replacing the array, not changing it. Use <code>readonly string[]</code> to block <code>push</code> too.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">14</span> Exercise 1: Bank Account</h2>
+
+      <p>Build the mini project of this stage. It practises sections 1–6 and 9.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write a class <code>BankAccount</code> with a <code>readonly id</code>, an <code>owner</code>, and a <code>balance</code> that outside code can <b>read</b> but can only change through <code>deposit(amount)</code> and <code>withdraw(amount)</code>.</li>
+          <li>Refuse amounts that are not positive numbers (throw a <code>RangeError</code>).</li>
+          <li>Keep a <b>transaction history</b>. Outside code can read it, but can't add, remove or change entries. A <code>Transaction</code> is an <b>interface</b>: <code>{ type: "deposit" | "withdraw"; amount: number; balanceAfter: number; at: Date }</code>.</li>
+          <li>On overdraft, throw a typed <code>InsufficientFundsError</code> that carries <code>needed</code> and <code>available</code>. Catch it with <code>instanceof</code> and print a friendly message.</li>
+          <li>Ids come from a static counter: <code>ACC-1</code>, <code>ACC-2</code>, …</li>
+          <li>Write two lines for a README: why is <code>BankAccount</code> a class, but <code>Transaction</code> only an interface?</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="bank-starter.ts"><code>interface Transaction {
+  type: "deposit" | "withdraw";
+  amount: number;
+  balanceAfter: number;
+  at: Date;
+}
+
+class InsufficientFundsError extends Error {
+  // TODO: carry `needed` and `available`
+}
+
+class BankAccount {
+  // TODO: static counter, readonly id, owner, private balance, private history
+
+  constructor(owner: string) {
+    // TODO
+  }
+
+  deposit(amount: number): void {
+    // TODO
+  }
+
+  withdraw(amount: number): void {
+    // TODO
+  }
+
+  // TODO: a getter `balance` and a getter `history` (read-only!)
+}
+
+const acc = new BankAccount("Asha");
+acc.deposit(1000);
+acc.withdraw(300);
+console.log(acc);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="bank-solution.ts"><code>interface Transaction {
+  readonly type: "deposit" | "withdraw";
+  readonly amount: number;
+  readonly balanceAfter: number;
+  readonly at: Date;
+}
+
+class InsufficientFundsError extends Error {
+  override name = "InsufficientFundsError";
+  constructor(public readonly needed: number, public readonly available: number) {
+    super(`Need ₹${needed}, but only ₹${available} available`);
+  }
+}
+
+class BankAccount {
+  static #nextId = 1;
+
+  readonly id: string;
+  #balance = 0;
+  #history: Transaction[] = [];
+
+  constructor(public readonly owner: string) {
+    this.id = `ACC-${BankAccount.#nextId++}`;
+  }
+
+  get balance(): number {
+    return this.#balance;
+  }
+
+  // a read-only VIEW: callers can't push, and they get copies of nothing they can change
+  get history(): readonly Transaction[] {
+    return this.#history;
+  }
+
+  deposit(amount: number): void {
+    this.#checkAmount(amount);
+    this.#apply("deposit", amount);
+  }
+
+  withdraw(amount: number): void {
+    this.#checkAmount(amount);
+    if (amount &gt; this.#balance) throw new InsufficientFundsError(amount, this.#balance);
+    this.#apply("withdraw", -amount);
+  }
+
+  #checkAmount(amount: number): void {
+    if (!Number.isFinite(amount) || amount &lt;= 0) {
+      throw new RangeError(`amount must be a positive number, got ${amount}`);
+    }
+  }
+
+  #apply(type: Transaction["type"], change: number): void {
+    this.#balance += change;
+    this.#history.push(Object.freeze({ type, amount: Math.abs(change), balanceAfter: this.#balance, at: new Date() }));
+  }
+}
+
+const acc = new BankAccount("Asha");
+const acc2 = new BankAccount("Ravi");
+acc.deposit(1000);
+acc.withdraw(300);
+
+try {
+  acc.withdraw(5000);
+} catch (e) {
+  if (e instanceof InsufficientFundsError) {
+    console.log(`Sorry ${acc.owner}: you are short by ₹${e.needed - e.available}.`);
+  } else {
+    throw e;
+  }
+}
+
+console.log(acc.id, acc2.id, "balance:", acc.balance);
+console.log(acc.history.map((t) =&gt; `${t.type} ${t.amount} → ${t.balanceAfter}`));
+
+// all of these are blocked by the compiler:
+// acc.balance = 1_000_000;     → no setter
+// acc.history.push(...)        → readonly Transaction[] has no push
+// acc.history[0].amount = 1;   → readonly property (and frozen at runtime)
+// acc.id = "ACC-99";           → readonly</code></pre>
+          <p><b>README lines:</b></p>
+          <ul>
+            <li><i>"<code>BankAccount</code> is a class because its balance has a rule (it only changes through deposit/withdraw, never below 0) and it changes over time. Private state + methods keep that rule safe."</i></li>
+            <li><i>"<code>Transaction</code> is only an interface because it is a record that never changes and has no rules of its own. A type costs nothing and stays plain JSON."</i></li>
+          </ul>
+          <p><b>Design notes:</b> the balance is <code>#private</code> with a getter, so outside code can read but not write. The history getter returns <code>readonly Transaction[]</code> (no <code>push</code> at compile time) and each entry is frozen (no changes at runtime). <code>InsufficientFundsError</code> uses parameter properties because its constructor only stores values. All money checks live in <b>one</b> private method.</p>
+          <p><b>Try it:</b> remove <code>readonly</code> from the history return type and add <code>acc.history.push(…)</code> at the bottom: it compiles, and the rule "only deposit/withdraw change the history" is broken.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">15</span> Exercise 2: Class, Interface or Function?</h2>
+
+      <p>This exercise trains the most important skill of Part C: <b>choosing</b>. It practises sections 7–11.</p>
+
+      <div class="card">
+        <h4>📋 Part A: choose a tool for each case (and write one "because" line)</h4>
+        <ol>
+          <li>The JSON a weather API returns: city, temperature, humidity.</li>
+          <li>A <code>Stopwatch</code> with <code>start()</code>, <code>stop()</code>, <code>reset()</code> and an elapsed time.</li>
+          <li><code>formatPrice(paise: number): string</code>.</li>
+          <li>The props of a React <code>&lt;Button&gt;</code> component.</li>
+          <li>A <code>RateLimiter</code> that allows 5 requests per minute per user.</li>
+          <li>Your own error for "payment declined", with the decline code.</li>
+          <li>A list of plugin classes that your app builds by name at startup.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h4>📋 Part B: fix this code</h4>
+        <p>A teammate made <code>WeatherReport</code> a class and "typed" the API data with <code>as</code>. Run it: it compiles, but crashes. Fix it in <b>two</b> ways: (1) keep the class and build real instances, (2) drop the class and use an interface + a function. Which do you prefer, and why?</p>
+      </div>
+
+<pre data-run data-title="weather-starter.ts"><code>class WeatherReport {
+  constructor(public city: string, public tempC: number) {}
+  summary(): string {
+    return `${this.city}: ${this.tempC.toFixed(1)} °C`;
+  }
+}
+
+const json = '[{"city":"Pune","tempC":31.4},{"city":"Shimla","tempC":8}]';
+const reports = JSON.parse(json) as WeatherReport[];
+
+for (const r of reports) {
+  console.log(r.summary());
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p><b>Part A</b> (other answers can be fine, if your "because" is good):</p>
+          <div class="table-wrap"><table>
+            <tr><th>Case</th><th>Tool</th><th>Because…</th></tr>
+            <tr><td>1. Weather JSON</td><td><code>interface</code></td><td>data only moves around; no rules; works with JSON directly</td></tr>
+            <tr><td>2. Stopwatch</td><td><code>class</code></td><td>state (start time, running?) changes over time and has rules (can't stop before start)</td></tr>
+            <tr><td>3. formatPrice</td><td>function</td><td>no state at all; a class would only add <code>new</code> for nothing</td></tr>
+            <tr><td>4. Button props</td><td><code>interface</code>/<code>type</code></td><td>a shape passed in; React expects plain objects</td></tr>
+            <tr><td>5. RateLimiter</td><td><code>class</code></td><td>private state (a map of timestamps) + a rule; you may want several limiters</td></tr>
+            <tr><td>6. Payment error</td><td><code>class extends Error</code></td><td>you need <code>instanceof</code> in <code>catch</code>, and a stack trace</td></tr>
+            <tr><td>7. Plugin list</td><td><code>typeof Plugin</code> / <code>new () =&gt; Plugin</code></td><td>you pass the classes themselves, not instances</td></tr>
+          </table></div>
+
+          <p><b>Part B, fix 1: keep the class, build real instances.</b> The bug: <code>as WeatherReport[]</code> only <b>tells</b> TypeScript the objects are instances. <code>JSON.parse</code> made plain objects with no <code>summary</code> method.</p>
+<pre data-run data-title="weather-fix-class.ts"><code>interface WeatherJson { city: string; tempC: number }
+
+class WeatherReport {
+  constructor(public city: string, public tempC: number) {}
+
+  static fromJson(data: WeatherJson): WeatherReport {
+    return new WeatherReport(data.city, data.tempC);
+  }
+
+  summary(): string {
+    return `${this.city}: ${this.tempC.toFixed(1)} °C`;
+  }
+}
+
+const json = '[{"city":"Pune","tempC":31.4},{"city":"Shimla","tempC":8}]';
+const reports = (JSON.parse(json) as WeatherJson[]).map(WeatherReport.fromJson);
+
+for (const r of reports) console.log(r.summary(), r instanceof WeatherReport);</code></pre>
+
+          <p><b>Part B, fix 2: interface + function.</b></p>
+<pre data-run data-title="weather-fix-function.ts"><code>interface WeatherReport { city: string; tempC: number }
+
+const summary = (r: WeatherReport): string =&gt; `${r.city}: ${r.tempC.toFixed(1)} °C`;
+
+const json = '[{"city":"Pune","tempC":31.4},{"city":"Shimla","tempC":8}]';
+const reports: WeatherReport[] = JSON.parse(json);
+
+for (const r of reports) console.log(summary(r));</code></pre>
+
+          <p><b>Which is better?</b> Here, <b>fix 2</b>: the report has no rules and no changing state, so the class only adds a conversion step that is easy to forget. Choose fix 1 when the object has real rules (for example, the constructor must refuse a temperature below −273.15 °C). Either way, data from outside is still <b>not checked</b>: <code>JSON.parse</code> could return anything. Chapter 15 shows how to check it at runtime with Zod.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b><a href="09-four-pillars.html">Chapter 9 – The Four Pillars in TypeScript</a></b> you'll use these class tools for real OOP: encapsulation with <code>private</code> vs <code>#private</code>, interfaces and abstract classes as contracts, inheritance with <code>override</code>, and polymorphism, plus when to choose a class hierarchy and when a discriminated union.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 · Your first routes — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="03">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 03 · Part 1 — Foundations</p>
+      <h1>Your first routes</h1>
+      <p class="lead">Now we write real routes. You will learn what the root route is for, how <code>createFileRoute</code> works, how a parent shows its child with <code>&lt;Outlet /&gt;</code>, and how to move between pages with <code>&lt;Link&gt;</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ 25 min</span>
+        <span class="chip">TaskBoard: step 2</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>The root route, line by line</h2>
+    <p>Every app has exactly <strong>one</strong> root route. It lives in <code>src/routes/__root.tsx</code> (two underscores). It always matches, on every URL, so it is the right place for things that are on <em>every</em> page: the HTML frame, global providers that need the router, a document title, a global "not found" page, the devtools.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import { createRootRoute, Link, Outlet } from '@tanstack/react-router';
+      import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+
+      export const Route = createRootRoute({
+        component: RootLayout,
+        notFoundComponent: () => <p>Sorry, this page does not exist.</p>,
+      });
+
+      function RootLayout() {
+        return (
+          <>
+            <nav style={{ display: 'flex', gap: 12, padding: 12 }}>
+              <Link to="/">Home</Link>
+              <Link to="/about">About</Link>
+            </nav>
+            <hr />
+            <Outlet />
+            {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
+          </>
+        );
+      }
+    </script>
+    <p>Let's read it piece by piece:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Line</th><th>What it means</th></tr>
+      <tr><td><code>export const Route = …</code></td><td>Every route file exports a constant called exactly <code>Route</code>. The plugin looks for that name. Call it anything else and the file is ignored (or the build fails).</td></tr>
+      <tr><td><code>createRootRoute({ … })</code></td><td>Creates the top of the tree. It has no path: it is the parent of everything.</td></tr>
+      <tr><td><code>component</code></td><td>The React component this route draws.</td></tr>
+      <tr><td><code>notFoundComponent</code></td><td>What to draw when no route fits the URL (e.g. <code>/xyz</code>). More in chapter 14.</td></tr>
+      <tr><td><code>&lt;Outlet /&gt;</code></td><td>"Put my matched child here." Without it, child pages are never visible.</td></tr>
+      <tr><td><code>import.meta.env.DEV</code></td><td>A Vite flag: the devtools only appear in development, never in the production bundle.</td></tr>
+    </table></div>
+
+    <h3>createRootRoute vs createRootRouteWithContext</h3>
+    <p>You will see a second form in real apps:</p>
+    <script type="text/code" data-lang="tsx">
+      import { createRootRouteWithContext } from '@tanstack/react-router';
+      import type { QueryClient } from '@tanstack/react-query';
+      import type { Auth } from '@/lib/auth';
+
+      type RouterContext = { queryClient: QueryClient; auth: Auth };
+
+      // Note the double call: ()(...) — the first call takes the type, the second the options.
+      export const Route = createRootRouteWithContext<RouterContext>()({
+        component: RootLayout,
+      });
+    </script>
+    <p>It is the same root route, but it also declares the <strong>context</strong>: objects every route can read in its guards and loaders (the query client, the auth module). We switch TaskBoard to this form in chapter 10. For now, the simple <code>createRootRoute</code> is enough.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/routes/__root.tsx</code> uses <code>createRootRouteWithContext&lt;RouterContext&gt;()</code>, where <code>RouterContext = { queryClient: QueryClient }</code> comes from <code>src/router.ts</code>. Its component is tiny: <code>&lt;DocumentTitle /&gt;</code> and <code>&lt;Outlet /&gt;</code>. Notice what it does <em>not</em> have: no app shell. The comment says why: the logged-in shell belongs to <code>_app</code>, the sign-in layout to <code>_public</code>. The root stays neutral because different areas look different.</p>
+    </div>
+
+    <h2>A normal route: createFileRoute</h2>
+    <p>Every other route uses <code>createFileRoute</code>. Here is the home page:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/')({
+        component: HomePage,
+      });
+
+      function HomePage() {
+        return (
+          <section>
+            <h1>Welcome to TaskBoard</h1>
+            <p>Plan projects, track tasks.</p>
+          </section>
+        );
+      }
+    </script>
+    <p>And an about page:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/about.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/about')({
+        component: AboutPage,
+      });
+
+      function AboutPage() {
+        return <h1>About TaskBoard</h1>;
+      }
+    </script>
+    <h3>Why the strange double call?</h3>
+    <p><code>createFileRoute('/about')</code> returns a function, and you call that function with the options. The first call carries the path <em>as a type</em>, so TypeScript knows exactly which route this is and can type its params, search and loader data. You will see this <code>x(...)(...)</code> pattern often in TanStack: first the "who", then the "what".</p>
+
+    <h3>The path string is managed for you</h3>
+    <p>You never choose the path string yourself. It always equals the file's place in <code>src/routes/</code>:</p>
+    <div class="table-wrap"><table>
+      <tr><th>File</th><th>String the plugin writes</th></tr>
+      <tr><td><code>routes/index.tsx</code></td><td><code>createFileRoute('/')</code></td></tr>
+      <tr><td><code>routes/about.tsx</code></td><td><code>createFileRoute('/about')</code></td></tr>
+      <tr><td><code>routes/projects/index.tsx</code></td><td><code>createFileRoute('/projects/')</code> <span class="c">(note the trailing slash)</span></td></tr>
+      <tr><td><code>routes/_app/dashboard.tsx</code></td><td><code>createFileRoute('/_app/dashboard')</code></td></tr>
+    </table></div>
+    <p>If you move <code>about.tsx</code> to <code>company/about.tsx</code>, the plugin rewrites the string to <code>'/company/about'</code> while the dev server runs. If the string and the file location disagree, the generator corrects it. So: <strong>move files, never edit the string.</strong></p>
+    <div class="callout tip">
+      <span class="callout-title">Workflow tip</span>
+      <p>Create an <em>empty</em> file and save. The plugin writes a full starter (<code>createFileRoute</code> + a placeholder component). This is the fastest way to add a route and guarantees the path is right.</p>
+    </div>
+
+    <h2>What a route can have (preview)</h2>
+    <p>The options object is where all the power is. You'll learn each one in its own chapter, but here is the full menu so you know what's coming:</p>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/projects/$projectId')({
+        // --- URL input ---
+        params: { parse, stringify },      // ch 6: turn '42' into 42, validate
+        validateSearch: schema,            // ch 7: type + validate ?status=active&page=2
+
+        // --- before rendering ---
+        beforeLoad: ({ context }) => {},   // ch 10: guards, redirects, add to context
+        loaderDeps: ({ search }) => ({}),  // ch 11: which search params the loader uses
+        loader: ({ params }) => {},        // ch 11: fetch the data
+
+        // --- what to draw ---
+        component: ProjectPage,            // the page
+        pendingComponent: Spinner,         // ch 11: while the loader runs
+        errorComponent: ErrorBox,          // ch 14: if something throws
+        notFoundComponent: NotFound,       // ch 14: if notFound() is thrown
+
+        // --- extra info ---
+        staticData: { title: 'Project' },  // ch 16: your own data about the route
+      });
+    </script>
+
+    <h2>Outlet: how a parent shows its child</h2>
+    <p>The root renders <code>&lt;Outlet /&gt;</code>. When the URL is <code>/about</code>, the matches are <code>__root → /about</code>, so the outlet shows <code>AboutPage</code>. When the URL is <code>/</code>, it shows <code>HomePage</code>. The nav above the outlet stays the same; only the outlet's content changes.</p>
+    <div class="tree">URL "/about"
+
+┌ __root (RootLayout) ───────────┐
+│  Home   About        ← stays   │
+│  ─────────────────────         │
+│  ┌ &lt;Outlet /&gt; ─────────────┐   │
+│  │  &lt;AboutPage /&gt;   ← swaps │   │
+│  └─────────────────────────┘   │
+└────────────────────────────────┘</div>
+    <div class="callout warn">
+      <span class="callout-title">Common mistake</span>
+      <p>You add a child route, open its URL and see only the parent. Nine times out of ten the parent's component forgot <code>&lt;Outlet /&gt;</code>. If a route has <em>no</em> component at all, the router renders an Outlet for it automatically, so pure "config" routes don't need one.</p>
+    </div>
+
+    <h2>Link: moving between pages</h2>
+    <p><code>&lt;Link&gt;</code> renders a normal <code>&lt;a href&gt;</code>, but clicking it changes the URL without a page reload. Because it's a real anchor, Ctrl/Cmd-click opens a new tab and screen readers understand it.</p>
+    <script type="text/code" data-lang="tsx">
+      import { Link } from '@tanstack/react-router';
+
+      <Link to="/about">About</Link>
+
+      // TypeScript knows every route. A typo is an error in the editor:
+      <Link to="/abuot">About</Link>
+      //        ~~~~~~~ Type '"/abuot"' is not assignable to type '"/" | "/about" | ...'
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">Never use &lt;a href&gt; for app pages</span>
+      <p>A plain <code>&lt;a href="/about"&gt;</code> reloads the whole app: the JS is downloaded and run again, and all in-memory state (caches, forms) is lost. Use <code>&lt;Link&gt;</code> for pages inside the app. Plain <code>&lt;a&gt;</code> is only for other websites.</p>
+    </div>
+
+    <h3>Active links</h3>
+    <p>Navigation menus need to highlight the current page. <code>Link</code> knows when it's active and gives you three ways to style it:</p>
+    <script type="text/code" data-lang="tsx">
+      // 1. activeProps / inactiveProps: extra props when (in)active
+      <Link
+        to="/about"
+        activeProps={{ className: 'font-bold text-teal-700' }}
+        inactiveProps={{ className: 'text-gray-600' }}
+      >
+        About
+      </Link>
+
+      // 2. The data-status attribute: Link adds data-status="active" when active
+      //    CSS:  a[data-status='active'] { font-weight: 700; }
+
+      // 3. Children as a function
+      <Link to="/about">
+        {({ isActive }) => <span>{isActive ? '▸ ' : ''}About</span>}
+      </Link>
+    </script>
+    <p>By default a link is active when the current URL <em>starts with</em> its path. So <code>/projects</code> is active on <code>/projects/42</code> too (good for menus). The home link <code>/</code> would be active everywhere, so give it <code>activeOptions={{ exact: true }}</code>:</p>
+    <script type="text/code" data-lang="tsx">
+      <Link to="/" activeOptions={{ exact: true }} activeProps={{ className: 'font-bold' }}>
+        Home
+      </Link>
+    </script>
+    <p>Chapter 8 covers <code>Link</code> fully: params, search, preload, replace and more.</p>
+
+    <h2>A first "not found"</h2>
+    <p>Open <code>/does-not-exist</code>. No route matches, so the router shows the root's <code>notFoundComponent</code>, <em>inside</em> the root layout (your nav is still there). Let's give it a way home:</p>
+    <script type="text/code" data-lang="tsx">
+      function NotFound() {
+        return (
+          <section>
+            <h1>Page not found</h1>
+            <p>The page you asked for doesn't exist.</p>
+            <Link to="/">Back to TaskBoard</Link>
+          </section>
+        );
+      }
+
+      export const Route = createRootRoute({
+        component: RootLayout,
+        notFoundComponent: NotFound,
+      });
+    </script>
+    <p>You can also set one default for all routes on the router: <code>createRouter({ routeTree, defaultNotFoundComponent: NotFound })</code>. Chapter 14 explains how "not found" bubbles up to the nearest layout.</p>
+
+    <h2>Navigating from code (a peek)</h2>
+    <p>Sometimes you move after an action, not a click, like after saving a form. Use <code>useNavigate</code>:</p>
+    <script type="text/code" data-lang="tsx">
+      import { useNavigate } from '@tanstack/react-router';
+
+      function SaveButton() {
+        const navigate = useNavigate();
+        return (
+          <button onClick={async () => {
+            await save();
+            navigate({ to: '/about' }); // also type-checked
+          }}>
+            Save
+          </button>
+        );
+      }
+    </script>
+    <p>Rule of thumb: <strong>if the user clicks to go somewhere, use <code>Link</code>.</strong> Use <code>navigate</code> only after something happens (a save, a timer, a login).</p>
+
+    <h2>TaskBoard so far</h2>
+    <div class="tree">src/routes/
+├── __root.tsx     <span class="c">nav + &lt;Outlet /&gt; + notFoundComponent + devtools</span>
+├── index.tsx      <span class="c">/</span>
+└── about.tsx      <span class="c">/about</span></div>
+    <p>Open the devtools: on <code>/about</code> you'll see two matches, <code>__root__</code> and <code>/about</code>. That list is the "matches" from chapter 1, now real.</p>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add <code>src/routes/pricing.tsx</code> by creating an empty file. Add it to the nav.</li>
+        <li>Style the active link with <code>activeProps</code>. Check that "Home" is <em>only</em> active on <code>/</code>.</li>
+        <li>Rename the export in <code>about.tsx</code> from <code>Route</code> to <code>AboutRoute</code>. What happens? Change it back.</li>
+        <li>Remove <code>&lt;Outlet /&gt;</code> from the root. What do you see on <code>/about</code>? Why?</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

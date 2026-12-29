@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Read, search, and paginate posts · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a aria-current="page" href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 9</div><p class="eyebrow">CHAPTER 09 OF 16</p><h1>Read, search, and paginate posts</h1><p class="lead">The public feed should show published posts, in a predictable order.</p><article class="lesson"><section><h2>src/app/page.tsx</h2><p>This is the complete file in <a href="blog-app/src/app/page.tsx">blog-app/src/app/page.tsx</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">tsx</div><pre><code>import Link from 'next/link';
+import { and, desc, eq, ilike } from 'drizzle-orm';
+import { db } from '@/db';
+import { posts, users } from '@/db/schema';
+
+export default async function Home({ searchParams }: {
+  searchParams: Promise&lt;{ q?: string; page?: string; error?: string }&gt;;
+}) {
+  const params = await searchParams;
+  const q = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
+  const parsed = Number(params.page ?? 1);
+  const page = Number.isInteger(parsed) ? Math.min(1000, Math.max(1, parsed)) : 1;
+  const rows = await db.select({
+    id: posts.id, title: posts.title, createdAt: posts.createdAt, author: users.name,
+  }).from(posts).innerJoin(users, eq(posts.authorId, users.id))
+    .where(and(eq(posts.published, true), q ? ilike(posts.title, `%${q}%`) : undefined))
+    .orderBy(desc(posts.createdAt), desc(posts.id)).limit(11).offset((page - 1) * 10);
+  const next = rows.length &gt; 10;
+  const href = (n: number) =&gt; `/?q=${encodeURIComponent(q)}&amp;page=${n}`;
+  return &lt;&gt;
+    &lt;p className=&quot;eyebrow&quot;&gt;READ • LEARN • SHARE&lt;/p&gt;&lt;h1&gt;Small ideas, written down.&lt;/h1&gt;
+    {params.error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{params.error}&lt;/p&gt;}
+    &lt;form className=&quot;search&quot;&gt;&lt;label htmlFor=&quot;q&quot;&gt;Search titles&lt;/label&gt;
+      &lt;input id=&quot;q&quot; name=&quot;q&quot; defaultValue={q} maxLength={100} /&gt;&lt;button&gt;Search&lt;/button&gt;&lt;/form&gt;
+    {rows.slice(0, 10).map(post =&gt; &lt;article key={post.id}&gt;
+      &lt;p className=&quot;muted&quot;&gt;{post.author} · {post.createdAt.toISOString().slice(0, 10)}&lt;/p&gt;
+      &lt;h2&gt;&lt;Link href={`/posts/${post.id}`}&gt;{post.title}&lt;/Link&gt;&lt;/h2&gt;
+    &lt;/article&gt;)}
+    {rows.length === 0 &amp;&amp; &lt;p&gt;No published posts here yet.&lt;/p&gt;}
+    &lt;nav aria-label=&quot;Pagination&quot;&gt;{page &gt; 1 &amp;&amp; &lt;Link href={href(page - 1)}&gt;Previous&lt;/Link&gt;}
+      &lt;span&gt;Page {page}&lt;/span&gt;{next &amp;&amp; &lt;Link href={href(page + 1)}&gt;Next&lt;/Link&gt;}&lt;/nav&gt;
+  &lt;/&gt;;
+}</code></pre></section><section><h2>Trace the query</h2><ol class="steps"><li>Await searchParams. Limit the search string to 100 characters and turn the page into a bounded positive integer.</li><li>select chooses a small public result. It does not select user emails or password hashes.</li><li>innerJoin adds the author name by matching authorId to users.id.</li><li>and combines the publication rule with an optional title search. An undefined optional condition is left out.</li><li>ilike matches case-insensitive text. The surrounding % means “contains”. The input is parameterized; % and _ typed by the reader still act as search wildcards.</li><li>Order by createdAt and id descending, then use an offset. We request 11 rows to know whether a ten-row page has a next page.</li><li>slice(0, 10) shows the visible rows. encodeURIComponent keeps the search text safe inside the next-page URL.</li></ol></section><section><h2>src/app/layout.tsx</h2><p>This is the complete file in <a href="blog-app/src/app/layout.tsx">blog-app/src/app/layout.tsx</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">tsx</div><pre><code>import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { getUser } from '@/lib/auth';
+import { logout } from './actions/auth';
+import './styles.css';
+
+export const metadata = { title: 'Small Blog — learn Drizzle', description: 'A learning project with Next.js and PostgreSQL' };
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  const user = await getUser();
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;
+    &lt;header&gt;&lt;Link href=&quot;/&quot;&gt;Small Blog&lt;/Link&gt;&lt;nav aria-label=&quot;Main navigation&quot;&gt;
+      {user ? &lt;&gt;&lt;span&gt;Hello, {user.name}&lt;/span&gt;
+        {user.role === 'admin' &amp;&amp; &lt;Link href=&quot;/admin&quot;&gt;Admin&lt;/Link&gt;}
+        &lt;form action={logout}&gt;&lt;button&gt;Log out&lt;/button&gt;&lt;/form&gt;&lt;/&gt;
+        : &lt;&gt;&lt;Link href=&quot;/login&quot;&gt;Log in&lt;/Link&gt;&lt;Link href=&quot;/register&quot;&gt;Register&lt;/Link&gt;&lt;/&gt;}
+    &lt;/nav&gt;&lt;/header&gt;
+    &lt;main&gt;{children}&lt;/main&gt;
+    &lt;footer&gt;A small project for learning. Posts contain plain text.&lt;/footer&gt;
+  &lt;/body&gt;&lt;/html&gt;;
+}</code></pre></section><p>The layout reads the signed-in user and shows navigation. Pages run on the Node.js runtime because the driver and password helper use Node. force-dynamic keeps this teaching app request-time rendered. We still call revalidatePath after writes so affected routes refresh correctly. We do not turn on Cache Components or add shared caching around personalized reads.</p><aside class="note"><strong>Keep this in mind</strong><p>Every public post read has a published=true condition. Do not fetch every post and rely on the UI to hide drafts. The server should avoid returning the private rows in the first place. Offset paging is a good start; use a cursor for a larger feed that changes frequently.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Where do you add a category filter?</p><details><summary>Check your answer</summary><p>Add the column through a migration, validate the query input, and combine another condition in the server query. Keep the published condition.</p></details></div><div class="exercise"><p>Why are two orderBy columns useful?</p><details><summary>Check your answer</summary><p>Several posts can share a timestamp. The unique ID gives a stable order within ties.</p></details></div></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/09-read-and-search-posts" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="08-server-actions-and-forms.html"><small>← Previous</small>Forms and Server Actions</a><a href="10-admin-create-edit-delete.html"><small>Next →</small>Admin: create, edit, update, delete</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

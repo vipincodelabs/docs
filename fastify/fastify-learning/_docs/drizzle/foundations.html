@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect to a practice database, describe the blog tables, and turn that description into a reviewed migration."><title>Give your data a home. · Fastify Field Guide</title><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><div class="layout"><aside class="sidebar"><a class="brand" href="../index.html"><b>F<span>↗</span></b> BACKEND<br><small>THE LEARNING LIBRARY</small></a><p class="edition">Drizzle ORM 0.45.2 · Kit 0.31.5 · PostgreSQL · Reviewed 13 November 2026</p><nav aria-label="Course"><a href="../index.html" >Learning hub</a><details class="track-nav" ><summary>Fastify essentials</summary><a href="../fastify/index.html" ><span>01</span>Foundations</a><a href="../fastify/chapter-02.html" ><span>02</span>Composition and testing</a></details><details class="track-nav" ><summary>Products API · MongoDB</summary><a href="../fastify/architecture.html" ><span>01</span>Architecture and request flow</a><a href="../products/persistence.html" ><span>02</span>Persistence with Mongoose</a><a href="../products/crud.html" ><span>03</span>Products CRUD workshop</a><a href="../products/operations.html" ><span>04</span>Load and failure</a></details><details class="track-nav" open><summary>Drizzle classroom · PostgreSQL</summary><a href="index.html" ><span>01</span>Drizzle: start here</a><a href="foundations.html" aria-current="page"><span>02</span>Drizzle: foundations</a><a href="queries.html" ><span>03</span>Drizzle: daily queries</a><a href="relations.html" ><span>04</span>Drizzle: connected data</a><a href="advanced.html" ><span>05</span>Drizzle: advanced</a><a href="project.html" ><span>06</span>Drizzle: blog workshop</a></details><details class="track-nav" ><summary>Task Desk · Capstone</summary><a href="../project/index.html" ><span>01</span>Task Desk · Plan</a><a href="../project/database.html" ><span>02</span>Task Desk · Database</a><a href="../project/build.html" ><span>03</span>Task Desk · Build</a><a href="../project/practice.html" ><span>04</span>Task Desk · Practice</a></details><details class="track-nav" ><summary>Fastify integrations · Optional</summary><a href="../ecosystem/index.html" ><span>01</span>Ecosystem reading map</a><a href="../ecosystem/concepts.html" ><span>02</span>Cookies, identity and OpenAPI</a><a href="../ecosystem/practice.html" ><span>03</span>Ecosystem · Hands-on</a></details><details class="track-nav" ><summary>MCP · Optional study</summary><a href="../mcp/index.html" ><span>01</span>Fastify &amp; MCP</a></details></nav><label class="search-label" for="search">Find a section on this page</label><input id="search" type="search" placeholder="Find a concept…"><div id="search-status" role="status"></div><p class="side-note">One track at a time.<br>Lessons open offline; exercises need their listed tools.</p></aside>
+<div class="workspace"><header class="topbar"><span>THE BACKEND NOTEBOOK</span><a href="https://orm.drizzle.team/">Drizzle documentation ↗</a></header><main id="main"><div class="hero"><p class="track-position"><a href="../index.html#track-drizzle">Drizzle classroom · PostgreSQL</a> / Lesson 2 of 6</p><p class="eyebrow">DRIZZLE CLASSROOM / LEARN BY BUILDING</p><h1>Give your data a home.</h1><p class="intro">Connect to a practice database, describe the blog tables, and turn that description into a reviewed migration.</p><div class="tags"><span>Drizzle + PostgreSQL</span><span>TypeScript + ESM</span><span>Blog workshop</span></div></div><div class="lesson-layout"><article><section id="your-place" data-section><p class="section-number">01 / LESSON</p><h2>Before you start</h2><p><strong>Prerequisites:</strong> Read the Drizzle introduction and prepare the isolated blog package.</p><p><strong>Learning goal:</strong> Store Asha once, then store her posts with author ids. The schema describes the storage rules; a migration creates those rules in PostgreSQL.</p><p><strong>Working files:</strong> <a href="../../examples/drizzle-blog/src/schema.ts">examples/drizzle-blog/src/schema.ts</a> defines the blog storage rules.</p><aside class="note"><strong>Workspace · Drizzle classroom · PostgreSQL</strong><p>examples/drizzle-blog/; its own package and PostgreSQL database. Runnable command-line data layer.</p></aside><p class="section-next">Next on this page: <a href="#setup">Prepare an isolated practice project</a>.</p></section><section id="setup" data-section><p class="section-number">02 / LESSON</p><h2>Prepare an isolated practice project</h2><p>Use a maintained Node.js 22+ release and a running PostgreSQL server. Create a dedicated empty database named <code>drizzle_blog</code> and a login that owns it using your database administration tool. Use this database only for these lessons. If you need server installation help, follow the <a href="https://www.postgresql.org/download/">official PostgreSQL download guide</a> for your operating system.</p><p>Open a terminal at this repository root. The files already exist; you do not need to type them all before seeing a result. Installing packages below affects the example project only. On macOS/Linux use npm and cp in place of npm.cmd and Copy-Item.</p><figure class="code"><figcaption>PowerShell · example project only</figcaption><pre><code>cd examples/drizzle-blog
+npm.cmd install
+Copy-Item .env.example .env
+# Edit your local .env: set your own database user, password and host.
+npm.cmd run typecheck</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>The URL format is <code>postgresql://USER:PASSWORD@HOST:5432/drizzle_blog</code>. URL-encode special characters inside credentials. Keep .env private. The template is a placeholder; it does not create a user or database. Never print the full connection string when debugging.</p><p>Working file: <a href="../../examples/drizzle-blog/package.json">examples/drizzle-blog/package.json</a>.</p><figure class="code"><figcaption>examples/drizzle-blog/package.json</figcaption><pre><code>{
+  &quot;name&quot;: &quot;drizzle-blog-classroom&quot;,
+  &quot;private&quot;: true,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;scripts&quot;: {
+    &quot;typecheck&quot;: &quot;tsc --noEmit&quot;,
+    &quot;db:generate&quot;: &quot;node --env-file=.env node_modules/drizzle-kit/bin.cjs generate&quot;,
+    &quot;db:migrate&quot;: &quot;node --env-file=.env node_modules/drizzle-kit/bin.cjs migrate&quot;,
+    &quot;db:studio&quot;: &quot;node --env-file=.env node_modules/drizzle-kit/bin.cjs studio&quot;,
+    &quot;seed&quot;: &quot;node --env-file=.env --import tsx src/seed.ts&quot;,
+    &quot;demo&quot;: &quot;node --env-file=.env --import tsx src/demo.ts&quot;
+  },
+  &quot;dependencies&quot;: {
+    &quot;drizzle-orm&quot;: &quot;0.45.2&quot;,
+    &quot;pg&quot;: &quot;8.16.3&quot;
+  },
+  &quot;devDependencies&quot;: {
+    &quot;@types/node&quot;: &quot;22.15.30&quot;,
+    &quot;@types/pg&quot;: &quot;8.15.5&quot;,
+    &quot;drizzle-kit&quot;: &quot;0.31.5&quot;,
+    &quot;tsx&quot;: &quot;4.20.6&quot;,
+    &quot;typescript&quot;: &quot;5.9.3&quot;
+  }
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Working file: <a href="../../examples/drizzle-blog/tsconfig.json">examples/drizzle-blog/tsconfig.json</a>.</p><figure class="code"><figcaption>examples/drizzle-blog/tsconfig.json</figcaption><pre><code>{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;ES2022&quot;, &quot;module&quot;: &quot;NodeNext&quot;, &quot;moduleResolution&quot;: &quot;NodeNext&quot;,
+    &quot;strict&quot;: true, &quot;noUncheckedIndexedAccess&quot;: true, &quot;esModuleInterop&quot;: true,
+    &quot;skipLibCheck&quot;: true, &quot;types&quot;: [&quot;node&quot;], &quot;noEmit&quot;: true
+  },
+  &quot;include&quot;: [&quot;src/**/*.ts&quot;, &quot;drizzle.config.ts&quot;]
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><div class="exercise"><h3>Try it yourself</h3><p>Why do we use a separate package.json here?</p><details><summary>Check your reasoning</summary><p>The existing Fastify starter teaches MongoDB. This Drizzle workshop can have its own dependencies and database without changing how that application starts.</p></details></div><p class="section-next">Next on this page: <a href="#connect">Open a connection, and close it when finished</a>.</p></section><section id="connect" data-section><p class="section-number">03 / LESSON</p><h2>Open a connection, and close it when finished</h2><p>Working file: <a href="../../examples/drizzle-blog/src/db.ts">examples/drizzle-blog/src/db.ts</a>.</p><figure class="code"><figcaption>examples/drizzle-blog/src/db.ts</figcaption><pre><code>import { Pool } from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import * as schema from './schema.js';
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error('Set DATABASE_URL');
+export const pool = new Pool({ connectionString, max: 5 });
+export const db = drizzle({ client: pool, schema });</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Pool manages reusable database connections. Drizzle receives that pool as its client. Passing schema makes the 0.45.x relational query API available later. Ordinary select/from queries also use imported table objects directly.</p><p>The scripts use Node’s <code>--env-file=.env</code> before importing the code. That is why process.env.DATABASE_URL exists. An environment file does not load itself just because it is present. The explicit check fails early if the URL is missing.</p><figure class="code"><figcaption>Connection lifecycle pattern · tables must exist first</figcaption><pre><code>import { db, pool } from './db.js';
+import { users } from './schema.js';
+
+try {
+  console.log(await db.select().from(users));
+} finally {
+  await pool.end();
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>A short script closes the pool in finally, including after failure. A web server usually creates one pool for its process and closes it during shutdown. Creating a pool per request wastes connections. Our max: 5 is a small workshop setting; real capacity must account for all application instances.</p><p>Official reading for this lesson:</p><ul><li><a href="https://orm.drizzle.team/docs/get-started-postgresql">Connect PostgreSQL</a></li></ul><p class="section-next">Next on this page: <a href="#schema">Describe a table one column at a time</a>.</p></section><section id="schema" data-section><p class="section-number">04 / LESSON</p><h2>Describe a table one column at a time</h2><figure class="code"><figcaption>Excerpt from src/schema.ts · do not replace the full file</figcaption><pre><code>export const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+});</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>pgTable gives the database table its name. serial creates a generated integer using a sequence. primaryKey identifies each user. text stores text. notNull rejects missing values, and unique prevents duplicate email values as stored. Unique text is case-sensitive by default: this is not yet a complete email identity policy. Normalize and validate emails at the application boundary if you need that policy.</p><p>Generated ids can have gaps after failed inserts. That is normal. Do not use them as a count of rows. An empty string is still text; notNull does not mean “contains a useful name.” Runtime validation should reject blank names.</p><div class="exercise"><h3>Try it yourself</h3><p>If name has notNull(), can we insert an empty string? What about omitting it?</p><details><summary>Check your reasoning</summary><p>An empty string satisfies NOT NULL. Omitting name has no default and fails. Reject an empty or whitespace-only name in your runtime input validation.</p></details></div><p class="section-next">Next on this page: <a href="#full-schema">Read the complete blog schema</a>.</p></section><section id="full-schema" data-section><p class="section-number">05 / LESSON</p><h2>Read the complete blog schema</h2><p>Start with users and posts. Then trace each references arrow. A post belongs to one author. A post has many comments. Tags are shared through post_tags: one post can have many tags and one tag can belong to many posts. post_events records publication events in the same transaction as publication.</p><p>Working file: <a href="../../examples/drizzle-blog/src/schema.ts">examples/drizzle-blog/src/schema.ts</a>.</p><figure class="code"><figcaption>examples/drizzle-blog/src/schema.ts</figcaption><pre><code>import { relations, sql } from 'drizzle-orm';
+import {
+  pgTable, serial, integer, text, timestamp, pgEnum, index, primaryKey, check,
+} from 'drizzle-orm/pg-core';
+
+export const postStatus = pgEnum('post_status', ['draft', 'published']);
+
+export const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+});
+
+export const posts = pgTable('posts', {
+  id: serial('id').primaryKey(),
+  authorId: integer('author_id').notNull().references(() =&gt; users.id),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  status: postStatus('status').notNull().default('draft'),
+  views: integer('views').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+}, (t) =&gt; [
+  index('posts_author_idx').on(t.authorId),
+  index('posts_feed_idx').on(t.status, t.id),
+  check('posts_views_nonnegative', sql`${t.views} &gt;= 0`),
+  check('posts_publication_consistent', sql`(
+    (${t.status} = 'draft' AND ${t.publishedAt} IS NULL) OR
+    (${t.status} = 'published' AND ${t.publishedAt} IS NOT NULL)
+  )`),
+]);
+
+export const comments = pgTable('comments', {
+  id: serial('id').primaryKey(),
+  postId: integer('post_id').notNull().references(() =&gt; posts.id, { onDelete: 'cascade' }),
+  authorId: integer('author_id').notNull().references(() =&gt; users.id),
+  body: text('body').notNull(),
+}, (t) =&gt; [index('comments_post_idx').on(t.postId)]);
+
+export const tags = pgTable('tags', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull().unique(),
+});
+
+export const postTags = pgTable('post_tags', {
+  postId: integer('post_id').notNull().references(() =&gt; posts.id, { onDelete: 'cascade' }),
+  tagId: integer('tag_id').notNull().references(() =&gt; tags.id, { onDelete: 'cascade' }),
+}, (t) =&gt; [
+  primaryKey({ columns: [t.postId, t.tagId] }),
+  index('post_tags_tag_idx').on(t.tagId),
+]);
+
+export const postEvents = pgTable('post_events', {
+  id: serial('id').primaryKey(),
+  postId: integer('post_id').notNull().references(() =&gt; posts.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// These are the 0.45.x relational query definitions, not the v1 RC API.
+export const usersRelations = relations(users, ({ many }) =&gt; ({ posts: many(posts) }));
+export const postsRelations = relations(posts, ({ one, many }) =&gt; ({
+  author: one(users, { fields: [posts.authorId], references: [users.id] }),
+  comments: many(comments),
+}));
+export const commentsRelations = relations(comments, ({ one }) =&gt; ({
+  post: one(posts, { fields: [comments.postId], references: [posts.id] }),
+}));
+
+export type Post = typeof posts.$inferSelect;
+export type NewPost = typeof posts.$inferInsert;</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>The pair (post_id, tag_id) is the join table’s primary key. It rejects attaching the same tag to the same post twice. Cascade on a post’s comments means deleting that post deletes its comments too. User references have no cascade, so deleting an author with referenced content is rejected. These are deliberate data ownership decisions.</p><p>A default applies when an insert omits a value. It does not keep updating it later. Our published_at starts null; publishPost sets it explicitly. The CHECK constraint connects status and published_at so a published post cannot lack its publication time.</p><div class="exercise"><h3>Try it yourself</h3><p>Would deleting a tag delete the post? Why does post_tags need two ids?</p><details><summary>Check your reasoning</summary><p>Deleting a tag deletes only its linking rows because the cascade points from the tag to post_tags. Posts remain. Each link identifies one post and one tag; neither id alone is unique in that table.</p></details></div><p>Official reading for this lesson:</p><ul><li><a href="https://orm.drizzle.team/docs/column-types/pg">PostgreSQL column types</a></li><li><a href="https://orm.drizzle.team/docs/indexes-constraints">Constraints and indexes</a></li></ul><p class="section-next">Next on this page: <a href="#types">Infer types, then validate real input separately</a>.</p></section><section id="types" data-section><p class="section-number">06 / LESSON</p><h2>Infer types, then validate real input separately</h2><figure class="code"><figcaption>TypeScript · author 1 is only an illustrative id</figcaption><pre><code>type Post = typeof posts.$inferSelect;
+type NewPost = typeof posts.$inferInsert;
+
+const draft: NewPost = {
+  authorId: 1, slug: 'my-first-post', title: 'My first post', body: 'Hello!',
+};
+// id, status, views and createdAt have defaults.
+// A selected row includes its stored values.</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>The insert type tells you what can be omitted during insertion. The select type describes the returned row. TypeScript can catch an invalid status literal, but it cannot inspect JSON from a client. Do not expose NewPost directly as an HTTP body contract: it includes internal fields such as authorId, views and status.</p><p>A create-post request should allow title, slug and body. Get authorId from the authenticated user, choose draft status in the application, and build the insert object explicitly. Keep API validation schemas separate from persistence tables.</p><p class="section-next">Next on this page: <a href="#migrations">Make the real database match the schema</a>.</p></section><section id="migrations" data-section><p class="section-number">07 / LESSON</p><h2>Make the real database match the schema</h2><p>Working file: <a href="../../examples/drizzle-blog/drizzle.config.ts">examples/drizzle-blog/drizzle.config.ts</a>.</p><figure class="code"><figcaption>examples/drizzle-blog/drizzle.config.ts</figcaption><pre><code>import { defineConfig } from 'drizzle-kit';
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error('Set DATABASE_URL before running Drizzle Kit');
+
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: './src/schema.ts',
+  out: './drizzle',
+  dbCredentials: { url },
+});</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><figure class="code"><figcaption>PowerShell · run from examples/drizzle-blog</figcaption><pre><code>npm.cmd run db:generate
+# Open the generated SQL in drizzle/ and read it.
+npm.cmd run db:migrate
+npm.cmd run seed
+npm.cmd run demo</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Generate compares your schema to saved migration snapshots and writes SQL. Migrate applies pending files to the configured database. Editing schema.ts alone changes neither the tables nor existing rows. Commit the generated migration SQL and metadata together in your own project. Apply each migration once per database through your deployment process.</p><div class="table-wrap"><table><thead><tr><th scope="col">Tool</th><th scope="col">Use it for</th><th scope="col">Remember</th></tr></thead><tbody><tr><td>generate → migrate</td><td>Reviewed schema changes with committed history</td><td>This is the workflow used in this course.</td></tr><tr><td>push</td><td>Quick experiments against disposable databases</td><td>It changes the database directly; it is not our reviewed migration history.</td></tr><tr><td>pull</td><td>Introspecting an existing database</td><td>Review the generated representation before adopting it.</td></tr><tr><td>studio</td><td>Looking at data through a browser</td><td>Treat edits as real database changes.</td></tr></tbody></table></div><div class="exercise"><h3>Try it yourself</h3><p>You add summary to schema.ts, then immediately query it. PostgreSQL says the column does not exist. What did you miss?</p><details><summary>Check your reasoning</summary><p>Generate a migration, review it, then apply it to the database you are querying. Also confirm that Kit and the running script use the same database configuration without printing credentials.</p></details></div><p>Official reading for this lesson:</p><ul><li><a href="https://orm.drizzle.team/docs/migrations">Migration overview</a></li><li><a href="https://orm.drizzle.team/docs/drizzle-kit-generate">Generate</a></li><li><a href="https://orm.drizzle.team/docs/drizzle-kit-migrate">Migrate</a></li></ul><p class="section-next">Next on this page: <a href="#use-it">Practice and checkpoint</a>.</p></section><section id="use-it" data-section><p class="section-number">08 / LESSON</p><h2>Practice and checkpoint</h2><p><strong>Try without the answer:</strong> Create the blog tables in a disposable local database. Read the generated SQL before applying it. Try a post whose author does not exist.</p><p><strong>Evidence of understanding:</strong> You can explain the foreign-key rejection and why a TypeScript inferred insert type cannot validate a network request.</p><p>Continue within this track: <a href="queries.html">Drizzle: daily queries</a>.</p></section><p id="no-results" hidden>No matching sections. Clear the search to show this page again.</p></article><aside class="toc"><strong>ON THIS PAGE</strong><nav aria-label="On this page"><a href="#your-place">Before you start</a><a href="#setup">Prepare an isolated practice project</a><a href="#connect">Open a connection, and close it when finished</a><a href="#schema">Describe a table one column at a time</a><a href="#full-schema">Read the complete blog schema</a><a href="#types">Infer types, then validate real input separately</a><a href="#migrations">Make the real database match the schema</a><a href="#use-it">Practice and checkpoint</a></nav><button type="button" id="print">Print / save PDF</button></aside></div><nav class="pager" aria-label="Lesson pagination"><a href="index.html">← Drizzle: start here</a><a href="queries.html">Drizzle: daily queries →</a></nav><footer>Fastify Field Guide · Original learning examples · Sources linked within each lesson.<br>Installed versions are recorded in package-lock.json. Recheck compatibility before upgrading.</footer></main></div></div></body></html>

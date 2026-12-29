@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>14 · Errors and not found — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="14">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 14 · Part 4 — Real-world app</p>
+      <h1>Errors and not found</h1>
+      <p class="lead">Things go wrong: the network drops, the server says 500, a project was deleted, someone types a URL that doesn't exist. A good app shows a calm, useful message in the right place and lets the user recover. TanStack Router gives you the tools to do that per route, so the rest of the screen keeps working.</p>
+      <div class="meta">
+        <span class="chip">⏱ 30 min</span>
+        <span class="chip">TaskBoard: error pages, 404s</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Three different "bad" states</h2>
+    <p>Before code, separate three situations that beginners often mix up:</p>
+    <div class="table-wrap"><table>
+      <tr><th>State</th><th>What it means</th><th>TaskBoard example</th><th>Shown by</th></tr>
+      <tr><td><strong>Pending</strong></td><td>Still loading. Nothing is wrong yet.</td><td>Project is being fetched</td><td><code>pendingComponent</code></td></tr>
+      <tr><td><strong>Not found</strong></td><td>The request worked, but the thing doesn't exist. Normal and expected.</td><td><code>/projects/9999</code>, <code>/projcts</code> (typo)</td><td><code>notFoundComponent</code></td></tr>
+      <tr><td><strong>Error</strong></td><td>Something broke: network, server, a bug in a component.</td><td>API returns 500, a <code>undefined.name</code> crash</td><td><code>errorComponent</code></td></tr>
+    </table></div>
+    <p>They need different words for the user. "This project doesn't exist" is not the same as "Something went wrong, try again". Mixing them confuses people: a retry button on a deleted project will never help.</p>
+
+    <h2>How errors travel: up to the nearest errorComponent</h2>
+    <p>When something throws in a route's <code>beforeLoad</code>, <code>loader</code> or <code>component</code>, the router catches it and looks for an <code>errorComponent</code>: first on that route, then on its parent, then the parent's parent, up to the root, and finally the router's <code>defaultErrorComponent</code>.</p>
+    <div class="tree">__root                    <span class="c">errorComponent? (catch-all)</span>
+└── _app                  <span class="c">errorComponent ✓  ← shell stays, content shows error</span>
+    └── projects
+        └── $projectId    <span class="c">errorComponent ✓  ← project header disappears, tabs too</span>
+            └── tasks     <span class="c">(none)  loader throws 500 here ↑ caught by $projectId</span></div>
+    <p>The error component <strong>replaces the route that caught the error</strong> (and everything below it). Everything above keeps rendering. So the question "where do I put error components?" is really "what should stay on screen when this part fails?"</p>
+
+    <h3>A default for the whole app</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import { createRouter } from '@tanstack/react-router';
+      import { RouteError } from '@/components/route-error';
+      import { NotFoundPage } from '@/components/not-found-page';
+      import { PendingState } from '@/components/pending-state';
+
+      export const router = createRouter({
+        routeTree,
+        context: { queryClient, auth },
+        defaultErrorComponent: RouteError,      // any route without its own errorComponent
+        defaultNotFoundComponent: NotFoundPage, // any route without its own notFoundComponent
+        defaultPendingComponent: PendingState,
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>router.ts</code> sets <code>defaultErrorComponent: RouteError</code>, <code>defaultNotFoundComponent: NotFoundPage</code>, <code>defaultPendingComponent: PendingState</code> and <code>defaultPendingMs: 150</code>. The pieces live in <code>components/shared/state-panels.tsx</code> and <code>components/shared/not-found-page.tsx</code>, so every screen fails and loads the same way.</p>
+    </div>
+
+    <h2>The errorComponent and its props</h2>
+    <p>An error component receives three props:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Prop</th><th>What it is</th></tr>
+      <tr><td><code>error</code></td><td>Whatever was thrown (usually an <code>Error</code>). Don't show <code>error.message</code> to users blindly: it may be technical or leak internals.</td></tr>
+      <tr><td><code>reset</code></td><td>Clears the error boundary so the route tries to render again.</td></tr>
+      <tr><td><code>info</code></td><td>React's error info (<code>componentStack</code>) when the error came from rendering. Useful for logging.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/components/route-error.tsx">
+      import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+      import { useQueryErrorResetBoundary } from '@tanstack/react-query';
+      import { useEffect } from 'react';
+
+      export function RouteError({ error, reset }: ErrorComponentProps) {
+        const router = useRouter();
+        const queryReset = useQueryErrorResetBoundary();
+
+        useEffect(() => {
+          // A failed suspense query stays failed until reset: allow it to fetch again.
+          queryReset.reset();
+        }, [queryReset]);
+
+        const offline = !navigator.onLine;
+
+        return (
+          <div role="alert" className="error-panel">
+            <h2>{offline ? 'You are offline' : 'Something went wrong'}</h2>
+            <p>{offline ? 'Check your connection and try again.' : 'We could not load this part of the page.'}</p>
+            <button
+              onClick={() => {
+                // Re-run beforeLoad + loaders of the current matches, then render again.
+                router.invalidate();
+                reset();
+              }}
+            >
+              Try again
+            </button>
+            {import.meta.env.DEV && <pre>{String(error)}</pre>}
+          </div>
+        );
+      }
+    </script>
+
+    <h3>reset() vs router.invalidate()</h3>
+    <p>This trips everyone up once:</p>
+    <ul>
+      <li><strong><code>reset()</code></strong> only clears the error boundary and re-renders. If the error came from the <strong>loader</strong>, the loader is <em>not</em> re-run, so the same error comes right back.</li>
+      <li><strong><code>router.invalidate()</code></strong> re-runs <code>beforeLoad</code> and loaders. That's what you want after a failed fetch. When the loader succeeds, the router clears the error state itself.</li>
+    </ul>
+    <p>Calling both (as above) covers render errors and loader errors with one button.</p>
+
+    <h2>Errors per layout: keep the shell alive</h2>
+    <p>If only the default error component exists and the tasks loader fails, which route catches it? The nearest route with an error component. Without your own, that is the default at the very top, and depending on setup it may replace the whole app shell. The user loses the sidebar and the way out.</p>
+    <p>Fix: give the important layouts their own error component, so the <em>outer</em> frame survives.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+      import { requireLogin } from '@/middleware/auth.middleware';
+      import { AppShell } from '@/components/layout/app-shell';
+      import { RouteError } from '@/components/route-error';
+      import { NotFoundPage } from '@/components/not-found-page';
+
+      export const Route = createFileRoute('/_app')({
+        beforeLoad: requireLogin,
+        component: () => (
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        ),
+        // These render INSIDE _app's parent (root), i.e. instead of the shell.
+        // For errors in child pages, the children's own errorComponent (or default) renders
+        // inside <Outlet />, and the shell stays.
+        errorComponent: RouteError,
+        notFoundComponent: NotFoundPage,
+      });
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Where does it render?</span>
+      <p>A route's <code>errorComponent</code> takes the place of that route's <em>own</em> component. So <code>_app</code>'s error component appears where the shell was (the shell itself failed). An error in <code>/projects/42/tasks</code> is caught by the nearest route at or above <code>tasks</code> that has one, and appears inside that route's parent <code>&lt;Outlet /&gt;</code>. With <code>defaultErrorComponent</code> set, <em>every</em> route effectively has one, so the error appears right where the failing route was, and all layouts above stay.</p>
+    </div>
+    <p>With <code>defaultErrorComponent</code> set, a failing <code>tasks</code> loader shows the error <strong>in the tasks tab</strong>. The project header, the tabs and the app shell stay. The user can click another tab. That's the behaviour you want.</p>
+    <p>Give a route a custom error component when the message should be specific:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks')({
+        loader: ({ context, params }) => context.queryClient.ensureQueryData(tasksQuery(params.projectId)),
+        errorComponent: ({ reset }) => {
+          const router = useRouter();
+          return (
+            <p role="alert">
+              The task list could not be loaded.{' '}
+              <button onClick={() => { router.invalidate(); reset(); }}>Retry</button>
+            </p>
+          );
+        },
+        component: TasksPage,
+      });
+    </script>
+
+    <h2>Logging errors: onError and onCatch</h2>
+    <p>You want to know when users hit errors. Two hooks help:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Called when</th><th>Use it for</th></tr>
+      <tr><td><code>onError</code> (route)</td><td>The route's <code>beforeLoad</code> or <code>loader</code> throws.</td><td>Logging loader failures; you may also throw a different error from it.</td></tr>
+      <tr><td><code>onCatch</code> (route)</td><td>The route's error boundary catches anything (including render errors).</td><td>Logging render crashes with <code>info.componentStack</code>.</td></tr>
+      <tr><td><code>defaultOnCatch</code> (router)</td><td>Any route's boundary catches, if the route has no own <code>onCatch</code>.</td><td>One global logger.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx (logging)">
+      import { reportError } from '@/lib/error-reporting';
+
+      export const router = createRouter({
+        routeTree,
+        context: { queryClient, auth },
+        defaultErrorComponent: RouteError,
+        defaultOnCatch: (error, errorInfo) => {
+          // Ids only: route id, error name. Never the URL's search, the user's email, tokens or bodies.
+          reportError(error, { route: router.state.matches.at(-1)?.routeId, stack: errorInfo.componentStack });
+        },
+      });
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">No personal data in error reports</span>
+      <p>It's tempting to attach <code>location.href</code> to every report. Don't: it can contain tokens (<code>/share/abc123</code>), emails in search params, or ids that identify a person. Send the <strong>route id</strong> (<code>/_link/share/$token</code>), which has the shape without the values.</p>
+    </div>
+
+    <h2>Not found, part 1: unknown URLs</h2>
+    <p>When no route matches the URL (<code>/projcts</code>), the router renders a <code>notFoundComponent</code>. Which one? By default (<code>notFoundMode: 'fuzzy'</code>) it finds the <strong>deepest route that did match</strong> and has a <code>notFoundComponent</code>, and renders it there.</p>
+    <div class="tree">URL: /projects/42/setings      <span class="c">(typo: "setings")</span>
+
+matched:  __root → _app → projects → $projectId → ✗ "setings"
+                                       ↑
+               nearest route with a notFoundComponent renders it inside its parent's Outlet,
+               so the shell (and project header, if $projectId has one) stays on screen</div>
+    <div class="table-wrap"><table>
+      <tr><th><code>notFoundMode</code></th><th>Behaviour</th><th>Good for</th></tr>
+      <tr><td><code>'fuzzy'</code> (default)</td><td>The nearest matched parent with a <code>notFoundComponent</code> shows it. The layout around stays.</td><td>Apps with shells: the user keeps the navigation.</td></tr>
+      <tr><td><code>'root'</code></td><td>Always the root route's <code>notFoundComponent</code>, full page.</td><td>Simple sites with one 404 page.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import { createRootRouteWithContext, Outlet, Link } from '@tanstack/react-router';
+      import type { RouterContext } from '../router';
+
+      export const Route = createRootRouteWithContext<RouterContext>()({
+        component: () => <Outlet />,
+        // Last line of defence: a URL outside every layout (e.g. /zzz when logged out).
+        notFoundComponent: () => (
+          <main>
+            <h1>Page not found</h1>
+            <p>The address may be mistyped, or the page was moved.</p>
+            <Link to="/">Go to the start page</Link>
+          </main>
+        ),
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/__root.tsx</code> sets <code>notFoundComponent: NotFoundPage</code>, and <code>routes/_app/route.tsx</code> sets it too, so an unknown URL inside the logged-in area keeps the app shell.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Splat routes swallow not-found</span>
+      <p>A splat route (<code>docs/$.tsx</code>) matches <em>everything</em> under <code>/docs/</code>, so the router never sees an unknown URL there. It's now your loader's job to throw <code>notFound()</code> for a doc that doesn't exist.</p>
+    </div>
+
+    <h2>Not found, part 2: missing records with notFound()</h2>
+    <p>The URL <code>/projects/9999</code> matches a route perfectly. The router can't know project 9999 doesn't exist; only your loader can. So the loader says so by throwing <code>notFound()</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { createFileRoute, notFound, Link } from '@tanstack/react-router';
+      import { NotFoundError } from '@/lib/fake-api';
+      import { projectQuery } from '@/modules/projects/api/projects.queries';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: async ({ context: { queryClient }, params: { projectId } }) => {
+          try {
+            return await queryClient.ensureQueryData(projectQuery(projectId));
+          } catch (error) {
+            // Translate the API's "404" into the router's "not found". Everything else stays an error.
+            if (error instanceof NotFoundError) throw notFound();
+            throw error;
+          }
+        },
+        notFoundComponent: () => (
+          <div>
+            <h2>Project not found</h2>
+            <p>It may have been deleted, or you followed an old link.</p>
+            <Link to="/projects" search={{ page: 1 }}>Back to all projects</Link>
+          </div>
+        ),
+        component: ProjectLayout,
+      });
+    </script>
+    <p>Where does that <code>notFoundComponent</code> render? A <code>notFound()</code> thrown from a route's loader is handled by <strong>that route's</strong> <code>notFoundComponent</code> if it has one, otherwise by the nearest parent's. It takes the place of the route's component, so the projects layout and app shell around it stay.</p>
+
+    <h3>Sending not-found to a specific route</h3>
+    <p>Sometimes a child knows the <em>parent's</em> thing is missing. Target the route by id:</p>
+    <script type="text/code" data-lang="ts" data-file="tasks.$taskId.tsx (loader)">
+      // The task's project doesn't exist → show the PROJECT's not-found page, not the task's.
+      throw notFound({ routeId: '/_app/projects/$projectId' });
+    </script>
+    <p>You can also pass <code>data</code> to <code>notFound({ data: { reason: 'archived' } })</code> and read it in the <code>notFoundComponent</code> via its <code>data</code> prop, to vary the message.</p>
+
+    <h3>Making a shared "not found" helper</h3>
+    <p>Every detail loader will wrap the same try/catch. Make it one helper:</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/router-errors.ts">
+      import { notFound } from '@tanstack/react-router';
+      import { NotFoundError } from './fake-api';
+
+      /** Runs a loader fetch and turns the API's "not found" into the router's notFound(). */
+      export async function orNotFound<T>(promise: Promise<T>): Promise<T> {
+        try {
+          return await promise;
+        } catch (error) {
+          if (error instanceof NotFoundError) throw notFound();
+          throw error;
+        }
+      }
+
+      // Usage in a loader:
+      // loader: ({ context, params }) => orNotFound(context.queryClient.ensureQueryData(projectQuery(params.projectId)))
+    </script>
+
+    <h2>Mapping API errors to the right screen</h2>
+    <p>A real API answers with status codes. Decide once, centrally, what each one means for the UI:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Status</th><th>Meaning</th><th>What the router should do</th><th>How</th></tr>
+      <tr><td><strong>401</strong></td><td>Not logged in / session expired</td><td>Go to login, come back after</td><td><code>throw redirect({ to: '/login', search: { redirect } })</code> or a global Query <code>onError</code></td></tr>
+      <tr><td><strong>403</strong></td><td>Logged in, but not allowed</td><td>"You don't have access" in place of the page</td><td>throw a <code>ForbiddenError</code>, render it in <code>errorComponent</code></td></tr>
+      <tr><td><strong>404 / 410</strong></td><td>Doesn't exist / no longer exists</td><td>Friendly not-found</td><td><code>throw notFound()</code></td></tr>
+      <tr><td><strong>400 / 422</strong></td><td>Bad input (usually a form)</td><td>Show next to the form, not as a page error</td><td>Handle in the mutation, <code>form.setError(...)</code></td></tr>
+      <tr><td><strong>5xx / network</strong></td><td>Server or connection problem</td><td>Error panel with "Try again"</td><td>let it throw → <code>errorComponent</code></td></tr>
+    </table></div>
+    <script type="text/code" data-lang="ts" data-file="src/lib/api-errors.ts">
+      import { notFound, redirect } from '@tanstack/react-router';
+
+      export class ApiError extends Error {
+        constructor(public status: number, public code?: string) {
+          super(`API ${status}`);
+        }
+      }
+      export class ForbiddenError extends Error {}
+
+      /** Use in loaders: turns API errors into router actions. */
+      export async function routeFetch<T>(promise: Promise<T>, currentHref: string): Promise<T> {
+        try {
+          return await promise;
+        } catch (e) {
+          if (e instanceof ApiError) {
+            if (e.status === 401) throw redirect({ to: '/login', search: { redirect: currentHref } });
+            if (e.status === 403) throw new ForbiddenError();
+            if (e.status === 404 || e.status === 410) throw notFound();
+          }
+          throw e; // 5xx, network: the errorComponent shows "try again"
+        }
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/components/route-error.tsx (forbidden branch)">
+      export function RouteError({ error, reset }: ErrorComponentProps) {
+        if (error instanceof ForbiddenError) {
+          // No retry button: retrying won't grant access.
+          return <p role="alert">You don't have access to this page. Ask an admin if you need it.</p>;
+        }
+        // ...generic "something went wrong" with Try again
+      }
+    </script>
+
+    <h2>Errors inside a component: CatchBoundary</h2>
+    <p>Route error components catch errors for a whole route. Sometimes you want a smaller box: a chart widget that may crash should not take down the dashboard. Use <code>CatchBoundary</code>, the router's own error boundary component:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      import { CatchBoundary, createFileRoute } from '@tanstack/react-router';
+      import { Suspense } from 'react';
+
+      function DashboardPage() {
+        return (
+          <div className="grid">
+            <ProjectsSummary />
+            <CatchBoundary
+              getResetKey={() => 'activity'} // change the key to reset the boundary
+              errorComponent={() => <p>Activity is unavailable right now.</p>}
+              onCatch={(error) => console.error(error)}
+            >
+              <Suspense fallback={<p>Loading activity…</p>}>
+                <ActivityWidget />
+              </Suspense>
+            </CatchBoundary>
+          </div>
+        );
+      }
+    </script>
+    <p>Pair <code>&lt;Suspense&gt;</code> (for the loading state) with <code>CatchBoundary</code> (for the error state) around any non-critical piece loaded with <code>prefetchQuery</code> + <code>useSuspenseQuery</code> (chapter 12). Then a slow or broken widget stays local.</p>
+
+    <h2>What if the error happens in a guard or redirect?</h2>
+    <ul>
+      <li><code>throw redirect()</code> and <code>throw notFound()</code> are <strong>not errors</strong>. The router handles them specially; they never reach <code>errorComponent</code>.</li>
+      <li>A real error thrown in <code>beforeLoad</code> (e.g. the session check crashed) goes to the error component like any other. Loaders below don't run.</li>
+      <li>In <code>onError</code> you may convert: <code>onError: (e) =&gt; { if (isAuthError(e)) throw redirect({ to: '/login' }) }</code>.</li>
+    </ul>
+
+    <h2>Decision table</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Situation</th><th>Throw / return</th><th>User sees</th></tr>
+      <tr><td>Data still loading (&gt; <code>pendingMs</code>)</td><td>nothing (router waits)</td><td><code>pendingComponent</code></td></tr>
+      <tr><td>URL matches no route</td><td>nothing (router decides)</td><td>nearest <code>notFoundComponent</code></td></tr>
+      <tr><td>Record doesn't exist (API 404)</td><td><code>throw notFound()</code></td><td>route's <code>notFoundComponent</code></td></tr>
+      <tr><td>Session expired (401)</td><td><code>throw redirect({ to: '/login', … })</code></td><td>login page, comes back after</td></tr>
+      <tr><td>Not allowed (403)</td><td><code>throw new ForbiddenError()</code></td><td>"no access" in <code>errorComponent</code></td></tr>
+      <tr><td>Server down, network gone</td><td>let it throw</td><td><code>errorComponent</code> with "Try again"</td></tr>
+      <tr><td>Bug while rendering</td><td>(thrown by React)</td><td><code>errorComponent</code>, logged via <code>onCatch</code></td></tr>
+      <tr><td>Widget fails, page is fine</td><td>let it throw inside <code>CatchBoundary</code></td><td>small message in the widget only</td></tr>
+      <tr><td>Form input rejected (422)</td><td>handle in the mutation</td><td>field errors next to the form</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Open <code>/projects/9999</code>: you should see "Project not found" inside the app shell.</li>
+        <li>Make <code>api.listTasks</code> throw <code>new Error('boom')</code>. Open the tasks tab: the error must appear in the tab, with the project header still visible. Click "Try again" after removing the throw.</li>
+        <li>Remove <code>router.invalidate()</code> from the retry button and see why <code>reset()</code> alone isn't enough for loader errors.</li>
+        <li>Type <code>/projects/42/setings</code>. Then set <code>notFoundMode: 'root'</code> on the router and compare.</li>
+        <li>Add a <code>defaultOnCatch</code> that logs only the route id. Check nothing personal is in the log.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

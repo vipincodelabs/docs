@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>9. Modern JavaScript &amp; Next Steps — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b9">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 9 — Modern JavaScript &amp; Next Steps</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 09</span>
+      <h1 style="border:0;margin-top:8px">Modern JavaScript &amp; Next Steps</h1>
+      <p class="lead">JavaScript is not finished. Every year it gets a few <b>new features</b>. In this chapter you will learn <b>who</b> adds them and <b>how</b>, take a tour of the newest features, and then step out of the browser: you will run JavaScript with <b>Node.js</b>, install tools with <b>npm</b>, keep your code clean with <b>ESLint and Prettier</b>, and prove it works with <b>tests</b>. These are the everyday tools of a real JavaScript developer.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 19 runnable examples</span>
+        <span class="pill">🗺️ 14 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Who decides what goes into JavaScript (TC39) and the 5 stages of a proposal</li>
+            <li>What "ES2015", "ES2023" and so on mean</li>
+            <li>The most useful new features from ES2020 to ES2025</li>
+            <li>How to run JavaScript files with Node.js</li>
+            <li>npm, <code>package.json</code>, versions like <code>^1.2.3</code>, and npm scripts</li>
+            <li>What a linter (ESLint) and a formatter (Prettier) do</li>
+            <li>How to write unit tests, and the "red, green, refactor" habit</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Chapters 1–3: values, functions, arrays and objects</li>
+            <li>Chapter 4: <code>try</code> / <code>catch</code> and errors</li>
+            <li>Chapter 6: promises and <code>async</code> / <code>await</code></li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">You will also open a <b>terminal</b> (the black window where you type commands). If you have never used one, don't worry: every command is explained.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Boxes without a <b>▶ Run</b> button show terminal commands or files: those you type or create on your own computer.</div>
+
+      <!-- ======================================================
+           1. TC39
+           ====================================================== -->
+      <h2 id="tc39"><span class="sec-num">01</span> How JavaScript Evolves (TC39)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The official name of JavaScript's rule book is <b>ECMAScript</b> (say "EK-ma-script", short <b>ES</b>). A group of people called <b>TC39</b> writes this rule book. Every year they publish a new edition with a few new features, named after the year: <b>ES2015</b>, <b>ES2016</b> … <b>ES2025</b>. Browsers and Node.js then build those features into their engines.</p>
+      </div>
+
+      <p>Think of JavaScript like a <b>language such as English</b>. Nobody "owns" English, but a dictionary decides which new words are official. For JavaScript, the "dictionary" is the <b>ECMAScript specification</b> (the <b>spec</b>): a long document that says exactly how every piece of the language must work. The group that edits it is TC39.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Word</th><th>What it means</th></tr>
+        <tr><td><b>Ecma International</b></td><td>An organisation that publishes standards (rule books) for computers. It owns the JavaScript standard.</td></tr>
+        <tr><td><b>TC39</b></td><td>"Technical Committee number 39" of Ecma. People from browser makers (Google, Mozilla, Apple, Microsoft), companies and universities. They meet about every two months.</td></tr>
+        <tr><td><b>ECMAScript / ES</b></td><td>The name of the language standard. "JavaScript" is what everyone calls it.</td></tr>
+        <tr><td><b>Spec</b></td><td>Short for <i>specification</i>: the rule book itself. Engines follow it.</td></tr>
+        <tr><td><b>Proposal</b></td><td>An idea for a new feature, written down so TC39 can discuss it.</td></tr>
+        <tr><td><b>Engine</b></td><td>The program that runs JS: V8 (Chrome, Node), SpiderMonkey (Firefox), JavaScriptCore (Safari). See Chapter 8.</td></tr>
+      </table></div>
+
+      <h3 id="tc39-stages">The journey of a new feature: stages 0 to 4</h3>
+      <p>A new feature does not appear overnight. It moves through <b>stages</b>, like a student moving from class to class. At each stage the idea must pass a test before it can go up. Many ideas stop early and never reach stage 4. That is fine: it keeps the language safe, because <b>a feature can never be removed once it ships</b> (old websites would break).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="The five TC39 stages from idea to finished">
+          <line class="d-line" x1="80" y1="70" x2="680" y2="70" marker-end="url(#arrow)"/>
+          <g class="c-red"><circle class="d-tint" cx="80" cy="70" r="30"/></g>
+          <text class="d-title d-center" x="80" y="78">0</text>
+          <g class="c-orange"><circle class="d-tint" cx="230" cy="70" r="30"/></g>
+          <text class="d-title d-center" x="230" y="78">1</text>
+          <g class="c-yellow"><circle class="d-tint" cx="380" cy="70" r="30"/></g>
+          <text class="d-title d-center" x="380" y="78">2</text>
+          <g class="c-blue"><circle class="d-tint" cx="530" cy="70" r="30"/></g>
+          <text class="d-title d-center" x="530" y="78">3</text>
+          <g class="c-green"><circle class="d-solid" cx="680" cy="70" r="30"/></g>
+          <text class="d-title d-center" x="680" y="78" style="fill:#111">4</text>
+
+          <text class="d-strong d-center" x="80" y="128">Idea</text>
+          <text class="d-text d-center" x="80" y="152">"Wouldn't it</text>
+          <text class="d-text d-center" x="80" y="172">be nice if…"</text>
+          <text class="d-muted d-center" x="80" y="200">anyone can</text>
+          <text class="d-muted d-center" x="80" y="218">suggest it</text>
+
+          <text class="d-strong d-center" x="230" y="128">Proposal</text>
+          <text class="d-text d-center" x="230" y="152">a problem and</text>
+          <text class="d-text d-center" x="230" y="172">a rough plan</text>
+          <text class="d-muted d-center" x="230" y="200">a "champion"</text>
+          <text class="d-muted d-center" x="230" y="218">leads it</text>
+
+          <text class="d-strong d-center" x="380" y="128">Draft</text>
+          <text class="d-text d-center" x="380" y="152">first exact</text>
+          <text class="d-text d-center" x="380" y="172">spec text</text>
+          <text class="d-muted d-center" x="380" y="200">"we probably</text>
+          <text class="d-muted d-center" x="380" y="218">want this"</text>
+
+          <text class="d-strong d-center" x="530" y="128">Candidate</text>
+          <text class="d-text d-center" x="530" y="152">design is done,</text>
+          <text class="d-text d-center" x="530" y="172">engines build it</text>
+          <text class="d-muted d-center" x="530" y="200">tests are written,</text>
+          <text class="d-muted d-center" x="530" y="218">only small fixes</text>
+
+          <text class="d-strong d-center" x="680" y="128">Finished</text>
+          <text class="d-text d-center" x="680" y="152">2 engines ship it,</text>
+          <text class="d-text d-center" x="680" y="172">goes in next ES</text>
+          <text class="d-muted d-center" x="680" y="200">part of the</text>
+          <text class="d-muted d-center" x="680" y="218">language forever</text>
+
+          <rect class="d-box-plain" x="20" y="244" width="720" height="44" rx="10"/>
+          <text class="d-text d-center" x="380" y="271">Every June a new edition is published with all features that reached stage 4 that year.</text>
+        </svg>
+        <figcaption>The <b>TC39 process</b>. (There is also a small "stage 2.7" between 2 and 3, added in 2024: the design is approved and only waiting for tests.)</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">Like a new law</span>A citizen has an idea (stage 0). A member of parliament agrees to push it (stage 1, the "champion"). A first draft of the law is written (stage 2). The final text is approved and the police start training (stage 3). The law is published and is now real (stage 4).</div>
+
+      <h3 id="es-timeline">The ES versions timeline</h3>
+      <p>For a long time JavaScript hardly changed. Then in 2015 came a <b>huge</b> update called <b>ES6</b> (also called <b>ES2015</b>). Since then TC39 publishes a smaller update <b>every year</b>, named by year. When people say "modern JavaScript", they mean ES2015 and later.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Timeline of ECMAScript versions from ES3 to ES2025">
+          <line class="d-line" x1="30" y1="150" x2="740" y2="150"/>
+
+          <g class="c-red"><circle class="d-tint" cx="50" cy="150" r="10"/></g>
+          <text class="d-strong d-center" x="50" y="125">ES3</text>
+          <text class="d-muted d-center" x="50" y="105">1999</text>
+          <text class="d-text" x="30" y="185">old IE days</text>
+
+          <g class="c-orange"><circle class="d-tint" cx="140" cy="150" r="10"/></g>
+          <text class="d-strong d-center" x="140" y="125">ES5</text>
+          <text class="d-muted d-center" x="140" y="105">2009</text>
+          <text class="d-text" x="110" y="205">"use strict",</text>
+          <text class="d-text" x="110" y="223">JSON, forEach</text>
+
+          <g class="c-yellow"><circle class="d-solid" cx="250" cy="150" r="16"/></g>
+          <text class="d-strong d-center" x="250" y="125">ES2015 (ES6)</text>
+          <text class="d-muted d-center" x="250" y="105">the BIG one</text>
+          <text class="d-text" x="215" y="250">let, const, =&gt;,</text>
+          <text class="d-text" x="215" y="268">classes, modules,</text>
+          <text class="d-text" x="215" y="286">promises, `${}`</text>
+
+          <g class="c-blue"><circle class="d-tint" cx="350" cy="150" r="9"/></g>
+          <text class="d-strong d-center" x="350" y="62">2016</text>
+          <text class="d-muted d-center" x="350" y="80">** includes</text>
+          <g class="c-blue"><circle class="d-tint" cx="410" cy="150" r="9"/></g>
+          <text class="d-strong d-center" x="410" y="125">2017</text>
+          <text class="d-muted d-center" x="410" y="105">async/await</text>
+          <g class="c-blue"><circle class="d-tint" cx="470" cy="150" r="9"/></g>
+          <text class="d-strong d-center" x="470" y="62">2018</text>
+          <text class="d-muted d-center" x="470" y="80">...spread {}</text>
+          <g class="c-blue"><circle class="d-tint" cx="530" cy="150" r="9"/></g>
+          <text class="d-strong d-center" x="530" y="125">2019</text>
+          <text class="d-muted d-center" x="530" y="105">flat()</text>
+
+          <g class="c-green"><circle class="d-tint" cx="590" cy="150" r="9"/></g>
+          <g class="c-green"><circle class="d-tint" cx="620" cy="150" r="9"/></g>
+          <g class="c-green"><circle class="d-tint" cx="650" cy="150" r="9"/></g>
+          <g class="c-green"><circle class="d-tint" cx="680" cy="150" r="9"/></g>
+          <g class="c-green"><circle class="d-tint" cx="710" cy="150" r="9"/></g>
+          <g class="c-green"><circle class="d-solid" cx="740" cy="150" r="11"/></g>
+          <text class="d-strong d-center" x="665" y="125">2020 → 2025</text>
+          <text class="d-muted d-center" x="665" y="105">one small update a year</text>
+          <text class="d-text" x="560" y="190">?.  ??  replaceAll</text>
+          <text class="d-text" x="560" y="210">at()  findLast()</text>
+          <text class="d-text" x="560" y="230">toSorted()  groupBy</text>
+          <text class="d-text" x="560" y="250">Set union() …</text>
+          <text class="d-muted" x="560" y="280">section 2 shows these</text>
+        </svg>
+        <figcaption>ES2015 was a giant jump. After it, small yearly steps. <b>ES6 = ES2015</b>; after that people use the year (nobody says "ES12").</figcaption>
+      </figure>
+
+      <p>You can ask your engine some quick questions to see which features it already knows. Run this:</p>
+
+<pre data-run data-title="what-does-my-engine-know.js"><code>// Feature detection: "does this thing exist here?"
+const checks = {
+  "ES2015 arrow functions": (() =&gt; true)(),
+  "ES2017 async functions": typeof (async () =&gt; {}) === "function",
+  "ES2020 globalThis": typeof globalThis === "object",
+  "ES2022 Array .at()": typeof [].at === "function",
+  "ES2023 toSorted()": typeof [].toSorted === "function",
+  "ES2024 Object.groupBy": typeof Object.groupBy === "function",
+  "ES2025 Set union()": typeof new Set().union === "function",
+  "ES2025 RegExp.escape": typeof RegExp.escape === "function",
+};
+
+for (const [feature, ok] of Object.entries(checks)) {
+  console.log(ok ? "✅" : "❌", feature);
+}</code></pre>
+
+      <p>This trick is called <b>feature detection</b>: you check if a feature <b>exists</b> before you use it. It is much better than checking the browser name, because browsers change every month.</p>
+
+      <h3 id="check-support">"Can I use it?" — checking browser support</h3>
+      <p>A feature reaching stage 4 does <b>not</b> mean every user has it. Some people use old phones or old browsers. Before you use a brand-new feature in a real website, check these places:</p>
+      <ol class="steps">
+        <li><strong>MDN Web Docs (developer.mozilla.org)</strong>Every feature page ends with a <b>Browser compatibility</b> table: green = supported, red = not, with the first version number.</li>
+        <li><strong>caniuse.com</strong>Type a feature name (for example "array at"). It shows which browsers support it and the <b>percentage of users worldwide</b> who can use it today.</li>
+        <li><strong>The "Baseline" badge</strong>On MDN you will see <b>Baseline: Widely available</b> (safe to use everywhere) or <b>Newly available</b> (works in all main browsers, but only recently). A simple rule for beginners: use "Widely available" freely, and be careful with the rest.</li>
+      </ol>
+
+      <h3 id="transpilers">Transpilers and polyfills</h3>
+      <p>What if you want to write modern code but must support old browsers too? There are two helpers:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="A transpiler rewrites new syntax into old syntax; a polyfill adds missing functions">
+          <text class="d-title" x="20" y="34">Transpiler: rewrites new SYNTAX</text>
+          <rect class="d-box" x="20" y="50" width="250" height="70" rx="10"/>
+          <text class="d-mono" x="36" y="80">const add = (a, b) =&gt;</text>
+          <text class="d-mono" x="36" y="102">  a + b;</text>
+          <g class="c-purple"><rect class="d-tint" x="310" y="58" width="140" height="54" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="82">Babel / TS</text>
+          <text class="d-muted d-center" x="380" y="100">build step</text>
+          <rect class="d-box" x="490" y="50" width="250" height="70" rx="10"/>
+          <text class="d-mono" x="506" y="80">var add = function (a, b)</text>
+          <text class="d-mono" x="506" y="102">{ return a + b; };</text>
+          <line class="d-line" x1="272" y1="85" x2="306" y2="85" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="452" y1="85" x2="486" y2="85" marker-end="url(#arrow)"/>
+
+          <text class="d-title" x="20" y="164">Polyfill: adds a missing FUNCTION</text>
+          <rect class="d-box" x="20" y="180" width="320" height="76" rx="10"/>
+          <text class="d-mono" x="36" y="208">if (!Array.prototype.at) {</text>
+          <text class="d-mono" x="36" y="228">  Array.prototype.at = ...</text>
+          <text class="d-mono" x="36" y="248">}</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="180" width="360" height="76" rx="10"/></g>
+          <text class="d-text" x="396" y="208">Old browser has no .at()?</text>
+          <text class="d-text" x="396" y="230">The polyfill writes it in plain JS,</text>
+          <text class="d-text" x="396" y="250">so your code can call it anyway.</text>
+          <line class="d-line" x1="342" y1="218" x2="376" y2="218" marker-end="url(#arrow-green)"/>
+        </svg>
+        <figcaption>New <b>syntax</b> (like <code>=&gt;</code>) can't be "added" with code, so a <b>transpiler</b> rewrites it. A missing <b>function</b> (like <code>.at()</code>) can be added with a <b>polyfill</b>.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Transpiler</th><th>Polyfill</th></tr>
+        <tr><td><b>Fixes</b></td><td>new <b>syntax</b>: <code>=&gt;</code>, <code>?.</code>, <code>??</code>, classes</td><td>new <b>functions</b>: <code>.at()</code>, <code>Object.groupBy</code>, <code>structuredClone</code></td></tr>
+        <tr><td><b>How</b></td><td>rewrites your code into older code <b>before</b> it reaches the browser</td><td>a small script that runs first and fills the gap <b>in</b> the browser</td></tr>
+        <tr><td><b>Examples</b></td><td>Babel, TypeScript, esbuild, SWC</td><td>core-js, hand-written fallbacks</td></tr>
+      </table></div>
+
+      <p>Here is a tiny, homemade polyfill for <code>Array.prototype.at</code>. We give it a different name (<code>myAt</code>) so we don't touch the real one:</p>
+
+<pre data-run data-title="tiny-polyfill.js"><code>// A polyfill only adds the function when it is missing.
+function myAt(array, index) {
+  // turn a negative index into a positive one: -1 → last
+  const i = index &lt; 0 ? array.length + index : index;
+  return array[i];   // undefined when out of range, just like .at()
+}
+
+const letters = ["a", "b", "c", "d"];
+console.log(myAt(letters, 0));    // "a"
+console.log(myAt(letters, -1));   // "d"
+console.log(myAt(letters, 10));   // undefined
+
+// Same answers as the real one:
+console.log(letters.at(-1));      // "d"</code></pre>
+
+      <div class="callout note"><span class="callout-title">Adding to Array.prototype?</span>Real polyfills attach the function to <code>Array.prototype</code>, so every array gets it. That uses <b>prototypes</b>, explained in <a href="../../02-oops/chapters/03-prototypes.html">OOP Chapter 3</a>. Never add your <b>own</b> made-up methods to built-in prototypes: a future version of JavaScript may add a method with the same name and your site breaks. (This really happened: it's why the method is called <code>includes</code> and not <code>contains</code>.)</div>
+
+      <div class="callout tip"><span class="callout-title">Do you need them today?</span>Usually not much. All modern browsers update themselves, and most of ES2015–ES2022 works everywhere. Tools like <b>Vite</b> transpile for you when you build. You mainly need to think about it for very new features (ES2024+) or very old browsers.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>ECMAScript</b> is the official standard; <b>TC39</b> is the group that changes it.</li>
+          <li>A proposal goes through <b>stages 0 → 4</b>. Only stage 4 features become part of the language.</li>
+          <li>A new edition comes out every year: <b>ES2015 (= ES6)</b> was the big one; after that ES2016, ES2017 … ES2025.</li>
+          <li>Check support on <b>MDN</b> or <b>caniuse.com</b>; use <b>feature detection</b> in code.</li>
+          <li><b>Transpilers</b> rewrite new syntax; <b>polyfills</b> add missing functions.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. RECENT FEATURES
+           ====================================================== -->
+      <h2 id="recent-features"><span class="sec-num">02</span> Recent Features Roundup (ES2020 – ES2025)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>This section is a <b>tour</b>. For each yearly edition from 2020 to 2025 you will see the most useful new features, a small example you can run, and a link to the chapter that explains it in depth. You don't need to remember all of them today. Come back here when you see something new in other people's code.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="The most useful features per year from ES2020 to ES2025">
+          <g class="c-blue"><rect class="d-tint" x="10" y="10" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="26" y="38">ES2020</text>
+          <text class="d-mono" x="26" y="64">a?.b   a ?? b</text>
+          <text class="d-mono" x="26" y="86">123n (BigInt)</text>
+          <text class="d-mono" x="26" y="108">Promise.allSettled</text>
+          <text class="d-mono" x="26" y="130">globalThis</text>
+
+          <g class="c-purple"><rect class="d-tint" x="260" y="10" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="276" y="38">ES2021</text>
+          <text class="d-mono" x="276" y="64">replaceAll()</text>
+          <text class="d-mono" x="276" y="86">||=   &amp;&amp;=   ??=</text>
+          <text class="d-mono" x="276" y="108">1_000_000</text>
+          <text class="d-mono" x="276" y="130">Promise.any</text>
+
+          <g class="c-green"><rect class="d-tint" x="510" y="10" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="526" y="38">ES2022</text>
+          <text class="d-mono" x="526" y="64">arr.at(-1)</text>
+          <text class="d-mono" x="526" y="86">Object.hasOwn</text>
+          <text class="d-mono" x="526" y="108">new Error(m, {cause})</text>
+          <text class="d-mono" x="526" y="130">top-level await, #x</text>
+
+          <g class="c-orange"><rect class="d-tint" x="10" y="150" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="26" y="178">ES2023</text>
+          <text class="d-mono" x="26" y="204">findLast()</text>
+          <text class="d-mono" x="26" y="226">toSorted() toReversed()</text>
+          <text class="d-mono" x="26" y="248">with(i, v)</text>
+          <text class="d-mono" x="26" y="270">#!/usr/bin/env node</text>
+
+          <g class="c-pink"><rect class="d-tint" x="260" y="150" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="276" y="178">ES2024</text>
+          <text class="d-mono" x="276" y="204">Object.groupBy</text>
+          <text class="d-mono" x="276" y="226">Promise.withResolvers</text>
+          <text class="d-mono" x="276" y="248">isWellFormed()</text>
+          <text class="d-mono" x="276" y="270">resizable buffers</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="510" y="150" width="240" height="130" rx="12"/></g>
+          <text class="d-title" x="526" y="178">ES2025</text>
+          <text class="d-mono" x="526" y="204">a.union(b) …</text>
+          <text class="d-mono" x="526" y="226">iterator helpers</text>
+          <text class="d-mono" x="526" y="248">RegExp.escape</text>
+          <text class="d-mono" x="526" y="270">Promise.try</text>
+        </svg>
+        <figcaption>Six years of new features at a glance. The rest of this section shows each box with runnable code.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Year</th><th>Feature</th><th>What it does (one line)</th><th>Learn it in depth</th></tr>
+        <tr><td>2020</td><td><code>?.</code></td><td>Stops safely if something is <code>null</code>/<code>undefined</code></td><td><a href="03-arrays-objects.html#optional-chaining">Ch 3</a></td></tr>
+        <tr><td>2020</td><td><code>??</code></td><td>Default value only for <code>null</code>/<code>undefined</code></td><td><a href="01-fundamentals.html#logical-operators">Ch 1</a></td></tr>
+        <tr><td>2020</td><td>BigInt <code>123n</code></td><td>Whole numbers of any size</td><td><a href="01-fundamentals.html#numbers">Ch 1</a></td></tr>
+        <tr><td>2020</td><td><code>Promise.allSettled</code></td><td>Wait for all promises, keep successes and failures</td><td><a href="06-async.html#promise-methods">Ch 6</a></td></tr>
+        <tr><td>2020</td><td><code>globalThis</code></td><td>The global object, same name everywhere</td><td>this section</td></tr>
+        <tr><td>2021</td><td><code>replaceAll</code></td><td>Replace every match in a string</td><td><a href="01-fundamentals.html#strings">Ch 1</a></td></tr>
+        <tr><td>2021</td><td><code>||=  &amp;&amp;=  ??=</code></td><td>Logical assignment</td><td><a href="01-fundamentals.html#logical-operators">Ch 1</a></td></tr>
+        <tr><td>2021</td><td><code>1_000_000</code></td><td>Underscores to make big numbers readable</td><td>this section</td></tr>
+        <tr><td>2021</td><td><code>Promise.any</code></td><td>First promise that <b>succeeds</b> wins</td><td><a href="06-async.html#promise-methods">Ch 6</a></td></tr>
+        <tr><td>2022</td><td><code>.at()</code></td><td>Index from the end with negative numbers</td><td><a href="03-arrays-objects.html#array-modify">Ch 3</a></td></tr>
+        <tr><td>2022</td><td><code>Object.hasOwn</code></td><td>Does the object itself have this key?</td><td><a href="../../02-oops/chapters/02-objects.html">OOP Ch 2</a></td></tr>
+        <tr><td>2022</td><td>Error <code>cause</code></td><td>Wrap one error inside another</td><td><a href="10-extras.html#error-cause">Ch 10</a></td></tr>
+        <tr><td>2022</td><td>Top-level <code>await</code></td><td><code>await</code> outside a function, in modules</td><td><a href="../../02-oops/chapters/06-modules-tooling.html">OOP Ch 6</a></td></tr>
+        <tr><td>2022</td><td>Class fields, <code>#private</code></td><td>Fields and private data in classes</td><td><a href="../../02-oops/chapters/05-es6-classes.html">OOP Ch 5</a></td></tr>
+        <tr><td>2023</td><td><code>findLast</code>, <code>findLastIndex</code></td><td>Search from the end</td><td><a href="03-arrays-objects.html#searching">Ch 3</a></td></tr>
+        <tr><td>2023</td><td><code>toSorted</code>, <code>toReversed</code>, <code>toSpliced</code>, <code>with</code></td><td>Change a <b>copy</b>, keep the original</td><td><a href="03-arrays-objects.html#non-mutating">Ch 3</a></td></tr>
+        <tr><td>2023</td><td>Hashbang <code>#!</code></td><td>First line that lets a JS file run as a command</td><td>this section</td></tr>
+        <tr><td>2024</td><td><code>Object.groupBy</code>, <code>Map.groupBy</code></td><td>Sort items into groups</td><td><a href="03-arrays-objects.html#grouping">Ch 3</a></td></tr>
+        <tr><td>2024</td><td><code>Promise.withResolvers</code></td><td>Make a promise and its resolve/reject in one line</td><td><a href="06-async.html#promise-methods">Ch 6</a></td></tr>
+        <tr><td>2024</td><td><code>isWellFormed</code>, <code>toWellFormed</code></td><td>Find / fix broken Unicode in strings</td><td>this section</td></tr>
+        <tr><td>2024</td><td>Resizable <code>ArrayBuffer</code>, <code>Atomics.waitAsync</code></td><td>Binary data that can grow; thread helpers</td><td><a href="10-extras.html#typed-arrays">Ch 10</a></td></tr>
+        <tr><td>2025</td><td><code>union</code>, <code>intersection</code>, <code>difference</code> …</td><td>Set maths</td><td><a href="03-arrays-objects.html#map-set">Ch 3</a></td></tr>
+        <tr><td>2025</td><td>Iterator helpers</td><td><code>.map()</code>, <code>.filter()</code>, <code>.take()</code> on iterators</td><td><a href="../../02-oops/chapters/07-advanced-objects.html">OOP Ch 7</a></td></tr>
+        <tr><td>2025</td><td><code>RegExp.escape</code></td><td>Make user text safe inside a regex</td><td><a href="04-core-concepts.html#regex">Ch 4</a></td></tr>
+        <tr><td>2025</td><td><code>Promise.try</code></td><td>Run a function, always get a promise back</td><td>this section</td></tr>
+        <tr><td>2025</td><td>JSON modules, <code>Float16Array</code></td><td>Import <code>.json</code> files; small floats</td><td>this section</td></tr>
+      </table></div>
+
+      <h3 id="es2020">ES2020: safe access, defaults and big numbers</h3>
+      <p>Optional chaining <code>?.</code> and nullish coalescing <code>??</code> are probably the two most used modern features. Together they read data that <b>might be missing</b> without crashing.</p>
+
+<pre data-run data-title="es2020.js"><code>const user = { name: "Ravi", address: null, settings: { volume: 0 } };
+
+// ?.  stop and give undefined if the left side is null/undefined
+console.log(user.address?.city);            // undefined (no crash!)
+console.log(user.settings?.volume);         // 0
+
+// ??  use the default only for null/undefined (0 is kept!)
+console.log(user.settings.volume ?? 50);    // 0
+console.log(user.settings.volume || 50);    // 50  ← the old way loses the 0
+
+// BigInt: whole numbers bigger than 2^53 stay exact
+console.log(2 ** 53 + 1);                   // 9007199254740992 (wrong!)
+console.log(2n ** 53n + 1n);                // 9007199254740993n
+
+// globalThis: the global object in every place
+// (window in browsers, global in Node, self in workers)
+console.log(typeof globalThis.setTimeout);  // "function"
+
+// Promise.allSettled: wait for all, never fail early
+Promise.allSettled([
+  Promise.resolve("photo.jpg uploaded"),
+  Promise.reject(new Error("video.mp4 too big")),
+]).then((results) =&gt; {
+  for (const r of results) {
+    console.log(r.status, r.status === "fulfilled" ? r.value : r.reason.message);
+  }
+});</code></pre>
+
+      <h3 id="es2021">ES2021: nicer strings, numbers and assignments</h3>
+
+<pre data-run data-title="es2021.js"><code>// replaceAll: every match, no regex needed
+const slug = "my first blog post".replaceAll(" ", "-");
+console.log(slug);                               // "my-first-blog-post"
+
+// Numeric separators: _ is ignored, it's only for your eyes
+const salary = 1_250_000;
+const bytes = 0b1111_0000;
+console.log(salary, bytes);                      // 1250000 240
+
+// Logical assignment
+const options = { title: "", retries: 0 };
+options.title ||= "Untitled";     // set if falsy      → "Untitled"
+options.retries ??= 3;            // set if null/undef → stays 0
+options.debug ??= false;          // missing → false
+console.log(options);
+
+// Promise.any: first SUCCESS wins (failures are ignored)
+const slowMirror = new Promise((res) =&gt; setTimeout(() =&gt; res("mirror B (slow)"), 300));
+const fastMirror = new Promise((res) =&gt; setTimeout(() =&gt; res("mirror A (fast)"), 100));
+const deadMirror = Promise.reject(new Error("mirror C is down"));
+
+Promise.any([slowMirror, fastMirror, deadMirror])
+  .then((winner) =&gt; console.log("Downloading from", winner));</code></pre>
+
+      <h3 id="es2022">ES2022: <code>.at()</code>, <code>hasOwn</code>, error causes and more</h3>
+
+<pre data-run data-title="es2022.js"><code>// .at(): negative index counts from the end
+const scores = [72, 88, 95, 61];
+console.log(scores.at(-1));          // 61 (last)
+console.log("hello".at(-2));         // "l"
+
+// Object.hasOwn: does THIS object have the key?
+const car = { brand: "Tata", year: undefined };
+console.log(Object.hasOwn(car, "year"));      // true (key exists)
+console.log(Object.hasOwn(car, "toString"));  // false (inherited, not own)
+
+// Error cause: keep the original error inside a new one
+function loadConfig(text) {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error("Config file is broken", { cause: err });
+  }
+}
+try {
+  loadConfig("{ bad json");
+} catch (err) {
+  console.log(err.message);            // "Config file is broken"
+  console.log("because:", err.cause.name);  // "SyntaxError"
+}</code></pre>
+
+      <p>Two more ES2022 features only work in special places, so we just explain them:</p>
+      <ul>
+        <li><b>Top-level <code>await</code></b>: inside an <b>ES module</b> you can write <code>const data = await fetch(url)</code> right at the top of the file, without wrapping it in an <code>async</code> function. The code boxes on this site are not modules, so here you still need an <code>async</code> function. Modules are taught in <a href="../../02-oops/chapters/06-modules-tooling.html">OOP Chapter 6</a>.</li>
+        <li><b>Class fields</b> (<code>count = 0;</code>) and <b>private fields</b> (<code>#secret</code>) inside classes. See <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>.</li>
+      </ul>
+
+<pre data-title="top-level-await.mjs (module only)"><code>// ✅ works in a module file (type="module" or .mjs)
+const response = await fetch("/api/settings.json");
+const settings = await response.json();
+console.log(settings);</code></pre>
+
+      <h3 id="es2023">ES2023: copy-and-change arrays, search from the end</h3>
+      <p>Old methods like <code>sort()</code> and <code>reverse()</code> <b>change the original array</b>. That causes surprising bugs when another part of the code still uses that array. The new <code>to...</code> methods return a <b>changed copy</b> and leave the original alone.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="sort changes the original array, toSorted returns a new one">
+          <text class="d-title" x="20" y="30">nums.sort()</text>
+          <rect class="d-box" x="20" y="45" width="200" height="44" rx="8"/>
+          <text class="d-mono" x="36" y="73">[3, 1, 2]</text>
+          <line class="d-line" x1="222" y1="67" x2="262" y2="67" marker-end="url(#arrow-red)"/>
+          <g class="c-red"><rect class="d-tint" x="266" y="45" width="200" height="44" rx="8"/></g>
+          <text class="d-mono" x="282" y="73">[1, 2, 3]</text>
+          <text class="d-text" x="490" y="66">the SAME array was changed;</text>
+          <text class="d-text" x="490" y="86">the old order is gone</text>
+
+          <text class="d-title" x="20" y="130">nums.toSorted()</text>
+          <rect class="d-box" x="20" y="145" width="200" height="44" rx="8"/>
+          <text class="d-mono" x="36" y="173">[3, 1, 2]</text>
+          <line class="d-line" x1="222" y1="167" x2="262" y2="167" marker-end="url(#arrow-green)"/>
+          <g class="c-green"><rect class="d-tint" x="266" y="145" width="200" height="44" rx="8"/></g>
+          <text class="d-mono" x="282" y="173">[1, 2, 3]</text>
+          <text class="d-text" x="490" y="166">a NEW array; the original</text>
+          <text class="d-text" x="490" y="186">[3, 1, 2] is still there</text>
+        </svg>
+        <figcaption><b>Mutating</b> (changes the original) vs <b>non-mutating</b> (makes a copy). Chapter 3 covers both families.</figcaption>
+      </figure>
+
+<pre data-run data-title="es2023.js"><code>const prices = [499, 99, 1299, 250];
+
+const cheapFirst = prices.toSorted((a, b) =&gt; a - b);
+console.log(cheapFirst);           // [99, 250, 499, 1299]
+console.log(prices);               // [499, 99, 1299, 250]  untouched!
+
+console.log(prices.toReversed());  // [250, 1299, 99, 499]
+console.log(prices.with(1, 100));  // replace index 1 in a copy
+console.log(prices.toSpliced(0, 2)); // copy without the first two
+
+// findLast / findLastIndex: search from the END
+const messages = [
+  { from: "Asha", text: "Hi" },
+  { from: "Ben", text: "Hello" },
+  { from: "Asha", text: "Are you there?" },
+];
+const lastFromAsha = messages.findLast((m) =&gt; m.from === "Asha");
+console.log(lastFromAsha.text);    // "Are you there?"
+console.log(messages.findLastIndex((m) =&gt; m.from === "Ben")); // 1</code></pre>
+
+      <p>ES2023 also made the <b>hashbang</b> line official. On Mac and Linux, this first line lets you run a JS file like a normal command (<code>./hello.js</code> instead of <code>node hello.js</code>):</p>
+<pre data-title="hello.js (first line is the hashbang)"><code>#!/usr/bin/env node
+console.log("I run like a program!");</code></pre>
+
+      <h3 id="es2024">ES2024: grouping, easier promises, safe strings</h3>
+
+<pre data-run data-title="es2024.js"><code>const orders = [
+  { id: 1, status: "paid", total: 400 },
+  { id: 2, status: "pending", total: 150 },
+  { id: 3, status: "paid", total: 920 },
+  { id: 4, status: "cancelled", total: 80 },
+];
+
+if (typeof Object.groupBy === "function") {
+  const byStatus = Object.groupBy(orders, (o) =&gt; o.status);
+  console.log(Object.keys(byStatus));          // ["paid", "pending", "cancelled"]
+  console.log(byStatus.paid.map((o) =&gt; o.id)); // [1, 3]
+} else {
+  console.log("Object.groupBy is not in this browser yet");
+}
+
+// Promise.withResolvers: a promise + its two "buttons", in one line
+if (typeof Promise.withResolvers === "function") {
+  const { promise, resolve } = Promise.withResolvers();
+  promise.then((v) =&gt; console.log("button pressed with:", v));
+  setTimeout(() =&gt; resolve("OK"), 200);   // press it later, from anywhere
+}
+
+// isWellFormed: is this string valid Unicode?
+const good = "Hello 👋";
+const broken = "Hello \uD83D";               // half of an emoji: broken
+console.log(good.isWellFormed?.(), broken.isWellFormed?.()); // true false
+console.log(broken.toWellFormed?.());        // "Hello �" (broken part replaced)</code></pre>
+
+      <div class="callout note"><span class="callout-title">Also in ES2024 (just so you know the names)</span><b>Resizable ArrayBuffer</b>: a block of binary memory that can grow (Chapter 10, typed arrays). <b>Atomics.waitAsync</b>: a tool for threads that share memory; you will probably never need it unless you write very low-level code. The regex <b>v flag</b> (<code>/[\p{L}--[a-z]]/v</code>) adds set operations inside character classes.</div>
+
+      <h3 id="es2025">ES2025: Set maths, iterator helpers and more</h3>
+      <p>These are the newest features. They work in current Chrome, Edge, Firefox and Node 22+, but maybe not in older browsers. That's why every one is wrapped in a <b>feature check</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Set union, intersection and difference shown as overlapping circles">
+          <g class="c-blue"><circle class="d-tint" cx="90" cy="105" r="60"/></g>
+          <g class="c-green"><circle class="d-tint" cx="150" cy="105" r="60"/></g>
+          <text class="d-strong d-center" x="120" y="200">a.union(b)</text>
+          <text class="d-muted d-center" x="120" y="30">everything</text>
+
+          <g class="c-blue"><circle class="d-box-plain" cx="340" cy="105" r="60"/></g>
+          <g class="c-green"><circle class="d-box-plain" cx="400" cy="105" r="60"/></g>
+          <g class="c-yellow"><path class="d-solid" d="M370,53 A60,60 0 0,1 370,157 A60,60 0 0,1 370,53 z"/></g>
+          <text class="d-strong d-center" x="370" y="200">a.intersection(b)</text>
+          <text class="d-muted d-center" x="370" y="30">only in both</text>
+
+          <g class="c-blue"><circle class="d-tint" cx="590" cy="105" r="60"/></g>
+          <circle cx="650" cy="105" r="60" style="fill:var(--bg);stroke:var(--line);stroke-width:1.5"/>
+          <text class="d-strong d-center" x="620" y="200">a.difference(b)</text>
+          <text class="d-muted d-center" x="620" y="30">in a, not in b</text>
+          <text class="d-strong d-center" x="565" y="110">a</text>
+          <text class="d-strong d-center" x="675" y="110">b</text>
+        </svg>
+        <figcaption>The new <b>Set</b> methods do what you learned in school maths. There is also <code>symmetricDifference</code>, <code>isSubsetOf</code>, <code>isSupersetOf</code> and <code>isDisjointFrom</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="es2025.js"><code>const asha = new Set(["js", "css", "react"]);
+const ben = new Set(["js", "python", "react"]);
+
+if (typeof asha.union === "function") {
+  console.log("all skills:", [...asha.union(ben)]);
+  console.log("both know:", [...asha.intersection(ben)]);
+  console.log("only Asha:", [...asha.difference(ben)]);
+  console.log("is {js} inside Asha's set?", new Set(["js"]).isSubsetOf(asha));
+} else {
+  console.log("Set methods are not supported here yet: update your browser 🙂");
+}
+
+// RegExp.escape: make user text safe to put inside a regex
+const search = "1+1=2?";
+if (typeof RegExp.escape === "function") {
+  const re = new RegExp(RegExp.escape(search));
+  console.log(re.test("is 1+1=2? yes"));   // true
+} else {
+  console.log("RegExp.escape not supported here yet");
+}
+
+// Promise.try: run a function and ALWAYS get a promise,
+// even if the function throws right away
+if (typeof Promise.try === "function") {
+  Promise.try(() =&gt; JSON.parse("not json"))
+    .catch((err) =&gt; console.log("caught nicely:", err.name));
+}</code></pre>
+
+      <p><b>Iterator helpers</b> let you call <code>map</code>, <code>filter</code>, <code>take</code> and friends directly on an <b>iterator</b>, lazily: they only do the work when you ask for the next value. Iterators are explained in <a href="../../02-oops/chapters/07-advanced-objects.html">OOP Chapter 7</a>; here is a short taste:</p>
+
+<pre data-run data-title="iterator-helpers.js"><code>const words = ["apple", "kiwi", "banana", "fig", "cherry", "mango"];
+
+if (typeof Iterator === "function" &amp;&amp; Iterator.prototype.take) {
+  const firstTwoLong = words
+    .values()                         // an iterator, not an array
+    .filter((w) =&gt; w.length &gt; 4)      // lazy: no work yet
+    .map((w) =&gt; w.toUpperCase())
+    .take(2)                          // stop after 2
+    .toArray();
+  console.log(firstTwoLong);          // ["APPLE", "BANANA"]
+} else {
+  console.log("Iterator helpers not supported here yet");
+}
+
+// Float16Array: numbers stored in only 2 bytes (less exact)
+if (typeof Float16Array === "function") {
+  const small = new Float16Array([1.1, 2.5]);
+  console.log(small[0], small[1]);    // 1.099609375 2.5 (1.1 can't be exact)
+}</code></pre>
+
+      <p>Finally, <b>JSON modules</b> let a module import a <code>.json</code> file directly. It only works in module files (see OOP Chapter 6):</p>
+<pre data-title="main.js (module)"><code>import config from "./config.json" with { type: "json" };
+console.log(config.appName);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">New is not always better</span>Don't rewrite working code just to use a shiny new feature. Use new features when they make code <b>clearer</b> or <b>safer</b> (for example <code>toSorted</code> instead of a confusing <code>sort</code> that changes shared data), and when your users' browsers support them.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Daily-use features: <code>?.</code>, <code>??</code>, <code>.at()</code>, <code>replaceAll</code>, <code>||=</code> / <code>??=</code>, <code>toSorted</code> &amp; friends.</li>
+          <li>Promises gained <code>allSettled</code>, <code>any</code>, <code>withResolvers</code> and <code>try</code>.</li>
+          <li><code>Object.groupBy</code> groups data; Sets gained <code>union</code>, <code>intersection</code>, <code>difference</code>.</li>
+          <li>For the newest features, use a feature check like <code>typeof RegExp.escape === "function"</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. NODE AND NPM
+           ====================================================== -->
+      <h2 id="node-npm"><span class="sec-num">03</span> Node.js and npm Basics <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Node.js</b> is a program that runs JavaScript <b>outside the browser</b>, directly on your computer. It takes the V8 engine from Chrome and adds tools to read files, start web servers and talk to the operating system. <b>npm</b> (Node Package Manager) comes with Node. It downloads <b>packages</b>: code that other people wrote and shared, so you don't have to write everything yourself.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Browser and Node.js share the V8 engine but have different extra tools">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="330" height="220" rx="14"/></g>
+          <text class="d-title d-center" x="185" y="50">🌐 Browser</text>
+          <g class="c-yellow"><rect class="d-solid" x="95" y="70" width="180" height="44" rx="10"/></g>
+          <text class="d-center" x="185" y="98" style="font:700 15px var(--font);fill:#111">V8 engine (JS)</text>
+          <text class="d-text" x="44" y="146">+ document, window (DOM)</text>
+          <text class="d-text" x="44" y="170">+ fetch, localStorage</text>
+          <text class="d-text" x="44" y="194">+ clicks, keyboard, screen</text>
+          <text class="d-muted" x="44" y="222">✗ cannot read your files</text>
+
+          <g class="c-green"><rect class="d-tint" x="410" y="20" width="330" height="220" rx="14"/></g>
+          <text class="d-title d-center" x="575" y="50">🖥️ Node.js</text>
+          <g class="c-yellow"><rect class="d-solid" x="485" y="70" width="180" height="44" rx="10"/></g>
+          <text class="d-center" x="575" y="98" style="font:700 15px var(--font);fill:#111">V8 engine (JS)</text>
+          <text class="d-text" x="434" y="146">+ fs (files), path, os</text>
+          <text class="d-text" x="434" y="170">+ http (web servers), fetch</text>
+          <text class="d-text" x="434" y="194">+ process (argv, env, exit)</text>
+          <text class="d-muted" x="434" y="222">✗ no document, no window</text>
+        </svg>
+        <figcaption>Same <b>language</b>, same <b>engine</b>, different <b>extra tools</b> (APIs). Chapter 8 explains the runtime in more detail.</figcaption>
+      </figure>
+
+      <h3 id="node-install">Install Node and run your first file</h3>
+      <ol class="steps">
+        <li><strong>Install</strong>Go to <b>nodejs.org</b> and download the <b>LTS</b> version ("Long Term Support": the stable one). npm is installed with it.</li>
+        <li><strong>Check it works</strong>Open a terminal (on Windows: PowerShell or Windows Terminal; on Mac: Terminal) and type the commands below.</li>
+        <li><strong>Create a file</strong>Make a folder, add <code>hello.js</code> with <code>console.log("Hi from Node")</code>.</li>
+        <li><strong>Run it</strong>Type <code>node hello.js</code>. The output appears in the terminal.</li>
+      </ol>
+
+<pre data-lang="bash" data-title="terminal"><code># are Node and npm installed? (prints version numbers)
+node --version
+npm --version
+
+# run a JavaScript file
+node hello.js
+
+# start the REPL: type JS, press Enter, see the answer. Ctrl+C twice to quit.
+node
+&gt; 2 + 3
+5
+&gt; "hi".toUpperCase()
+'HI'</code></pre>
+
+      <p><b>REPL</b> means <b>R</b>ead, <b>E</b>valuate, <b>P</b>rint, <b>L</b>oop: it reads what you type, runs it, prints the result, and waits again. It works like the browser Console.</p>
+
+      <h3 id="process-argv">Giving input to a script: <code>process.argv</code></h3>
+      <p>When you run <code>node greet.js Asha 3</code>, the extra words (<b>arguments</b>) arrive in an array called <code>process.argv</code>. The first two items are always the path to Node and the path to your file; your words start at index 2.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="process.argv holds node path, file path, then the user's arguments">
+          <text class="d-mono" x="20" y="34">node greet.js Asha 3</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="60" width="200" height="50" rx="8"/></g>
+          <text class="d-mono" x="34" y="90">"C:\...\node.exe"</text>
+          <g class="c-purple"><rect class="d-tint" x="230" y="60" width="200" height="50" rx="8"/></g>
+          <text class="d-mono" x="244" y="90">"C:\...\greet.js"</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="60" width="140" height="50" rx="8"/></g>
+          <text class="d-mono" x="460" y="90">"Asha"</text>
+          <g class="c-green"><rect class="d-tint" x="590" y="60" width="140" height="50" rx="8"/></g>
+          <text class="d-mono" x="625" y="90">"3"</text>
+          <text class="d-muted d-center" x="120" y="134">[0]</text>
+          <text class="d-muted d-center" x="330" y="134">[1]</text>
+          <text class="d-strong d-center" x="510" y="134">[2]</text>
+          <text class="d-strong d-center" x="660" y="134">[3]</text>
+          <text class="d-text d-center" x="585" y="160">your arguments: always strings!</text>
+        </svg>
+        <figcaption>Use <code>process.argv.slice(2)</code> to get only your own arguments.</figcaption>
+      </figure>
+
+<pre data-title="greet.js (run with: node greet.js Asha 3)"><code>const [name = "friend", times = "1"] = process.argv.slice(2);
+
+for (let i = 0; i &lt; Number(times); i++) {
+  console.log(`Hello, ${name}!`);
+}</code></pre>
+
+      <p>There is no <code>process</code> in the browser, so this box imitates it. Change the fake arguments and run:</p>
+
+<pre data-run data-title="fake-argv.js"><code>// In Node, process.argv is filled for you. Here we fake it.
+const fakeArgv = ["C:\\node.exe", "C:\\app\\greet.js", "Asha", "3"];
+
+const [name = "friend", times = "1"] = fakeArgv.slice(2);
+console.log(typeof times);                // "string": convert it!
+
+for (let i = 0; i &lt; Number(times); i++) {
+  console.log(`Hello, ${name}!`);
+}</code></pre>
+
+      <h3 id="npm-init">npm and <code>package.json</code></h3>
+      <p>A <b>package</b> is a folder of code with a <code>package.json</code> file that describes it. <b>Your own project</b> is also a package. The <b>npm registry</b> (npmjs.com) is a huge online library with millions of free packages.</p>
+
+<pre data-lang="bash" data-title="terminal"><code># 1. create package.json (-y = accept all default answers)
+npm init -y
+
+# 2. install a package your app NEEDS to run
+npm install dayjs
+
+# 3. install a tool only DEVELOPERS need (tests, linting)
+npm install --save-dev vitest
+
+# 4. install everything listed in package.json (after cloning a project)
+npm install
+
+# 5. remove a package
+npm uninstall dayjs</code></pre>
+
+      <p>After these commands, <code>package.json</code> looks like this:</p>
+
+<pre data-lang="json" data-title="package.json"><code>{
+  "name": "my-shop",
+  "version": "1.0.0",
+  "description": "A tiny online shop",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "vitest",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "dayjs": "^1.11.13"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
+  }
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="The main fields of package.json explained">
+          <rect class="d-box" x="20" y="16" width="720" height="300" rx="12"/>
+          <g class="c-blue"><rect class="d-tint" x="36" y="32" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="54">name, version</text>
+          <text class="d-text" x="246" y="54">the package's ID card: what it is called and which release</text>
+
+          <g class="c-purple"><rect class="d-tint" x="36" y="78" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="100">"type": "module"</text>
+          <text class="d-text" x="246" y="100">treat .js files as ES modules (import / export)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="36" y="124" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="146">main</text>
+          <text class="d-text" x="246" y="146">the entry file: where the program starts</text>
+
+          <g class="c-orange"><rect class="d-tint" x="36" y="170" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="192">scripts</text>
+          <text class="d-text" x="246" y="192">short names for commands: npm start, npm test, npm run lint</text>
+
+          <g class="c-green"><rect class="d-tint" x="36" y="216" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="238">dependencies</text>
+          <text class="d-text" x="246" y="238">packages the app needs to RUN (shipped to users)</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="36" y="262" width="190" height="34" rx="6"/></g>
+          <text class="d-mono" x="48" y="284">devDependencies</text>
+          <text class="d-text" x="246" y="284">tools only needed while BUILDING (tests, linters)</text>
+        </svg>
+        <figcaption>The six fields you will see in almost every <code>package.json</code>.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">dependencies vs devDependencies</span>Opening a bakery: <b>flour and sugar</b> are dependencies, because they end up in the bread the customer eats. The <b>oven thermometer</b> is a devDependency: you need it while baking, but the customer never takes it home.</div>
+
+      <h3 id="semver">Version numbers: semver, <code>^</code> and <code>~</code></h3>
+      <p>Package versions use <b>semantic versioning</b> (<b>semver</b>): three numbers, <code>MAJOR.MINOR.PATCH</code>. Each number tells you what <b>kind</b> of change happened.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Semantic versioning: major, minor and patch">
+          <text class="d-center" x="380" y="60" style="font:800 44px var(--mono);fill:var(--text)">2 . 5 . 1</text>
+          <line class="d-line" x1="318" y1="74" x2="140" y2="120" marker-end="url(#arrow-red)"/>
+          <line class="d-line" x1="380" y1="74" x2="380" y2="120" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="442" y1="74" x2="620" y2="120" marker-end="url(#arrow-green)"/>
+          <g class="c-red"><rect class="d-tint" x="20" y="124" width="240" height="84" rx="10"/></g>
+          <text class="d-strong" x="36" y="150">MAJOR (2)</text>
+          <text class="d-text" x="36" y="174">breaking change: your</text>
+          <text class="d-text" x="36" y="194">code may need updating</text>
+          <g class="c-blue"><rect class="d-tint" x="270" y="124" width="220" height="84" rx="10"/></g>
+          <text class="d-strong" x="286" y="150">MINOR (5)</text>
+          <text class="d-text" x="286" y="174">new features, old</text>
+          <text class="d-text" x="286" y="194">code still works</text>
+          <g class="c-green"><rect class="d-tint" x="500" y="124" width="240" height="84" rx="10"/></g>
+          <text class="d-strong" x="516" y="150">PATCH (1)</text>
+          <text class="d-text" x="516" y="174">only bug fixes,</text>
+          <text class="d-text" x="516" y="194">safe to update</text>
+        </svg>
+        <figcaption>A big jump in the <b>first</b> number is a warning: read the release notes before you upgrade.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Written in package.json</th><th>Means</th><th>Allows</th><th>Blocks</th></tr>
+        <tr><td><code>"^2.5.1"</code> (caret, the default)</td><td>"compatible with 2.5.1": same MAJOR</td><td>2.5.2, 2.6.0, 2.99.0</td><td>3.0.0</td></tr>
+        <tr><td><code>"~2.5.1"</code> (tilde)</td><td>"about 2.5.1": same MAJOR.MINOR</td><td>2.5.2, 2.5.9</td><td>2.6.0</td></tr>
+        <tr><td><code>"2.5.1"</code></td><td>exactly this version</td><td>only 2.5.1</td><td>everything else</td></tr>
+        <tr><td><code>"*"</code> or <code>"latest"</code></td><td>any version (risky!)</td><td>everything</td><td>nothing</td></tr>
+      </table></div>
+
+      <p>Here is a small semver checker, so you can play with the rules:</p>
+
+<pre data-run data-title="semver-check.js"><code>// Does `version` match `range` ("^x.y.z", "~x.y.z" or "x.y.z")?
+function parse(v) {
+  return v.split(".").map(Number);       // "2.5.1" → [2, 5, 1]
+}
+
+function isNewerOrSame(a, b) {           // compare [maj, min, pat] arrays
+  for (let i = 0; i &lt; 3; i++) {
+    if (a[i] !== b[i]) return a[i] &gt; b[i];
+  }
+  return true;
+}
+
+function satisfies(version, range) {
+  const v = parse(version);
+  const kind = range[0];
+  const base = parse(kind === "^" || kind === "~" ? range.slice(1) : range);
+
+  if (kind === "^") return v[0] === base[0] &amp;&amp; isNewerOrSame(v, base);
+  if (kind === "~") return v[0] === base[0] &amp;&amp; v[1] === base[1] &amp;&amp; isNewerOrSame(v, base);
+  return v.join(".") === base.join(".");
+}
+
+const tests = [
+  ["2.6.0", "^2.5.1"], ["3.0.0", "^2.5.1"], ["2.5.0", "^2.5.1"],
+  ["2.5.9", "~2.5.1"], ["2.6.0", "~2.5.1"], ["2.5.1", "2.5.1"],
+];
+for (const [version, range] of tests) {
+  console.log(`${version.padEnd(6)} in ${range.padEnd(7)} →`, satisfies(version, range));
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">^0.x is special</span>Before version 1.0.0 a package is "not stable yet", so the caret is stricter: <code>^0.4.2</code> allows <code>0.4.9</code> but <b>not</b> <code>0.5.0</code>. (Our little checker above doesn't handle this case: a nice extra challenge.)</div>
+
+      <h3 id="node-modules">node_modules and the lockfile</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="npm install reads package.json, writes node_modules and package-lock.json">
+          <g class="c-blue"><rect class="d-tint" x="20" y="80" width="170" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="105" y="114">package.json</text>
+          <text class="d-muted d-center" x="105" y="138">"^1.11.13"</text>
+          <g class="c-yellow"><rect class="d-solid" x="250" y="90" width="150" height="60" rx="12"/></g>
+          <text class="d-center" x="325" y="126" style="font:800 16px var(--mono);fill:#111">npm install</text>
+          <line class="d-line" x1="192" y1="120" x2="246" y2="120" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="470" y="20" width="270" height="90" rx="12"/></g>
+          <text class="d-strong" x="486" y="48">📁 node_modules/</text>
+          <text class="d-text" x="486" y="72">the downloaded code (can be huge)</text>
+          <text class="d-muted" x="486" y="94">never edit · never commit to Git</text>
+
+          <g class="c-purple"><rect class="d-tint" x="470" y="130" width="270" height="90" rx="12"/></g>
+          <text class="d-strong" x="486" y="158">🔒 package-lock.json</text>
+          <text class="d-text" x="486" y="182">EXACT versions installed: 1.11.13</text>
+          <text class="d-muted" x="486" y="204">always commit to Git</text>
+          <line class="d-line" x1="402" y1="110" x2="466" y2="70" marker-end="url(#arrow-green)"/>
+          <line class="d-line" x1="402" y1="130" x2="466" y2="170" marker-end="url(#arrow)"/>
+        </svg>
+        <figcaption><code>package.json</code> says what you <b>allow</b>. The <b>lockfile</b> remembers what you <b>got</b>, so everyone on the team installs the exact same versions.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>node_modules</b> can be rebuilt any time with <code>npm install</code>, so add it to <code>.gitignore</code>.</li>
+        <li><b>package-lock.json</b> makes installs repeatable. On a build server use <code>npm ci</code>: it installs exactly what the lockfile says and fails if the two files disagree.</li>
+      </ul>
+
+      <h3 id="npm-scripts">npm scripts and npx</h3>
+      <p>The <code>"scripts"</code> field gives short names to long commands. Everyone on the team then runs the same command the same way.</p>
+
+<pre data-lang="bash" data-title="terminal"><code>npm start          # runs "start"  (special: no "run" needed)
+npm test           # runs "test"   (special too)
+npm run lint       # any other name needs "run"
+npm run dev -- --port 4000   # pass extra options after --
+
+# npx: run a package's command WITHOUT installing it globally
+npx prettier --check .
+npx create-vite@latest my-app</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why npx?</span>Packages in <code>node_modules</code> often come with commands (like <code>eslint</code> or <code>vitest</code>). They are not on your system's PATH, so typing <code>eslint</code> alone fails. <code>npx eslint</code> finds it inside <code>node_modules/.bin</code>, or downloads it for a one-time run. Inside npm scripts you don't need <code>npx</code>: npm adds that folder to the PATH for you.</div>
+
+      <div class="callout warn"><span class="callout-title">Packages are other people's code</span>Every package you install can run code on your computer. Before installing, check the name carefully (fake look-alike names exist), the weekly downloads and when it was last updated. Run <code>npm audit</code> to see known security problems. Don't install a package for something you can write in 3 lines.</div>
+
+      <p>Modules (<code>import</code> / <code>export</code>), CommonJS (<code>require</code>) and bundlers are explained in <a href="../../02-oops/chapters/06-modules-tooling.html">OOP Chapter 6</a>. A full Node.js course lives in the <a href="../../../index.html">Node.js topic</a> on the home page.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Node.js</b> runs JS on your computer: <code>node file.js</code>. It has files and servers, but no DOM.</li>
+          <li><code>process.argv.slice(2)</code> gives the command-line arguments, as strings.</li>
+          <li><code>npm init -y</code> → <code>package.json</code>; <code>npm install x</code> (needed to run) vs <code>npm install -D x</code> (developer tools).</li>
+          <li>Semver <code>MAJOR.MINOR.PATCH</code>: <code>^</code> allows minor + patch updates, <code>~</code> only patch.</li>
+          <li>Commit <code>package-lock.json</code>, ignore <code>node_modules</code>. Use <code>npm run</code> scripts and <code>npx</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. ESLINT AND PRETTIER
+           ====================================================== -->
+      <h2 id="eslint-prettier"><span class="sec-num">04</span> Code Quality: ESLint and Prettier <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>linter</b> reads your code <b>without running it</b> and warns you about likely <b>mistakes</b>: a variable you never use, a typo in a name, <code>==</code> where you meant <code>===</code>. <b>ESLint</b> is the most popular JavaScript linter. A <b>formatter</b> only cares about <b>looks</b>: spaces, quotes, line breaks, semicolons. <b>Prettier</b> is the most popular formatter. It rewrites your code so it always looks the same.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Spell checker and page layout</span>ESLint is like the <b>grammar checker</b> in a word processor: it underlines sentences that are probably wrong. Prettier is like the <b>"auto format" button</b>: it doesn't care what you wrote, it just makes the margins, spacing and fonts neat.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Messy code goes through Prettier for looks and ESLint for bugs">
+          <rect class="d-box" x="20" y="60" width="210" height="160" rx="12"/>
+          <text class="d-muted" x="36" y="84">messy.js</text>
+          <text class="d-mono" x="36" y="112">var total=0</text>
+          <text class="d-mono" x="36" y="134">let unused = 5</text>
+          <text class="d-mono" x="36" y="156">if(total==0){</text>
+          <text class="d-mono" x="36" y="178">conole.log('zero')}</text>
+
+          <g class="c-pink"><rect class="d-tint" x="280" y="20" width="200" height="110" rx="12"/></g>
+          <text class="d-title d-center" x="380" y="52">Prettier</text>
+          <text class="d-text d-center" x="380" y="78">fixes the LOOK</text>
+          <text class="d-muted d-center" x="380" y="100">spaces, quotes, ;</text>
+          <text class="d-muted d-center" x="380" y="118">changes it for you</text>
+
+          <g class="c-purple"><rect class="d-tint" x="280" y="160" width="200" height="110" rx="12"/></g>
+          <text class="d-title d-center" x="380" y="192">ESLint</text>
+          <text class="d-text d-center" x="380" y="218">finds MISTAKES</text>
+          <text class="d-muted d-center" x="380" y="240">bad patterns, bugs</text>
+          <text class="d-muted d-center" x="380" y="258">warns (some auto-fix)</text>
+
+          <line class="d-line" x1="232" y1="110" x2="276" y2="80" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="232" y1="170" x2="276" y2="210" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="530" y="20" width="210" height="110" rx="12"/></g>
+          <text class="d-mono" x="544" y="52">let total = 0;</text>
+          <text class="d-mono" x="544" y="74">if (total == 0) {</text>
+          <text class="d-mono" x="562" y="96">conole.log("zero");</text>
+          <text class="d-mono" x="544" y="118">}</text>
+
+          <g class="c-red"><rect class="d-tint" x="530" y="160" width="210" height="110" rx="12"/></g>
+          <text class="d-text" x="544" y="188">✗ 'unused' is never used</text>
+          <text class="d-text" x="544" y="212">✗ use === not ==</text>
+          <text class="d-text" x="544" y="236">✗ 'conole' is not defined</text>
+          <text class="d-text" x="544" y="260">✗ use let/const, not var</text>
+          <line class="d-line" x1="482" y1="75" x2="526" y2="75" marker-end="url(#arrow-green)"/>
+          <line class="d-line" x1="482" y1="215" x2="526" y2="215" marker-end="url(#arrow-red)"/>
+        </svg>
+        <figcaption>Prettier made the code <b>pretty</b> but did not notice the typo <code>conole</code>. ESLint found the <b>bugs</b>. You want both.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>ESLint (linter)</th><th>Prettier (formatter)</th></tr>
+        <tr><td><b>Cares about</b></td><td>correctness and good habits</td><td>looks only</td></tr>
+        <tr><td><b>Example rule</b></td><td><code>no-unused-vars</code>, <code>eqeqeq</code>, <code>no-undef</code></td><td>line width 80, double quotes, semicolons</td></tr>
+        <tr><td><b>Changes code?</b></td><td>mostly only warns; <code>--fix</code> fixes simple ones</td><td>yes, rewrites the whole file</td></tr>
+        <tr><td><b>Settings</b></td><td>many rules you can turn on/off</td><td>very few options, on purpose</td></tr>
+      </table></div>
+
+      <h3 id="lint-howto">How a linter "reads" code</h3>
+      <p>ESLint never runs your code. It turns the code into a <b>tree</b> (the <b>AST</b>, Abstract Syntax Tree, explained in Chapter 8) and each <b>rule</b> walks the tree looking for a pattern. We can build a very tiny "linter" with plain string checks to feel the idea:</p>
+
+<pre data-run data-title="tiny-linter.js"><code>// A toy linter: real ESLint uses a syntax tree, not text search.
+const source = `var total = 0
+let unused = 5
+if (total == 0) {
+  console.log("zero")
+}`;
+
+const rules = [
+  { name: "no-var", test: (line) =&gt; /\bvar\s/.test(line), msg: "Use let or const instead of var" },
+  { name: "eqeqeq", test: (line) =&gt; /[^=!]==[^=]/.test(line), msg: "Use === instead of ==" },
+];
+
+const lines = source.split("\n");
+lines.forEach((line, i) =&gt; {
+  for (const rule of rules) {
+    if (rule.test(line)) console.warn(`line ${i + 1}: ${rule.msg}  (${rule.name})`);
+  }
+});
+
+// a "no-unused-vars" rule: declared once, never mentioned again
+for (const [, name] of source.matchAll(/(?:let|const|var)\s+(\w+)/g)) {
+  const uses = source.split(new RegExp(`\\b${name}\\b`)).length - 1;
+  if (uses === 1) console.warn(`'${name}' is declared but never used  (no-unused-vars)`);
+}</code></pre>
+
+      <h3 id="eslint-setup">Setting up ESLint</h3>
+<pre data-lang="bash" data-title="terminal"><code># the easy way: answer a few questions, it writes the config for you
+npm init @eslint/config@latest
+
+# or by hand
+npm install --save-dev eslint @eslint/js globals
+
+npx eslint .          # check every file
+npx eslint . --fix    # fix what can be fixed automatically</code></pre>
+
+      <p>ESLint's settings live in <code>eslint.config.js</code> (the "flat config"). It is an <b>array</b> of config objects; later objects add to or override earlier ones:</p>
+
+<pre data-title="eslint.config.js"><code>import js from "@eslint/js";
+import globals from "globals";
+
+export default [
+  js.configs.recommended,            // a good set of rules made by ESLint
+  {
+    files: ["**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.browser }, // knows window, document, etc.
+    },
+    rules: {
+      eqeqeq: "error",               // "off" | "warn" | "error"
+      "no-var": "error",
+      "prefer-const": "warn",
+      "no-unused-vars": "warn",
+    },
+  },
+  { ignores: ["dist/", "node_modules/"] },
+];</code></pre>
+
+<pre data-lang="bash" data-title="output of npx eslint ."><code>src/cart.js
+   2:5   warning  'unused' is assigned a value but never used  no-unused-vars
+   3:11  error    Expected '===' and instead saw '=='          eqeqeq
+   4:3   error    'conole' is not defined                      no-undef
+
+✖ 3 problems (2 errors, 1 warning)</code></pre>
+
+      <p>Each line shows <b>file</b>, <b>line:column</b>, <b>how serious</b>, the <b>message</b> and the <b>rule name</b>. Search the rule name on eslint.org to learn <b>why</b> it exists: that's a great way to learn JavaScript.</p>
+
+      <h3 id="prettier-setup">Setting up Prettier</h3>
+<pre data-lang="bash" data-title="terminal"><code>npm install --save-dev --save-exact prettier
+
+npx prettier --check .   # only report files that are not formatted
+npx prettier --write .   # format all files</code></pre>
+
+<pre data-lang="json" data-title=".prettierrc"><code>{
+  "semi": true,
+  "singleQuote": false,
+  "printWidth": 90,
+  "trailingComma": "all"
+}</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Before Prettier</span>
+<pre data-title="before.js"><code>const user={name:'Asha',age:30,
+    city:'Pune'}
+function greet( u ){return 'Hi '+u.name}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ After Prettier</span>
+<pre data-title="after.js"><code>const user = { name: "Asha", age: 30, city: "Pune" };
+function greet(u) {
+  return "Hi " + u.name;
+}</code></pre>
+        </div>
+      </div>
+
+      <h3 id="format-on-save">Make it automatic</h3>
+      <ol class="steps">
+        <li><strong>In your editor</strong>Install the <b>ESLint</b> and <b>Prettier</b> extensions in VS Code. Turn on <b>Format On Save</b> (Settings → search "format on save") and pick Prettier as the default formatter. Now every save tidies the file, and ESLint underlines problems in red and yellow as you type.</li>
+        <li><strong>npm scripts</strong>Add <code>"lint": "eslint ."</code> and <code>"format": "prettier --write ."</code> so everyone uses the same commands.</li>
+        <li><strong>Before each commit</strong>Tools like <b>husky</b> + <b>lint-staged</b> run ESLint and Prettier on the files you changed, every time you run <code>git commit</code>. Bad code can't even enter the project.</li>
+        <li><strong>On the server (CI)</strong>Run <code>npm run lint</code> and <code>npx prettier --check .</code> on every pull request, so the check doesn't depend on anyone's laptop.</li>
+      </ol>
+
+      <div class="callout tip"><span class="callout-title">Let them not fight</span>Some ESLint rules are about style too (like quotes). If both tools touch style they fight. The modern recommended setup: ESLint for <b>bugs</b>, Prettier for <b>style</b>. The package <code>eslint-config-prettier</code> turns off ESLint's style rules for you.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>ESLint</b> = finds mistakes and bad habits. <b>Prettier</b> = formats code. Use both.</li>
+          <li>ESLint reads code as a tree without running it; each <b>rule</b> looks for one pattern.</li>
+          <li>Config files: <code>eslint.config.js</code> (flat config array) and <code>.prettierrc</code>.</li>
+          <li>Automate: format on save, npm scripts, pre-commit hooks (husky + lint-staged), CI.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. TESTING
+           ====================================================== -->
+      <h2 id="testing"><span class="sec-num">05</span> Unit Testing Basics (Vitest / Jest) <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>test</b> is a small piece of code that <b>checks</b> other code. It calls your function with some input and checks that the answer is what you expected. A <b>unit test</b> checks one small "unit": usually one function. A <b>test runner</b> like <b>Vitest</b> or <b>Jest</b> finds all your tests, runs them, and shows a green ✓ or a red ✗ for each.</p>
+      </div>
+
+      <p>Why write code that checks code? Because you will change your code many times. Each change can break something that used to work, without you noticing. With tests, you press one button and in one second you know if <b>everything still works</b>.</p>
+
+      <div class="callout analogy"><span class="callout-title">A safety net</span>Tests are like the net under a trapeze artist. With the net there, the artist can try new and bold moves. Without tests, you become afraid to change old code, because you don't know what might break.</div>
+
+      <h3 id="test-anatomy">The shape of a test: Arrange, Act, Assert</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Arrange, Act, Assert: the three steps of a unit test">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="220" height="130" rx="12"/></g>
+          <text class="d-title" x="36" y="50">1. Arrange</text>
+          <text class="d-text" x="36" y="76">prepare the input</text>
+          <text class="d-mono" x="36" y="110">const cart = [</text>
+          <text class="d-mono" x="36" y="130">  {price: 100, qty: 2}];</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="270" y="20" width="220" height="130" rx="12"/></g>
+          <text class="d-title" x="286" y="50">2. Act</text>
+          <text class="d-text" x="286" y="76">call the function once</text>
+          <text class="d-mono" x="286" y="120">const t = total(cart);</text>
+
+          <g class="c-green"><rect class="d-tint" x="520" y="20" width="220" height="130" rx="12"/></g>
+          <text class="d-title" x="536" y="50">3. Assert</text>
+          <text class="d-text" x="536" y="76">check the result</text>
+          <text class="d-mono" x="536" y="120">expect(t).toBe(200);</text>
+
+          <line class="d-line" x1="242" y1="85" x2="266" y2="85" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="492" y1="85" x2="516" y2="85" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="140" y="176" width="220" height="40" rx="8"/></g>
+          <text class="d-strong d-center" x="250" y="202">✓ pass: 200 === 200</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="176" width="220" height="40" rx="8"/></g>
+          <text class="d-strong d-center" x="510" y="202">✗ fail: expected 200, got 100</text>
+        </svg>
+        <figcaption>Almost every unit test has these three parts. Short tests with one clear check are the easiest to read when they fail.</figcaption>
+      </figure>
+
+      <h3 id="mini-framework">Build a tiny test framework</h3>
+      <p>Test frameworks sound magical, but the core idea is small. A <code>test()</code> function runs your check inside <code>try</code>/<code>catch</code>. An <code>expect()</code> function <b>throws an error</b> when a value is wrong. Here is a complete mini version. Run it, then break the <code>total</code> function on purpose and run again:</p>
+
+<pre data-run data-title="mini-test-framework.js"><code>// ---------- the mini framework (about 25 lines) ----------
+let passed = 0, failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log("✓", name);
+  } catch (err) {
+    failed++;
+    console.error("✗", name, "→", err.message);
+  }
+}
+
+function expect(actual) {
+  return {
+    toBe(expected) {                       // same value (uses Object.is)
+      if (!Object.is(actual, expected)) {
+        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+    },
+    toEqual(expected) {                    // same CONTENT (for arrays/objects)
+      const a = JSON.stringify(actual), e = JSON.stringify(expected);
+      if (a !== e) throw new Error(`expected ${e}, got ${a}`);
+    },
+    toThrow() {                            // actual must be a function that throws
+      try { actual(); } catch { return; }
+      throw new Error("expected the function to throw, but it did not");
+    },
+  };
+}
+
+// ---------- the code we want to test ----------
+function total(cart) {
+  if (!Array.isArray(cart)) throw new TypeError("cart must be an array");
+  return cart.reduce((sum, item) =&gt; sum + item.price * item.qty, 0);
+}
+
+// ---------- the tests ----------
+test("empty cart costs 0", () =&gt; {
+  expect(total([])).toBe(0);
+});
+
+test("multiplies price by quantity", () =&gt; {
+  const cart = [{ price: 100, qty: 2 }];   // arrange
+  const result = total(cart);              // act
+  expect(result).toBe(200);                // assert
+});
+
+test("adds several items", () =&gt; {
+  expect(total([{ price: 10, qty: 1 }, { price: 5, qty: 4 }])).toBe(30);
+});
+
+test("rejects a cart that is not an array", () =&gt; {
+  expect(() =&gt; total("oops")).toThrow();
+});
+
+console.log(`\n${passed} passed, ${failed} failed`);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Try it</span>Change <code>item.price * item.qty</code> to <code>item.price + item.qty</code> and run again. Two tests turn red and tell you <b>exactly</b> which case broke and what the wrong answer was. That is the whole point of tests.</div>
+
+      <h3 id="tobe-toequal"><code>toBe</code> vs <code>toEqual</code></h3>
+      <p><code>toBe</code> checks that two values are <b>the same</b> (like <code>===</code>). For two <b>different</b> arrays with the same items, that is false! <code>toEqual</code> compares the <b>content</b> instead. (Why two objects with the same content are "not the same" is explained in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>: value vs reference.)</p>
+
+<pre data-run data-title="tobe-vs-toequal.js"><code>const a = [1, 2, 3];
+const b = [1, 2, 3];
+
+console.log(a === b);                                  // false: two different arrays
+console.log(Object.is(a, a));                          // true: the same array
+console.log(JSON.stringify(a) === JSON.stringify(b));  // true: same content
+
+// Rule of thumb:
+//   numbers, strings, booleans  → toBe
+//   arrays and objects          → toEqual</code></pre>
+
+      <h3 id="vitest">Real tests with Vitest</h3>
+      <p>In a real project you use a ready-made runner. <b>Vitest</b> is fast and modern; <b>Jest</b> is older and very common. Their code looks almost the same. Put the code in one file and the tests in a file next to it ending in <code>.test.js</code>:</p>
+
+<pre data-lang="bash" data-title="terminal"><code>npm install --save-dev vitest
+# in package.json:  "scripts": { "test": "vitest" }
+npm test</code></pre>
+
+      <div class="files" data-title="a small project with tests (view only)">
+<pre data-file="price.js"><code>export function applyDiscount(price, percent) {
+  if (percent &lt; 0 || percent &gt; 100) {
+    throw new RangeError("percent must be 0–100");
+  }
+  return Math.round(price * (100 - percent)) / 100;
+}
+
+export function cheapest(products) {
+  return products.toSorted((a, b) =&gt; a.price - b.price)[0];
+}</code></pre>
+<pre data-file="price.test.js"><code>import { describe, it, expect } from "vitest";
+import { applyDiscount, cheapest } from "./price.js";
+
+describe("applyDiscount", () =&gt; {
+  it("takes 10% off", () =&gt; {
+    expect(applyDiscount(200, 10)).toBe(180);
+  });
+
+  it("returns the same price for 0%", () =&gt; {
+    expect(applyDiscount(99.99, 0)).toBe(99.99);
+  });
+
+  it("throws for a percent above 100", () =&gt; {
+    expect(() =&gt; applyDiscount(100, 150)).toThrow(RangeError);
+  });
+});
+
+describe("cheapest", () =&gt; {
+  it("finds the product with the lowest price", () =&gt; {
+    const list = [{ name: "pen", price: 20 }, { name: "pencil", price: 5 }];
+    expect(cheapest(list)).toEqual({ name: "pencil", price: 5 });
+  });
+});</code></pre>
+      </div>
+
+<pre data-lang="bash" data-title="output of npm test"><code> ✓ price.test.js (4 tests) 3ms
+   ✓ applyDiscount &gt; takes 10% off
+   ✓ applyDiscount &gt; returns the same price for 0%
+   ✓ applyDiscount &gt; throws for a percent above 100
+   ✓ cheapest &gt; finds the product with the lowest price
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Word</th><th>Meaning</th></tr>
+        <tr><td><code>describe(name, fn)</code></td><td>A <b>group</b> of related tests (a folder for tests)</td></tr>
+        <tr><td><code>it(name, fn)</code> / <code>test(name, fn)</code></td><td>One test. The name should read like a sentence: "it takes 10% off"</td></tr>
+        <tr><td><code>expect(x).toBe(y)</code></td><td>Same value (<code>Object.is</code>)</td></tr>
+        <tr><td><code>.toEqual(y)</code></td><td>Same content (deep compare)</td></tr>
+        <tr><td><code>.toThrow()</code>, <code>.toContain()</code>, <code>.toBeNull()</code></td><td>Other "matchers" for common checks</td></tr>
+        <tr><td><code>.not.toBe(y)</code></td><td>The opposite of any matcher</td></tr>
+        <tr><td><code>vi.fn()</code> (Jest: <code>jest.fn()</code>)</td><td>A <b>mock</b>: a fake function that remembers how it was called</td></tr>
+      </table></div>
+
+      <h3 id="mocks">Pure functions are easy to test; mocks help with the rest</h3>
+      <p>A <b>pure function</b> (Chapter 2) gives the same output for the same input and touches nothing outside. It's perfect for tests. Code that sends emails, calls an API or reads the clock is harder: you don't want a test to send a real email. You replace that part with a <b>mock</b>: a fake that records what happened.</p>
+
+<pre data-run data-title="mock-function.js"><code>// A homemade mock: a fake function that remembers its calls
+function fakeFn() {
+  const mock = (...args) =&gt; { mock.calls.push(args); };
+  mock.calls = [];
+  return mock;
+}
+
+// Code under test: takes the "send" function as a parameter,
+// so a test can pass in a fake one (this is called injection)
+function remindLateUsers(users, send) {
+  for (const u of users) {
+    if (u.daysLate &gt; 7) send(u.email, "Your book is late!");
+  }
+}
+
+const send = fakeFn();
+remindLateUsers(
+  [{ email: "a@x.com", daysLate: 10 }, { email: "b@x.com", daysLate: 2 }],
+  send,
+);
+
+console.log("emails sent:", send.calls.length);   // 1
+console.log("to:", send.calls[0][0]);             // "a@x.com"
+// In Vitest: const send = vi.fn(); ... expect(send).toHaveBeenCalledTimes(1);</code></pre>
+
+      <h3 id="tdd">Test-Driven Development: Red, Green, Refactor</h3>
+      <p><b>TDD</b> is a habit where you write the test <b>first</b>, before the code. It sounds backwards, but it makes you think clearly about what the function should do.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="The TDD cycle: red, green, refactor">
+          <g class="c-red"><circle class="d-tint" cx="380" cy="78" r="66"/></g>
+          <text class="d-title d-center" x="380" y="70">RED</text>
+          <text class="d-text d-center" x="380" y="92">write a test</text>
+          <text class="d-text d-center" x="380" y="110">that fails</text>
+          <g class="c-green"><circle class="d-tint" cx="590" cy="240" r="66"/></g>
+          <text class="d-title d-center" x="590" y="232">GREEN</text>
+          <text class="d-text d-center" x="590" y="254">simplest code</text>
+          <text class="d-text d-center" x="590" y="272">that passes</text>
+          <g class="c-blue"><circle class="d-tint" cx="170" cy="240" r="66"/></g>
+          <text class="d-title d-center" x="170" y="232">REFACTOR</text>
+          <text class="d-text d-center" x="170" y="254">clean up,</text>
+          <text class="d-text d-center" x="170" y="272">tests stay green</text>
+          <path class="d-line" d="M446,86 Q560,100 584,170" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M524,262 Q380,320 236,262" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M176,170 Q200,100 314,86" marker-end="url(#arrow)"/>
+          <text class="d-text" x="580" y="110">1. test fails ✗</text>
+          <text class="d-text d-center" x="380" y="282">2. test passes ✓</text>
+          <text class="d-text" x="30" y="110">3. repeat with the</text>
+          <text class="d-text" x="30" y="130">next small feature</text>
+        </svg>
+        <figcaption>Small loops of a few minutes each. Red proves the test can fail; green proves the code works; refactor keeps the code tidy.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">What to test first</span>Start with: one normal case, the <b>edge cases</b> (empty list, 0, negative numbers, very long text) and the error cases (bad input). Bugs love edges. When you find a bug, first write a test that shows it, then fix it: the bug can never secretly come back.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A unit test calls one function and checks the answer: <b>Arrange, Act, Assert</b>.</li>
+          <li><code>expect(x).toBe(y)</code> for simple values, <code>toEqual</code> for arrays and objects, <code>toThrow</code> for errors.</li>
+          <li>Vitest / Jest find <code>*.test.js</code> files, group with <code>describe</code>, test with <code>it</code>.</li>
+          <li>Pure functions are easy to test; use <b>mocks</b> for emails, APIs and clocks.</li>
+          <li>TDD: <b>red → green → refactor</b>, in small steps.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">06</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🏛️ How JS evolves</h4><ul>
+          <li><b>ECMAScript</b> = the standard; <b>TC39</b> = the committee</li>
+          <li>Stages: 0 idea → 1 proposal → 2 draft → 3 candidate → 4 finished</li>
+          <li>ES2015 = ES6 (the big one); then one edition per year</li>
+          <li>Check support: MDN compat table, caniuse.com, "Baseline"</li>
+          <li>Transpiler = rewrites syntax · polyfill = adds a function</li>
+        </ul></div>
+        <div class="card"><h4>✨ Everyday modern JS</h4>
+<pre><code>user?.address?.city      // ES2020
+volume ?? 50             // ES2020
+s.replaceAll(" ", "-")   // ES2021
+opts.retries ??= 3       // ES2021
+1_000_000                // ES2021
+arr.at(-1)               // ES2022
+Object.hasOwn(obj, "k")  // ES2022
+arr.toSorted((a, b) =&gt; a - b) // ES2023
+arr.findLast(fn)         // ES2023</code></pre></div>
+        <div class="card"><h4>🆕 Newest (feature-check them)</h4>
+<pre><code>Object.groupBy(list, fn)     // ES2024
+Promise.withResolvers()      // ES2024
+a.union(b) a.intersection(b) // ES2025
+RegExp.escape(text)          // ES2025
+Promise.try(fn)              // ES2025
+
+if (typeof RegExp.escape === "function") { … }</code></pre></div>
+        <div class="card"><h4>🟢 Node.js</h4>
+<pre><code>node --version
+node app.js            # run a file
+node                   # REPL
+process.argv.slice(2)  // your arguments</code></pre></div>
+        <div class="card"><h4>📦 npm</h4>
+<pre><code>npm init -y
+npm install dayjs          # dependency
+npm install -D vitest      # devDependency
+npm install                # from package.json
+npm ci                     # exact, from lockfile
+npm run lint   npm test   npm start
+npx prettier --check .</code></pre></div>
+        <div class="card"><h4>🔢 Semver</h4><ul>
+          <li><code>MAJOR.MINOR.PATCH</code> = breaking . features . fixes</li>
+          <li><code>^2.5.1</code> → 2.x.x (≥ 2.5.1)</li>
+          <li><code>~2.5.1</code> → 2.5.x (≥ 2.5.1)</li>
+          <li><code>2.5.1</code> → exactly that</li>
+          <li>Commit <code>package-lock.json</code>, ignore <code>node_modules</code></li>
+        </ul></div>
+        <div class="card"><h4>🧹 ESLint &amp; Prettier</h4>
+<pre><code>npx eslint .          # find mistakes
+npx eslint . --fix
+npx prettier --write . # format
+// eslint.config.js = array of configs
+// rules: "off" | "warn" | "error"</code></pre></div>
+        <div class="card"><h4>🧪 Tests (Vitest / Jest)</h4>
+<pre><code>describe("sum", () =&gt; {
+  it("adds", () =&gt; {
+    expect(sum(1, 2)).toBe(3);       // value
+    expect([1]).toEqual([1]);        // content
+    expect(() =&gt; f()).toThrow();     // error
+  });
+});
+const send = vi.fn();  // a mock</code></pre></div>
+        <div class="card"><h4>🔁 Good habits</h4><ul>
+          <li>Arrange → Act → Assert</li>
+          <li>Red → Green → Refactor</li>
+          <li>Test edges: empty, 0, negative, huge, bad input</li>
+          <li>Found a bug? Write a test for it first</li>
+          <li>Format on save; lint before commit</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">07</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What is TC39?</p>
+          <div class="opts">
+            <button class="opt">The newest version of JavaScript</button>
+            <button class="opt" data-correct>The committee that decides what goes into the JavaScript standard</button>
+            <button class="opt">Google's JavaScript engine</button>
+            <button class="opt">A tool that checks your code for mistakes</button>
+          </div>
+          <div class="explain">TC39 (Technical Committee 39 of Ecma International) edits the ECMAScript specification. Google's engine is V8; the code checker is a linter like ESLint.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A proposal is at <b>stage 4</b>. What does that mean?</p>
+          <div class="opts">
+            <button class="opt">It is only an idea</button>
+            <button class="opt">The design is being drafted</button>
+            <button class="opt" data-correct>It is finished and will be in the next yearly edition</button>
+            <button class="opt">It was rejected</button>
+          </div>
+          <div class="explain">Stage 4 = finished: at least two engines ship it and it is added to the next ES edition. Once in, it can never be removed.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">"ES6" is another name for…</p>
+          <div class="opts">
+            <button class="opt">ES2006</button>
+            <button class="opt" data-correct>ES2015</button>
+            <button class="opt">ES2016</button>
+            <button class="opt">The 6th version of Node.js</button>
+          </div>
+          <div class="explain">The 6th edition came out in 2015. After that, editions are named by year (ES2016, ES2017 …).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">An old browser has no <code>Array.prototype.at</code>. What fixes that?</p>
+          <div class="opts">
+            <button class="opt" data-correct>A polyfill</button>
+            <button class="opt">A linter</button>
+            <button class="opt">A formatter</button>
+            <button class="opt">Nothing can fix it</button>
+          </div>
+          <div class="explain">A missing <b>function</b> can be added in plain JavaScript by a polyfill. A missing <b>syntax</b> (like <code>?.</code>) needs a transpiler instead, because the old engine can't even read it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>const b = a.toSorted()</code>, what happened to <code>a</code>?</p>
+          <div class="opts">
+            <button class="opt">It is sorted too</button>
+            <button class="opt" data-correct>Nothing: it is unchanged</button>
+            <button class="opt">It is emptied</button>
+            <button class="opt">It becomes the same array as <code>b</code></button>
+          </div>
+          <div class="explain"><code>toSorted</code> (ES2023) returns a sorted <b>copy</b>. The old <code>sort()</code> changes the original array.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">package.json has <code>"lodash": "^4.17.2"</code>. Which version can <code>npm install</code> pick?</p>
+          <div class="opts">
+            <button class="opt">5.0.0</button>
+            <button class="opt" data-correct>4.18.0</button>
+            <button class="opt">4.16.9</button>
+            <button class="opt">3.10.1</button>
+          </div>
+          <div class="explain">The caret <code>^</code> keeps the same MAJOR (4) and allows anything newer or equal to 4.17.2. 5.0.0 is a new major (breaking); 4.16.9 and 3.10.1 are older.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which package belongs in <b>devDependencies</b>?</p>
+          <div class="opts">
+            <button class="opt">A date library your app uses to show dates to users</button>
+            <button class="opt">React, which renders your pages</button>
+            <button class="opt" data-correct>Vitest, which runs your tests</button>
+            <button class="opt">Express, your web server</button>
+          </div>
+          <div class="explain">devDependencies are tools needed only while developing (tests, linters, build tools). The others are needed while the app runs.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which should you commit to Git?</p>
+          <div class="opts">
+            <button class="opt"><code>node_modules/</code></button>
+            <button class="opt" data-correct><code>package.json</code> and <code>package-lock.json</code></button>
+            <button class="opt">Only <code>node_modules/</code> and <code>package.json</code></button>
+            <button class="opt">Nothing from npm</button>
+          </div>
+          <div class="explain">Both JSON files describe the project; the lockfile pins exact versions so everyone gets the same install. <code>node_modules</code> is rebuilt by <code>npm install</code>, so it goes in <code>.gitignore</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You run <code>node app.js hello 5</code>. What is <code>process.argv[3]</code>?</p>
+          <div class="opts">
+            <button class="opt">5 (a number)</button>
+            <button class="opt" data-correct>"5" (a string)</button>
+            <button class="opt">"hello"</button>
+            <button class="opt">"app.js"</button>
+          </div>
+          <div class="explain">Index 0 = node, 1 = your file, 2 = "hello", 3 = "5". Arguments are always <b>strings</b>; convert with <code>Number()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which tool tells you "'total' is assigned a value but never used"?</p>
+          <div class="opts">
+            <button class="opt">Prettier</button>
+            <button class="opt" data-correct>ESLint</button>
+            <button class="opt">npm</button>
+            <button class="opt">Vitest</button>
+          </div>
+          <div class="explain">That's the ESLint rule <code>no-unused-vars</code>. Prettier only changes how code looks; it never reports mistakes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>expect([1, 2]).toBe([1, 2])</code> fail?</p>
+          <div class="opts">
+            <button class="opt">Arrays can't be tested</button>
+            <button class="opt" data-correct>They are two different arrays; use <code>toEqual</code> to compare content</button>
+            <button class="opt">The order is wrong</button>
+            <button class="opt">It doesn't fail</button>
+          </div>
+          <div class="explain"><code>toBe</code> checks "the same thing" (<code>Object.is</code>). Two array literals are two separate arrays. <code>toEqual</code> compares what's inside.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In TDD, what is the very first step?</p>
+          <div class="opts">
+            <button class="opt">Write the function</button>
+            <button class="opt" data-correct>Write a test that fails (red)</button>
+            <button class="opt">Refactor the code</button>
+            <button class="opt">Run Prettier</button>
+          </div>
+          <div class="explain">Red → Green → Refactor. Seeing the test fail first proves that the test can actually catch a problem.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">08</span> Exercise 1: Bug Hunt with Tests</h2>
+
+      <p>A teammate wrote two small functions for a school results page. They say "it works, I tried it once". There are <b>two hidden bugs</b>. Your job: write tests with the mini framework until the tests <b>show</b> both bugs, then fix the functions so every test is green.</p>
+
+      <div class="card">
+        <h4>📋 What the functions should do</h4>
+        <ol>
+          <li><code>average(nums)</code> returns the average of the numbers. For an empty list it returns <code>0</code>.</li>
+          <li><code>grade(score)</code> returns <code>"A"</code> for 90 and above, <code>"B"</code> for 75–89, <code>"C"</code> for 50–74 and <code>"F"</code> below 50.</li>
+          <li>Write at least <b>6 tests</b>. Think about normal cases <b>and</b> edges: an empty list, a list of one number, and the exact border scores 90, 75, 50.</li>
+          <li>When tests fail, read the message, fix the function, and run again until everything is ✓.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="bug-hunt-starter.js"><code>// ---------- mini framework (from section 5) ----------
+let passed = 0, failed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log("✓", name); }
+  catch (err) { failed++; console.error("✗", name, "→", err.message); }
+}
+function expect(actual) {
+  return {
+    toBe(expected) {
+      if (!Object.is(actual, expected)) throw new Error(`expected ${expected}, got ${actual}`);
+    },
+  };
+}
+
+// ---------- code to test (contains 2 bugs) ----------
+function average(nums) {
+  if (nums.length === 0) return 0;
+  let sum = 0;
+  for (let i = 1; i &lt; nums.length; i++) {
+    sum += nums[i];
+  }
+  return sum / nums.length;
+}
+
+function grade(score) {
+  if (score &gt; 90) return "A";
+  if (score &gt;= 75) return "B";
+  if (score &gt;= 50) return "C";
+  return "F";
+}
+
+// ---------- your tests ----------
+test("empty list has average 0", () =&gt; {
+  expect(average([])).toBe(0);
+});
+
+test("a score of 95 is an A", () =&gt; {
+  expect(grade(95)).toBe("A");
+});
+
+// TODO: add more tests until both bugs show up in red
+
+console.log(`\n${passed} passed, ${failed} failed`);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="bug-hunt-solution.js"><code>// ---------- mini framework ----------
+let passed = 0, failed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log("✓", name); }
+  catch (err) { failed++; console.error("✗", name, "→", err.message); }
+}
+function expect(actual) {
+  return {
+    toBe(expected) {
+      if (!Object.is(actual, expected)) throw new Error(`expected ${expected}, got ${actual}`);
+    },
+  };
+}
+
+// ---------- the BUGGY versions ----------
+function averageBuggy(nums) {
+  if (nums.length === 0) return 0;
+  let sum = 0;
+  for (let i = 1; i &lt; nums.length; i++) sum += nums[i];   // BUG 1: skips nums[0]
+  return sum / nums.length;
+}
+function gradeBuggy(score) {
+  if (score &gt; 90) return "A";                              // BUG 2: 90 must be an A
+  if (score &gt;= 75) return "B";
+  if (score &gt;= 50) return "C";
+  return "F";
+}
+
+// ---------- the FIXED versions ----------
+function averageFixed(nums) {
+  if (nums.length === 0) return 0;
+  let sum = 0;
+  for (const n of nums) sum += n;                          // for...of can't skip one
+  return sum / nums.length;
+}
+function gradeFixed(score) {
+  if (score &gt;= 90) return "A";
+  if (score &gt;= 75) return "B";
+  if (score &gt;= 50) return "C";
+  return "F";
+}
+
+// ---------- one test suite, run against both versions ----------
+function suite(average, grade) {
+  passed = 0; failed = 0;
+  test("empty list has average 0", () =&gt; expect(average([])).toBe(0));
+  test("one number is its own average", () =&gt; expect(average([7])).toBe(7));
+  test("average of 2, 4, 6 is 4", () =&gt; expect(average([2, 4, 6])).toBe(4));
+  test("95 is an A", () =&gt; expect(grade(95)).toBe("A"));
+  test("exactly 90 is an A (border)", () =&gt; expect(grade(90)).toBe("A"));
+  test("exactly 75 is a B (border)", () =&gt; expect(grade(75)).toBe("B"));
+  test("74 is a C", () =&gt; expect(grade(74)).toBe("C"));
+  test("exactly 50 is a C (border)", () =&gt; expect(grade(50)).toBe("C"));
+  test("49 is an F", () =&gt; expect(grade(49)).toBe("F"));
+  console.log(`${passed} passed, ${failed} failed`);
+}
+
+console.group("Buggy code");
+suite(averageBuggy, gradeBuggy);
+console.groupEnd();
+
+console.group("Fixed code");
+suite(averageFixed, gradeFixed);
+console.groupEnd();</code></pre>
+          <p><b>What the tests found:</b> <code>average([7])</code> returned <code>0</code> and <code>average([2, 4, 6])</code> returned <code>3.33…</code>, because the loop started at index <code>1</code> and skipped the first number. <code>grade(90)</code> returned <code>"B"</code> because <code>&gt;</code> was used instead of <code>&gt;=</code>. Both are <b>edge-case</b> bugs: the "tried it once" test (95 → A) passed happily.</p>
+          <p><b>Try these changes:</b> add a rule "a negative score or a score above 100 throws a <code>RangeError</code>". Write the tests <b>first</b> (they fail: red), add a <code>toThrow()</code> matcher to the framework, then change <code>gradeFixed</code> until they pass (green). That's one full TDD loop.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">09</span> Exercise 2: Modernize Old Code</h2>
+
+      <p>You joined a team with code written in 2012-style JavaScript (ES5). Rewrite it with modern features from this course, so it is shorter and easier to read. The output must stay the same… except for <b>two hidden bugs</b> that the old style caused. Can you spot them?</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>No <code>var</code>: use <code>const</code> (and <code>let</code> only if needed).</li>
+          <li>Use arrow functions, template literals, <code>.filter()</code>, <code>.map()</code> and <code>.includes()</code> instead of manual loops and <code>indexOf(...) !== -1</code>.</li>
+          <li>Use <b>destructuring with defaults</b> for the options, and <code>??</code> instead of <code>||</code> where 0 is a valid value.</li>
+          <li>Use <code>toSorted()</code> so the original <code>products</code> array is <b>never changed</b>, and <code>.at(-1)</code> for the last item.</li>
+          <li>Find and fix the two bugs (hint: look at <code>minStock: 0</code>, and at what happens to <code>products</code> after the first call).</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="modernize-starter.js"><code>var products = [
+  { name: "Pen", price: 20, stock: 0, tags: ["office"] },
+  { name: "Notebook", price: 60, stock: 12, tags: ["office", "school"] },
+  { name: "Bag", price: 899, stock: 3, tags: ["school"] },
+  { name: "Lamp", price: 450, stock: 5 },
+];
+
+function getReport(list, options) {
+  options = options || {};
+  var minStock = options.minStock || 1;
+  var tag = options.tag;
+  var result = [];
+  for (var i = 0; i &lt; list.length; i++) {
+    var p = list[i];
+    var tags = p.tags ? p.tags : [];
+    if (p.stock &gt;= minStock &amp;&amp; (tag === undefined || tags.indexOf(tag) !== -1)) {
+      result.push(p.name + " - Rs." + p.price);
+    }
+  }
+  var cheapest = list.sort(function (a, b) { return a.price - b.price; })[0];
+  var last = list[list.length - 1];
+  return { lines: result, cheapest: cheapest.name, last: last.name };
+}
+
+console.log(getReport(products, { tag: "school" }));
+console.log(getReport(products, { minStock: 0 }));   // should include the Pen!
+console.log("order now:", products.map(function (p) { return p.name; }).join(", "));
+// expected: Pen, Notebook, Bag, Lamp … and "last" should be "Lamp". Is it?</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="modernize-solution.js"><code>const products = [
+  { name: "Pen", price: 20, stock: 0, tags: ["office"] },
+  { name: "Notebook", price: 60, stock: 12, tags: ["office", "school"] },
+  { name: "Bag", price: 899, stock: 3, tags: ["school"] },
+  { name: "Lamp", price: 450, stock: 5 },
+];
+
+const getReport = (list, { minStock = 1, tag } = {}) =&gt; {
+  const lines = list
+    .filter((p) =&gt; p.stock &gt;= minStock)
+    .filter((p) =&gt; tag === undefined || (p.tags ?? []).includes(tag))
+    .map((p) =&gt; `${p.name} - Rs.${p.price}`);
+
+  const cheapest = list.toSorted((a, b) =&gt; a.price - b.price)[0];  // copy, not in place
+
+  return { lines, cheapest: cheapest.name, last: list.at(-1).name };
+};
+
+console.log(getReport(products, { tag: "school" }));
+console.log(getReport(products, { minStock: 0 }));   // now includes the Pen
+console.log(getReport(products));                     // defaults work with no options
+console.log("order now:", products.map((p) =&gt; p.name).join(", "));  // unchanged!</code></pre>
+          <p><b>Bug 1 (<code>||</code> and zero):</b> <code>options.minStock || 1</code> turns <code>0</code> into <code>1</code>, because 0 is falsy. So asking for <code>minStock: 0</code> still hid the Pen (stock 0). A default parameter <code>{ minStock = 1 }</code> only kicks in for <code>undefined</code>, just like <code>??</code>.</p>
+          <p><b>Bug 2 (a mutating sort):</b> <code>list.sort()</code> sorted the <b>caller's</b> <code>products</code> array in place. After that, the order was Pen, Notebook, Lamp, Bag, so <code>last</code> said <code>"Bag"</code> instead of <code>"Lamp"</code>, and every other part of the app that used <code>products</code> saw the new order too. <code>toSorted()</code> works on a copy.</p>
+          <p><b>Try these changes:</b> add a <code>sortBy</code> option (<code>"price"</code> or <code>"name"</code>) using <code>localeCompare</code> for names; return a <code>total</code> stock value with <code>reduce</code>; or group the products by tag with <code>Object.groupBy</code> (feature-check it first!). Then write three tests for <code>getReport</code> with the mini framework from Exercise 1.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 10 – Extra Topics</b> you'll meet less common but handy features: <b>tagged template literals</b>, bitwise operators, <b>labels</b>, error <code>cause</code> in depth, the new <b>Temporal</b> date API, binary data, files, IndexedDB, WebSockets, Web Components and accessibility.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

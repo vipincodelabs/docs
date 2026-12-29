@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10. Extra Topics — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+  <style>
+    /* small styles for the live demos on this page */
+    .demo-box { border: 1px dashed var(--border); border-radius: 10px; padding: 14px 16px; margin: 16px 0; background: var(--surface); }
+    .demo-box button, .demo-box input, .demo-box select { font: inherit; }
+    .demo-box .demo-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .acc-panel[hidden] { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  </style>
+</head>
+<body data-root=".." data-chapter="b10">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 10 — Extra Topics</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 10</span>
+      <h1 style="border:0;margin-top:8px">Extra Topics</h1>
+      <p class="lead">You already know enough JavaScript to build real things. This last chapter is a <b>toolbox of extras</b>: features you will not use every day, but that solve one problem <b>very well</b> when you meet it. Some are about the <b>language</b> (tagged templates, bits, labels, error causes, Temporal, binary data). Some are about the <b>browser</b> (files, a real database, live connections, your own HTML tags, and making pages work for everyone).</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 37 runnable examples</span>
+        <span class="pill">🗺️ 13 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li><b>Tagged templates</b>: functions that read a template literal</li>
+            <li><b>Bitwise operators</b> and how numbers look in binary</li>
+            <li><b>Labels</b> and the <b>comma operator</b> (and why they are rare)</li>
+            <li>Error <code>cause</code>: wrap one error inside another</li>
+            <li><b>Temporal</b>, the modern date and time API</li>
+            <li><b>Typed arrays</b>, <b>ArrayBuffer</b> and raw bytes</li>
+            <li><b>Files and Blobs</b>, <b>IndexedDB</b>, <b>WebSockets</b> and <b>SSE</b></li>
+            <li><b>Web Components</b> and <b>accessibility</b> for JS developers</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Strings and template literals (<a href="01-fundamentals.html">Chapter 1</a>)</li>
+            <li>Functions, closures, rest parameters (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Arrays and objects (<a href="03-arrays-objects.html">Chapter 3</a>), <code>try / catch</code> and <code>Date</code> (<a href="04-core-concepts.html">Chapter 4</a>)</li>
+            <li>The DOM and events (<a href="05-dom.html">Chapter 5</a>), promises and <code>async / await</code> (<a href="06-async.html">Chapter 6</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Each section stands on its own. You can read them in any order and come back to one when you need it.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Many examples in the second half of this chapter use <b>real browser features</b> (files, a database, custom tags). They work right here in the page, so watch the <b>demo boxes</b> as well as the console.</div>
+
+      <!-- ======================================================
+           1. TAGGED TEMPLATES
+           ====================================================== -->
+      <h2 id="tagged-templates"><span class="sec-num">01</span> Tagged Template Literals <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>tagged template</b> is a template literal with a <b>function name</b> written right in front of it: <code>tag`Hello ${name}`</code>. Instead of joining the text for you, JavaScript <b>calls the function</b> and gives it the <b>pieces</b>: the fixed text parts and the <code>${ }</code> values, separately. The function decides what to build from them.</p>
+      </div>
+
+      <p>In Chapter 1 you wrote template literals like <code>`Total: ${price}`</code>. JavaScript glued the text and the value into one string. That is nice, but sometimes you want to <b>do something</b> with each value before it is glued in: format it as money, make it safe for HTML, translate it, or turn it into a database query. A tag gives you that chance.</p>
+
+      <div class="callout analogy"><span class="callout-title">Think of a mail sorter</span>A normal template literal is a person who glues a letter together and hands it to you. A tagged template is a person who hands you the <b>empty letter form</b> and the <b>stack of things to fill in</b>, in two neat piles. You fill in the blanks any way you like.</div>
+
+      <h3 id="tag-pieces">What the tag function receives</h3>
+      <p>The first argument is an <b>array of strings</b>: the text <b>between</b> the values. After that come the <b>values</b>, one argument each. Use a rest parameter (<code>...values</code>) to catch them all in one array.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="A tagged template splits into a strings array and a values array">
+          <rect class="d-box" x="40" y="16" width="680" height="50" rx="10"/>
+          <text class="d-mono" x="64" y="47" xml:space="preserve"><tspan>tag`Hi </tspan><tspan style="fill:var(--blue)">${name}</tspan><tspan>, you owe </tspan><tspan style="fill:var(--blue)">${amount}</tspan><tspan>!`</tspan></text>
+          <text class="d-muted" x="430" y="47">name = "Asha", amount = 250</text>
+
+          <path class="d-line d-arrow" d="M200,70 L200,108"/>
+          <path class="d-line d-arrow" d="M560,70 L560,108"/>
+
+          <g class="c-yellow"><rect class="d-tint" x="40" y="112" width="330" height="140" rx="12"/></g>
+          <text class="d-strong" x="58" y="140">strings (always 1 more)</text>
+          <text class="d-mono" x="58" y="172">[0]  "Hi "</text>
+          <text class="d-mono" x="58" y="198">[1]  ", you owe "</text>
+          <text class="d-mono" x="58" y="224">[2]  "!"</text>
+          <text class="d-muted" x="58" y="244">+ strings.raw (backslashes kept)</text>
+
+          <g class="c-blue"><rect class="d-tint" x="400" y="112" width="320" height="140" rx="12"/></g>
+          <text class="d-strong" x="418" y="140">...values</text>
+          <text class="d-mono" x="418" y="172">[0]  "Asha"</text>
+          <text class="d-mono" x="418" y="198">[1]  250</text>
+          <text class="d-muted" x="418" y="234">the real values, not text yet</text>
+        </svg>
+        <figcaption>The text pieces go into <b>strings</b>, the <code>${ }</code> values go into <b>values</b>. There is always <b>one more string than values</b> (some may be empty <code>""</code>).</figcaption>
+      </figure>
+
+<pre data-run data-title="tag-pieces.js"><code>function show(strings, ...values) {
+  console.log("strings:", strings);
+  console.log("values: ", values);
+  return "whatever the tag returns is the result";
+}
+
+const name = "Asha";
+const amount = 250;
+
+const result = show`Hi ${name}, you owe ${amount}!`;
+console.log(result);
+
+// a value at the very start or end gives an empty string piece
+show`${name}`;   // strings: ["", ""]  values: ["Asha"]</code></pre>
+
+      <p>Notice: there are <b>no brackets</b> after <code>show</code>. Writing <code>show`...`</code> is the call. And the tag can return <b>anything</b>, not only a string.</p>
+
+      <h3 id="tag-rebuild">Rebuilding the string yourself</h3>
+      <p>Most tags do the same loop: take string 0, then value 0, then string 1, then value 1, and so on. Here is a tag that does exactly what a normal template does, so you can see the pattern:</p>
+
+<pre data-run data-title="plain-tag.js"><code>function plain(strings, ...values) {
+  let out = strings[0];
+  for (let i = 0; i &lt; values.length; i++) {
+    out += values[i] + strings[i + 1];
+  }
+  return out;
+}
+
+const item = "pen";
+const qty = 3;
+console.log(plain`You bought ${qty} ${item}s.`);   // same as a normal template
+
+// shorter, with reduce (Chapter 3)
+const plain2 = (strings, ...values) =>
+  strings.reduce((out, str, i) => out + values[i - 1] + str);
+console.log(plain2`${qty} x ${item}`);</code></pre>
+
+      <h3 id="tag-currency">A useful tag: money formatting</h3>
+      <p>Now change the value <b>before</b> it is glued in. This tag formats every number as Indian rupees using <code>Intl.NumberFormat</code> (Chapter 4), and leaves other values alone:</p>
+
+<pre data-run data-title="currency-tag.js"><code>const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+
+function money(strings, ...values) {
+  return strings.reduce((out, str, i) => {
+    const v = values[i - 1];
+    const shown = typeof v === "number" ? inr.format(v) : v;
+    return out + shown + str;
+  });
+}
+
+const user = "Ravi";
+const balance = 125000.5;
+const fee = 49;
+
+console.log(money`${user} has ${balance} and pays ${fee} per month.`);
+// Ravi has ₹1,25,000.50 and pays ₹49.00 per month.</code></pre>
+
+      <h3 id="tag-safe-html">A safety tag: escaping HTML</h3>
+      <p>In <a href="07-browser-apis.html#xss">Chapter 7</a> you learned that putting user text into <code>innerHTML</code> is dangerous (XSS). A tag can <b>escape</b> every value automatically, while trusting the fixed text that <b>you</b> wrote:</p>
+
+<pre data-run data-title="safe-html-tag.js"><code>function escapeHTML(text) {
+  return String(text)
+    .replaceAll("&amp;", "&amp;amp;")
+    .replaceAll("&lt;", "&amp;lt;")
+    .replaceAll("&gt;", "&amp;gt;")
+    .replaceAll('"', "&amp;quot;")
+    .replaceAll("'", "&amp;#39;");
+}
+
+function html(strings, ...values) {
+  // the strings are written by the programmer → trusted
+  // the values may come from a user → escaped
+  return strings.reduce((out, str, i) => out + escapeHTML(values[i - 1]) + str);
+}
+
+const comment = '&lt;img src=x onerror="alert(\'hacked\')"&gt;';
+const author = "Mallory";
+
+const card = html`&lt;p class="comment"&gt;&lt;b&gt;${author}&lt;/b&gt;: ${comment}&lt;/p&gt;`;
+console.log(card);
+// the &lt;img&gt; is now harmless text: &amp;lt;img src=x ...&amp;gt;</code></pre>
+
+      <div class="callout warn"><span class="callout-title">This is the idea, not a full library</span>Escaping is right for text <b>between</b> tags. Values inside attributes like <code>href</code> need extra checks (a <code>javascript:</code> link is still bad). For real apps, use <code>textContent</code>, a framework, or a well-tested library such as DOMPurify.</div>
+
+      <h3 id="string-raw">The built-in tag: <code>String.raw</code></h3>
+      <p>JavaScript ships with one tag. <code>String.raw</code> keeps <b>backslashes as they are</b>, so <code>\n</code> stays two characters instead of becoming a new line. That is handy for Windows paths and regular expressions. Inside your own tag, the same raw text is in <code>strings.raw</code>.</p>
+
+<pre data-run data-title="string-raw.js"><code>console.log("C:\\new\\table");          // normal string: \\ needed for one \
+console.log(String.raw`C:\new\table`);  // raw: write it as it looks
+
+console.log(`line1\nline2`);            // \n becomes a real new line
+console.log(String.raw`line1\nline2`);  // stays as the two characters \ and n
+
+function peek(strings) {
+  console.log("cooked:", JSON.stringify(strings[0]));
+  console.log("raw:   ", JSON.stringify(strings.raw[0]));
+}
+peek`tab\there`;</code></pre>
+
+      <div class="callout note"><span class="callout-title">Where you will meet tags</span>Libraries use them a lot: <code>styled.div`color: red;`</code> (styled-components for CSS), <code>gql`query { ... }`</code> (GraphQL), <code>sql`SELECT * FROM users WHERE id = ${id}`</code> (safe database queries, the value is sent separately so it can't break the query), and <code>html`...`</code> in the Lit library for Web Components.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>tag`text ${value}`</code> calls <code>tag(strings, ...values)</code>; no brackets needed.</li>
+          <li><code>strings</code> always has <b>one more</b> item than <code>values</code>.</li>
+          <li>The tag can change each value (format, escape, translate) and can return anything.</li>
+          <li><code>String.raw</code> keeps backslashes; your tag can read <code>strings.raw</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. BITWISE
+           ====================================================== -->
+      <h2 id="bitwise"><span class="sec-num">02</span> Bitwise Operators <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Inside the computer, every number is stored as <b>bits</b>: tiny switches that are either <b>0 (off)</b> or <b>1 (on)</b>. <b>Bitwise operators</b> work on a number <b>switch by switch</b>, instead of on the whole number. They are used for <b>flags</b> (many yes/no settings packed in one number), colors, file formats and fast low-level tricks.</p>
+      </div>
+
+      <h3 id="binary">Binary in two minutes</h3>
+      <p>We normally count in <b>base 10</b>: each place is worth 10 times the one on its right (1, 10, 100…). Computers count in <b>base 2</b> (<b>binary</b>): each place is worth <b>2 times</b> the one on its right (1, 2, 4, 8, 16…). To read a binary number, add up the places that hold a 1.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="The number 13 in 8 bits is 00001101: 8 plus 4 plus 1">
+          <text class="d-muted" x="20" y="40">place value</text>
+          <text class="d-muted" x="20" y="100">bit</text>
+          <g>
+            <text class="d-mono d-center" x="150" y="40">128</text>
+            <text class="d-mono d-center" x="220" y="40">64</text>
+            <text class="d-mono d-center" x="290" y="40">32</text>
+            <text class="d-mono d-center" x="360" y="40">16</text>
+            <text class="d-mono d-center" x="430" y="40">8</text>
+            <text class="d-mono d-center" x="500" y="40">4</text>
+            <text class="d-mono d-center" x="570" y="40">2</text>
+            <text class="d-mono d-center" x="640" y="40">1</text>
+          </g>
+          <rect class="d-box-plain" x="122" y="66" width="56" height="52" rx="8"/>
+          <rect class="d-box-plain" x="192" y="66" width="56" height="52" rx="8"/>
+          <rect class="d-box-plain" x="262" y="66" width="56" height="52" rx="8"/>
+          <rect class="d-box-plain" x="332" y="66" width="56" height="52" rx="8"/>
+          <g class="c-green"><rect class="d-tint" x="402" y="66" width="56" height="52" rx="8"/></g>
+          <g class="c-green"><rect class="d-tint" x="472" y="66" width="56" height="52" rx="8"/></g>
+          <rect class="d-box-plain" x="542" y="66" width="56" height="52" rx="8"/>
+          <g class="c-green"><rect class="d-tint" x="612" y="66" width="56" height="52" rx="8"/></g>
+          <text class="d-title d-center" x="150" y="100">0</text>
+          <text class="d-title d-center" x="220" y="100">0</text>
+          <text class="d-title d-center" x="290" y="100">0</text>
+          <text class="d-title d-center" x="360" y="100">0</text>
+          <text class="d-title d-center" x="430" y="100">1</text>
+          <text class="d-title d-center" x="500" y="100">1</text>
+          <text class="d-title d-center" x="570" y="100">0</text>
+          <text class="d-title d-center" x="640" y="100">1</text>
+          <text class="d-muted d-center" x="150" y="140">bit 7</text>
+          <text class="d-muted d-center" x="640" y="140">bit 0</text>
+          <text class="d-strong d-center" x="395" y="185">8 + 4 + 1 = 13      →      13 in binary is 1101</text>
+        </svg>
+        <figcaption>8 bits = 1 <b>byte</b>. A byte can hold 0 (all off) up to 255 (all on: 128+64+…+1). Bit 0 is the one on the <b>right</b>.</figcaption>
+      </figure>
+
+<pre data-run data-title="binary-basics.js"><code>// number → binary text
+console.log((13).toString(2));            // "1101"
+console.log((255).toString(2));           // "11111111"
+console.log((13).toString(2).padStart(8, "0")); // "00001101" (one byte)
+
+// binary text → number
+console.log(parseInt("1101", 2));         // 13
+
+// binary literals in code start with 0b (hex with 0x)
+console.log(0b1101, 0xff, 0b1111_0000);   // 13 255 240
+
+// a small helper we will use below
+const bits = (n) => (n >>> 0).toString(2).padStart(8, "0");
+console.log(bits(5), bits(6));</code></pre>
+
+      <h3 id="bit-ops">The operators</h3>
+      <p>Each operator lines up the two numbers bit by bit (bit 0 with bit 0, bit 1 with bit 1…) and makes a new bit for each place.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Operator</th><th>Name</th><th>Rule for each bit</th><th>Example (5 = 0101, 3 = 0011)</th></tr>
+        <tr><td><code>a &amp; b</code></td><td>AND</td><td>1 only if <b>both</b> are 1</td><td><code>0101 &amp; 0011 = 0001</code> → 1</td></tr>
+        <tr><td><code>a | b</code></td><td>OR</td><td>1 if <b>either</b> is 1</td><td><code>0101 | 0011 = 0111</code> → 7</td></tr>
+        <tr><td><code>a ^ b</code></td><td>XOR</td><td>1 if they are <b>different</b></td><td><code>0101 ^ 0011 = 0110</code> → 6</td></tr>
+        <tr><td><code>~a</code></td><td>NOT</td><td>flip every bit</td><td><code>~5</code> → -6</td></tr>
+        <tr><td><code>a &lt;&lt; n</code></td><td>left shift</td><td>move bits left, fill with 0 (× 2 each step)</td><td><code>5 &lt;&lt; 1</code> → 10</td></tr>
+        <tr><td><code>a &gt;&gt; n</code></td><td>right shift</td><td>move bits right, keep the sign (÷ 2, rounded down)</td><td><code>5 &gt;&gt; 1</code> → 2</td></tr>
+        <tr><td><code>a &gt;&gt;&gt; n</code></td><td>unsigned right shift</td><td>move bits right, fill with 0</td><td><code>-1 &gt;&gt;&gt; 0</code> → 4294967295</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="AND, OR and XOR of 0101 and 0011">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="135" y="48">AND  &amp;</text>
+          <text class="d-mono d-center" x="135" y="82">0 1 0 1</text>
+          <text class="d-mono d-center" x="135" y="108">0 0 1 1</text>
+          <path class="d-line" d="M80,120 L190,120"/>
+          <text class="d-title d-center" x="135" y="150">0 0 0 1</text>
+          <text class="d-muted d-center" x="135" y="172">= 1  (both on)</text>
+
+          <g class="c-green"><rect class="d-tint" x="265" y="20" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="48">OR  |</text>
+          <text class="d-mono d-center" x="380" y="82">0 1 0 1</text>
+          <text class="d-mono d-center" x="380" y="108">0 0 1 1</text>
+          <path class="d-line" d="M325,120 L435,120"/>
+          <text class="d-title d-center" x="380" y="150">0 1 1 1</text>
+          <text class="d-muted d-center" x="380" y="172">= 7  (any on)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="510" y="20" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="625" y="48">XOR  ^</text>
+          <text class="d-mono d-center" x="625" y="82">0 1 0 1</text>
+          <text class="d-mono d-center" x="625" y="108">0 0 1 1</text>
+          <path class="d-line" d="M570,120 L680,120"/>
+          <text class="d-title d-center" x="625" y="150">0 1 1 0</text>
+          <text class="d-muted d-center" x="625" y="172">= 6  (different)</text>
+        </svg>
+        <figcaption>Read each column from top to bottom. The rule decides the bit under the line.</figcaption>
+      </figure>
+
+<pre data-run data-title="bit-operators.js"><code>const bits = (n) => (n >>> 0).toString(2).padStart(8, "0").slice(-8);
+
+const a = 5;  // 00000101
+const b = 3;  // 00000011
+
+console.log("a & b ", bits(a &amp; b), a &amp; b);   // 1
+console.log("a | b ", bits(a | b), a | b);   // 7
+console.log("a ^ b ", bits(a ^ b), a ^ b);   // 6
+console.log("a &lt;&lt; 2", bits(a &lt;&lt; 2), a &lt;&lt; 2);  // 20  (5 × 4)
+console.log("a >> 1", bits(a >> 1), a >> 1);  // 2   (5 ÷ 2, rounded down)
+console.log("~a    ", ~a);                       // -6  (see the note below)
+
+// a quick even / odd test: the last bit is 1 for odd numbers
+for (const n of [4, 7, 10, 13]) {
+  console.log(n, (n &amp; 1) ? "odd" : "even");
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why is <code>~5</code> equal to -6?</span>Negative numbers are stored in a format called <b>two's complement</b>. You don't need the details. Just remember the rule: <code>~n</code> is always <code>-(n + 1)</code>. Old code used <code>~str.indexOf(x)</code> as a trick for "found" (because <code>~(-1)</code> is 0). Today, write <code>str.includes(x)</code> instead.</div>
+
+      <h3 id="flags">The real use: flags</h3>
+      <p>Imagine a user can have 4 permissions: read, write, delete and admin. You could store 4 booleans. Or you could give each permission <b>its own bit</b> and keep them all in <b>one number</b>. This is how file permissions on Linux, game input keys and many network protocols work.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Permission flags: each permission owns one bit">
+          <text class="d-muted" x="20" y="34">each permission = one bit (a power of 2)</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="48" width="170" height="44" rx="8"/></g>
+          <text class="d-mono" x="34" y="76">READ   = 1  0001</text>
+          <g class="c-green"><rect class="d-tint" x="205" y="48" width="170" height="44" rx="8"/></g>
+          <text class="d-mono" x="219" y="76">WRITE  = 2  0010</text>
+          <g class="c-red"><rect class="d-tint" x="390" y="48" width="170" height="44" rx="8"/></g>
+          <text class="d-mono" x="404" y="76">DELETE = 4  0100</text>
+          <g class="c-purple"><rect class="d-tint" x="575" y="48" width="170" height="44" rx="8"/></g>
+          <text class="d-mono" x="589" y="76">ADMIN  = 8  1000</text>
+
+          <rect class="d-box" x="20" y="120" width="230" height="90" rx="10"/>
+          <text class="d-strong" x="36" y="146">add a flag</text>
+          <text class="d-mono" x="36" y="172">p = p | WRITE</text>
+          <text class="d-muted" x="36" y="196">OR turns the bit on</text>
+
+          <rect class="d-box" x="265" y="120" width="230" height="90" rx="10"/>
+          <text class="d-strong" x="281" y="146">check a flag</text>
+          <text class="d-mono" x="281" y="172">(p &amp; WRITE) !== 0</text>
+          <text class="d-muted" x="281" y="196">AND keeps only that bit</text>
+
+          <rect class="d-box" x="510" y="120" width="235" height="90" rx="10"/>
+          <text class="d-strong" x="526" y="146">remove a flag</text>
+          <text class="d-mono" x="526" y="172">p = p &amp; ~WRITE</text>
+          <text class="d-muted" x="526" y="196">AND with "all but this bit"</text>
+        </svg>
+        <figcaption>Three moves cover almost every use: <b>OR</b> to add, <b>AND</b> to check, <b>AND NOT</b> to remove. <b>XOR</b> toggles (on ↔ off).</figcaption>
+      </figure>
+
+<pre data-run data-title="permission-flags.js"><code>const READ   = 1 &lt;&lt; 0;  // 1
+const WRITE  = 1 &lt;&lt; 1;  // 2
+const DELETE = 1 &lt;&lt; 2;  // 4
+const ADMIN  = 1 &lt;&lt; 3;  // 8
+
+const bits = (n) => n.toString(2).padStart(4, "0");
+const has = (perms, flag) => (perms &amp; flag) !== 0;
+
+let perms = READ | WRITE;                 // 0011 → 3
+console.log("start  ", bits(perms), perms);
+
+perms |= DELETE;                          // add
+console.log("+delete", bits(perms), perms);
+
+perms &amp;= ~WRITE;                          // remove
+console.log("-write ", bits(perms), perms);
+
+perms ^= ADMIN;                           // toggle on
+console.log("^admin ", bits(perms), perms);
+
+console.log("can read?  ", has(perms, READ));
+console.log("can write? ", has(perms, WRITE));
+console.log("is admin?  ", has(perms, ADMIN));
+
+// one number is easy to save in a database or a URL: "perms=13"</code></pre>
+
+      <h3 id="bit-limits">The 32-bit limit</h3>
+      <p>Normal JavaScript numbers can hold huge values. But bitwise operators first turn the number into a <b>32-bit integer</b>: decimals are cut off and anything above about 2.1 billion wraps around. Be careful when you use them on big numbers or decimals.</p>
+
+<pre data-run data-title="bit-limits.js"><code>console.log(7.9 | 0);          // 7  (decimal part cut off, like Math.trunc)
+console.log(-7.9 | 0);         // -7
+console.log(2 ** 31 | 0);      // -2147483648  (wrapped around!)
+console.log(2 ** 32 | 0);      // 0
+
+// For big numbers use BigInt (Chapter 1). Bitwise works on BigInt too:
+console.log((2n ** 40n) | 1n); // 1099511627777n
+
+// Math.trunc is clearer than | 0 for cutting decimals
+console.log(Math.trunc(7.9));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Don't confuse them with logical operators</span><code>&amp;</code> and <code>|</code> (one character) are <b>bitwise</b>. <code>&amp;&amp;</code> and <code>||</code> (two characters) are <b>logical</b> (Chapter 1). <code>if (a &amp; b)</code> where you meant <code>if (a &amp;&amp; b)</code> is a classic bug. Use bitwise code only where it really helps, and name your flags well.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Binary places are worth 1, 2, 4, 8, 16…; <code>n.toString(2)</code> and <code>parseInt(s, 2)</code> convert.</li>
+          <li><code>&amp;</code> both, <code>|</code> either, <code>^</code> different, <code>~</code> flip, <code>&lt;&lt;</code> / <code>&gt;&gt;</code> shift.</li>
+          <li>Flags: <code>|=</code> to add, <code>&amp;</code> to check, <code>&amp;= ~</code> to remove, <code>^=</code> to toggle.</li>
+          <li>Bitwise operators work on <b>32-bit integers</b>; decimals are cut and big numbers wrap.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. LABELS AND THE COMMA OPERATOR
+           ====================================================== -->
+      <h2 id="labels-comma"><span class="sec-num">03</span> Labels and the Comma Operator <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>label</b> is a <b>name tag on a loop</b>, like <code>outer:</code>. With it, <code>break outer</code> or <code>continue outer</code> can jump out of an <b>inner</b> loop and act on the <b>outer</b> one. The <b>comma operator</b> runs several expressions one after another and gives back the <b>last</b> one: <code>(a, b, c)</code> is <code>c</code>.</p>
+      </div>
+
+      <h3 id="labels">The problem labels solve</h3>
+      <p>In Chapter 1 you learned that <code>break</code> stops a loop. But it only stops the <b>closest</b> loop around it. When you have a loop inside a loop and you find what you were looking for, a plain <code>break</code> leaves only the inner loop. The outer loop keeps going.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="break stops only the inner loop; break outer stops both loops">
+          <text class="d-strong" x="20" y="28">break</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="340" height="190" rx="12"/></g>
+          <text class="d-mono" x="38" y="66">for (row ...) {</text>
+          <g class="c-green"><rect class="d-tint" x="50" y="80" width="280" height="90" rx="10"/></g>
+          <text class="d-mono" x="66" y="106">for (col ...) {</text>
+          <text class="d-mono" x="86" y="134">break;</text>
+          <text class="d-mono" x="66" y="158">}</text>
+          <path class="d-line d-arrow" d="M150,130 C 250,130 260,192 162,195"/>
+          <text class="d-mono" x="66" y="200">next row…</text>
+          <text class="d-mono" x="38" y="222">}</text>
+
+          <text class="d-strong" x="400" y="28">break outer</text>
+          <g class="c-purple"><rect class="d-tint" x="400" y="40" width="340" height="190" rx="12"/></g>
+          <text class="d-mono" x="418" y="66">outer: for (row ...) {</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="80" width="280" height="90" rx="10"/></g>
+          <text class="d-mono" x="446" y="106">for (col ...) {</text>
+          <text class="d-mono" x="466" y="134">break outer;</text>
+          <text class="d-mono" x="446" y="158">}</text>
+          <text class="d-mono" x="418" y="222">}</text>
+          <path class="d-line d-arrow" d="M580,130 C 735,130 735,240 650,244"/>
+          <text class="d-muted" x="520" y="248">jumps here</text>
+        </svg>
+        <figcaption>A plain <code>break</code> lands in the outer loop (it goes on with the next row). <code>break outer</code> leaves <b>both</b> loops at once.</figcaption>
+      </figure>
+
+<pre data-run data-title="labels-break.js"><code>const seats = [
+  ["A1", "A2", "A3"],
+  ["B1", "B2", "B3"],
+  ["C1", "C2", "C3"],
+];
+const taken = new Set(["A1", "A2", "A3", "B1"]);
+
+// find the FIRST free seat, then stop everything
+let found = null;
+
+search: for (const row of seats) {
+  for (const seat of row) {
+    console.log("checking", seat);
+    if (!taken.has(seat)) {
+      found = seat;
+      break search;          // leave BOTH loops
+    }
+  }
+}
+console.log("first free seat:", found);   // B2 (C-row never checked)</code></pre>
+
+      <p><code>continue label</code> works the same way: it skips the rest of the inner loop <b>and</b> jumps to the next round of the labeled outer loop.</p>
+
+<pre data-run data-title="labels-continue.js"><code>const orders = [
+  { id: 1, items: ["pen", "book"] },
+  { id: 2, items: ["pen", "BROKEN", "ruler"] },
+  { id: 3, items: ["bag"] },
+];
+
+nextOrder: for (const order of orders) {
+  for (const item of order.items) {
+    if (item === "BROKEN") {
+      console.warn(`order ${order.id}: skipped, has a broken item`);
+      continue nextOrder;    // go straight to the next order
+    }
+  }
+  console.log(`order ${order.id}: ok`);
+}</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">🤔 With a label</span>
+<pre data-title="label-version.js"><code>let found = null;
+search: for (const row of seats) {
+  for (const seat of row) {
+    if (isFree(seat)) {
+      found = seat;
+      break search;
+    }
+  }
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Often clearer: a function + return</span>
+<pre data-title="function-version.js"><code>function firstFreeSeat(seats) {
+  for (const row of seats) {
+    for (const seat of row) {
+      if (isFree(seat)) return seat;
+    }
+  }
+  return null;
+}
+const found = firstFreeSeat(seats);</code></pre></div>
+      </div>
+
+      <p><code>return</code> (Chapter 2) leaves <b>every</b> loop in the function, so moving nested loops into a small function usually removes the need for a label. Array methods like <code>.find()</code> and <code>.some()</code> (Chapter 3) can help too: <code>seats.flat().find(isFree)</code>.</p>
+
+      <h3 id="comma">The comma operator</h3>
+      <p>Not every comma is the comma <b>operator</b>. Commas between function arguments, array items or <code>let a = 1, b = 2</code> are just <b>separators</b>. The operator only appears where JavaScript expects <b>one expression</b>, and you put several there.</p>
+
+<pre data-run data-title="comma-operator.js"><code>// the comma operator: run left to right, return the LAST value
+const x = (console.log("one"), console.log("two"), 42);
+console.log(x);   // 42
+
+// the one common, readable use: two counters in a for loop
+for (let i = 0, j = 10; i &lt; j; i++, j--) {
+  console.log(i, j);
+}
+// "let i = 0, j = 10" is a separator (two declarations)
+// "i++, j--" is the comma operator (two updates in one slot)</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Why both are rare</span>Labels make code jump around, which is hard to follow, and they look like the old <code>goto</code>. The comma operator hides several actions in one line. Minifiers (tools that shrink code) use commas a lot, so you will <b>see</b> them in built files, but in your own code use them only in the <code>for</code>-loop case. Know them so you can <b>read</b> them.</div>
+
+      <div class="callout note"><span class="callout-title">A funny trap</span><code>https://example.com</code> on its own line is valid JavaScript! <code>https:</code> is read as a <b>label</b>, and <code>//example.com</code> is a comment. That's why pasting a URL into code doesn't always cause an error.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>name: for (...)</code> puts a label on a loop; <code>break name</code> / <code>continue name</code> act on it from inside.</li>
+          <li>A small function with <code>return</code> is usually clearer than a label.</li>
+          <li><code>(a, b, c)</code> runs all three and gives <code>c</code>; use it only for <code>i++, j--</code> in loops.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. ERROR CAUSE
+           ====================================================== -->
+      <h2 id="error-cause"><span class="sec-num">04</span> Error <code>cause</code>: Wrapping One Error Inside Another <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When a <b>low-level</b> error happens (a bad JSON string, a failed network call), the code above it often wants to throw a <b>clearer, higher-level</b> error ("Could not load settings"). The <b><code>cause</code></b> option lets the new error <b>carry the original one inside it</b>: <code>new Error("Could not load settings", { cause: err })</code>. Nothing is lost.</p>
+      </div>
+
+      <p>In Chapter 4 you learned <code>try / catch</code> and <code>throw</code>. A common pattern is "catch, add context, throw again". Before <code>cause</code> (ES2022), people did it badly:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ The original error is lost</span>
+<pre data-title="lost-error.js"><code>try {
+  JSON.parse(text);
+} catch (err) {
+  // the real reason (where the JSON broke)
+  // is thrown away
+  throw new Error("Settings file is broken");
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Keep it as the cause</span>
+<pre data-title="cause-error.js"><code>try {
+  JSON.parse(text);
+} catch (err) {
+  throw new Error("Settings file is broken", {
+    cause: err,   // the original error, kept
+  });
+}</code></pre></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="An error chain: app error has a cause, which has a cause">
+          <g class="c-red"><rect class="d-tint" x="20" y="20" width="220" height="110" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">Error</text>
+          <text class="d-text" x="36" y="72">"Could not start app"</text>
+          <text class="d-muted" x="36" y="96">layer: app</text>
+          <text class="d-mono" x="36" y="118">.cause ▶</text>
+
+          <g class="c-orange"><rect class="d-tint" x="270" y="20" width="220" height="110" rx="12"/></g>
+          <text class="d-strong" x="286" y="46">Error</text>
+          <text class="d-text" x="286" y="72">"Settings file is broken"</text>
+          <text class="d-muted" x="286" y="96">layer: settings</text>
+          <text class="d-mono" x="286" y="118">.cause ▶</text>
+
+          <g class="c-purple"><rect class="d-tint" x="520" y="20" width="220" height="110" rx="12"/></g>
+          <text class="d-strong" x="536" y="46">SyntaxError</text>
+          <text class="d-text" x="536" y="72">"Unexpected token }"</text>
+          <text class="d-muted" x="536" y="96">layer: JSON.parse</text>
+          <text class="d-mono" x="536" y="118">.cause = undefined</text>
+
+          <path class="d-line d-arrow" d="M240,75 L266,75"/>
+          <path class="d-line d-arrow" d="M490,75 L516,75"/>
+
+          <rect class="d-box-plain" x="20" y="160" width="720" height="70" rx="12"/>
+          <text class="d-text" x="40" y="190">The user sees the top message. The developer follows .cause down the chain</text>
+          <text class="d-text" x="40" y="214">to the real root problem. Each layer adds context; nothing is thrown away.</text>
+        </svg>
+        <figcaption>An <b>error chain</b>: each error points to the one that caused it, like a list of "because…" sentences.</figcaption>
+      </figure>
+
+<pre data-run data-title="error-cause.js"><code>function parseSettings(text) {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error("Settings file is broken", { cause: err });
+  }
+}
+
+function startApp(text) {
+  try {
+    const settings = parseSettings(text);
+    console.log("started with", settings);
+  } catch (err) {
+    throw new Error("Could not start app", { cause: err });
+  }
+}
+
+try {
+  startApp('{ "theme": "dark", }');   // a trailing comma: not valid JSON
+} catch (err) {
+  console.error(err.message);               // Could not start app
+  console.error("because:", err.cause.message);
+  console.error("because:", err.cause.cause.name, err.cause.cause.message);
+}</code></pre>
+
+      <h3 id="print-chain">Printing the whole chain</h3>
+      <p>Because the chain can be any length, walk it with a loop: keep following <code>.cause</code> until there is none. This is a nice helper to keep in your logging code.</p>
+
+<pre data-run data-title="print-chain.js"><code>function describeError(err) {
+  const lines = [];
+  let current = err;
+  let depth = 0;
+  while (current) {
+    const name = current instanceof Error ? current.name : typeof current;
+    const msg = current instanceof Error ? current.message : String(current);
+    lines.push(`${"  ".repeat(depth)}${depth ? "↳ caused by " : ""}${name}: ${msg}`);
+    current = current instanceof Error ? current.cause : undefined;
+    depth++;
+  }
+  return lines.join("\n");
+}
+
+const root = new RangeError("port must be 1-65535, got 70000");
+const mid = new Error("Invalid server config", { cause: root });
+const top = new Error("Server failed to start", { cause: mid });
+
+console.log(describeError(top));
+
+// cause can be ANY value, not only an Error
+const e = new Error("Payment declined", { cause: { code: "CARD_EXPIRED", retry: false } });
+console.log(e.cause.code, e.cause.retry);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Works with async code too</span>The same pattern works in <code>async</code> functions (Chapter 6): <code>catch (err) { throw new Error("Could not load user 42", { cause: err }); }</code>. Modern DevTools and Node.js print the cause chain for you when the error is not caught.</div>
+
+      <div class="callout note"><span class="callout-title">Custom error classes</span>Bigger apps make their own error <b>types</b>, like <code>class ValidationError extends Error</code>, so <code>catch</code> can check <code>err instanceof ValidationError</code>. That needs classes, so it is taught in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>. Those classes pass <code>{ cause }</code> to <code>super()</code> in the same way.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>new Error(message, { cause })</code> keeps the original error inside the new one.</li>
+          <li>Catch → add context → throw a new error with <code>cause</code>. Never throw the original away.</li>
+          <li>Follow <code>err.cause</code> in a loop to print the whole chain.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. TEMPORAL
+           ====================================================== -->
+      <h2 id="temporal"><span class="sec-num">05</span> Temporal API: the Modern Replacement for Date <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Temporal</b> is a new built-in object for dates and times. It fixes the old <code>Date</code> object's problems: values <b>never change</b> after you make them, months are counted from <b>1</b>, time zones are <b>real</b>, and there are <b>different types</b> for "just a date", "just a time", "an exact moment" and "a length of time".</p>
+      </div>
+
+      <h3 id="date-problems">Why <code>Date</code> is hard</h3>
+      <p>You met <code>Date</code> in Chapter 4. It works, but it has traps that every developer falls into at least once:</p>
+
+<pre data-run data-title="date-problems.js"><code>// 1. Months start at 0, days start at 1
+const d = new Date(2026, 1, 1);
+console.log(d.toDateString());        // Sun Feb 01 2026  (1 means February!)
+
+// 2. Dates are MUTABLE: methods change the object itself
+const start = new Date(2026, 0, 31);
+const end = start;                    // the same object, not a copy
+end.setDate(end.getDate() + 1);
+console.log(start.toDateString());    // start changed too!
+
+// 3. Adding a month overflows in strange ways
+const jan31 = new Date(2026, 0, 31);
+jan31.setMonth(1);                    // "February 31st"…
+console.log(jan31.toDateString());    // Tue Mar 03 2026
+
+// 4. Only two time zones: UTC and "wherever this computer is"
+console.log(new Date(0).getHours());  // depends on YOUR computer's zone</code></pre>
+
+      <h3 id="temporal-types">The Temporal types</h3>
+      <p>The big idea of Temporal: <b>pick the type that matches what you mean</b>. A birthday has no time and no time zone. An alarm "every day at 7:00" has no date. A flight departure is an exact moment in a real place.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Temporal types: PlainDate, PlainTime, PlainDateTime, ZonedDateTime, Instant, Duration">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">PlainDate</text>
+          <text class="d-mono" x="36" y="70">2026-12-25</text>
+          <text class="d-muted" x="36" y="94">birthday, holiday, due date</text>
+
+          <g class="c-blue"><rect class="d-tint" x="265" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="281" y="46">PlainTime</text>
+          <text class="d-mono" x="281" y="70">07:30:00</text>
+          <text class="d-muted" x="281" y="94">alarm, opening hours</text>
+
+          <g class="c-blue"><rect class="d-tint" x="510" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="526" y="46">PlainDateTime</text>
+          <text class="d-mono" x="526" y="70">2026-12-25T07:30</text>
+          <text class="d-muted" x="526" y="94">a wall-clock time, no zone</text>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="130" width="350" height="90" rx="12"/></g>
+          <text class="d-strong" x="36" y="156">ZonedDateTime</text>
+          <text class="d-mono" x="36" y="180">2026-12-25T07:30+05:30[Asia/Kolkata]</text>
+          <text class="d-muted" x="36" y="204">a meeting or flight in a real place</text>
+
+          <g class="c-purple"><rect class="d-tint" x="390" y="130" width="350" height="90" rx="12"/></g>
+          <text class="d-strong" x="406" y="156">Instant</text>
+          <text class="d-mono" x="406" y="180">2026-12-25T02:00:00Z</text>
+          <text class="d-muted" x="406" y="204">exact moment on the world timeline</text>
+
+          <g class="c-orange"><rect class="d-tint" x="20" y="240" width="350" height="70" rx="12"/></g>
+          <text class="d-strong" x="36" y="266">Duration</text>
+          <text class="d-mono" x="36" y="292">P1DT2H30M  (1 day 2 h 30 min)</text>
+
+          <rect class="d-box-plain" x="390" y="240" width="350" height="70" rx="12"/>
+          <text class="d-text" x="406" y="266">Plain = no time zone (wall clock)</text>
+          <text class="d-text" x="406" y="292">Zoned / Instant = a real moment</text>
+        </svg>
+        <figcaption>Blue types are "<b>plain</b>": what a calendar or a clock on the wall shows. Green and purple are <b>exact moments</b>. Orange is an <b>amount</b> of time.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Browser support</span>Temporal is new. It shipped in Firefox and in recent Chrome versions, but older browsers (and some versions of Safari and Node.js) don't have it yet. Every example below <b>checks first</b> and shows the expected output in comments. For production code today, you can load the official <b>polyfill</b> (<code>@js-temporal/polyfill</code>) or use a library like date-fns or Luxon.</div>
+
+<pre data-run data-title="temporal-plain.js"><code>if (typeof Temporal === "undefined") {
+  console.warn("Temporal is not in this browser yet. Expected output is in the comments.");
+} else {
+  // months start at 1, like humans count
+  const christmas = Temporal.PlainDate.from("2026-12-25");
+  console.log(christmas.toString());           // 2026-12-25
+  console.log(christmas.month, christmas.day); // 12 25
+  console.log(christmas.dayOfWeek);            // 5 (Friday; Monday = 1)
+
+  // IMMUTABLE: add() gives back a NEW date, the old one does not change
+  const later = christmas.add({ days: 10 });
+  console.log(christmas.toString(), "→", later.toString()); // 2026-12-25 → 2027-01-04
+
+  // sensible month math: Jan 31 + 1 month = Feb 28 (clamped)
+  const jan31 = Temporal.PlainDate.from("2026-01-31");
+  console.log(jan31.add({ months: 1 }).toString());    // 2026-02-28
+
+  // a time on its own
+  const alarm = Temporal.PlainTime.from("07:30");
+  console.log(alarm.add({ minutes: 45 }).toString());  // 08:15:00
+}</code></pre>
+
+      <h3 id="temporal-zones">Time zones and durations</h3>
+<pre data-run data-title="temporal-zones.js"><code>if (typeof Temporal === "undefined") {
+  console.warn("Temporal is not in this browser yet. Expected output is in the comments.");
+} else {
+  // a meeting at 18:00 in Delhi…
+  const meeting = Temporal.ZonedDateTime.from("2026-12-16T18:00[Asia/Kolkata]");
+
+  // …what time is that in New York and London?
+  console.log(meeting.withTimeZone("America/New_York").toPlainTime().toString()); // 07:30:00
+  console.log(meeting.withTimeZone("Europe/London").toPlainTime().toString());    // 12:30:00
+
+  // the current exact moment, and today's date where the user is
+  console.log(Temporal.Now.instant().toString());           // e.g. 2026-12-16T12:34:56.789Z
+  console.log(Temporal.Now.plainDateISO().toString());      // e.g. 2026-12-16
+
+  // how long until New Year?
+  const today = Temporal.PlainDate.from("2026-12-16");
+  const newYear = Temporal.PlainDate.from("2027-01-01");
+  const left = today.until(newYear);
+  console.log(left.toString(), "=", left.days, "days");       // P16D = 16 days
+
+  // durations can be added together and compared
+  const workout = Temporal.Duration.from({ minutes: 50 });
+  const total = workout.add({ minutes: 25 }).round({ largestUnit: "hour" });
+  console.log(total.hours + "h " + total.minutes + "m");     // 1h 15m
+
+  // compare dates (no getTime() tricks)
+  console.log(Temporal.PlainDate.compare(today, newYear));  // -1 (today is earlier)
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Task</th><th>Old <code>Date</code></th><th>Temporal</th></tr>
+        <tr><td>Make a date</td><td><code>new Date(2026, 11, 25)</code> (month 11!)</td><td><code>Temporal.PlainDate.from("2026-12-25")</code></td></tr>
+        <tr><td>Add 3 days</td><td><code>d.setDate(d.getDate() + 3)</code> (changes d)</td><td><code>d.add({ days: 3 })</code> (new value)</td></tr>
+        <tr><td>Difference</td><td><code>(b - a) / 86400000</code></td><td><code>a.until(b).days</code></td></tr>
+        <tr><td>Other time zone</td><td>only via <code>Intl</code> formatting</td><td><code>zdt.withTimeZone("Asia/Tokyo")</code></td></tr>
+        <tr><td>Equal?</td><td><code>a.getTime() === b.getTime()</code></td><td><code>a.equals(b)</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Date</code> traps: months from 0, values that change, one local time zone.</li>
+          <li>Temporal values are <b>immutable</b>; <code>add</code>, <code>with</code>, <code>until</code> return new values.</li>
+          <li>Choose the type: <code>PlainDate</code>, <code>PlainTime</code>, <code>ZonedDateTime</code>, <code>Instant</code>, <code>Duration</code>.</li>
+          <li>Check <code>typeof Temporal</code> or use the polyfill until every browser has it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. TYPED ARRAYS
+           ====================================================== -->
+      <h2 id="typed-arrays"><span class="sec-num">06</span> Typed Arrays and ArrayBuffer <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>ArrayBuffer</b> is a block of <b>raw bytes</b> in memory, like a row of numbered mailboxes each holding a number from 0 to 255. You can't read it directly. A <b>typed array</b> (like <code>Uint8Array</code>) is a <b>view</b>: a pair of glasses that reads those bytes as numbers of one fixed type. They are used for <b>binary data</b>: images, audio, files, network messages and WebGL.</p>
+      </div>
+
+      <p>A normal array can hold anything: strings, objects, numbers of any size, all mixed. That freedom costs speed and memory. A typed array holds <b>only one kind of number</b>, has a <b>fixed length</b>, and is packed tightly in memory, exactly like other programs (C, image files, the network) expect.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="One ArrayBuffer of 8 bytes seen through Uint8Array, Uint16Array and Float32Array views">
+          <text class="d-strong" x="20" y="30">ArrayBuffer(8): 8 raw bytes</text>
+          <g class="c-yellow">
+            <rect class="d-tint" x="120" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="200" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="280" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="360" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="440" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="520" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="600" y="44" width="76" height="40" rx="6"/>
+            <rect class="d-tint" x="680" y="44" width="76" height="40" rx="6"/>
+          </g>
+          <text class="d-muted d-center" x="158" y="69">byte 0</text>
+          <text class="d-muted d-center" x="238" y="69">byte 1</text>
+          <text class="d-muted d-center" x="318" y="69">byte 2</text>
+          <text class="d-muted d-center" x="398" y="69">byte 3</text>
+          <text class="d-muted d-center" x="478" y="69">byte 4</text>
+          <text class="d-muted d-center" x="558" y="69">byte 5</text>
+          <text class="d-muted d-center" x="638" y="69">byte 6</text>
+          <text class="d-muted d-center" x="718" y="69">byte 7</text>
+
+          <text class="d-text" x="20" y="132">Uint8Array</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="120" y="110" width="76" height="34" rx="6"/><rect class="d-tint" x="200" y="110" width="76" height="34" rx="6"/>
+            <rect class="d-tint" x="280" y="110" width="76" height="34" rx="6"/><rect class="d-tint" x="360" y="110" width="76" height="34" rx="6"/>
+            <rect class="d-tint" x="440" y="110" width="76" height="34" rx="6"/><rect class="d-tint" x="520" y="110" width="76" height="34" rx="6"/>
+            <rect class="d-tint" x="600" y="110" width="76" height="34" rx="6"/><rect class="d-tint" x="680" y="110" width="76" height="34" rx="6"/>
+          </g>
+          <text class="d-mono d-center" x="158" y="132">[0]</text><text class="d-mono d-center" x="238" y="132">[1]</text>
+          <text class="d-mono d-center" x="318" y="132">[2]</text><text class="d-mono d-center" x="398" y="132">[3]</text>
+          <text class="d-mono d-center" x="478" y="132">[4]</text><text class="d-mono d-center" x="558" y="132">[5]</text>
+          <text class="d-mono d-center" x="638" y="132">[6]</text><text class="d-mono d-center" x="718" y="132">[7]</text>
+
+          <text class="d-text" x="20" y="186">Uint16Array</text>
+          <g class="c-green">
+            <rect class="d-tint" x="120" y="164" width="156" height="34" rx="6"/><rect class="d-tint" x="280" y="164" width="156" height="34" rx="6"/>
+            <rect class="d-tint" x="440" y="164" width="156" height="34" rx="6"/><rect class="d-tint" x="600" y="164" width="156" height="34" rx="6"/>
+          </g>
+          <text class="d-mono d-center" x="198" y="186">[0]</text><text class="d-mono d-center" x="358" y="186">[1]</text>
+          <text class="d-mono d-center" x="518" y="186">[2]</text><text class="d-mono d-center" x="678" y="186">[3]</text>
+
+          <text class="d-text" x="20" y="240">Float32Array</text>
+          <g class="c-purple">
+            <rect class="d-tint" x="120" y="218" width="316" height="34" rx="6"/><rect class="d-tint" x="440" y="218" width="316" height="34" rx="6"/>
+          </g>
+          <text class="d-mono d-center" x="278" y="240">[0]</text><text class="d-mono d-center" x="598" y="240">[1]</text>
+          <text class="d-muted" x="120" y="284">Same 8 bytes, three different "glasses": 8 small numbers, 4 medium numbers, or 2 decimals.</text>
+        </svg>
+        <figcaption>The <b>buffer</b> owns the memory. <b>Views</b> only decide how to read it. Change a byte through one view and every other view sees the change.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>View</th><th>Bytes each</th><th>Holds</th><th>Used for</th></tr>
+        <tr><td><code>Uint8Array</code></td><td>1</td><td>0 to 255</td><td>raw bytes, files, text as bytes</td></tr>
+        <tr><td><code>Uint8ClampedArray</code></td><td>1</td><td>0 to 255, <b>clamped</b></td><td>canvas pixels (RGBA)</td></tr>
+        <tr><td><code>Int16Array</code></td><td>2</td><td>-32768 to 32767</td><td>audio samples</td></tr>
+        <tr><td><code>Uint32Array</code></td><td>4</td><td>0 to ~4.29 billion</td><td>ids, hashes, colors</td></tr>
+        <tr><td><code>Float32Array</code> / <code>Float64Array</code></td><td>4 / 8</td><td>decimal numbers</td><td>3D graphics, maths, ML</td></tr>
+        <tr><td><code>BigInt64Array</code></td><td>8</td><td>huge integers (BigInt)</td><td>64-bit ids, timestamps</td></tr>
+      </table></div>
+
+<pre data-run data-title="typed-arrays.js"><code>const buffer = new ArrayBuffer(8);         // 8 bytes, all 0
+console.log(buffer.byteLength);            // 8
+
+const bytes = new Uint8Array(buffer);      // view: 8 × 1-byte numbers
+const words = new Uint16Array(buffer);     // view: 4 × 2-byte numbers (same memory!)
+
+bytes[0] = 1;
+bytes[1] = 1;
+console.log(bytes);                        // Uint8Array [1, 1, 0, 0, 0, 0, 0, 0]
+console.log(words[0]);                     // 257 (= 1 + 1 × 256) – two bytes read together
+
+// values that don't fit are WRAPPED (only the low 8 bits are kept)
+bytes[2] = 300;
+console.log(bytes[2]);                     // 44 (300 - 256)
+bytes[3] = -1;
+console.log(bytes[3]);                     // 255
+
+// most array methods work, and you can make one directly
+const scores = new Float32Array([1.5, 2.25, 3]);
+console.log(scores.map((x) => x * 2));      // Float32Array [3, 4.5, 6]
+console.log(Array.from(scores));            // back to a normal array
+console.log(scores.length, scores.byteLength); // 3 items, 12 bytes
+// but the length is FIXED: no push, pop or splice</code></pre>
+
+      <h3 id="clamped">Wrap vs clamp</h3>
+      <p><code>Uint8Array</code> <b>wraps</b> (300 becomes 44, like a car's mileage counter rolling over). <code>Uint8ClampedArray</code> <b>clamps</b>: anything above 255 becomes 255 and anything below 0 becomes 0. That's exactly what you want for pixel colors: "brighter than white" should just be white.</p>
+
+<pre data-run data-title="clamped.js"><code>const wrap = new Uint8Array(3);
+const clamp = new Uint8ClampedArray(3);
+
+wrap.set([300, -20, 127.6]);
+clamp.set([300, -20, 127.6]);
+
+console.log("wrap: ", wrap);    // [44, 236, 127]
+console.log("clamp:", clamp);   // [255, 0, 128]  (also rounds)
+
+// brighten a tiny "image": 2 pixels × RGBA
+const pixels = new Uint8ClampedArray([200, 100, 50, 255,  250, 240, 10, 255]);
+for (let i = 0; i &lt; pixels.length; i += 4) {
+  pixels[i]     += 40;   // red
+  pixels[i + 1] += 40;   // green
+  pixels[i + 2] += 40;   // blue  (alpha at i + 3 untouched)
+}
+console.log(pixels);     // [240, 140, 90, 255, 255, 255, 50, 255]
+// 250 + 40 = 290 became 255 (white), it did NOT wrap round to a dark 34</code></pre>
+
+      <h3 id="dataview">DataView and endianness</h3>
+      <p>A number bigger than one byte must be split over several bytes. But in <b>which order</b>? Big end first, or little end first? This order is called <b>endianness</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="The number 0x1234 stored big-endian as 12 34 and little-endian as 34 12">
+          <text class="d-strong" x="20" y="34">The 2-byte number 0x1234 (4660)</text>
+          <text class="d-text" x="20" y="84">big-endian</text>
+          <g class="c-blue"><rect class="d-tint" x="160" y="60" width="80" height="40" rx="6"/><rect class="d-tint" x="244" y="60" width="80" height="40" rx="6"/></g>
+          <text class="d-mono d-center" x="200" y="86">12</text><text class="d-mono d-center" x="284" y="86">34</text>
+          <text class="d-muted" x="344" y="86">big part first, like we write numbers (networks, files)</text>
+          <text class="d-text" x="20" y="144">little-endian</text>
+          <g class="c-green"><rect class="d-tint" x="160" y="120" width="80" height="40" rx="6"/><rect class="d-tint" x="244" y="120" width="80" height="40" rx="6"/></g>
+          <text class="d-mono d-center" x="200" y="146">34</text><text class="d-mono d-center" x="284" y="146">12</text>
+          <text class="d-muted" x="344" y="146">small part first (most PCs and phones)</text>
+        </svg>
+        <figcaption>Like writing a date as 2026-12-16 or 16-12-2026: same information, different order. Both sides must agree.</figcaption>
+      </figure>
+
+      <p>Typed arrays use <b>your computer's</b> order (almost always little-endian). When you read a <b>file format</b> or <b>network message</b> with a fixed order, use a <b><code>DataView</code></b>: it reads and writes any type at any byte position, and you choose the order.</p>
+
+<pre data-run data-title="dataview.js"><code>// a tiny made-up "file header": version (1 byte), width and height (2 bytes each, big-endian)
+const buffer = new ArrayBuffer(5);
+const view = new DataView(buffer);
+
+view.setUint8(0, 2);                 // version 2
+view.setUint16(1, 1920, false);      // false = big-endian
+view.setUint16(3, 1080, false);
+
+console.log(new Uint8Array(buffer)); // [2, 7, 128, 4, 56]
+
+// read it back
+console.log("version", view.getUint8(0));
+console.log("size", view.getUint16(1, false), "x", view.getUint16(3, false));
+
+// read with the WRONG order and you get nonsense
+console.log("wrong:", view.getUint16(1, true));  // 32775</code></pre>
+
+      <h3 id="text-bytes">Text ↔ bytes: TextEncoder and TextDecoder</h3>
+      <p>Files and networks send <b>bytes</b>, not strings. <code>TextEncoder</code> turns a string into UTF-8 bytes (a <code>Uint8Array</code>); <code>TextDecoder</code> turns bytes back into a string. Notice how some characters need more than one byte.</p>
+
+<pre data-run data-title="text-encoder.js"><code>const encoder = new TextEncoder();   // always UTF-8
+const decoder = new TextDecoder();
+
+const bytes = encoder.encode("Hi ₹ 😀");
+console.log(bytes);
+// [72, 105, 32, 226, 130, 185, 32, 240, 159, 152, 128]
+// "H" and "i" are 1 byte each, "₹" is 3 bytes, "😀" is 4 bytes
+
+console.log("characters:", [..."Hi ₹ 😀"].length, " bytes:", bytes.length);
+
+console.log(decoder.decode(bytes));  // "Hi ₹ 😀"
+
+// show bytes as hex, the way developers usually look at binary data
+const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
+console.log(hex);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Where you will meet them</span><code>await response.arrayBuffer()</code> from <code>fetch</code>, <code>await file.arrayBuffer()</code> from a file input (next section), <code>ctx.getImageData()</code> on a canvas (pixels are a <code>Uint8ClampedArray</code>), Web Audio, WebGL, WebSockets with binary messages, and <code>crypto.getRandomValues(new Uint32Array(4))</code> for secure random numbers.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>ArrayBuffer</code> = raw bytes; typed arrays and <code>DataView</code> are <b>views</b> that read them.</li>
+          <li>Typed arrays hold one number type, have a fixed length, and <b>wrap</b> values that don't fit (Clamped: <b>clamp</b>).</li>
+          <li>Use <code>DataView</code> to choose the byte order (endianness) for files and network data.</li>
+          <li><code>TextEncoder</code> / <code>TextDecoder</code> convert between strings and UTF-8 bytes.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. FILE AND BLOB
+           ====================================================== -->
+      <h2 id="file-blob"><span class="sec-num">07</span> File and Blob API <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Blob</b> ("Binary Large OBject") is a <b>chunk of data with a type</b>, like <code>"text/plain"</code> or <code>"image/png"</code>. Think of it as a sealed parcel: you know its size and what kind of thing is inside, and you can open it when you need to. A <b>File</b> is a Blob with a <b>name</b> and a <b>last-modified date</b>: what you get when a user picks a file.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Where files come from and what you can do with a Blob">
+          <rect class="d-box" x="20" y="20" width="200" height="60" rx="10"/>
+          <text class="d-text" x="36" y="56">&lt;input type="file"&gt;</text>
+          <rect class="d-box" x="20" y="100" width="200" height="60" rx="10"/>
+          <text class="d-text" x="36" y="136">drag and drop</text>
+          <rect class="d-box" x="20" y="180" width="200" height="60" rx="10"/>
+          <text class="d-text" x="36" y="216">new Blob([...]) / fetch</text>
+
+          <g class="c-yellow"><rect class="d-solid" x="290" y="85" width="180" height="90" rx="14"/></g>
+          <text class="d-center" x="380" y="120" style="font:800 17px var(--font);fill:#111">Blob / File</text>
+          <text class="d-center" x="380" y="146" style="font:600 12.5px var(--mono);fill:#111">.size  .type  (.name)</text>
+
+          <path class="d-line d-arrow" d="M222,50 L288,110"/>
+          <path class="d-line d-arrow" d="M222,130 L288,130"/>
+          <path class="d-line d-arrow" d="M222,210 L288,150"/>
+
+          <g class="c-blue"><rect class="d-tint" x="540" y="20" width="200" height="60" rx="10"/></g>
+          <text class="d-text" x="556" y="48">read it</text>
+          <text class="d-mono" x="556" y="68">.text() .arrayBuffer()</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="100" width="200" height="60" rx="10"/></g>
+          <text class="d-text" x="556" y="128">show / download it</text>
+          <text class="d-mono" x="556" y="148">URL.createObjectURL</text>
+          <g class="c-purple"><rect class="d-tint" x="540" y="180" width="200" height="60" rx="10"/></g>
+          <text class="d-text" x="556" y="208">send / save it</text>
+          <text class="d-mono" x="556" y="228">fetch body, IndexedDB</text>
+
+          <path class="d-line d-arrow" d="M472,110 L536,50"/>
+          <path class="d-line d-arrow" d="M472,130 L536,130"/>
+          <path class="d-line d-arrow" d="M472,150 L536,210"/>
+        </svg>
+        <figcaption>Files arrive from the user, or you make Blobs yourself. Then you <b>read</b> them, <b>show or download</b> them, or <b>send and save</b> them.</figcaption>
+      </figure>
+
+      <h3 id="make-blob">Making and reading a Blob</h3>
+<pre data-run data-title="blob-basics.js"><code>// a Blob from pieces of text (pieces can also be other Blobs or typed arrays)
+const csv = new Blob(["name,score\n", "Asha,91\n", "Ravi,78\n"], { type: "text/csv" });
+console.log(csv.size, "bytes,", csv.type);   // 27 bytes, text/csv
+
+// reading is ASYNC (a Blob might be a huge file on disk)
+csv.text().then((text) => {
+  console.log("as text:\n" + text);
+});
+
+// slice() cuts out a part without reading the whole thing
+csv.slice(0, 10).text().then((head) => console.log("first 10 bytes:", JSON.stringify(head)));
+
+// raw bytes (the typed arrays from the last section)
+csv.arrayBuffer().then((buf) => console.log("first byte:", new Uint8Array(buf)[0])); // 110 = "n"</code></pre>
+
+      <h3 id="file-input">Reading a file the user picks</h3>
+      <p>For safety, JavaScript can <b>never</b> read files from your disk on its own. The user must pick a file (or drop one). Then you get a <code>File</code> object from <code>input.files</code>. Try it: pick any small text file (a <code>.txt</code>, <code>.js</code> or <code>.csv</code>), then run the code.</p>
+
+      <div class="demo-box" id="ch10-file-demo">
+        <span class="demo-label">Live demo: choose a file</span>
+        <input type="file" id="ch10-file-input">
+        <pre id="ch10-file-out" style="margin:12px 0 0;white-space:pre-wrap;max-height:180px;overflow:auto;font-size:13px">(nothing picked yet)</pre>
+      </div>
+
+<pre data-run data-node-skip data-title="file-input.js"><code>const input = document.getElementById("ch10-file-input");
+const out = document.getElementById("ch10-file-out");
+
+async function showFile(file) {
+  console.log("name:", file.name);
+  console.log("type:", file.type || "(unknown)");
+  console.log("size:", file.size, "bytes");
+  console.log("modified:", new Date(file.lastModified).toLocaleString());
+
+  if (file.size > 200_000) {
+    out.textContent = "That file is big; showing only the first 2,000 characters.";
+  }
+  const text = await file.slice(0, 2000).text();   // read at most 2 KB
+  out.textContent = text;                          // textContent: safe (Chapter 7)
+}
+
+// use onchange = (not addEventListener) so running this twice doesn't add two handlers
+input.onchange = () => {
+  const file = input.files[0];
+  if (file) showFile(file);
+};
+
+if (input.files[0]) showFile(input.files[0]);
+else console.info("Pick a file in the demo box above, it will be shown there.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">FileReader: the older way</span>Before <code>blob.text()</code> existed, you used <code>FileReader</code> with events. You will still see it in older code and tutorials:
+<pre data-title="file-reader.js"><code>const reader = new FileReader();
+reader.onload = () => console.log(reader.result);   // the text
+reader.onerror = () => console.error(reader.error);
+reader.readAsText(file);          // or readAsDataURL, readAsArrayBuffer</code></pre>
+Today, prefer the promise methods <code>file.text()</code> and <code>file.arrayBuffer()</code>. One case where <code>FileReader</code> is still handy: <code>readAsDataURL</code> gives a <code>data:image/png;base64,...</code> string you can store as text.</div>
+
+      <h3 id="object-urls">Object URLs: show or download a Blob</h3>
+      <p><code>URL.createObjectURL(blob)</code> gives a short, temporary address like <code>blob:https://site/1f3e…</code> that points to the Blob in memory. You can put it in an <code>&lt;img src&gt;</code> to <b>preview</b> a picked image, or in an <code>&lt;a href download&gt;</code> to let the user <b>download</b> data you made in JavaScript.</p>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo: make a file in JavaScript and download it</span>
+        <input id="ch10-note-text" value="Shopping list: milk, bread, eggs" style="width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        <button class="btn" id="ch10-download-btn" style="margin-top:8px">⬇ Download as notes.txt</button>
+      </div>
+
+<pre data-run data-node-skip data-title="download-blob.js"><code>function downloadText(filename, text) {
+  const blob = new Blob([text], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);       // blob:... address
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;                       // "download" = save, don't open
+  a.click();                                   // pretend the user clicked it
+
+  // free the memory once the browser has started the download
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  console.log("download started:", filename, blob.size, "bytes");
+}
+
+const btn = document.getElementById("ch10-download-btn");
+const box = document.getElementById("ch10-note-text");
+btn.onclick = () => downloadText("notes.txt", box.value);
+console.info("Now click the Download button in the demo box.");</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Always revoke object URLs</span>An object URL keeps its Blob alive in memory until the page closes. If you make one per image in a gallery and never call <code>URL.revokeObjectURL(url)</code>, memory keeps growing: a <b>memory leak</b> (Chapter 8). Revoke it when the image has loaded or the download has started.</div>
+
+<pre data-run data-node-skip data-title="image-preview.js"><code>// preview a picked image without uploading it
+// (pick an image in the first demo box, then run this)
+const file = document.getElementById("ch10-file-input").files[0];
+
+if (!file || !file.type.startsWith("image/")) {
+  console.warn("Pick an IMAGE file in the first demo box, then run again.");
+} else {
+  const img = document.createElement("img");
+  img.style.maxWidth = "220px";
+  img.style.display = "block";
+  img.src = URL.createObjectURL(file);
+  img.onload = () => URL.revokeObjectURL(img.src);   // done with the URL
+  document.getElementById("ch10-file-out").replaceChildren(img);
+  console.log("preview shown in the demo box");
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Uploading a file</span>To send a file to a server, put it in a <code>FormData</code> and <code>fetch</code> it (Chapter 6): <code>const form = new FormData(); form.append("avatar", file); await fetch("/upload", { method: "POST", body: form });</code>. The browser sets the right headers for you.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <b>Blob</b> is typed binary data; a <b>File</b> is a Blob with a name and date.</li>
+          <li>Read with <code>await blob.text()</code> / <code>arrayBuffer()</code>; cut with <code>slice()</code>.</li>
+          <li>JS only gets files the user picks or drops: <code>input.files[0]</code>.</li>
+          <li><code>URL.createObjectURL</code> to preview or download; always <code>revokeObjectURL</code> afterwards.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. INDEXEDDB
+           ====================================================== -->
+      <h2 id="indexeddb"><span class="sec-num">08</span> IndexedDB: Storing Large Data in the Browser <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>IndexedDB</b> is a real <b>database built into the browser</b>. It stores <b>objects</b> (not just strings), lots of them (hundreds of megabytes), can <b>search</b> them by a field, and works <b>asynchronously</b> so the page never freezes. It is what offline apps like Google Docs or Figma use to keep your work on your device.</p>
+      </div>
+
+      <h3 id="why-idb">When localStorage is not enough</h3>
+      <div class="table-wrap"><table>
+        <tr><th></th><th><code>localStorage</code> (Chapter 5)</th><th>IndexedDB</th></tr>
+        <tr><td>Stores</td><td>strings only (you <code>JSON.stringify</code>)</td><td>objects, arrays, Dates, Blobs, Files</td></tr>
+        <tr><td>Size</td><td>about 5 MB</td><td>hundreds of MB or more</td></tr>
+        <tr><td>Speed</td><td><b>blocks</b> the page while it reads/writes</td><td><b>async</b>, never blocks</td></tr>
+        <tr><td>Searching</td><td>read everything and filter yourself</td><td><b>indexes</b>: find by any field fast</td></tr>
+        <tr><td>Safety</td><td>no transactions</td><td><b>transactions</b>: all-or-nothing writes</td></tr>
+        <tr><td>Use for</td><td>small settings: theme, language</td><td>offline data, caches, drafts, files</td></tr>
+      </table></div>
+
+      <h3 id="idb-parts">The parts of IndexedDB</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Database contains object stores with records and indexes; all work happens in a transaction">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="720" height="260" rx="14"/></g>
+          <text class="d-strong" x="40" y="48">Database "notes-app"  (version 1)</text>
+
+          <g class="c-green"><rect class="d-tint" x="40" y="66" width="410" height="196" rx="12"/></g>
+          <text class="d-strong" x="56" y="92">Object store "notes"   (like a table)</text>
+          <text class="d-muted" x="56" y="116">key</text><text class="d-muted" x="120" y="116">value (any object)</text>
+          <rect class="d-box-plain" x="56" y="126" width="380" height="30" rx="6"/>
+          <text class="d-mono" x="66" y="146">1</text><text class="d-mono" x="120" y="146">{ text: "milk", tag: "shop" }</text>
+          <rect class="d-box-plain" x="56" y="162" width="380" height="30" rx="6"/>
+          <text class="d-mono" x="66" y="182">2</text><text class="d-mono" x="120" y="182">{ text: "call mom", tag: "home" }</text>
+          <rect class="d-box-plain" x="56" y="198" width="380" height="30" rx="6"/>
+          <text class="d-mono" x="66" y="218">3</text><text class="d-mono" x="120" y="218">{ text: "bread", tag: "shop" }</text>
+          <text class="d-muted" x="56" y="250">keyPath "id", autoIncrement: 1, 2, 3…</text>
+
+          <g class="c-purple"><rect class="d-tint" x="470" y="66" width="250" height="90" rx="12"/></g>
+          <text class="d-strong" x="486" y="92">Index "by-tag"</text>
+          <text class="d-mono" x="486" y="118">home → 2</text>
+          <text class="d-mono" x="486" y="140">shop → 1, 3</text>
+
+          <g class="c-orange"><rect class="d-tint" x="470" y="172" width="250" height="90" rx="12"/></g>
+          <text class="d-strong" x="486" y="198">Transaction</text>
+          <text class="d-text" x="486" y="222">"readonly" or "readwrite"</text>
+          <text class="d-text" x="486" y="244">all steps succeed, or none</text>
+        </svg>
+        <figcaption>A <b>database</b> holds <b>object stores</b> (like tables). Each record has a <b>key</b>. An <b>index</b> is a quick lookup by another field. Every read or write happens inside a <b>transaction</b>.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">A library</span>The database is the library building. Object stores are the shelves ("novels", "magazines"). The key is the number on each book's spine. An index is the card catalog sorted by author. A transaction is checking out a stack of books at the desk: either you get all of them recorded, or the librarian cancels the whole checkout.</div>
+
+      <h3 id="idb-promise">A small promise wrapper</h3>
+      <p>The IndexedDB API is old and uses <b>events</b> (<code>onsuccess</code>, <code>onerror</code>) instead of promises. The usual trick is to wrap each request in a promise once, so the rest of your code can use <code>await</code> (Chapter 6). Libraries like <b>idb</b> (by Jake Archibald) do exactly this for you.</p>
+
+<pre data-title="idb-helpers.js"><code>// turn one IDB request into a promise
+function promisify(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// open (and create or upgrade) the database
+function openDB() {
+  const request = indexedDB.open("ch10-notes", 1);   // name, version
+  request.onupgradeneeded = () => {
+    // runs only the FIRST time, or when the version number goes up
+    const db = request.result;
+    const store = db.createObjectStore("notes", { keyPath: "id", autoIncrement: true });
+    store.createIndex("by-tag", "tag");
+  };
+  return promisify(request);
+}</code></pre>
+
+      <h3 id="idb-demo">Live demo: a notes database</h3>
+      <p>This box really writes to IndexedDB in your browser. Add a few notes, then <b>reload the page</b> and click "Show all": they are still there. Open DevTools → <b>Application</b> → <b>IndexedDB</b> → <b>ch10-notes</b> to see the data.</p>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo (run the code below first)</span>
+        <input id="ch10-idb-text" placeholder="note text" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)">
+        <select id="ch10-idb-tag" style="padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)"><option>shop</option><option>home</option><option>work</option></select>
+        <button class="btn" id="ch10-idb-add">Add</button>
+        <button class="btn" id="ch10-idb-all">Show all</button>
+        <button class="btn" id="ch10-idb-shop">Only "shop"</button>
+        <button class="btn" id="ch10-idb-clear">Clear</button>
+        <ul id="ch10-idb-list" style="margin:10px 0 0"></ul>
+      </div>
+
+<pre data-run data-node-skip data-title="idb-notes.js"><code>function promisify(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function openDB() {
+  const request = indexedDB.open("ch10-notes", 1);
+  request.onupgradeneeded = () => {
+    const store = request.result.createObjectStore("notes", { keyPath: "id", autoIncrement: true });
+    store.createIndex("by-tag", "tag");
+  };
+  return promisify(request);
+}
+
+// every operation: open a transaction → get the store → make a request
+async function addNote(text, tag) {
+  const db = await openDB();
+  const tx = db.transaction("notes", "readwrite");
+  const id = await promisify(tx.objectStore("notes").add({ text, tag, created: new Date() }));
+  db.close();
+  return id;                         // the new auto-increment key
+}
+
+async function getNotes(tag) {
+  const db = await openDB();
+  const store = db.transaction("notes", "readonly").objectStore("notes");
+  const notes = tag
+    ? await promisify(store.index("by-tag").getAll(tag))   // fast lookup by index
+    : await promisify(store.getAll());
+  db.close();
+  return notes;
+}
+
+async function clearNotes() {
+  const db = await openDB();
+  await promisify(db.transaction("notes", "readwrite").objectStore("notes").clear());
+  db.close();
+}
+
+// ---- wire up the demo box ----
+const $ = (id) => document.getElementById(id);
+
+async function render(tag) {
+  const notes = await getNotes(tag);
+  $("ch10-idb-list").replaceChildren(...notes.map((n) => {
+    const li = document.createElement("li");
+    li.textContent = `#${n.id} [${n.tag}] ${n.text} (${n.created.toLocaleTimeString()})`;
+    return li;
+  }));
+  console.log(`${notes.length} note(s)${tag ? ` tagged "${tag}"` : ""}`);
+}
+
+$("ch10-idb-add").onclick = async () => {
+  const text = $("ch10-idb-text").value.trim();
+  if (!text) return console.warn("type some text first");
+  const id = await addNote(text, $("ch10-idb-tag").value);
+  console.log("saved with id", id);
+  $("ch10-idb-text").value = "";
+  render();
+};
+$("ch10-idb-all").onclick = () => render();
+$("ch10-idb-shop").onclick = () => render("shop");
+$("ch10-idb-clear").onclick = async () => { await clearNotes(); render(); };
+
+render().catch((err) => console.error("IndexedDB failed:", err.message));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Notice: a Date came back as a Date</span>IndexedDB stores values with the <b>structured clone</b> algorithm (the same one <code>structuredClone()</code> uses), so <code>Date</code>, <code>Map</code>, <code>Blob</code> and typed arrays survive. With <code>localStorage</code> + JSON, a Date would come back as a plain string.</div>
+
+      <div class="callout warn"><span class="callout-title">Things to know</span><b>Versions:</b> to add a new store or index later, open with a higher version number (2, 3…) and change things in <code>onupgradeneeded</code>. <b>Private mode</b> and full disks can block or clear storage, so always handle errors. The browser may also delete data when space runs low, unless you ask for <code>navigator.storage.persist()</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>IndexedDB: a big, async, in-browser database for objects, Blobs and files.</li>
+          <li>Database → object stores (keyed records) → indexes; all work inside transactions.</li>
+          <li>Create stores and indexes only in <code>onupgradeneeded</code> (when the version goes up).</li>
+          <li>Wrap requests in promises (or use the <b>idb</b> library) to use <code>await</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. WEBSOCKETS AND SSE
+           ====================================================== -->
+      <h2 id="websockets"><span class="sec-num">09</span> WebSockets and Server-Sent Events <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Normal HTTP (Chapter 6) works like <b>letters</b>: the browser asks, the server answers, and the conversation ends. For <b>live</b> things (chat, live scores, stock prices, multiplayer games) the server must be able to <b>send new data on its own</b>. A <b>WebSocket</b> is like a <b>phone call</b>: one connection stays open and <b>both sides</b> can talk at any time. <b>Server-Sent Events (SSE)</b> are like a <b>radio</b>: the server keeps broadcasting to you, but you can't talk back on it.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 320" role="img" aria-label="Polling, SSE and WebSocket compared on a timeline">
+          <text class="d-strong" x="20" y="30">Polling</text>
+          <text class="d-muted" x="20" y="50">ask again and again</text>
+          <line class="d-line" x1="170" y1="30" x2="740" y2="30"/>
+          <line class="d-line" x1="170" y1="80" x2="740" y2="80"/>
+          <text class="d-muted" x="130" y="34">client</text><text class="d-muted" x="130" y="84">server</text>
+          <path class="d-line d-arrow" d="M200,32 L220,76"/><path class="d-line d-arrow" d="M230,78 L250,34"/>
+          <path class="d-line d-arrow" d="M330,32 L350,76"/><path class="d-line d-arrow" d="M360,78 L380,34"/>
+          <path class="d-line d-arrow" d="M460,32 L480,76"/><path class="d-line d-arrow" d="M490,78 L510,34"/>
+          <text class="d-muted" x="545" y="60">"anything new?" "no"…</text>
+
+          <text class="d-strong" x="20" y="135">SSE</text>
+          <text class="d-muted" x="20" y="155">server → client</text>
+          <line class="d-line" x1="170" y1="135" x2="740" y2="135"/>
+          <line class="d-line" x1="170" y1="185" x2="740" y2="185"/>
+          <path class="d-line d-arrow" d="M200,137 L220,181"/>
+          <g class="c-green"><rect class="d-tint" x="222" y="152" width="518" height="16" rx="8"/></g>
+          <path class="d-line d-arrow" d="M300,181 L310,139"/><path class="d-line d-arrow" d="M420,181 L430,139"/>
+          <path class="d-line d-arrow" d="M500,181 L510,139"/><path class="d-line d-arrow" d="M650,181 L660,139"/>
+
+          <text class="d-strong" x="20" y="240">WebSocket</text>
+          <text class="d-muted" x="20" y="260">both ways, any time</text>
+          <line class="d-line" x1="170" y1="240" x2="740" y2="240"/>
+          <line class="d-line" x1="170" y1="290" x2="740" y2="290"/>
+          <path class="d-line d-arrow" d="M200,242 L220,286"/>
+          <g class="c-purple"><rect class="d-tint" x="222" y="257" width="518" height="16" rx="8"/></g>
+          <path class="d-line d-arrow" d="M290,286 L300,244"/><path class="d-line d-arrow" d="M370,244 L380,286"/>
+          <path class="d-line d-arrow" d="M450,286 L460,244"/><path class="d-line d-arrow" d="M540,244 L550,286"/>
+          <path class="d-line d-arrow" d="M640,286 L650,244"/>
+          <text class="d-muted" x="300" y="314">one connection stays open (the colored bar)</text>
+        </svg>
+        <figcaption><b>Polling</b> wastes requests. <b>SSE</b> opens one connection and the server pushes updates down it. A <b>WebSocket</b> opens one connection and messages flow <b>both</b> ways.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Polling (<code>setInterval</code> + <code>fetch</code>)</th><th>Server-Sent Events</th><th>WebSocket</th></tr>
+        <tr><td>Direction</td><td>client asks</td><td>server → client</td><td>both ways</td></tr>
+        <tr><td>Data</td><td>anything</td><td>text only</td><td>text or binary</td></tr>
+        <tr><td>Reconnects</td><td>you do it</td><td><b>automatic</b></td><td>you write it</td></tr>
+        <tr><td>Server needs</td><td>a normal HTTP API</td><td>normal HTTP, kept open</td><td>a WebSocket server</td></tr>
+        <tr><td>Good for</td><td>rare updates (every minute)</td><td>notifications, live feeds, AI text streaming</td><td>chat, games, collaboration</td></tr>
+      </table></div>
+
+      <h3 id="websocket-api">The WebSocket API</h3>
+      <p>You open a socket with a <code>ws://</code> (or secure <code>wss://</code>) address, then react to four events: <b>open</b>, <b>message</b>, <b>error</b> and <b>close</b>. You talk with <code>send()</code>. Messages are text, so most apps send <b>JSON</b>.</p>
+
+<pre data-title="websocket-client.js"><code>// needs a WebSocket server; this is what real code looks like
+const socket = new WebSocket("wss://chat.example.com/room/42");
+
+socket.addEventListener("open", () => {
+  console.log("connected");
+  socket.send(JSON.stringify({ type: "join", user: "Asha" }));
+});
+
+socket.addEventListener("message", (event) => {
+  const msg = JSON.parse(event.data);      // event.data is the text the server sent
+  console.log(`${msg.user}: ${msg.text}`);
+});
+
+socket.addEventListener("close", (event) => {
+  console.log("closed", event.code, event.wasClean ? "cleanly" : "unexpectedly");
+});
+
+socket.addEventListener("error", () => console.error("socket error"));
+
+// later…
+function sendChat(text) {
+  if (socket.readyState === WebSocket.OPEN) {   // 0 CONNECTING, 1 OPEN, 2 CLOSING, 3 CLOSED
+    socket.send(JSON.stringify({ type: "chat", text }));
+  }
+}
+// socket.close();   // hang up</code></pre>
+
+      <p>There's no real chat server for this page, so here is a <b>fake socket</b> that behaves the same way: same events, same <code>send()</code>. It lets you run the client logic and watch messages arrive over time.</p>
+
+<pre data-run data-title="fake-socket.js"><code>// A tiny stand-in for WebSocket. The "server" is a function that
+// answers some messages and also pushes its own messages over time.
+function createFakeSocket() {
+  const handlers = { open: [], message: [], close: [] };
+  const socket = {
+    readyState: 0,  // CONNECTING
+    addEventListener: (type, fn) => handlers[type].push(fn),
+    send(text) {
+      if (socket.readyState !== 1) throw new Error("socket is not open");
+      const msg = JSON.parse(text);
+      // the server echoes chat messages back to everyone (including us)
+      setTimeout(() => emit("message", { data: JSON.stringify({ user: msg.user, text: msg.text }) }), 100);
+    },
+    close() { socket.readyState = 3; emit("close", { code: 1000, wasClean: true }); },
+  };
+  const emit = (type, event) => handlers[type].forEach((fn) => fn(event));
+
+  setTimeout(() => { socket.readyState = 1; emit("open", {}); }, 200);
+  // the server pushes messages from other people, with no request from us
+  setTimeout(() => emit("message", { data: '{"user":"Ravi","text":"Hi everyone!"}' }), 500);
+  setTimeout(() => emit("message", { data: '{"user":"Meera","text":"Match starts in 5 min ⚽"}' }), 900);
+  return socket;
+}
+
+// ---- client code: the same as with a real WebSocket ----
+const socket = createFakeSocket();
+console.log("connecting…");
+
+socket.addEventListener("open", () => {
+  console.log("✅ connected");
+  socket.send(JSON.stringify({ user: "Asha", text: "Hello!" }));
+});
+
+socket.addEventListener("message", (event) => {
+  const msg = JSON.parse(event.data);
+  console.log(`💬 ${msg.user}: ${msg.text}`);
+});
+
+socket.addEventListener("close", (e) => console.log("👋 closed, code", e.code));
+
+setTimeout(() => socket.close(), 1200);</code></pre>
+
+      <h3 id="sse">Server-Sent Events with EventSource</h3>
+      <p>SSE is simpler: create an <code>EventSource</code> with a normal <code>https://</code> URL. The server keeps the response open and writes lines like <code>data: {...}</code> whenever it has news. If the connection drops, the browser <b>reconnects by itself</b>.</p>
+
+<pre data-title="event-source.js"><code>// needs a server that sends "text/event-stream"
+const source = new EventSource("/api/live-scores");
+
+source.onmessage = (event) => {
+  const score = JSON.parse(event.data);
+  console.log(`${score.team}: ${score.runs}/${score.wickets}`);
+};
+
+// servers can also send NAMED events:  "event: goal\ndata: {...}\n\n"
+source.addEventListener("goal", (event) => console.log("GOAL!", event.data));
+
+source.onerror = () => console.warn("lost connection, the browser will retry…");
+
+// source.close();   // stop listening</code></pre>
+
+      <h3 id="reconnect">Reconnecting a WebSocket</h3>
+      <p>Networks drop: phones change Wi-Fi, laptops sleep. A WebSocket does <b>not</b> reconnect on its own. The usual answer is to reconnect on <code>close</code>, waiting a bit longer each time (<b>exponential backoff</b>, like the retry pattern in Chapter 6) so a broken server isn't flooded.</p>
+
+<pre data-run data-title="reconnect-backoff.js"><code>// simulate: the connection fails 3 times, then works
+let attemptsLeftToFail = 3;
+function fakeConnect(onOpen, onClose) {
+  setTimeout(() => (attemptsLeftToFail-- > 0 ? onClose() : onOpen()), 50);
+}
+
+function connectWithRetry(attempt = 0) {
+  fakeConnect(
+    () => console.log(`✅ connected after ${attempt} retries`),
+    () => {
+      const delay = Math.min(1000 * 2 ** attempt, 30_000);   // 1s, 2s, 4s … max 30s
+      console.warn(`connection lost, retry #${attempt + 1} in ${delay} ms`);
+      // shortened 10× here so the demo is quick
+      setTimeout(() => connectWithRetry(attempt + 1), delay / 10);
+    }
+  );
+}
+
+connectWithRetry();</code></pre>
+
+      <div class="callout tip"><span class="callout-title">In real projects</span>On the server you need a WebSocket library (for Node.js: <code>ws</code> or Socket.IO; Socket.IO also adds reconnects and "rooms"). For quick tests, public echo servers exist (they send back what you send), but they need internet and may change. SSE needs nothing special: any server that can keep a response open works, which is why AI chat apps often stream answers with it.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Polling</b> = ask repeatedly; <b>SSE</b> = server pushes text, auto-reconnects; <b>WebSocket</b> = two-way, text or binary.</li>
+          <li>WebSocket: <code>new WebSocket(url)</code>, events <code>open / message / error / close</code>, <code>send()</code>, <code>close()</code>.</li>
+          <li>SSE: <code>new EventSource(url)</code> and <code>onmessage</code>.</li>
+          <li>Reconnect WebSockets yourself, with growing delays.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. WEB COMPONENTS
+           ====================================================== -->
+      <h2 id="web-components"><span class="sec-num">10</span> Web Components: Custom Elements and Shadow DOM <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Web Components</b> let you make <b>your own HTML tags</b>, like <code>&lt;star-rating&gt;</code> or <code>&lt;counter-button&gt;</code>, that work in any page, with or without a framework. They are built from three browser features: <b>Custom Elements</b> (teach the browser a new tag), <b>Shadow DOM</b> (a private inside for the tag, with its own styles) and <b><code>&lt;template&gt;</code> / <code>&lt;slot&gt;</code></b> (reusable markup with holes the user can fill).</p>
+      </div>
+
+      <div class="callout note"><span class="callout-title">This builds on OOP Chapter 5</span>A custom element is written as a <b>class</b> that <code>extends HTMLElement</code>. Classes, <code>extends</code>, <code>constructor</code>, <code>super()</code> and <code>this</code> are explained in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a> and <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>. Here we keep the class small and focus on the browser side. If <code>this</code> is new to you, read it as "<b>this element</b>".</div>
+
+      <h3 id="custom-elements">Custom Elements: a new tag and its life</h3>
+      <p>You call <code>customElements.define("tag-name", TheClass)</code>. The name <b>must contain a dash</b> (so it can never clash with a future real HTML tag). After that, every <code>&lt;tag-name&gt;</code> on the page becomes a live element, even ones that were in the HTML <b>before</b> you defined it. The browser calls special methods at key moments, called <b>lifecycle callbacks</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Custom element lifecycle: constructor, connectedCallback, attributeChangedCallback, disconnectedCallback">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="165" height="100" rx="12"/></g>
+          <text class="d-strong" x="34" y="58">constructor()</text>
+          <text class="d-text" x="34" y="84">element is made</text>
+          <text class="d-muted" x="34" y="106">set up shadow DOM</text>
+
+          <g class="c-green"><rect class="d-tint" x="205" y="30" width="165" height="100" rx="12"/></g>
+          <text class="d-strong" x="219" y="58">connectedCallback</text>
+          <text class="d-text" x="219" y="84">added to the page</text>
+          <text class="d-muted" x="219" y="106">render, add listeners</text>
+
+          <g class="c-purple"><rect class="d-tint" x="390" y="30" width="165" height="100" rx="12"/></g>
+          <text class="d-strong" x="404" y="58">attributeChanged…</text>
+          <text class="d-text" x="404" y="84">an attribute changed</text>
+          <text class="d-muted" x="404" y="106">update the view</text>
+
+          <g class="c-red"><rect class="d-tint" x="575" y="30" width="165" height="100" rx="12"/></g>
+          <text class="d-strong" x="589" y="58">disconnected…</text>
+          <text class="d-text" x="589" y="84">removed from page</text>
+          <text class="d-muted" x="589" y="106">clean up timers</text>
+
+          <path class="d-line d-arrow" d="M185,80 L201,80"/>
+          <path class="d-line d-arrow" d="M370,80 L386,80"/>
+          <path class="d-line d-arrow" d="M555,80 L571,80"/>
+          <text class="d-muted" x="20" y="170">Only list attributes you care about in static observedAttributes = ["step"];</text>
+          <text class="d-muted" x="20" y="194">otherwise attributeChangedCallback is never called.</text>
+        </svg>
+        <figcaption>The browser calls these for you, like event handlers for the element's own life.</figcaption>
+      </figure>
+
+      <h3 id="shadow-dom">Shadow DOM: a private inside</h3>
+      <p>Normally, every CSS rule on the page can reach every element. That's a problem for a reusable widget: the page's <code>button { color: red }</code> would break your component, and your component's styles could leak out. A <b>shadow root</b> is a separate, hidden DOM tree attached to your element. Styles inside it stay inside, and page styles stay outside.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 280" role="img" aria-label="Light DOM children are projected into slots of the shadow DOM">
+          <rect class="d-box" x="20" y="20" width="300" height="240" rx="12"/>
+          <text class="d-strong" x="36" y="46">What the page writes (light DOM)</text>
+          <text class="d-mono" x="36" y="90">&lt;counter-button step="5"&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="50" y="104" width="190" height="32" rx="6"/></g>
+          <text class="d-mono" x="60" y="125">Likes</text>
+          <text class="d-mono" x="36" y="160">&lt;/counter-button&gt;</text>
+          <text class="d-muted" x="36" y="200">the user only puts a label</text>
+          <text class="d-muted" x="36" y="222">inside; the rest is hidden</text>
+
+          <g class="c-purple"><rect class="d-tint" x="400" y="20" width="340" height="240" rx="12"/></g>
+          <text class="d-strong" x="416" y="46">#shadow-root (private)</text>
+          <text class="d-mono" x="416" y="80">&lt;style&gt; button {...} &lt;/style&gt;</text>
+          <text class="d-mono" x="416" y="112">&lt;button&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="436" y="124" width="200" height="32" rx="6"/></g>
+          <text class="d-mono" x="446" y="145">&lt;slot&gt; ← "Likes"</text>
+          <text class="d-mono" x="436" y="182">: &lt;span&gt;0&lt;/span&gt;</text>
+          <text class="d-mono" x="416" y="212">&lt;/button&gt;</text>
+          <text class="d-muted" x="416" y="244">page CSS can't get in, this CSS can't get out</text>
+
+          <path class="d-line d-arrow" d="M242,120 C 330,120 340,140 432,140"/>
+          <text class="d-muted" x="332" y="110">into slot</text>
+        </svg>
+        <figcaption>The children you write (<b>light DOM</b>) are shown inside the component wherever its <b><code>&lt;slot&gt;</code></b> is. Built-in tags like <code>&lt;video&gt;</code> and <code>&lt;input type="range"&gt;</code> use shadow DOM in the same way.</figcaption>
+      </figure>
+
+      <h3 id="wc-demo">Live demo: <code>&lt;counter-button&gt;</code></h3>
+      <p>These three tags are already in the page HTML. Right now the browser doesn't know them, so they show as plain text. Run the code and watch them <b>upgrade</b> into working buttons.</p>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo: custom elements</span>
+        <counter-button>Likes</counter-button>
+        <counter-button step="5">Points</counter-button>
+        <counter-button step="10" start="100">Coins</counter-button>
+      </div>
+
+<pre data-run data-node-skip data-title="counter-button.js"><code>// &lt;template&gt;: markup that is parsed once and cloned for every element
+const template = document.createElement("template");
+template.innerHTML = `
+  &lt;style&gt;
+    button { font: inherit; padding: 6px 14px; margin: 4px; border-radius: 999px;
+             border: 2px solid #f7df1e; background: transparent; color: inherit; cursor: pointer; }
+    button:hover { background: #f7df1e33; }
+    span { font-weight: 800; }
+  &lt;/style&gt;
+  &lt;button part="button"&gt;&lt;slot&gt;Count&lt;/slot&gt;: &lt;span&gt;0&lt;/span&gt;&lt;/button&gt;
+`;
+
+class CounterButton extends HTMLElement {
+  static observedAttributes = ["step"];
+
+  constructor() {
+    super();                                   // always first (OOP Ch 5)
+    this.attachShadow({ mode: "open" });       // create the private inside
+    this.shadowRoot.append(template.content.cloneNode(true));
+  }
+
+  connectedCallback() {                        // added to the page
+    this.count ??= Number(this.getAttribute("start") ?? 0);  // read attributes here, not in the constructor
+    this.shadowRoot.querySelector("span").textContent = this.count;
+    this.shadowRoot.querySelector("button").onclick = () => this.increment();
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    console.log(`step changed: ${oldValue} → ${newValue}`);
+  }
+
+  increment() {
+    this.count += Number(this.getAttribute("step") ?? 1);
+    this.shadowRoot.querySelector("span").textContent = this.count;
+    // tell the outside world, like a real element (Chapter 5: custom events)
+    this.dispatchEvent(new CustomEvent("count-change", { detail: this.count, bubbles: true }));
+  }
+}
+
+// a tag can be defined only ONCE per page, so guard against running this twice
+if (!customElements.get("counter-button")) {
+  customElements.define("counter-button", CounterButton);
+  console.log("&lt;counter-button&gt; defined; the 3 tags above just upgraded");
+  // listen once on the document: the event bubbles up from any counter
+  document.addEventListener("count-change", (e) => console.log(`${e.target.textContent}: ${e.detail}`));
+} else {
+  console.info("already defined (you ran this before), click the buttons!");
+}</code></pre>
+
+      <p>Now play with it from the outside: the page can only use the element's <b>public</b> side (attributes, methods, events). The shadow inside is hidden from normal selectors.</p>
+
+<pre data-run data-node-skip data-title="use-component.js"><code>const first = document.querySelector("counter-button");
+
+console.log(first.count);                         // its current count
+first.increment();                                // call its method
+first.setAttribute("step", "2");                  // triggers attributeChangedCallback
+
+console.log(document.querySelectorAll("counter-button span").length); // 0: hidden in shadow DOM
+console.log(first.shadowRoot.querySelector("span").textContent);      // reachable on purpose ("open" mode)
+
+// make a new one from JavaScript, like any element
+const extra = document.createElement("counter-button");
+extra.textContent = "Made by JS";
+first.parentElement.append(extra);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When to use Web Components</span>They shine for <b>design systems</b> and widgets shared across many sites or frameworks (a company's buttons used by React, Vue and plain HTML teams). For a single app, a framework's components are usually easier. Libraries like <b>Lit</b> make writing them much shorter. Shadow DOM also has a cost: global styles and some form features need extra work.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>customElements.define("my-tag", class extends HTMLElement {...})</code>; the name needs a dash; define once.</li>
+          <li>Lifecycle: <code>constructor</code>, <code>connectedCallback</code>, <code>attributeChangedCallback</code> (with <code>observedAttributes</code>), <code>disconnectedCallback</code>.</li>
+          <li><code>attachShadow</code> gives private markup and styles; <code>&lt;slot&gt;</code> shows the user's children inside.</li>
+          <li><code>&lt;template&gt;</code> holds markup to clone; talk to the outside with attributes, methods and events.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. ACCESSIBILITY
+           ====================================================== -->
+      <h2 id="accessibility"><span class="sec-num">11</span> Accessibility for JS Developers <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Accessibility</b> (often written <b>a11y</b>: "a", 11 letters, "y") means <b>everyone can use your page</b>: people who can't see the screen and use a <b>screen reader</b> (software that reads the page aloud), people who use only a <b>keyboard</b>, people with shaky hands, low vision or color blindness. JavaScript can easily <b>break</b> accessibility, and it can also <b>fix</b> it.</p>
+      </div>
+
+      <p>About 1 in 6 people in the world has some kind of disability, and everyone is "temporarily disabled" sometimes: a broken arm, bright sunlight on a phone, a baby in one arm. In many countries accessible websites are also <b>required by law</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="The browser builds an accessibility tree from the DOM for screen readers">
+          <rect class="d-box" x="20" y="30" width="210" height="190" rx="12"/>
+          <text class="d-strong" x="36" y="58">DOM</text>
+          <text class="d-mono" x="36" y="92">&lt;button&gt;Save&lt;/button&gt;</text>
+          <text class="d-mono" x="36" y="122">&lt;div onclick&gt;Del&lt;/div&gt;</text>
+          <text class="d-mono" x="36" y="152">&lt;img alt="Logo"&gt;</text>
+          <text class="d-mono" x="36" y="182">&lt;input&gt; (no label)</text>
+
+          <g class="c-blue"><rect class="d-tint" x="280" y="30" width="230" height="190" rx="12"/></g>
+          <text class="d-strong" x="296" y="58">Accessibility tree</text>
+          <text class="d-text" x="296" y="92">button "Save"</text>
+          <text class="d-text" x="296" y="122">text "Del"  (not a button!)</text>
+          <text class="d-text" x="296" y="152">image "Logo"</text>
+          <text class="d-text" x="296" y="182">textbox ""  (no name!)</text>
+
+          <g class="c-green"><rect class="d-tint" x="560" y="30" width="180" height="190" rx="12"/></g>
+          <text class="d-strong" x="576" y="58">Screen reader</text>
+          <text x="650" y="120" text-anchor="middle" font-size="40">🔊</text>
+          <text class="d-text" x="576" y="164">"Save, button"</text>
+          <text class="d-text" x="576" y="190">"Del" … then what?</text>
+
+          <path class="d-line d-arrow" d="M230,125 L276,125"/>
+          <path class="d-line d-arrow" d="M510,125 L556,125"/>
+        </svg>
+        <figcaption>Each element gets a <b>role</b> (what it is), a <b>name</b> (what it's called) and a <b>state</b> (pressed, expanded…). A <code>&lt;div&gt;</code> with a click handler has no role, so screen readers don't know it's clickable.</figcaption>
+      </figure>
+
+      <h3 id="semantic-html">Rule 1: use the right HTML element first</h3>
+      <p>Real HTML elements come with accessibility <b>for free</b>. A <code>&lt;button&gt;</code> can be focused with <kbd>Tab</kbd>, pressed with <kbd>Enter</kbd> and <kbd>Space</kbd>, and is announced as "button". A <code>&lt;div&gt;</code> gets none of that.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ A div pretending to be a button</span>
+<pre data-title="div-button.html" data-lang="html"><code>&lt;div class="btn" onclick="save()"&gt;
+  Save
+&lt;/div&gt;
+&lt;!-- no Tab focus, no Enter/Space,
+     announced as plain text --&gt;</code></pre></div>
+        <div class="good"><span class="label">✅ A real button</span>
+<pre data-title="real-button.html" data-lang="html"><code>&lt;button type="button" class="btn"
+        onclick="save()"&gt;
+  Save
+&lt;/button&gt;
+&lt;!-- focus, keyboard and role:
+     all built in --&gt;</code></pre></div>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>You need…</th><th>Use</th><th>Not</th></tr>
+        <tr><td>something that <b>does</b> an action</td><td><code>&lt;button&gt;</code></td><td><code>&lt;div onclick&gt;</code>, <code>&lt;a href="#"&gt;</code></td></tr>
+        <tr><td>something that <b>goes</b> somewhere</td><td><code>&lt;a href="/page"&gt;</code></td><td><code>&lt;span onclick="location=..."&gt;</code></td></tr>
+        <tr><td>a text field with a name</td><td><code>&lt;label for="email"&gt;</code> + <code>&lt;input id="email"&gt;</code></td><td>only a <code>placeholder</code></td></tr>
+        <tr><td>a popup dialog</td><td><code>&lt;dialog&gt;</code> + <code>showModal()</code></td><td>a positioned <code>&lt;div&gt;</code></td></tr>
+        <tr><td>show / hide details</td><td><code>&lt;details&gt;&lt;summary&gt;</code></td><td>a div that toggles <code>display</code></td></tr>
+        <tr><td>a picture that means something</td><td><code>&lt;img alt="Sales up 20%"&gt;</code></td><td>no <code>alt</code> (decorative: <code>alt=""</code>)</td></tr>
+      </table></div>
+
+      <h3 id="keyboard">Rule 2: everything works with the keyboard</h3>
+      <p>Try it now: click in the page, then press <kbd>Tab</kbd> a few times. The <b>focus</b> (the highlighted element) moves through links, buttons and inputs. If you <b>must</b> make a custom control, you have to add three things by hand: <code>tabindex="0"</code> (can be focused), a <code>role</code> (what it is), and key handling for <kbd>Enter</kbd> and <kbd>Space</kbd>.</p>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo: press Tab to reach each one, then Enter or Space</span>
+        <div id="ch10-fake-btn" style="display:inline-block;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-right:8px">❌ div (mouse only)</div>
+        <div id="ch10-fixed-btn" style="display:inline-block;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-right:8px">🔧 div, fixed by JS</div>
+        <button type="button" id="ch10-real-btn" class="btn">✅ real button</button>
+      </div>
+
+<pre data-run data-node-skip data-title="keyboard-support.js"><code>const fake = document.getElementById("ch10-fake-btn");
+const fixed = document.getElementById("ch10-fixed-btn");
+const real = document.getElementById("ch10-real-btn");
+
+fake.onclick = () => console.log("fake div clicked (Tab never reaches it)");
+
+// making a div act like a button takes ALL of this:
+fixed.tabIndex = 0;                         // 1. can be focused with Tab
+fixed.setAttribute("role", "button");       // 2. announced as "button"
+fixed.onclick = () => console.log("fixed div activated");
+fixed.onkeydown = (e) => {                  // 3. Enter and Space activate it
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();                     // Space would scroll the page
+    fixed.click();
+  }
+};
+
+// …while the real button needs only this:
+real.onclick = () => console.log("real button activated (mouse, Enter or Space)");
+
+console.info("Now press Tab to move through the demo box, and Enter / Space on each.");</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Never remove the focus outline without a replacement</span><code>*:focus { outline: none; }</code> makes keyboard users lost: they can't see where they are. If you don't like the default ring, style <code>:focus-visible</code> (it shows only for keyboard focus) instead of removing it. And avoid positive <code>tabindex</code> values like <code>tabindex="5"</code>: they break the natural order. Use only <code>0</code> (focusable) and <code>-1</code> (focusable by JS only).</div>
+
+      <h3 id="aria">Rule 3: ARIA for state that HTML can't describe</h3>
+      <p><b>ARIA</b> attributes (<code>aria-*</code>) add extra meaning to the accessibility tree. They change <b>nothing</b> visually and add <b>no behavior</b>; they only change what assistive tech <b>announces</b>. Three you will use a lot:</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Attribute</th><th>Meaning</th><th>Example</th></tr>
+        <tr><td><code>aria-label</code></td><td>a name when there's no visible text</td><td><code>&lt;button aria-label="Close"&gt;✕&lt;/button&gt;</code></td></tr>
+        <tr><td><code>aria-expanded</code></td><td>is the thing this controls open?</td><td>menu buttons, accordions: <code>"true"</code> / <code>"false"</code></td></tr>
+        <tr><td><code>aria-live</code></td><td>read changes in this area aloud</td><td>"3 items in cart", form errors, toasts</td></tr>
+        <tr><td><code>aria-controls</code></td><td>which element this button controls</td><td><code>aria-controls="menu-1"</code></td></tr>
+        <tr><td><code>aria-hidden="true"</code></td><td>hide decoration from screen readers</td><td>icons next to text</td></tr>
+      </table></div>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo: a disclosure button and a live region</span>
+        <button type="button" class="btn" id="ch10-menu-btn" aria-expanded="false" aria-controls="ch10-menu">☰ Menu</button>
+        <ul id="ch10-menu" hidden style="margin:8px 0"><li><a href="#accessibility">Profile</a></li><li><a href="#accessibility">Settings</a></li></ul>
+        <div style="margin-top:10px">
+          <button type="button" class="btn" id="ch10-cart-btn">🛒 Add to cart</button>
+          <span id="ch10-cart-status" role="status" aria-live="polite" style="margin-left:10px"></span>
+        </div>
+      </div>
+
+<pre data-run data-node-skip data-title="aria-demo.js"><code>// 1. aria-expanded: tell screen readers if the menu is open
+const menuBtn = document.getElementById("ch10-menu-btn");
+const menu = document.getElementById("ch10-menu");
+
+menuBtn.onclick = () => {
+  const open = menuBtn.getAttribute("aria-expanded") === "true";
+  menuBtn.setAttribute("aria-expanded", String(!open));   // keep it in sync!
+  menu.hidden = open;
+  console.log("menu", open ? "closed" : "opened", "→ aria-expanded =", !open);
+};
+
+// 2. aria-live: changes in this element are read aloud, without moving focus
+const cartBtn = document.getElementById("ch10-cart-btn");
+const status = document.getElementById("ch10-cart-status");
+let items = 0;
+
+cartBtn.onclick = () => {
+  items++;
+  status.textContent = `${items} item${items === 1 ? "" : "s"} in your cart`;
+  console.log("live region now says:", status.textContent);
+};
+
+console.info("Click the demo buttons. With a screen reader on, the cart text is announced.");</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">"No ARIA is better than bad ARIA"</span>This is the first rule of ARIA, from the people who wrote it. A wrong <code>role</code>, or an <code>aria-expanded</code> that says "true" when the menu is closed, is <b>worse</b> than nothing: it tells blind users something false. Use a real element first; add ARIA only when HTML has no way to say it, and keep it updated from your JavaScript.</div>
+
+      <h3 id="focus-management">Rule 4: manage focus when the page changes</h3>
+      <p>When JavaScript opens a dialog, removes the focused element or shows new content, keyboard and screen-reader users can get lost. Move the focus on purpose: <b>into</b> a dialog when it opens, and <b>back</b> to the button that opened it when it closes. The built-in <code>&lt;dialog&gt;</code> with <code>showModal()</code> does most of this for you: it traps <kbd>Tab</kbd> inside, closes on <kbd>Esc</kbd> and makes the page behind it inert.</p>
+
+      <div class="demo-box">
+        <span class="demo-label">Live demo: open with the keyboard, then press Esc</span>
+        <button type="button" class="btn" id="ch10-open-dialog">🗑 Delete file…</button>
+        <dialog id="ch10-dialog" aria-labelledby="ch10-dialog-title" style="border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:20px">
+          <h4 id="ch10-dialog-title" style="margin-top:0">Delete "report.pdf"?</h4>
+          <p>This can't be undone.</p>
+          <button type="button" class="btn" id="ch10-cancel">Cancel</button>
+          <button type="button" class="btn primary" id="ch10-confirm">Delete</button>
+        </dialog>
+      </div>
+
+<pre data-run data-node-skip data-title="dialog-focus.js"><code>const openBtn = document.getElementById("ch10-open-dialog");
+const dialog = document.getElementById("ch10-dialog");
+
+openBtn.onclick = () => {
+  dialog.showModal();                                   // focus moves inside, Tab is trapped
+  document.getElementById("ch10-cancel").focus();       // start on the SAFE choice
+};
+
+document.getElementById("ch10-cancel").onclick = () => dialog.close("cancel");
+document.getElementById("ch10-confirm").onclick = () => dialog.close("delete");
+
+dialog.onclose = () => {                                // runs for buttons AND Esc
+  console.log("dialog closed with:", dialog.returnValue || "Esc");
+  openBtn.focus();                                      // give focus back where it was
+};
+
+console.info("Tab to the Delete file… button, press Enter, then Tab / Esc.");</code></pre>
+
+      <h3 id="a11y-check">How to check your page</h3>
+      <ol class="steps">
+        <li><strong>Unplug the mouse</strong>Use only <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd>, arrows and <kbd>Esc</kbd>. Can you do everything? Can you always see where the focus is?</li>
+        <li><strong>DevTools → Elements → Accessibility pane</strong>Select an element to see its role, name and state in the accessibility tree.</li>
+        <li><strong>Lighthouse</strong>DevTools → Lighthouse → "Accessibility" → Analyze. It finds missing labels, missing <code>alt</code>, low color contrast and more.</li>
+        <li><strong>Try a real screen reader</strong>NVDA (free, Windows), VoiceOver (built into Mac and iPhone: <kbd>Cmd</kbd>+<kbd>F5</kbd>) or TalkBack (Android). Listen to your page for five minutes.</li>
+        <li><strong>Zoom to 200%</strong>Text should still fit and nothing should overlap. Also check <code>prefers-reduced-motion</code> for animations.</li>
+      </ol>
+
+      <div class="callout note"><span class="callout-title">Automatic tools find only about a third of problems</span>Lighthouse and axe are great, but they can't tell whether your <code>alt</code> text is <b>useful</b> or whether the focus order <b>makes sense</b>. Keyboard and screen-reader testing by a human is still needed.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Real elements first: <code>&lt;button&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;label&gt;</code>, <code>&lt;dialog&gt;</code>, <code>alt</code> text.</li>
+          <li>Everything must work by keyboard; custom controls need <code>tabindex="0"</code>, a <code>role</code> and Enter/Space.</li>
+          <li><code>aria-label</code>, <code>aria-expanded</code>, <code>aria-live</code> describe what HTML can't; keep them in sync. No ARIA is better than bad ARIA.</li>
+          <li>Move focus into dialogs and back out; check with Tab, the Accessibility pane, Lighthouse and a screen reader.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">12</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🏷️ Tagged templates</h4>
+<pre><code>function tag(strings, ...values) {
+  return strings.reduce((out, s, i) =>
+    out + fix(values[i - 1]) + s);
+}
+tag`Hi ${name}!`   // no brackets
+String.raw`C:\new`  // keeps \</code></pre></div>
+        <div class="card"><h4>🔢 Bitwise</h4>
+<pre><code>(13).toString(2)   // "1101"
+parseInt("1101", 2) // 13
+a &amp; b  a | b  a ^ b  ~a
+a &lt;&lt; 1 (×2)   a &gt;&gt; 1 (÷2)
+p |= FLAG      // add
+(p &amp; FLAG) !== 0 // check
+p &amp;= ~FLAG     // remove
+// 32-bit integers only!</code></pre></div>
+        <div class="card"><h4>🏷️ Labels &amp; comma</h4>
+<pre><code>outer: for (...) {
+  for (...) {
+    if (x) break outer;
+    if (y) continue outer;
+  }
+}
+for (let i = 0, j = 9; i &lt; j; i++, j--) {}
+// prefer a function + return</code></pre></div>
+        <div class="card"><h4>🔗 Error cause</h4>
+<pre><code>try { JSON.parse(text); }
+catch (err) {
+  throw new Error("Bad settings",
+    { cause: err });
+}
+// walk: while (e) { ...; e = e.cause; }</code></pre></div>
+        <div class="card"><h4>📅 Temporal</h4>
+<pre><code>Temporal.PlainDate.from("2026-12-25")
+d.add({ days: 3 })   // new value
+a.until(b).days
+Temporal.Now.instant()
+zdt.withTimeZone("Asia/Tokyo")
+Temporal.Duration.from({ hours: 2 })
+// check: typeof Temporal</code></pre></div>
+        <div class="card"><h4>🧱 Binary data</h4>
+<pre><code>const buf = new ArrayBuffer(8);
+new Uint8Array(buf)      // 0–255, wraps
+new Uint8ClampedArray(n) // clamps
+new DataView(buf).getUint16(0, false)
+new TextEncoder().encode("hi")
+new TextDecoder().decode(bytes)</code></pre></div>
+        <div class="card"><h4>📁 Files &amp; Blobs</h4>
+<pre><code>new Blob(["text"], { type: "text/plain" })
+const file = input.files[0];
+await file.text() / .arrayBuffer()
+const url = URL.createObjectURL(blob);
+a.href = url; a.download = "x.txt";
+URL.revokeObjectURL(url);</code></pre></div>
+        <div class="card"><h4>🗄️ IndexedDB</h4><ul>
+          <li><code>indexedDB.open(name, version)</code></li>
+          <li>stores + indexes only in <code>onupgradeneeded</code></li>
+          <li><code>db.transaction("s", "readwrite").objectStore("s")</code></li>
+          <li><code>add / put / get / getAll / delete / clear</code></li>
+          <li>wrap requests in promises, or use <b>idb</b></li>
+        </ul></div>
+        <div class="card"><h4>📡 Live connections</h4>
+<pre><code>const ws = new WebSocket("wss://…");
+ws.onopen / onmessage / onclose
+ws.send(JSON.stringify(msg));
+const es = new EventSource("/feed");
+es.onmessage = (e) => e.data;
+// WS: reconnect yourself (backoff)</code></pre></div>
+        <div class="card"><h4>🧩 Web Components</h4>
+<pre><code>class X extends HTMLElement {
+  constructor() { super();
+    this.attachShadow({ mode: "open" }); }
+  connectedCallback() {}
+}
+if (!customElements.get("x-el"))
+  customElements.define("x-el", X);
+// &lt;slot&gt; shows the children</code></pre></div>
+        <div class="card"><h4>♿ Accessibility</h4><ul>
+          <li>real elements first: <code>button</code>, <code>a</code>, <code>label</code>, <code>dialog</code></li>
+          <li>custom control: <code>tabindex="0"</code> + <code>role</code> + Enter/Space</li>
+          <li><code>aria-label</code>, <code>aria-expanded</code>, <code>aria-live</code></li>
+          <li>never remove focus outlines; use <code>:focus-visible</code></li>
+          <li>no ARIA is better than bad ARIA</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">13</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">For <code>tag`a${1}b${2}c`</code>, what does the tag function receive as its first argument?</p>
+          <div class="opts">
+            <button class="opt"><code>"a1b2c"</code></button>
+            <button class="opt" data-correct><code>["a", "b", "c"]</code></button>
+            <button class="opt"><code>[1, 2]</code></button>
+            <button class="opt"><code>["a", 1, "b", 2, "c"]</code></button>
+          </div>
+          <div class="explain">The first argument is the array of <b>text pieces</b>. The values <code>1</code> and <code>2</code> come as the following arguments. There is always one more string than values.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>6 &amp; 3</code>? (6 = 110, 3 = 011)</p>
+          <div class="opts">
+            <button class="opt">9</button>
+            <button class="opt">7</button>
+            <button class="opt" data-correct>2</button>
+            <button class="opt">true</button>
+          </div>
+          <div class="explain">AND keeps only the bits that are 1 in <b>both</b>: 110 &amp; 011 = 010, which is 2. (<code>6 | 3</code> would be 7 and <code>6 ^ 3</code> would be 5.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With flags <code>READ = 1, WRITE = 2</code>, which line <b>removes</b> WRITE from <code>perms</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>perms |= WRITE</code></button>
+            <button class="opt"><code>perms -= WRITE</code> (always safe)</button>
+            <button class="opt" data-correct><code>perms &amp;= ~WRITE</code></button>
+            <button class="opt"><code>perms ^= READ</code></button>
+          </div>
+          <div class="explain"><code>~WRITE</code> has every bit on <b>except</b> WRITE's bit, so AND-ing with it turns just that bit off. Subtracting breaks if the flag wasn't set; <code>|=</code> adds.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Inside two nested loops, what does a plain <code>break</code> stop?</p>
+          <div class="opts">
+            <button class="opt">Both loops</button>
+            <button class="opt" data-correct>Only the inner loop</button>
+            <button class="opt">Only the outer loop</button>
+            <button class="opt">The whole function</button>
+          </div>
+          <div class="explain">A plain <code>break</code> stops the <b>closest</b> loop. To leave both, label the outer loop and use <code>break outer</code>, or move the loops into a function and <code>return</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the value of <code>(1, 2, 3)</code>?</p>
+          <div class="opts">
+            <button class="opt">1</button>
+            <button class="opt" data-correct>3</button>
+            <button class="opt"><code>[1, 2, 3]</code></button>
+            <button class="opt">a SyntaxError</button>
+          </div>
+          <div class="explain">The comma operator evaluates each expression from left to right and gives back the <b>last</b> one.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why use <code>new Error("Could not load", { cause: err })</code>?</p>
+          <div class="opts">
+            <button class="opt">It makes the error silent</button>
+            <button class="opt">It retries the failed code</button>
+            <button class="opt" data-correct>It adds context but keeps the original error in <code>.cause</code></button>
+            <button class="opt">It turns the error into a warning</button>
+          </div>
+          <div class="explain">The new error explains <b>what</b> failed at a higher level; <code>err.cause</code> keeps <b>why</b>. Developers can follow the chain down to the root problem.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In Temporal, what does <code>date.add({ days: 1 })</code> do to <code>date</code>?</p>
+          <div class="opts">
+            <button class="opt">Changes it to the next day</button>
+            <button class="opt" data-correct>Nothing; it returns a new date</button>
+            <button class="opt">Throws, because dates are frozen</button>
+            <button class="opt">Adds one month by mistake</button>
+          </div>
+          <div class="explain">Temporal values are <b>immutable</b>. Methods like <code>add</code>, <code>subtract</code> and <code>with</code> return a new value. The old <code>Date</code>'s <code>setDate()</code> changed the object itself, which caused many bugs.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>new Uint8Array([260])[0]</code>?</p>
+          <div class="opts">
+            <button class="opt">260</button>
+            <button class="opt">255</button>
+            <button class="opt" data-correct>4</button>
+            <button class="opt">0</button>
+          </div>
+          <div class="explain">A <code>Uint8Array</code> holds 0–255 and <b>wraps</b> bigger values: 260 − 256 = 4. A <code>Uint8ClampedArray</code> would give 255.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You made an object URL with <code>URL.createObjectURL(blob)</code> for an image preview. What should you do once the image has loaded?</p>
+          <div class="opts">
+            <button class="opt">Nothing, it is freed automatically right away</button>
+            <button class="opt" data-correct>Call <code>URL.revokeObjectURL(url)</code></button>
+            <button class="opt">Delete the Blob with <code>delete blob</code></button>
+            <button class="opt">Save the URL in localStorage</button>
+          </div>
+          <div class="explain">The URL keeps the Blob alive in memory until the page closes. Revoking it lets the browser free that memory; otherwise you get a memory leak.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Where must you create IndexedDB object stores and indexes?</p>
+          <div class="opts">
+            <button class="opt">Anywhere, at any time</button>
+            <button class="opt">Inside a <code>"readonly"</code> transaction</button>
+            <button class="opt" data-correct>In the <code>onupgradeneeded</code> handler (first open or a higher version)</button>
+            <button class="opt">In <code>localStorage</code> first</button>
+          </div>
+          <div class="explain">The database's <b>shape</b> can only change during an upgrade. To add a store later, open the database with a higher version number.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A live sports page only needs the <b>server</b> to push score updates, as text. Which is the simplest fit?</p>
+          <div class="opts">
+            <button class="opt">Polling every 100 ms</button>
+            <button class="opt" data-correct>Server-Sent Events (<code>EventSource</code>)</button>
+            <button class="opt">A WebSocket</button>
+            <button class="opt">IndexedDB</button>
+          </div>
+          <div class="explain">Data flows one way (server → client) and it's text, so SSE fits, and it reconnects by itself. A WebSocket also works but is more than you need; it shines when the client sends a lot too.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the <b>best</b> way to make an accessible clickable "Save" control?</p>
+          <div class="opts">
+            <button class="opt"><code>&lt;div onclick="save()"&gt;Save&lt;/div&gt;</code></button>
+            <button class="opt"><code>&lt;div role="button" onclick="save()"&gt;Save&lt;/div&gt;</code></button>
+            <button class="opt" data-correct><code>&lt;button type="button" onclick="save()"&gt;Save&lt;/button&gt;</code></button>
+            <button class="opt"><code>&lt;span aria-label="Save"&gt;💾&lt;/span&gt;</code></button>
+          </div>
+          <div class="explain">A real <code>&lt;button&gt;</code> gets focus, Enter/Space and the "button" role for free. <code>role="button"</code> alone only changes what is announced: it still can't be focused or pressed with the keyboard.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">14</span> Exercise 1: Permission Flags Report</h2>
+
+      <p>You're writing an admin tool. User permissions arrive as text lines like <code>"asha:13"</code>, where the number is a set of <b>bit flags</b>. Print a neat report, and handle broken lines with <b>error causes</b>. This exercise mixes bitwise operators, tagged templates and <code>{ cause }</code>.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Flags: <code>READ = 1</code>, <code>WRITE = 2</code>, <code>DELETE = 4</code>, <code>ADMIN = 8</code>. Make them with <code>1 &lt;&lt; n</code>.</li>
+          <li>Write <code>parseLine(line)</code> → <code>{ name, perms }</code>. If the number is not a whole number from 0 to 15, throw a <code>RangeError</code>. Wrap <b>any</b> problem as <code>new Error(`Bad line: "${line}"`, { cause })</code>.</li>
+          <li>Write <code>letters(perms)</code> that shows the flags like Linux does: <code>"rwda"</code>, with <code>-</code> for a missing one (13 → <code>"r-da"</code>).</li>
+          <li>Write a tagged template <code>row</code> that pads every value to 8 characters, so the report lines up.</li>
+          <li>Print one row per good user; for bad lines, print the error message <b>and</b> its cause.</li>
+          <li>At the end, print how many users can <b>delete</b>, and give everyone READ with one <code>|=</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="flags-report-starter.js"><code>const lines = ["asha:13", "ravi:3", "meera:abc", "kiran:40", "dev:1", "sara:15"];
+
+// TODO 1: READ, WRITE, DELETE, ADMIN with 1 &lt;&lt; n
+
+function parseLine(line) {
+  // TODO 2: split on ":", Number(...), check 0..15 and whole,
+  //         throw RangeError; wrap everything with { cause }
+}
+
+function letters(perms) {
+  // TODO 3: "rwda" with "-" for missing flags
+}
+
+function row(strings, ...values) {
+  // TODO 4: pad every value to 8 characters
+}
+
+// TODO 5 and 6: loop over lines, try / catch, print the report
+console.log("lines to check:", lines.length);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="flags-report-solution.js"><code>const lines = ["asha:13", "ravi:3", "meera:abc", "kiran:40", "dev:1", "sara:15"];
+
+// rule 1: one bit per permission
+const READ   = 1 &lt;&lt; 0;
+const WRITE  = 1 &lt;&lt; 1;
+const DELETE = 1 &lt;&lt; 2;
+const ADMIN  = 1 &lt;&lt; 3;
+const ALL = READ | WRITE | DELETE | ADMIN;   // 15
+
+// rule 2: parse, with an error chain
+function parseLine(line) {
+  try {
+    const [name, raw] = line.split(":");
+    const perms = Number(raw);
+    if (!Number.isInteger(perms) || perms &lt; 0 || perms > ALL) {
+      throw new RangeError(`perms must be a whole number 0-${ALL}, got "${raw}"`);
+    }
+    return { name, perms };
+  } catch (cause) {
+    throw new Error(`Bad line: "${line}"`, { cause });
+  }
+}
+
+// rule 3: "rwda" style
+function letters(perms) {
+  const pairs = [[READ, "r"], [WRITE, "w"], [DELETE, "d"], [ADMIN, "a"]];
+  return pairs.map(([flag, ch]) => ((perms &amp; flag) !== 0 ? ch : "-")).join("");
+}
+
+// rule 4: a tag that pads every value
+function row(strings, ...values) {
+  return strings.reduce((out, str, i) => out + String(values[i - 1]).padEnd(8) + str);
+}
+
+// rule 5: the report
+const users = [];
+console.log(row`${"USER"}${"BITS"}${"FLAGS"}${"ADMIN?"}`);
+console.log("-".repeat(32));
+
+for (const line of lines) {
+  try {
+    const user = parseLine(line);
+    users.push(user);
+    const bin = user.perms.toString(2).padStart(4, "0");
+    console.log(row`${user.name}${bin}${letters(user.perms)}${user.perms &amp; ADMIN ? "yes" : "no"}`);
+  } catch (err) {
+    console.error(`${err.message} ← ${err.cause.name}: ${err.cause.message}`);
+  }
+}
+
+// rule 6: counts and a bulk change
+const deleters = users.filter((u) => u.perms &amp; DELETE).map((u) => u.name);
+console.log(`\nCan delete (${deleters.length}):`, deleters.join(", "));
+
+for (const u of users) u.perms |= READ;   // everyone can read now
+console.log("After granting READ:", users.map((u) => `${u.name}=${letters(u.perms)}`).join(" "));</code></pre>
+          <p><b>Try these changes:</b> add a line <code>"zoe:7.5"</code> (a decimal: the RangeError catches it) and <code>"noColon"</code> (what does the cause say now?). Add a fifth flag <code>SHARE = 1 &lt;&lt; 4</code>, update <code>ALL</code> and <code>letters()</code>, and give someone the value 31.</p>
+          <p><b>Going further:</b> write <code>describeError(err)</code> from section 4 and use it in the <code>catch</code>, so deeper chains print nicely too.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">15</span> Exercise 2: Accessible Accordion</h2>
+
+      <p>An <b>accordion</b> is a list of headings that open and close a panel of text, like an FAQ page. The starter below <b>looks</b> right but is built from <code>&lt;div&gt;</code>s, so it works only with a mouse and tells screen readers nothing. Rebuild it the accessible way. It renders into the box below.</p>
+
+      <div class="demo-box" id="ch10-acc">
+        <span class="demo-label">Your accordion renders here (run the starter or the solution)</span>
+      </div>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Each header is a real <code>&lt;button type="button"&gt;</code> inside an <code>&lt;h3&gt;</code>.</li>
+          <li>Each button has <code>aria-expanded</code> (<code>"true"</code> / <code>"false"</code>) and <code>aria-controls</code> pointing to its panel's <code>id</code>.</li>
+          <li>Panels use the <code>hidden</code> attribute when closed. Only <b>one</b> panel is open at a time.</li>
+          <li>Keyboard: <kbd>↓</kbd> / <kbd>↑</kbd> move focus to the next / previous header (wrapping around), <kbd>Home</kbd> / <kbd>End</kbd> to the first / last. Enter and Space already work, because it's a button.</li>
+          <li>A visually hidden <code>aria-live="polite"</code> region announces "Shipping opened".</li>
+          <li>Put all text in with <code>textContent</code>, never <code>innerHTML</code> (Chapter 7).</li>
+        </ol>
+      </div>
+
+<pre data-run data-node-skip data-title="accordion-starter.js"><code>const faqs = [
+  { title: "Shipping", body: "We ship in 2-4 working days across India." },
+  { title: "Returns", body: "Return any item within 30 days, no questions asked." },
+  { title: "Payment", body: "UPI, cards and cash on delivery are accepted." },
+];
+
+const root = document.getElementById("ch10-acc");
+root.replaceChildren();          // clear the box
+
+// ❌ NOT accessible: divs with click handlers
+faqs.forEach((faq) => {
+  const head = document.createElement("div");
+  head.textContent = "▸ " + faq.title;
+  head.style.cssText = "cursor:pointer;font-weight:700;padding:6px 0";
+  const panel = document.createElement("div");
+  panel.textContent = faq.body;
+  panel.style.display = "none";
+  head.onclick = () => {
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+  };
+  root.append(head, panel);
+});
+
+// TODO: rebuild with h3 > button, aria-expanded, aria-controls, hidden,
+//       one-open-at-a-time, arrow keys, and a live region
+console.log("Try pressing Tab: the headers can't be reached.");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-node-skip data-title="accordion-solution.js"><code>const faqs = [
+  { title: "Shipping", body: "We ship in 2-4 working days across India." },
+  { title: "Returns", body: "Return any item within 30 days, no questions asked." },
+  { title: "Payment", body: "UPI, cards and cash on delivery are accepted." },
+];
+
+const root = document.getElementById("ch10-acc");
+root.replaceChildren();
+
+// rule 5: a live region that is read aloud but not shown
+const live = document.createElement("div");
+live.className = "sr-only";               // visually hidden (CSS on this page)
+live.setAttribute("aria-live", "polite");
+
+const buttons = [];
+
+faqs.forEach((faq, i) => {
+  const panelId = `ch10-acc-panel-${i}`;
+
+  // rule 1 and 2: a heading with a real button inside
+  const h3 = document.createElement("h3");
+  h3.style.margin = "4px 0";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn";
+  btn.style.cssText = "width:100%;text-align:left";
+  btn.textContent = faq.title;                        // rule 6
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", panelId);
+  h3.append(btn);
+
+  // rule 3: the panel, hidden when closed
+  const panel = document.createElement("div");
+  panel.id = panelId;
+  panel.className = "acc-panel";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", faq.title);
+  panel.style.padding = "6px 12px 12px";
+  panel.textContent = faq.body;
+  panel.hidden = true;
+
+  btn.onclick = () => toggle(i);
+  btn.onkeydown = (e) => moveFocus(e, i);              // rule 4
+
+  buttons.push(btn);
+  root.append(h3, panel);
+});
+root.append(live);
+
+function toggle(index) {
+  buttons.forEach((btn, i) => {
+    const panel = document.getElementById(btn.getAttribute("aria-controls"));
+    const open = i === index &amp;&amp; btn.getAttribute("aria-expanded") === "false";
+    btn.setAttribute("aria-expanded", String(open));   // keep ARIA in sync
+    panel.hidden = !open;
+  });
+  const opened = buttons[index].getAttribute("aria-expanded") === "true";
+  live.textContent = `${faqs[index].title} ${opened ? "opened" : "closed"}`;
+  console.log(live.textContent);
+}
+
+function moveFocus(event, i) {
+  const last = buttons.length - 1;
+  const target = {
+    ArrowDown: i === last ? 0 : i + 1,
+    ArrowUp: i === 0 ? last : i - 1,
+    Home: 0,
+    End: last,
+  }[event.key];
+  if (target === undefined) return;   // other keys: let the browser handle them
+  event.preventDefault();             // don't scroll the page
+  buttons[target].focus();
+}
+
+console.info("Press Tab to reach a header, then use ↓ ↑ Home End, and Enter / Space.");</code></pre>
+          <p><b>Try these changes:</b> allow <b>several</b> panels open at once (toggle only the clicked one). Add a fourth FAQ whose body contains <code>&lt;b&gt;bold?&lt;/b&gt;</code> and check it shows as plain text. Then open DevTools → Elements → <b>Accessibility</b> pane and select a header: you should see role <code>button</code>, its name and <code>expanded: true/false</code>.</p>
+          <p><b>Going further:</b> wrap it in a Web Component, <code>&lt;faq-accordion&gt;</code>, that reads its items from child <code>&lt;details&gt;</code> elements. (Fun fact: plain <code>&lt;details&gt;&lt;summary&gt;</code> already gives you an accessible single panel with zero JavaScript.)</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>You have finished the <b>JavaScript Basics</b> course. 🎉 The natural next step is the <a href="../../02-oops/index.html"><b>OOP docs</b></a>: objects and <code>this</code>, prototypes, classes, modules, iterators and design patterns (you already used a class for Web Components; now you'll understand it fully). After that, follow the learning path: <b>Git and GitHub</b> to save and share your work, <b>TypeScript</b> for safer code with types, a <b>front-end framework</b> (React or Vue) for bigger apps, and a <b>Node.js back end</b> (Express or Fastify, REST APIs and databases).</div>
+
+      <div class="card">
+        <h4>🎓 Course complete</h4>
+        <p>Ten chapters ago you started with <code>console.log("Hello, World!")</code>. Since then you've learned values and functions, arrays and objects, how code runs, the DOM, async code and the network, browser APIs and security, what happens inside the engine, modern tooling, and now a toolbox of extras. The best way to make it stick is to <b>build</b>: pick a project from the <a href="../index.html#projects">projects list</a> and start today. When you get stuck, come back to the cheat sheets.</p>
+      </div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

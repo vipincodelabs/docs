@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>14. Type-level Programming — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t14">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 14 — Type-level Programming</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 14 · Part D: Mastering TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Type-level Programming</h1>
+      <p class="lead">Until now you wrote types <b>by hand</b>: <code>type User = { … }</code>. In this chapter you learn to <b>make new types from old types</b>. "Give me the same object, but every property optional." "Give me only the keys that are functions." "Give me what this function returns." TypeScript has a small language <b>for types</b>, with its own loops, its own <code>if</code>, and its own variables. Once you can read it, the scary types inside library <code>.d.ts</code> files become normal code, and you will know when a type is getting <b>too clever</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~5 hrs</span>
+        <span class="pill">📊 Advanced</span>
+        <span class="pill">▶ 39 runnable examples</span>
+        <span class="pill">🗺️ 14 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to get a type <b>from a value</b> (<code>typeof</code>) and the keys of a type (<code>keyof</code>)</li>
+            <li>How to read one part of a type: <code>User["address"]</code>, <code>Arr[number]</code></li>
+            <li>All the built-in utility types, and how each one is made</li>
+            <li>Mapped types (a <b>loop</b> over keys) and key remapping with <code>as</code></li>
+            <li>Conditional types (an <b>if</b> for types), <code>infer</code> and distribution over unions</li>
+            <li>Template literal types, recursive types, <code>satisfies</code> and branded types</li>
+            <li>Variance: why <code>Dog[]</code> is not always a safe <code>Animal[]</code></li>
+            <li>When to <b>stop</b>: how to spot a type that is too clever</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Unions and narrowing (<a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+            <li>Generics, constraints and <code>keyof</code> basics (<a href="06-generics.html">Chapter 6</a>)</li>
+            <li>Interfaces, <code>Record</code> and index signatures (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Many boxes in this chapter print nothing: the "answer" is a <b>type</b>. Hover is not available here, so we use a tiny <b>type test</b> (explained below). A green <b>✓ No type errors</b> means every test passed.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <h3>Two worlds: values and types</h3>
+      <p>Every TypeScript file has two worlds living side by side. The <b>value world</b> is normal JavaScript: variables, functions, objects. It runs. The <b>type world</b> is everything after a <code>:</code>, inside <code>type X = …</code>, inside <code>&lt;…&gt;</code>. It is checked, then <b>erased</b> (<a href="01-getting-started.html#type-erasure">Chapter 1</a>). This chapter is about <b>programming in the type world</b>: the inputs are types, the outputs are types, and the "program" runs inside the compiler, not in Node.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="The value world runs at runtime; the type world runs in the compiler; typeof is a bridge from values to types">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="30" width="320" height="230" rx="12"/></g>
+          <text class="d-strong" x="40" y="58">🟨 Value world (runs)</text>
+          <text class="d-mono" x="40" y="92">const user = { id: 1 };</text>
+          <text class="d-mono" x="40" y="118">function add(a, b) {…}</text>
+          <text class="d-mono" x="40" y="144">if (x &gt; 3) { … }</text>
+          <text class="d-mono" x="40" y="170">for (const k in obj) …</text>
+          <text class="d-muted" x="40" y="210">made of: variables, objects,</text>
+          <text class="d-muted" x="40" y="230">if, for, function calls</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="30" width="320" height="230" rx="12"/></g>
+          <text class="d-strong" x="440" y="58">🟦 Type world (checked, erased)</text>
+          <text class="d-mono" x="440" y="92">type User = { id: number };</text>
+          <text class="d-mono" x="440" y="118">type Add&lt;A, B&gt; = …</text>
+          <text class="d-mono" x="440" y="144">T extends U ? X : Y</text>
+          <text class="d-mono" x="440" y="170">{ [K in keyof T]: … }</text>
+          <text class="d-muted" x="440" y="210">made of: type aliases, generics,</text>
+          <text class="d-muted" x="440" y="230">conditional and mapped types</text>
+          <path class="d-line d-arrow" d="M340,100 L420,100" style="marker-end:url(#arrow-blue)"/>
+          <text class="d-text d-center" x="380" y="88">typeof</text>
+          <path class="d-line d-dash" d="M420,170 L340,170"/>
+          <text class="d-muted d-center" x="380" y="160">no way</text>
+          <text class="d-muted d-center" x="380" y="190">back ✗</text>
+        </svg>
+        <figcaption>Types can be <b>made from values</b> (with <code>typeof</code>), but a type can never become a value: it is gone at runtime.</figcaption>
+      </figure>
+
+      <h3>Read a generic type like a function</h3>
+      <p>The best trick for this whole chapter: <b>a generic type is a function that runs on types</b>. The type parameters are the inputs, the right side is the body, the result is the output.</p>
+
+      <div class="compare">
+        <div class="good"><span class="label">Value world: a function</span>
+<pre><code>function pair(a, b) {
+  return [a, b];
+}
+pair(1, "x");   // → [1, "x"]</code></pre></div>
+        <div class="good"><span class="label">Type world: a generic type</span>
+<pre><code>type Pair&lt;A, B&gt; = [A, B];
+
+type P = Pair&lt;number, string&gt;;
+//   P = [number, string]</code></pre></div>
+      </div>
+
+      <h3>Our tool: a tiny type test</h3>
+      <p>In an editor you hover a type to see it. Here we can't hover, so we ask the compiler to <b>prove</b> two types are equal. These two lines are a well-known trick (used by the <b>type-challenges</b> project). You don't need to understand <code>Equal</code> yet; by the end of the chapter you will.</p>
+
+<pre data-run data-title="type-test.ts"><code>// Equal&lt;A, B&gt; is the type true when A and B are exactly the same type, else false
+type Equal&lt;A, B&gt; =
+  (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+// Expect&lt;X&gt; only accepts the type true
+type Expect&lt;T extends true&gt; = T;
+
+type Pair&lt;A, B&gt; = [A, B];
+
+type test1 = Expect&lt;Equal&lt;Pair&lt;number, string&gt;, [number, string]&gt;&gt;; // passes: no error
+type test2 = Expect&lt;Equal&lt;Pair&lt;number, string&gt;, [string, number]&gt;&gt;; // ❌ the order is wrong
+
+console.log("Only test2 should be red. That's how every test in this chapter works.");</code></pre>
+
+      <p>Read the red message: <i>Type 'false' does not satisfy the constraint 'true'</i>. That means "the two types were not equal". Every box below starts with these two helper lines, because each box is its own little file.</p>
+
+      <!-- ======================================================
+           1. TYPEOF AND KEYOF
+           ====================================================== -->
+      <h2 id="typeof-keyof"><span class="sec-num">01</span> typeof and keyof</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>typeof value</code> (written in a <b>type</b> position) means "the type of this variable". It is a <b>bridge</b> from the value world to the type world. <code>keyof Type</code> means "the union of all key names of this type". Together they let you write a type <b>once</b> and never copy it by hand.</p>
+      </div>
+
+      <h3>typeof: copy the type of a value</h3>
+      <p>JavaScript already has a <code>typeof</code> that runs and gives a <b>string</b> like <code>"number"</code>. TypeScript adds a second <code>typeof</code> that works <b>only after <code>:</code> or in a type alias</b>, and gives the full static type. Same word, two jobs. Where you write it decides which one you get.</p>
+
+<pre data-run data-title="typeof.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+const defaults = {
+  theme: "dark",
+  fontSize: 14,
+  showTips: true,
+};
+
+// JavaScript typeof: runs, gives a string
+console.log(typeof defaults.fontSize);   // "number"
+
+// TypeScript typeof: in a type position, gives the type
+type Settings = typeof defaults;
+type t1 = Expect&lt;Equal&lt;Settings, { theme: string; fontSize: number; showTips: boolean }&gt;&gt;;
+
+// It works on functions too
+function makeUser(name: string, age: number) {
+  return { name, age, createdAt: new Date() };
+}
+type MakeUser = typeof makeUser;
+type t2 = Expect&lt;Equal&lt;MakeUser, (name: string, age: number) =&gt; { name: string; age: number; createdAt: Date }&gt;&gt;;
+
+const s: Settings = { theme: "light", fontSize: 16, showTips: false };
+console.log(s);</code></pre>
+
+      <p>Why is this useful? The object <code>defaults</code> is the <b>single source of truth</b>. Add a property to it and <code>Settings</code> changes by itself. No second list to forget.</p>
+
+      <div class="callout warn"><span class="callout-title">typeof only works on values (and only on names)</span>You can write <code>typeof defaults</code> or <code>typeof defaults.theme</code>, but not <code>typeof Settings</code> (Settings is a type, not a value) and not <code>typeof makeUser("a", 1)</code> (no function calls in a type). For "what does this function return?" use <code>ReturnType&lt;typeof makeUser&gt;</code>, section 3.</div>
+
+      <h3>typeof with as const</h3>
+      <p>Remember <code>as const</code> (<a href="02-basic-types.html#const-vs-let">Chapter 2</a>): it stops TypeScript from widening <code>"dark"</code> to <code>string</code>. Combine it with <code>typeof</code> and you get a <b>list of exact values</b> that also works as a type. This is the most common pattern in real code:</p>
+
+<pre data-run data-title="typeof-as-const.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// ONE list, used at runtime AND as a type
+const ROLES = ["admin", "editor", "viewer"] as const;
+
+type Roles = typeof ROLES;           // readonly ["admin", "editor", "viewer"]
+type Role = (typeof ROLES)[number];  // "admin" | "editor" | "viewer"  (section 2 explains [number])
+
+type t1 = Expect&lt;Equal&lt;Role, "admin" | "editor" | "viewer"&gt;&gt;;
+
+function isRole(x: string): x is Role {
+  return (ROLES as readonly string[]).includes(x);
+}
+
+console.log(ROLES.length, "roles:", ROLES.join(", "));
+console.log(isRole("editor"), isRole("hacker"));
+
+const r: Role = "owner"; // ❌ not one of the three</code></pre>
+
+      <h3>keyof: the union of the keys</h3>
+      <p><code>keyof T</code> takes an object type and gives back a <b>union of its key names</b> as string literal types.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="keyof User takes the keys id, name, email and makes the union 'id' | 'name' | 'email'">
+          <g class="c-blue"><rect class="d-tint" x="30" y="30" width="250" height="150" rx="12"/></g>
+          <text class="d-strong" x="50" y="58">type User = {</text>
+          <text class="d-mono" x="70" y="88">id: number;</text>
+          <text class="d-mono" x="70" y="114">name: string;</text>
+          <text class="d-mono" x="70" y="140">email: string;</text>
+          <text class="d-strong" x="50" y="166">}</text>
+          <path class="d-line d-arrow" d="M290,105 L420,105"/>
+          <text class="d-text d-center" x="355" y="93">keyof</text>
+          <text class="d-muted d-center" x="355" y="128">take only the names</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="70" width="300" height="70" rx="12"/></g>
+          <text class="d-mono d-center" x="580" y="110">"id" | "name" | "email"</text>
+        </svg>
+        <figcaption><code>keyof</code> throws away the value types and keeps the <b>names</b>, as a union.</figcaption>
+      </figure>
+
+<pre data-run data-title="keyof.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type User = { id: number; name: string; email: string };
+
+type UserKey = keyof User;
+type t1 = Expect&lt;Equal&lt;UserKey, "id" | "name" | "email"&gt;&gt;;
+
+// keyof + generics = a safe "get a property" function (Chapter 6)
+function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+const u: User = { id: 7, name: "Asha", email: "asha@mail.in" };
+console.log(getProp(u, "name"));
+console.log(getProp(u, "id") + 1);
+getProp(u, "phone"); // ❌ "phone" is not a key of User
+
+// keyof typeof: the keys of a VALUE
+const prices = { tea: 20, coffee: 35, juice: 50 };
+type Drink = keyof typeof prices;
+type t2 = Expect&lt;Equal&lt;Drink, "tea" | "coffee" | "juice"&gt;&gt;;
+
+function order(d: Drink) { return prices[d]; }
+console.log("coffee costs", order("coffee"));</code></pre>
+
+      <p>Read <code>keyof typeof prices</code> from right to left: take the <b>value</b> <code>prices</code>, get its <b>type</b> (<code>typeof</code>), then get its <b>keys</b> (<code>keyof</code>).</p>
+
+      <h3>Surprises with keyof</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Type</th><th><code>keyof</code> gives</th><th>Why</th></tr>
+        <tr><td><code>{ a: 1; b: 2 }</code></td><td><code>"a" | "b"</code></td><td>The normal case.</td></tr>
+        <tr><td><code>{ [k: string]: number }</code></td><td><code>string | number</code></td><td>In JavaScript, <code>obj[1]</code> is the same as <code>obj["1"]</code>, so number keys are allowed too.</td></tr>
+        <tr><td><code>{ [k: number]: string }</code></td><td><code>number</code></td><td>Only number keys.</td></tr>
+        <tr><td><code>string[]</code></td><td><code>number | "length" | "push" | …</code></td><td>An array is an object with index keys <b>and</b> all its methods.</td></tr>
+        <tr><td><code>{}</code></td><td><code>never</code></td><td>No keys at all: an empty union is <code>never</code>.</td></tr>
+        <tr><td><code>A | B</code></td><td>only keys in <b>both</b></td><td>You can only safely read a key that every member has.</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>typeof x</code> in a type position = "the type of the variable x". A bridge from values to types.</li>
+          <li><code>keyof T</code> = the union of the key names of <code>T</code>.</li>
+          <li><code>keyof typeof obj</code> = the keys of a <b>value</b>. Very common with config objects.</li>
+          <li><code>const LIST = [...] as const</code> + <code>(typeof LIST)[number]</code> = one list that is both data and a type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. INDEXED ACCESS
+           ====================================================== -->
+      <h2 id="indexed-access"><span class="sec-num">02</span> Indexed Access Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>indexed access type</b> reads <b>one part</b> of a type, with the same square brackets you use on objects: <code>User["address"]</code> is "the type of the <code>address</code> property of <code>User</code>". It works like <code>user["address"]</code>, but on types.</p>
+      </div>
+
+<pre data-run data-title="indexed-access.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type User = {
+  id: number;
+  name: string;
+  address: { city: string; pin: string };
+  tags: string[];
+};
+
+type Address = User["address"];          // one key
+type City = User["address"]["city"];     // go deeper, step by step
+type IdOrName = User["id" | "name"];     // a union of keys → a union of types
+type AnyValue = User[keyof User];        // the type of ANY property
+
+type t1 = Expect&lt;Equal&lt;Address, { city: string; pin: string }&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;City, string&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;IdOrName, number | string&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;AnyValue, number | string | { city: string; pin: string } | string[]&gt;&gt;;
+
+type Bad = User["phone"]; // ❌ there is no "phone" key
+
+// use it to type a function without repeating the address shape
+function formatAddress(a: User["address"]): string {
+  return `${a.city} - ${a.pin}`;
+}
+console.log(formatAddress({ city: "Pune", pin: "411001" }));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Only types inside the brackets</span><code>User["address"]</code> works because <code>"address"</code> here is a <b>string literal type</b>. You can't use a variable: <code>const k = "address"; type A = User[k]</code> is an error. Write <code>User[typeof k]</code> instead. And <code>User.address</code> (with a dot) does not work on types at all; always use brackets.</div>
+
+      <h3>Arr[number]: the type of one element</h3>
+      <p>Arrays have <b>number</b> keys. So <code>Arr[number]</code> means "the type you get when you read <b>any</b> index", which is the element type. For a tuple you can also read one position: <code>Tuple[0]</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="An array of products; indexing it with number gives the Product type; a tuple indexed with 0 gives the first element type">
+          <text class="d-strong" x="30" y="34">Products = Product[]</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="50" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="75" y="80">[0]</text>
+          <g class="c-blue"><rect class="d-tint" x="125" y="50" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="170" y="80">[1]</text>
+          <g class="c-blue"><rect class="d-tint" x="220" y="50" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="265" y="80">[2] …</text>
+          <path class="d-line d-arrow" d="M320,75 L430,75"/>
+          <text class="d-text d-center" x="375" y="64">[number]</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="50" width="290" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="585" y="80">Product  (any index → same type)</text>
+          <text class="d-strong" x="30" y="140">Pair = [string, number]</text>
+          <g class="c-purple"><rect class="d-tint" x="30" y="155" width="130" height="45" rx="8"/></g>
+          <text class="d-mono d-center" x="95" y="183">[0] string</text>
+          <g class="c-orange"><rect class="d-tint" x="165" y="155" width="130" height="45" rx="8"/></g>
+          <text class="d-mono d-center" x="230" y="183">[1] number</text>
+          <path class="d-line d-arrow" d="M320,178 L430,178"/>
+          <text class="d-text d-center" x="375" y="167">[0] / [number]</text>
+          <text class="d-mono" x="440" y="172">Pair[0]      → string</text>
+          <text class="d-mono" x="440" y="196">Pair[number] → string | number</text>
+        </svg>
+        <figcaption>For an array every index has the same type. For a tuple each position has its own type, and <code>[number]</code> gives the union of all of them.</figcaption>
+      </figure>
+
+<pre data-run data-title="arr-number.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// An API gives you this type, but no name for ONE product:
+type ApiResponse = {
+  page: number;
+  products: { sku: string; title: string; price: number }[];
+};
+
+type Product = ApiResponse["products"][number];
+type t1 = Expect&lt;Equal&lt;Product, { sku: string; title: string; price: number }&gt;&gt;;
+
+type Pair = [string, number];
+type t2 = Expect&lt;Equal&lt;Pair[0], string&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;Pair[number], string | number&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;Pair["length"], 2&gt;&gt;; // a tuple knows its exact length!
+
+type Gone = Pair[2]; // ❌ a tuple of length 2 has no index 2
+
+function cheapest(list: ApiResponse["products"]): Product {
+  return list.reduce((a, b) =&gt; (b.price &lt; a.price ? b : a));
+}
+console.log(cheapest([
+  { sku: "A1", title: "Pen", price: 12 },
+  { sku: "B2", title: "Ink", price: 8 },
+]));</code></pre>
+
+      <p>This is a real-life life-saver: a generated API client gives you one huge type, and you <b>pull out</b> the small types you need with brackets, instead of copying them by hand.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>T["key"]</code> reads the type of one property. Chain it to go deeper.</li>
+          <li><code>T["a" | "b"]</code> gives a union. <code>T[keyof T]</code> = the type of any value.</li>
+          <li><code>Arr[number]</code> = the element type of an array. <code>Tuple[0]</code> = one position.</li>
+          <li>Brackets only, never a dot; and only types inside (use <code>typeof k</code> for a variable).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. UTILITY TYPES
+           ====================================================== -->
+      <h2 id="utility-types"><span class="sec-num">03</span> Built-in Utility Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Utility types</b> are generic types that come with TypeScript (no import needed). Each one is a small "type function": you give it a type, it gives back a changed type. They are written with the same tools you will learn in this chapter, so they are also the best examples to learn from.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="The utility types grouped into three families: change properties of an object, filter unions, and read functions">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="235" height="260" rx="12"/></g>
+          <text class="d-strong" x="38" y="48">🧱 Change an object</text>
+          <text class="d-mono" x="38" y="82">Partial&lt;T&gt;</text>
+          <text class="d-mono" x="38" y="108">Required&lt;T&gt;</text>
+          <text class="d-mono" x="38" y="134">Readonly&lt;T&gt;</text>
+          <text class="d-mono" x="38" y="160">Pick&lt;T, K&gt;</text>
+          <text class="d-mono" x="38" y="186">Omit&lt;T, K&gt;</text>
+          <text class="d-mono" x="38" y="212">Record&lt;K, V&gt;</text>
+          <text class="d-muted" x="38" y="252">made with mapped types</text>
+          <g class="c-green"><rect class="d-tint" x="265" y="20" width="235" height="260" rx="12"/></g>
+          <text class="d-strong" x="283" y="48">🧹 Filter a union</text>
+          <text class="d-mono" x="283" y="82">Exclude&lt;U, X&gt;</text>
+          <text class="d-mono" x="283" y="108">Extract&lt;U, X&gt;</text>
+          <text class="d-mono" x="283" y="134">NonNullable&lt;T&gt;</text>
+          <text class="d-muted" x="283" y="252">made with conditional types</text>
+          <g class="c-purple"><rect class="d-tint" x="510" y="20" width="230" height="260" rx="12"/></g>
+          <text class="d-strong" x="528" y="48">⚙️ Read a function</text>
+          <text class="d-mono" x="528" y="82">ReturnType&lt;F&gt;</text>
+          <text class="d-mono" x="528" y="108">Parameters&lt;F&gt;</text>
+          <text class="d-mono" x="528" y="134">Awaited&lt;P&gt;</text>
+          <text class="d-mono" x="528" y="160">InstanceType&lt;C&gt;</text>
+          <text class="d-muted" x="528" y="252">made with infer</text>
+        </svg>
+        <figcaption>Three families. Learn what each one <b>does</b> now; in sections 4–7 you will see <b>how</b> each is built.</figcaption>
+      </figure>
+
+      <h3>Family 1: change the properties of an object</h3>
+
+<pre data-run data-title="utility-object.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type Todo = { id: number; title: string; done: boolean; note?: string };
+
+// Partial: every property optional. Perfect for "update" data.
+function updateTodo(todo: Todo, changes: Partial&lt;Todo&gt;): Todo {
+  return { ...todo, ...changes };
+}
+const t: Todo = { id: 1, title: "Learn keyof", done: false };
+console.log(updateTodo(t, { done: true }));
+
+// Required: every property required (removes the ?)
+type FullTodo = Required&lt;Todo&gt;;
+type t1 = Expect&lt;Equal&lt;FullTodo, { id: number; title: string; done: boolean; note: string }&gt;&gt;;
+
+// Readonly: every property readonly
+const frozen: Readonly&lt;Todo&gt; = t;
+frozen.done = true; // ❌ cannot assign to a readonly property
+
+// Pick: keep only some keys. Omit: remove some keys.
+type TodoPreview = Pick&lt;Todo, "id" | "title"&gt;;
+type NewTodo = Omit&lt;Todo, "id"&gt;; // the server makes the id
+type t2 = Expect&lt;Equal&lt;TodoPreview, { id: number; title: string }&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;NewTodo, { title: string; done: boolean; note?: string }&gt;&gt;;
+
+// Record: an object with these keys, all with this value type
+type Status = "todo" | "doing" | "done";
+const counts: Record&lt;Status, number&gt; = { todo: 4, doing: 1, done: 9 };
+console.log(counts);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Pick checks the keys, Omit does not</span><code>Pick&lt;Todo, "titel"&gt;</code> is an error (typo caught). <code>Omit&lt;Todo, "titel"&gt;</code> is <b>not</b> an error: <code>Omit</code> accepts any string, removes nothing, and your typo goes unnoticed. Section 4 shows why, and the exercise builds a stricter <code>Omit</code>.</div>
+
+      <h3>Family 2: filter a union</h3>
+
+<pre data-run data-title="utility-union.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type Event = "click" | "dblclick" | "keydown" | "keyup" | "scroll";
+
+// Exclude: remove the members that match
+type NotKeyboard = Exclude&lt;Event, "keydown" | "keyup"&gt;;
+type t1 = Expect&lt;Equal&lt;NotKeyboard, "click" | "dblclick" | "scroll"&gt;&gt;;
+
+// Extract: keep only the members that match
+type Keyboard = Extract&lt;Event, `key${string}`&gt;; // a template literal type, section 9
+type t2 = Expect&lt;Equal&lt;Keyboard, "keydown" | "keyup"&gt;&gt;;
+
+// It also works on object unions: keep the shapes that have kind: "circle"
+type Shape = { kind: "circle"; r: number } | { kind: "square"; side: number };
+type Circle = Extract&lt;Shape, { kind: "circle" }&gt;;
+type t3 = Expect&lt;Equal&lt;Circle, { kind: "circle"; r: number }&gt;&gt;;
+
+// NonNullable: remove null and undefined
+type MaybeName = string | null | undefined;
+type t4 = Expect&lt;Equal&lt;NonNullable&lt;MaybeName&gt;, string&gt;&gt;;
+
+const names: MaybeName[] = ["Asha", null, "Ravi", undefined];
+const clean = names.filter((n): n is NonNullable&lt;MaybeName&gt; =&gt; n != null);
+console.log(clean);</code></pre>
+
+      <h3>Family 3: read the types of a function</h3>
+      <p>Very useful when a library gives you a function but <b>does not export its types</b>. You get them from the function itself:</p>
+
+<pre data-run data-title="utility-function.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// pretend this comes from a library that exports no types
+function createOrder(customerId: string, items: { sku: string; qty: number }[], express = false) {
+  return { orderId: "ord_" + customerId, items, express, total: items.length * 100 };
+}
+async function loadOrder(id: string) {
+  return { id, status: "shipped" as const };
+}
+
+type Order = ReturnType&lt;typeof createOrder&gt;;
+type Args = Parameters&lt;typeof createOrder&gt;;
+type Items = Parameters&lt;typeof createOrder&gt;[1]; // one parameter, by position
+
+type t1 = Expect&lt;Equal&lt;Order["total"], number&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;Args, [customerId: string, items: { sku: string; qty: number }[], express?: boolean]&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;Items, { sku: string; qty: number }[]&gt;&gt;;
+
+// Awaited: unwrap a Promise (even Promise&lt;Promise&lt;T&gt;&gt;)
+type Loaded = Awaited&lt;ReturnType&lt;typeof loadOrder&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;Loaded, { id: string; status: "shipped" }&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;Awaited&lt;Promise&lt;Promise&lt;number&gt;&gt;&gt;, number&gt;&gt;;
+
+// a wrapper that logs and calls createOrder with the SAME arguments
+function loggedCreate(...args: Args): Order {
+  console.log("creating order with", args.length, "args");
+  return createOrder(...args);
+}
+console.log(loggedCreate("c42", [{ sku: "PEN", qty: 2 }]));
+console.log(await loadOrder("ord_1"));
+
+type Oops = ReturnType&lt;createOrder&gt;; // ❌ createOrder is a value: write typeof createOrder</code></pre>
+
+      <h3>The full list (with the string helpers)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Utility</th><th>What it does</th><th>Example → result</th></tr>
+        <tr><td><code>Partial&lt;T&gt;</code></td><td>all properties optional</td><td><code>{a?: 1}</code></td></tr>
+        <tr><td><code>Required&lt;T&gt;</code></td><td>all properties required</td><td><code>{a: 1}</code></td></tr>
+        <tr><td><code>Readonly&lt;T&gt;</code></td><td>all properties readonly</td><td><code>{readonly a: 1}</code></td></tr>
+        <tr><td><code>Pick&lt;T, K&gt;</code></td><td>keep keys <code>K</code></td><td><code>Pick&lt;{a;b}, "a"&gt;</code> → <code>{a}</code></td></tr>
+        <tr><td><code>Omit&lt;T, K&gt;</code></td><td>drop keys <code>K</code></td><td><code>Omit&lt;{a;b}, "a"&gt;</code> → <code>{b}</code></td></tr>
+        <tr><td><code>Record&lt;K, V&gt;</code></td><td>object with keys <code>K</code>, values <code>V</code></td><td><code>Record&lt;"x"|"y", number&gt;</code></td></tr>
+        <tr><td><code>Exclude&lt;U, X&gt;</code></td><td>remove union members</td><td><code>Exclude&lt;"a"|"b", "a"&gt;</code> → <code>"b"</code></td></tr>
+        <tr><td><code>Extract&lt;U, X&gt;</code></td><td>keep union members</td><td><code>Extract&lt;"a"|1, string&gt;</code> → <code>"a"</code></td></tr>
+        <tr><td><code>NonNullable&lt;T&gt;</code></td><td>remove null, undefined</td><td><code>string|null</code> → <code>string</code></td></tr>
+        <tr><td><code>ReturnType&lt;F&gt;</code></td><td>what a function returns</td><td><code>() =&gt; 5</code> → <code>number</code></td></tr>
+        <tr><td><code>Parameters&lt;F&gt;</code></td><td>parameter types as a tuple</td><td><code>(a: string) =&gt; void</code> → <code>[a: string]</code></td></tr>
+        <tr><td><code>ConstructorParameters&lt;C&gt;</code></td><td>the same, for a class constructor</td><td><code>typeof Date</code> → <code>[value: …]</code></td></tr>
+        <tr><td><code>InstanceType&lt;C&gt;</code></td><td>the object a class makes</td><td><code>typeof Date</code> → <code>Date</code></td></tr>
+        <tr><td><code>Awaited&lt;P&gt;</code></td><td>unwrap Promises</td><td><code>Promise&lt;number&gt;</code> → <code>number</code></td></tr>
+        <tr><td><code>NoInfer&lt;T&gt;</code></td><td>"don't guess <code>T</code> from here" (TS 5.4+)</td><td>see <a href="06-generics.html">Chapter 6</a></td></tr>
+        <tr><td><code>Uppercase</code>, <code>Lowercase</code>, <code>Capitalize</code>, <code>Uncapitalize</code></td><td>change string literal types</td><td><code>Capitalize&lt;"click"&gt;</code> → <code>"Click"</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Object helpers: <code>Partial</code>, <code>Required</code>, <code>Readonly</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>.</li>
+          <li>Union helpers: <code>Exclude</code>, <code>Extract</code>, <code>NonNullable</code>.</li>
+          <li>Function helpers: <code>ReturnType</code>, <code>Parameters</code>, <code>Awaited</code>, <code>InstanceType</code>. Always with <code>typeof fn</code>.</li>
+          <li>Use them to <b>derive</b> types from one source instead of copying shapes by hand.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. MAPPED TYPES
+           ====================================================== -->
+      <h2 id="mapped-types"><span class="sec-num">04</span> Mapped Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>mapped type</b> is a <b>for-loop over keys</b> that builds a new object type. <code>{ [K in Keys]: Something }</code> means: "for every key <code>K</code> in the union <code>Keys</code>, make a property named <code>K</code> whose type is <code>Something</code>". Most utility types from section 3 are one-line mapped types.</p>
+      </div>
+
+      <h3>Read it like a loop</h3>
+      <div class="compare">
+        <div class="good"><span class="label">Value world: a loop over keys</span>
+<pre><code>const result = {};
+for (const k of Object.keys(user)) {
+  result[k] = String(user[k]);
+}</code></pre></div>
+        <div class="good"><span class="label">Type world: a mapped type</span>
+<pre><code>type Stringify&lt;T&gt; = {
+  [K in keyof T]: string;
+};
+// for each key K of T → K: string</code></pre></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="A mapped type takes each key of User one by one and writes a new property for each key in the result type">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="200" height="200" rx="12"/></g>
+          <text class="d-strong" x="38" y="68">User</text>
+          <text class="d-mono" x="38" y="110">id: number</text>
+          <text class="d-mono" x="38" y="150">name: string</text>
+          <text class="d-mono" x="38" y="190">active: boolean</text>
+          <g class="c-yellow"><rect class="d-tint" x="270" y="40" width="220" height="200" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="68">[K in keyof User]</text>
+          <text class="d-mono d-center" x="380" y="110">K = "id"</text>
+          <text class="d-mono d-center" x="380" y="150">K = "name"</text>
+          <text class="d-mono d-center" x="380" y="190">K = "active"</text>
+          <text class="d-muted d-center" x="380" y="226">one turn per key</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="40" width="200" height="200" rx="12"/></g>
+          <text class="d-strong" x="558" y="68">Stringify&lt;User&gt;</text>
+          <text class="d-mono" x="558" y="110">id: string</text>
+          <text class="d-mono" x="558" y="150">name: string</text>
+          <text class="d-mono" x="558" y="190">active: string</text>
+          <path class="d-line d-arrow" d="M220,105 L270,105"/><path class="d-line d-arrow" d="M490,105 L540,105"/>
+          <path class="d-line d-arrow" d="M220,145 L270,145"/><path class="d-line d-arrow" d="M490,145 L540,145"/>
+          <path class="d-line d-arrow" d="M220,185 L270,185"/><path class="d-line d-arrow" d="M490,185 L540,185"/>
+          <text class="d-muted d-center" x="380" y="280">the body (": string") runs once for each K</text>
+        </svg>
+        <figcaption>A mapped type walks the keys one at a time. Inside the body, <code>K</code> is the current key, so <code>T[K]</code> is the current value type.</figcaption>
+      </figure>
+
+<pre data-run data-title="mapped-basics.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type User = { id: number; name: string; active: boolean };
+
+// 1. every value becomes string
+type Stringify&lt;T&gt; = { [K in keyof T]: string };
+type t1 = Expect&lt;Equal&lt;Stringify&lt;User&gt;, { id: string; name: string; active: string }&gt;&gt;;
+
+// 2. keep the value type: T[K] is "the value at the current key"
+type Copy&lt;T&gt; = { [K in keyof T]: T[K] };
+type t2 = Expect&lt;Equal&lt;Copy&lt;User&gt;, User&gt;&gt;;
+
+// 3. wrap every value: a form where each field has a value and an error
+type FormState&lt;T&gt; = { [K in keyof T]: { value: T[K]; error: string | null } };
+const form: FormState&lt;User&gt; = {
+  id: { value: 1, error: null },
+  name: { value: "", error: "Name is required" },
+  active: { value: true, error: null },
+};
+console.log(form.name.error);
+
+// 4. the keys don't have to come from keyof: any union of strings works
+type Flags = { [K in "darkMode" | "beta" | "ads"]: boolean };
+const flags: Flags = { darkMode: true, beta: false }; // ❌ "ads" is missing</code></pre>
+
+      <h3>Modifiers: add or remove ? and readonly</h3>
+      <p>Inside a mapped type you can put <code>readonly</code> before the key and <code>?</code> after it. A <code>+</code> adds the modifier (the <code>+</code> is optional), a <code>-</code> <b>removes</b> it. Now you can read the real source of the utility types:</p>
+
+<pre data-run data-title="modifiers.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// These are (almost word for word) how lib.es5.d.ts defines them:
+type MyPartial&lt;T&gt;  = { [K in keyof T]?: T[K] };           // add ?
+type MyRequired&lt;T&gt; = { [K in keyof T]-?: T[K] };          // remove ?
+type MyReadonly&lt;T&gt; = { readonly [K in keyof T]: T[K] };   // add readonly
+type Mutable&lt;T&gt;    = { -readonly [K in keyof T]: T[K] };  // remove readonly (not built in!)
+
+type Config = { readonly host: string; port?: number };
+
+type t1 = Expect&lt;Equal&lt;MyPartial&lt;Config&gt;, Partial&lt;Config&gt;&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;MyRequired&lt;Config&gt;, { readonly host: string; port: number }&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;Mutable&lt;Config&gt;, { host: string; port?: number }&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;MyReadonly&lt;{ a: 1 }&gt;, { readonly a: 1 }&gt;&gt;;
+
+// Pick and Record are mapped types over a GIVEN union of keys:
+type MyPick&lt;T, K extends keyof T&gt; = { [P in K]: T[P] };
+type MyRecord&lt;K extends keyof any, V&gt; = { [P in K]: V };
+
+type t5 = Expect&lt;Equal&lt;MyPick&lt;Config, "host"&gt;, { readonly host: string }&gt;&gt;;
+type t6 = Expect&lt;Equal&lt;MyRecord&lt;"a" | "b", number&gt;, { a: number; b: number }&gt;&gt;;
+
+const c: Mutable&lt;Config&gt; = { host: "localhost" };
+c.host = "example.com"; // fine: readonly was removed
+console.log(c);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why MyPick keeps "readonly"</span>When a mapped type loops over <code>keyof T</code> (or over a <code>K extends keyof T</code>), TypeScript <b>copies the modifiers</b> of the original property: <code>readonly</code> and <code>?</code> stay. This is called a <b>homomorphic</b> mapped type ("same shape"). <code>MyRecord</code> loops over a plain union, not over the keys of an object, so there are no modifiers to copy.</div>
+
+      <h3>So why doesn't Omit check its keys?</h3>
+      <p>Now you can understand the warning from section 3. This is the real definition of <code>Omit</code>:</p>
+<pre><code>type Omit&lt;T, K extends keyof any&gt; = Pick&lt;T, Exclude&lt;keyof T, K&gt;&gt;;
+//            ^^^^^^^^^^^^^^^^^ any string | number | symbol, not keyof T</code></pre>
+      <p>Read it like a function: "take all keys of <code>T</code>, remove <code>K</code> from them (<code>Exclude</code>), then <code>Pick</code> the rest". <code>K</code> is allowed to be <b>any</b> key, so a typo is accepted silently. It was made this way on purpose, so you can <code>Omit</code> keys from a generic <code>T</code> whose keys you don't know yet. When you want the strict version, write it yourself: <code>type StrictOmit&lt;T, K extends keyof T&gt; = Omit&lt;T, K&gt;</code>.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>{ [K in Keys]: X }</code> = a loop: one property per key in the union.</li>
+          <li><code>T[K]</code> inside the body is the current value type.</li>
+          <li><code>?</code> / <code>-?</code> and <code>readonly</code> / <code>-readonly</code> add or remove modifiers.</li>
+          <li>Looping over <code>keyof T</code> keeps the original modifiers (homomorphic).</li>
+          <li><code>Partial</code>, <code>Required</code>, <code>Readonly</code>, <code>Pick</code>, <code>Record</code> are all one-line mapped types.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. KEY REMAPPING
+           ====================================================== -->
+      <h2 id="key-remapping"><span class="sec-num">05</span> Key Remapping with as</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Normally a mapped type keeps the key names. With <code>as</code> you can <b>rename</b> each key: <code>{ [K in keyof T as NewName]: … }</code>. And if <code>NewName</code> is <code>never</code>, the key is <b>dropped</b>. So <code>as</code> gives you both "map" and "filter" for keys.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Key remapping renames name to getName and age to getAge; a key that maps to never is removed">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="190" height="160" rx="12"/></g>
+          <text class="d-strong" x="38" y="68">Person</text>
+          <text class="d-mono" x="38" y="108">name</text>
+          <text class="d-mono" x="38" y="140">age</text>
+          <text class="d-mono" x="38" y="172">_password</text>
+          <g class="c-yellow"><rect class="d-tint" x="260" y="40" width="240" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="68">as …</text>
+          <text class="d-mono d-center" x="380" y="108">`get${Capitalize&lt;K&gt;}`</text>
+          <text class="d-mono d-center" x="380" y="140">`get${Capitalize&lt;K&gt;}`</text>
+          <text class="d-mono d-center" x="380" y="172">never  (filtered out)</text>
+          <g class="c-green"><rect class="d-tint" x="550" y="40" width="190" height="160" rx="12"/></g>
+          <text class="d-strong" x="568" y="68">Result</text>
+          <text class="d-mono" x="568" y="108">getName</text>
+          <text class="d-mono" x="568" y="140">getAge</text>
+          <text class="d-text" x="568" y="172" style="fill:var(--red)">✗ gone</text>
+          <path class="d-line d-arrow" d="M100,103 L260,103"/><path class="d-line d-arrow" d="M500,103 L550,103"/>
+          <path class="d-line d-arrow" d="M90,135 L260,135"/><path class="d-line d-arrow" d="M500,135 L550,135"/>
+          <path class="d-line d-arrow" d="M140,167 L260,167"/><path class="d-line d-dash" d="M500,167 L550,167"/>
+        </svg>
+        <figcaption>Each key goes through the <code>as</code> clause. A new name renames it; <code>never</code> removes it.</figcaption>
+      </figure>
+
+<pre data-run data-title="key-remapping.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type Person = { name: string; age: number };
+
+// rename: name → getName, age → getAge
+// (string &amp; K) because keys can also be number or symbol, and Capitalize needs a string
+type Getters&lt;T&gt; = {
+  [K in keyof T as `get${Capitalize&lt;string &amp; K&gt;}`]: () =&gt; T[K];
+};
+type t1 = Expect&lt;Equal&lt;Getters&lt;Person&gt;, { getName: () =&gt; string; getAge: () =&gt; number }&gt;&gt;;
+
+function makeGetters&lt;T extends object&gt;(obj: T): Getters&lt;T&gt; {
+  const out: Record&lt;string, () =&gt; unknown&gt; = {};
+  for (const key of Object.keys(obj) as (keyof T &amp; string)[]) {
+    out["get" + key[0].toUpperCase() + key.slice(1)] = () =&gt; obj[key];
+  }
+  return out as Getters&lt;T&gt;; // the runtime code can't prove the type, so we assert once
+}
+
+const g = makeGetters({ name: "Asha", age: 31 });
+console.log(g.getName(), g.getAge());
+g.getEmail?.(); // ❌ no such getter</code></pre>
+
+      <h3>Filtering keys with never</h3>
+      <p>The <code>as</code> clause can contain a conditional type (section 6). Return the key to keep it, return <code>never</code> to drop it. This is how you build "only the keys whose values are functions" or "remove every key that starts with <code>_</code>":</p>
+
+<pre data-run data-title="filter-keys.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type Account = {
+  id: string;
+  balance: number;
+  _secret: string;
+  deposit(amount: number): void;
+  withdraw(amount: number): boolean;
+};
+
+// keep only keys whose VALUE is a function
+type MethodsOnly&lt;T&gt; = { [K in keyof T as T[K] extends Function ? K : never]: T[K] };
+// drop keys whose NAME starts with "_"
+type Public&lt;T&gt; = { [K in keyof T as K extends `_${string}` ? never : K]: T[K] };
+
+type t1 = Expect&lt;Equal&lt;keyof MethodsOnly&lt;Account&gt;, "deposit" | "withdraw"&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;keyof Public&lt;Account&gt;, "id" | "balance" | "deposit" | "withdraw"&gt;&gt;;
+
+// Make an event map from a list of event names:
+type Events = "open" | "close" | "error";
+type Handlers = { [E in Events as `on${Capitalize&lt;E&gt;}`]?: () =&gt; void };
+type t3 = Expect&lt;Equal&lt;keyof Handlers, "onOpen" | "onClose" | "onError"&gt;&gt;;
+
+const h: Handlers = { onOpen: () =&gt; console.log("opened!") };
+h.onOpen?.();
+
+const leak: Public&lt;Account&gt; = { id: "a1", balance: 0, _secret: "x", deposit() {}, withdraw: () =&gt; true }; // ❌ _secret is gone from Public</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Getting only the key names</span>Often you just want the <b>union of keys</b>, not a new object. Wrap the mapped type in <code>keyof</code> (as in the tests above), or use the "map then index" trick: <code>{ [K in keyof T]: T[K] extends Function ? K : never }[keyof T]</code>. It maps each key to itself or <code>never</code>, then reads all values at once. <code>never</code> disappears from a union, so only the wanted keys remain.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>[K in keyof T as NewKey]</code> renames keys. Combine with template literals: <code>`get${Capitalize&lt;string &amp; K&gt;}`</code>.</li>
+          <li>Map a key to <code>never</code> to <b>remove</b> it.</li>
+          <li>Filter by value: <code>T[K] extends X ? K : never</code>. Filter by name: <code>K extends `_${string}` ? never : K</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. CONDITIONAL TYPES
+           ====================================================== -->
+      <h2 id="conditional-types"><span class="sec-num">06</span> Conditional Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>conditional type</b> is an <b>if/else for types</b>: <code>T extends U ? X : Y</code>. Read it as: "if <code>T</code> fits into <code>U</code>, the result is <code>X</code>, otherwise it is <code>Y</code>". It looks like the <code>? :</code> operator of JavaScript, because it works the same way.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="A conditional type asks whether T fits into U; yes gives X, no gives Y">
+          <g class="c-blue"><rect class="d-tint" x="30" y="85" width="140" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="100" y="121">T</text>
+          <path class="d-line d-arrow" d="M170,115 L250,115"/>
+          <g class="c-yellow"><path class="d-tint" d="M380,35 L510,115 L380,195 L250,115 z"/></g>
+          <text class="d-strong d-center" x="380" y="110">T extends U ?</text>
+          <text class="d-muted d-center" x="380" y="132">does T fit into U?</text>
+          <path class="d-line d-arrow" d="M510,115 L560,62"/>
+          <path class="d-line d-arrow" d="M510,115 L560,168"/>
+          <g class="c-green"><rect class="d-tint" x="565" y="30" width="170" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="650" y="58">yes → X</text>
+          <text class="d-muted d-center" x="650" y="78">the "then" type</text>
+          <g class="c-red"><rect class="d-tint" x="565" y="140" width="170" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="650" y="168">no → Y</text>
+          <text class="d-muted d-center" x="650" y="188">the "else" type</text>
+        </svg>
+        <figcaption>"<code>extends</code>" here means "is assignable to" (fits into), the same check as <code>let u: U = t</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="conditional-basics.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type IsString&lt;T&gt; = T extends string ? "yes" : "no";
+
+type t1 = Expect&lt;Equal&lt;IsString&lt;"hello"&gt;, "yes"&gt;&gt;;  // "hello" fits into string
+type t2 = Expect&lt;Equal&lt;IsString&lt;42&gt;, "no"&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;IsString&lt;string&gt;, "yes"&gt;&gt;;
+
+// a nested if / else if / else, like a chain of ? :
+type TypeName&lt;T&gt; =
+  T extends string ? "string" :
+  T extends number ? "number" :
+  T extends boolean ? "boolean" :
+  T extends Function ? "function" :
+  "object";
+
+type t4 = Expect&lt;Equal&lt;TypeName&lt;() =&gt; void&gt;, "function"&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;TypeName&lt;Date&gt;, "object"&gt;&gt;;
+type t6 = Expect&lt;Equal&lt;TypeName&lt;true&gt;, "number"&gt;&gt;; // ❌ true is a "boolean"
+
+console.log("Conditional types run only in the compiler: this line is the only output.");</code></pre>
+
+      <h3>A real use: the return type depends on the input</h3>
+      <p>Conditional types shine in generic functions where the output type changes with the input. Here, <code>parse</code> returns a <code>number</code> for a number field and a <code>Date</code> for a date field:</p>
+
+<pre data-run data-title="conditional-return.ts"><code>type FieldKind = "number" | "date" | "text";
+
+type ValueOf&lt;K extends FieldKind&gt; =
+  K extends "number" ? number :
+  K extends "date" ? Date :
+  string;
+
+function parse&lt;K extends FieldKind&gt;(kind: K, raw: string): ValueOf&lt;K&gt; {
+  // Inside the body TypeScript can't follow the conditional type, so we assert.
+  // (This is normal: the precise type is for the CALLERS.)
+  if (kind === "number") return Number(raw) as ValueOf&lt;K&gt;;
+  if (kind === "date") return new Date(raw) as ValueOf&lt;K&gt;;
+  return raw as ValueOf&lt;K&gt;;
+}
+
+const qty = parse("number", "12");        // number
+const when = parse("date", "2026-12-17"); // Date
+const note = parse("text", "fragile");    // string
+
+console.log(qty + 1);
+console.log(when.getFullYear());
+console.log(note.toUpperCase());
+console.log(typeof when.toFixed); // ❌ a Date has no toFixed</code></pre>
+
+      <div class="callout note"><span class="callout-title">Overloads or a conditional type?</span>For two or three fixed cases, <b>overloads</b> (<a href="03-functions.html#overloads">Chapter 3</a>) are often easier to read and need no <code>as</code> inside. A conditional type wins when the cases come from a <b>type</b> you can't list by hand, like "whatever field kinds exist in this schema".</div>
+
+      <h3>How Exclude, Extract and NonNullable are built</h3>
+<pre data-run data-title="build-exclude.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type MyExclude&lt;T, U&gt; = T extends U ? never : T;   // fits → throw away
+type MyExtract&lt;T, U&gt; = T extends U ? T : never;   // fits → keep
+type MyNonNullable&lt;T&gt; = T &amp; {};                    // the real one: {} means "anything except null/undefined"
+
+type Letters = "a" | "b" | "c";
+type t1 = Expect&lt;Equal&lt;MyExclude&lt;Letters, "a"&gt;, "b" | "c"&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;MyExtract&lt;Letters | 1 | 2, string&gt;, Letters&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;MyNonNullable&lt;string | null | undefined&gt;, string&gt;&gt;;
+
+console.log("How does MyExclude work on a UNION? See section 8.");</code></pre>
+
+      <p>Wait: <code>MyExclude&lt;"a" | "b" | "c", "a"&gt;</code>. Is the whole union <code>"a" | "b" | "c"</code> assignable to <code>"a"</code>? No! So we should get the whole union back. But we get <code>"b" | "c"</code>. The secret is <b>distribution</b>: a conditional type runs <b>once per union member</b>. Section 8 shows exactly how.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>T extends U ? X : Y</code> = "if T fits into U then X else Y".</li>
+          <li>Chain them for else-if: <code>A extends B ? … : C extends D ? … : …</code>.</li>
+          <li>Use them when a <b>result type depends on an input type</b>.</li>
+          <li><code>Exclude</code> = <code>T extends U ? never : T</code>; <code>Extract</code> = the opposite.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. INFER
+           ====================================================== -->
+      <h2 id="infer"><span class="sec-num">07</span> The infer Keyword</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>infer X</code> means "<b>there is a hole here; whatever type fills it, call it X</b>". You can only use it inside the <code>extends</code> part of a conditional type. It is pattern matching: you describe a shape with a hole, and TypeScript tells you what is in the hole.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Pattern matching with infer: Promise of string matched against Promise of infer V gives V equals string">
+          <text class="d-muted" x="30" y="40">the type we have</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="52" width="300" height="56" rx="12"/></g>
+          <text class="d-mono d-center" x="180" y="86">Promise&lt; string &gt;</text>
+          <text class="d-muted" x="30" y="150">the pattern (with a hole)</text>
+          <g class="c-yellow"><rect class="d-tint" x="30" y="162" width="300" height="56" rx="12"/></g>
+          <text class="d-mono d-center" x="180" y="196">Promise&lt; infer V &gt;</text>
+          <path class="d-line d-dash" d="M195,108 L195,162"/>
+          <text class="d-text" x="210" y="140">line them up</text>
+          <path class="d-line d-arrow" d="M340,135 L440,135"/>
+          <g class="c-green"><rect class="d-tint" x="450" y="95" width="280" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="590" y="128">match! ✓</text>
+          <text class="d-mono d-center" x="590" y="156">V = string</text>
+        </svg>
+        <figcaption>TypeScript lines up the type with the pattern. If the shapes match, <code>V</code> becomes whatever sits in the hole.</figcaption>
+      </figure>
+
+<pre data-run data-title="infer-basics.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// "If T looks like Promise&lt;something&gt;, give me that something. Else give T back."
+type UnwrapPromise&lt;T&gt; = T extends Promise&lt;infer V&gt; ? V : T;
+type t1 = Expect&lt;Equal&lt;UnwrapPromise&lt;Promise&lt;string&gt;&gt;, string&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;UnwrapPromise&lt;number&gt;, number&gt;&gt;; // no match → else branch
+
+// the element type of an array
+type ElementOf&lt;T&gt; = T extends (infer E)[] ? E : never;
+type t3 = Expect&lt;Equal&lt;ElementOf&lt;Date[]&gt;, Date&gt;&gt;;
+
+// first element of a tuple (rest syntax in the pattern)
+type First&lt;T extends unknown[]&gt; = T extends [infer F, ...unknown[]] ? F : never;
+type t4 = Expect&lt;Equal&lt;First&lt;[boolean, string, number]&gt;, boolean&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;First&lt;[]&gt;, never&gt;&gt;;
+
+// last element: the hole can be at the end too
+type Last&lt;T extends unknown[]&gt; = T extends [...unknown[], infer L] ? L : never;
+type t6 = Expect&lt;Equal&lt;Last&lt;[1, 2, 3]&gt;, 3&gt;&gt;;
+type t7 = Expect&lt;Equal&lt;Last&lt;[1, 2, 3]&gt;, 1&gt;&gt;; // ❌ the last one is 3
+
+console.log("Pattern matching on types, all done by the compiler.");</code></pre>
+
+      <h3>How ReturnType and Parameters are built</h3>
+      <p>Here is the real definition from <code>lib.es5.d.ts</code>. Read it slowly, like a function:</p>
+
+<pre data-run data-title="build-returntype.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// "T must be some function. If T looks like (...args) =&gt; R, give me R."
+type MyReturnType&lt;T extends (...args: any) =&gt; any&gt; =
+  T extends (...args: any) =&gt; infer R ? R : any;
+
+// "If T looks like (...args: P) =&gt; anything, give me P (a tuple)."
+type MyParameters&lt;T extends (...args: any) =&gt; any&gt; =
+  T extends (...args: infer P) =&gt; any ? P : never;
+
+// two holes at once
+type Signature&lt;T&gt; = T extends (...args: infer A) =&gt; infer R ? { args: A; result: R } : never;
+
+function greet(name: string, times: number) {
+  return name.repeat(times);
+}
+
+type t1 = Expect&lt;Equal&lt;MyReturnType&lt;typeof greet&gt;, string&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;MyParameters&lt;typeof greet&gt;, [name: string, times: number]&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;Signature&lt;typeof greet&gt;, { args: [name: string, times: number]; result: string }&gt;&gt;;
+
+type NotAFunction = MyReturnType&lt;string&gt;; // ❌ string is not a function
+
+console.log(greet("ha", 3));</code></pre>
+
+      <h3>infer inside strings, and with a constraint</h3>
+      <p>The hole can also sit inside a <b>template literal type</b> (section 9). And since TypeScript 4.8 you can say what the hole must be: <code>infer N extends number</code> turns the matched text <code>"42"</code> into the number type <code>42</code>.</p>
+
+<pre data-run data-title="infer-strings.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// split "user.name" at the first dot
+type Head&lt;S extends string&gt; = S extends `${infer H}.${string}` ? H : S;
+type t1 = Expect&lt;Equal&lt;Head&lt;"user.address.city"&gt;, "user"&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;Head&lt;"user"&gt;, "user"&gt;&gt;;
+
+// read the parameters of a route like "/users/:id/posts/:postId"
+type Param&lt;S extends string&gt; = S extends `${string}:${infer P}/${infer Rest}`
+  ? P | Param&lt;`/${Rest}`&gt;   // it calls itself: recursion, section 10
+  : S extends `${string}:${infer P}` ? P : never;
+type t3 = Expect&lt;Equal&lt;Param&lt;"/users/:id/posts/:postId"&gt;, "id" | "postId"&gt;&gt;;
+
+// infer with a constraint: "42" → 42
+type ToNumber&lt;S&gt; = S extends `${infer N extends number}` ? N : never;
+type t4 = Expect&lt;Equal&lt;ToNumber&lt;"42"&gt;, 42&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;ToNumber&lt;"abc"&gt;, never&gt;&gt;;
+
+function route&lt;S extends string&gt;(path: S, params: Record&lt;Param&lt;S&gt;, string&gt;): string {
+  const values: Record&lt;string, string&gt; = params;
+  return path.replace(/:(\w+)/g, (_, name: string) =&gt; values[name]);
+}
+console.log(route("/users/:id/posts/:postId", { id: "7", postId: "99" }));
+route("/users/:id", { userId: "7" }); // ❌ the parameter is called id, not userId</code></pre>
+
+      <p>That last box is how routers like Express and Hono give you typed <code>req.params</code>: the path string is read <b>by the type system</b>.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>infer X</code> = "a hole in a pattern; name whatever fills it X". Only inside <code>extends … ?</code>.</li>
+          <li>Patterns: <code>Promise&lt;infer V&gt;</code>, <code>(infer E)[]</code>, <code>[infer F, ...unknown[]]</code>, <code>(...args: infer P) =&gt; infer R</code>, <code>`${infer A}.${infer B}`</code>.</li>
+          <li>No match → the "else" branch. Usually <code>never</code>.</li>
+          <li><code>infer N extends number</code> limits (and converts) what the hole may be.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. DISTRIBUTIVE
+           ====================================================== -->
+      <h2 id="distributive"><span class="sec-num">08</span> Distributive Conditional Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When you pass a <b>union</b> into a conditional type <code>T extends U ? X : Y</code>, and <code>T</code> is a bare type parameter, TypeScript <b>splits the union</b>, runs the condition <b>once for each member</b>, and <b>joins</b> the results back into a union. This is called <b>distribution</b>. It's like <code>array.map()</code> for unions.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Exclude of a b c and a: the union is split into a, b and c, each goes through the condition, a becomes never, b and c stay, and they are joined into b | c">
+          <g class="c-blue"><rect class="d-tint" x="270" y="15" width="220" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="43">"a" | "b" | "c"</text>
+          <text class="d-muted" x="510" y="43">① split</text>
+          <path class="d-line d-arrow" d="M330,60 L140,95"/><path class="d-line d-arrow" d="M380,60 L380,95"/><path class="d-line d-arrow" d="M430,60 L620,95"/>
+          <g class="c-yellow"><rect class="d-tint" x="40" y="100" width="200" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="140" y="126">"a" extends "a"</text>
+          <text class="d-muted d-center" x="140" y="148">yes → never</text>
+          <g class="c-yellow"><rect class="d-tint" x="280" y="100" width="200" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="126">"b" extends "a"</text>
+          <text class="d-muted d-center" x="380" y="148">no → "b"</text>
+          <g class="c-yellow"><rect class="d-tint" x="520" y="100" width="200" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="620" y="126">"c" extends "a"</text>
+          <text class="d-muted d-center" x="620" y="148">no → "c"</text>
+          <text class="d-muted" x="40" y="185">② run the condition once per member</text>
+          <path class="d-line d-arrow" d="M140,160 L330,225"/><path class="d-line d-arrow" d="M380,160 L380,225"/><path class="d-line d-arrow" d="M620,160 L430,225"/>
+          <g class="c-green"><rect class="d-tint" x="230" y="230" width="300" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="258">never | "b" | "c"  =  "b" | "c"</text>
+          <text class="d-muted" x="545" y="258">③ join</text>
+        </svg>
+        <figcaption><code>Exclude&lt;"a" | "b" | "c", "a"&gt;</code> step by step. <code>never</code> is the empty union, so it disappears when the results are joined.</figcaption>
+      </figure>
+
+<pre data-run data-title="distributive.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// distribution = "map over the union"
+type ToArray&lt;T&gt; = T extends unknown ? T[] : never;
+type t1 = Expect&lt;Equal&lt;ToArray&lt;string | number&gt;, string[] | number[]&gt;&gt;;
+//   NOT (string | number)[] — each member got its own array
+
+// "Box" each member:
+type Boxed&lt;T&gt; = T extends unknown ? { value: T } : never;
+type t2 = Expect&lt;Equal&lt;Boxed&lt;1 | 2&gt;, { value: 1 } | { value: 2 }&gt;&gt;;
+
+// Surprise: IsString of a union is split, so the answer is a union too
+type IsString&lt;T&gt; = T extends string ? true : false;
+type t3 = Expect&lt;Equal&lt;IsString&lt;string | number&gt;, boolean&gt;&gt;; // true | false = boolean
+
+console.log("each union member went through the condition on its own");</code></pre>
+
+      <h3>Turning distribution off: wrap in [ ]</h3>
+      <p>Distribution only happens when the checked type is a <b>naked</b> type parameter (just <code>T</code>, nothing around it). If you wrap both sides in a one-item tuple, <code>[T] extends [U]</code>, the union is checked <b>as a whole</b>:</p>
+
+<pre data-run data-title="no-distribute.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type ToArrayAll&lt;T&gt; = [T] extends [unknown] ? T[] : never;
+type t1 = Expect&lt;Equal&lt;ToArrayAll&lt;string | number&gt;, (string | number)[]&gt;&gt;;
+
+type IsAllStrings&lt;T&gt; = [T] extends [string] ? true : false;
+type t2 = Expect&lt;Equal&lt;IsAllStrings&lt;"a" | "b"&gt;, true&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;IsAllStrings&lt;"a" | 1&gt;, false&gt;&gt;;
+
+// The famous never trap:
+type IsNever&lt;T&gt; = T extends never ? true : false;        // distributes over... nothing
+type IsNeverFixed&lt;T&gt; = [T] extends [never] ? true : false;
+
+type t4 = Expect&lt;Equal&lt;IsNever&lt;never&gt;, never&gt;&gt;;   // never is an EMPTY union: zero runs → never
+type t5 = Expect&lt;Equal&lt;IsNeverFixed&lt;never&gt;, true&gt;&gt;;
+type t6 = Expect&lt;Equal&lt;IsNever&lt;never&gt;, true&gt;&gt;; // ❌ it's never, not true
+
+console.log("wrap in [ ] to check a union as one piece");</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>You want…</th><th>Write</th><th>On <code>"a" | 1</code></th></tr>
+        <tr><td>to handle each member on its own (map / filter)</td><td><code>T extends U ? X : Y</code></td><td>runs twice</td></tr>
+        <tr><td>to ask about the whole union at once</td><td><code>[T] extends [U] ? X : Y</code></td><td>runs once</td></tr>
+        <tr><td>to test for <code>never</code></td><td><code>[T] extends [never]</code></td><td>(always wrap!)</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A conditional type on a naked <code>T</code> runs <b>once per union member</b> and joins the results.</li>
+          <li>That's why <code>Exclude</code> and <code>Extract</code> work member by member.</li>
+          <li><code>never</code> is an empty union: a distributive type on <code>never</code> gives <code>never</code>.</li>
+          <li><code>[T] extends [U]</code> turns distribution off.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. TEMPLATE LITERAL TYPES
+           ====================================================== -->
+      <h2 id="template-literal-types"><span class="sec-num">09</span> Template Literal Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>template literal type</b> builds string types with the same backtick syntax as JavaScript template strings: <code>`on${Capitalize&lt;E&gt;}`</code>. If you put a <b>union</b> inside, you get <b>every combination</b>. It lets types describe the <b>shape of a string</b>: "starts with <code>/</code>", "ends with <code>px</code>", "is <code>on</code> + an event name".</p>
+      </div>
+
+<pre data-run data-title="template-basics.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type World = "world";
+type Greeting = `hello ${World}`;
+type t1 = Expect&lt;Equal&lt;Greeting, "hello world"&gt;&gt;;
+
+// the four built-in string helpers
+type t2 = Expect&lt;Equal&lt;Uppercase&lt;"get"&gt;, "GET"&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;Capitalize&lt;"click"&gt;, "Click"&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;Uncapitalize&lt;"Click"&gt;, "click"&gt;&gt;;
+
+// "any string that looks like this": a pattern, not one value
+type Px = `${number}px`;
+type Route = `/${string}`;
+
+const width: Px = "120px";
+const home: Route = "/home";
+const bad: Px = "120"; // ❌ must end with px
+
+// event names → handler names
+type DomEvent = "click" | "focus" | "blur";
+type HandlerName = `on${Capitalize&lt;DomEvent&gt;}`;
+type t5 = Expect&lt;Equal&lt;HandlerName, "onClick" | "onFocus" | "onBlur"&gt;&gt;;
+
+console.log(width, home);</code></pre>
+
+      <h3>Unions multiply</h3>
+      <p>Put two unions in one template and TypeScript makes <b>every pair</b>. This is like nested loops: 3 sizes × 2 colors = 6 class names.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="A template literal type with two unions of 3 and 2 members makes 6 string types, every combination">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="150" height="150" rx="12"/></g>
+          <text class="d-strong d-center" x="95" y="58">Size</text>
+          <text class="d-mono d-center" x="95" y="94">"sm"</text>
+          <text class="d-mono d-center" x="95" y="124">"md"</text>
+          <text class="d-mono d-center" x="95" y="154">"lg"</text>
+          <text class="d-strong d-center" x="200" y="110">×</text>
+          <g class="c-purple"><rect class="d-tint" x="230" y="55" width="150" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="305" y="82">Color</text>
+          <text class="d-mono d-center" x="305" y="110">"red"</text>
+          <text class="d-mono d-center" x="305" y="136">"blue"</text>
+          <path class="d-line d-arrow" d="M390,105 L450,105"/>
+          <text class="d-muted d-center" x="420" y="210">`btn-${Size}-${Color}`</text>
+          <g class="c-green"><rect class="d-tint" x="460" y="20" width="280" height="175" rx="12"/></g>
+          <text class="d-mono" x="478" y="50">"btn-sm-red"   "btn-sm-blue"</text>
+          <text class="d-mono" x="478" y="80">"btn-md-red"   "btn-md-blue"</text>
+          <text class="d-mono" x="478" y="110">"btn-lg-red"   "btn-lg-blue"</text>
+          <text class="d-muted" x="478" y="160">3 × 2 = 6 members</text>
+        </svg>
+        <figcaption>Each union inside a template literal is like a loop. The result has one member per combination, so big unions grow fast.</figcaption>
+      </figure>
+
+<pre data-run data-title="template-combos.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type Size = "sm" | "md" | "lg";
+type Color = "red" | "blue";
+type ButtonClass = `btn-${Size}-${Color}`;
+
+type t1 = Expect&lt;Equal&lt;ButtonClass,
+  "btn-sm-red" | "btn-sm-blue" | "btn-md-red" | "btn-md-blue" | "btn-lg-red" | "btn-lg-blue"&gt;&gt;;
+
+function button(cls: ButtonClass) {
+  return `&lt;button class="${cls}"&gt;OK&lt;/button&gt;`;
+}
+console.log(button("btn-md-blue"));
+button("btn-xl-red"); // ❌ there is no xl size
+
+// CSS-like spacing: "4px", "1rem", "50%"
+type Unit = "px" | "rem" | "%";
+type Length = `${number}${Unit}`;
+const gap: Length = "1.5rem";
+console.log(gap);</code></pre>
+
+      <h3>The classic: a typed on(event, handler)</h3>
+      <p>Combine template literals with mapped types, <code>keyof</code> and indexed access, and you can type an event API where the <b>handler type depends on the event name</b>. This is roughly how <code>addEventListener</code> is typed in <code>lib.dom.d.ts</code>.</p>
+
+<pre data-run data-title="typed-watch.ts"><code>// A "watched" object: for every property it has an on&lt;Prop&gt;Changed method
+type Watched&lt;T&gt; = T &amp; {
+  [K in keyof T &amp; string as `on${Capitalize&lt;K&gt;}Changed`]: (cb: (newValue: T[K]) =&gt; void) =&gt; void;
+};
+
+function watch&lt;T extends Record&lt;string, unknown&gt;&gt;(obj: T): Watched&lt;T&gt; {
+  const out: Record&lt;string, unknown&gt; = { ...obj };
+  for (const key of Object.keys(obj)) {
+    const name = "on" + key[0].toUpperCase() + key.slice(1) + "Changed";
+    out[name] = (cb: (v: unknown) =&gt; void) =&gt; cb(obj[key]); // demo: call once with the current value
+  }
+  return out as Watched&lt;T&gt;;
+}
+
+const person = watch({ firstName: "Asha", age: 31 });
+
+person.onFirstNameChanged((v) =&gt; console.log("name is now", v.toUpperCase())); // v: string
+person.onAgeChanged((v) =&gt; console.log("age is now", v.toFixed(0)));            // v: number
+person.onAgeChanged((v) =&gt; console.log(v.toUpperCase)); // ❌ v is a number here
+person.onEmailChanged?.(() =&gt; {});         // ❌ there is no email property</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>`prefix${X}`</code> builds string types. <code>${number}</code> and <code>${string}</code> are patterns.</li>
+          <li>Unions inside multiply: every combination is made.</li>
+          <li><code>Uppercase</code>, <code>Lowercase</code>, <code>Capitalize</code>, <code>Uncapitalize</code> change letters.</li>
+          <li>With <code>as</code> in mapped types you can generate method names like <code>onAgeChanged</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. RECURSIVE TYPES
+           ====================================================== -->
+      <h2 id="recursive-types"><span class="sec-num">10</span> Recursive Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>recursive type</b> is a type that <b>uses itself</b> in its own definition, like a recursive function calls itself. You need it for data that is nested to <b>any depth</b>: JSON, folder trees, comments with replies, nested menus.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="A Comment has a children array of Comments, which have their own children, forming a tree">
+          <g class="c-blue"><rect class="d-tint" x="290" y="15" width="180" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="40">Comment</text>
+          <text class="d-mono d-center" x="380" y="60">replies: Comment[]</text>
+          <path class="d-line d-arrow" d="M340,72 L180,110"/><path class="d-line d-arrow" d="M420,72 L580,110"/>
+          <g class="c-blue"><rect class="d-tint" x="90" y="115" width="180" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="180" y="140">Comment</text>
+          <text class="d-mono d-center" x="180" y="160">replies: Comment[]</text>
+          <g class="c-blue"><rect class="d-tint" x="490" y="115" width="180" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="580" y="140">Comment</text>
+          <text class="d-mono d-center" x="580" y="160">replies: []</text>
+          <path class="d-line d-arrow" d="M180,172 L180,200"/>
+          <g class="c-blue"><rect class="d-tint" x="90" y="205" width="180" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="180" y="232">Comment …</text>
+          <text class="d-muted" x="300" y="232">the same type, at every level</text>
+          <text class="d-muted" x="490" y="200">empty array = where</text>
+          <text class="d-muted" x="490" y="218">the recursion stops</text>
+        </svg>
+        <figcaption>One type describes the whole tree. An empty <code>replies</code> array is the "base case" that stops it.</figcaption>
+      </figure>
+
+<pre data-run data-title="recursive-data.ts"><code>// 1. a tree of comments
+type Comment = { author: string; text: string; replies: Comment[] };
+
+const thread: Comment = {
+  author: "Asha", text: "Nice post!", replies: [
+    { author: "Ravi", text: "Agreed", replies: [
+      { author: "Meera", text: "Same", replies: [] },
+    ] },
+  ],
+};
+
+function count(c: Comment): number {
+  return 1 + c.replies.reduce((sum, r) =&gt; sum + count(r), 0); // recursive type → recursive function
+}
+console.log("comments in thread:", count(thread));
+
+// 2. any valid JSON value
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+const ok: Json = { name: "Asha", tags: ["a", "b"], address: { pin: 411001 }, admin: null };
+const notJson: Json = { when: new Date() }; // ❌ a Date is not JSON
+const alsoBad: Json = { fn: () =&gt; 1 };      // ❌ functions are not JSON either
+console.log(JSON.stringify(ok));</code></pre>
+
+      <h3>Recursive type functions: DeepPartial and Paths</h3>
+      <p>A generic type can also call itself. <code>Partial</code> only goes <b>one level</b> deep; <code>DeepPartial</code> walks into every nested object:</p>
+
+<pre data-run data-title="deep-partial.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type DeepPartial&lt;T&gt; = T extends object
+  ? { [K in keyof T]?: DeepPartial&lt;T[K]&gt; }   // object → make keys optional, then go deeper
+  : T;                                       // string, number… → stop here (base case)
+
+type Settings = {
+  theme: { mode: "dark" | "light"; accent: string };
+  editor: { fontSize: number; tabs: { size: number; useSpaces: boolean } };
+};
+
+const defaults: Settings = {
+  theme: { mode: "dark", accent: "#3178c6" },
+  editor: { fontSize: 14, tabs: { size: 2, useSpaces: true } },
+};
+
+// a user changes ONE deep value
+const userChanges: DeepPartial&lt;Settings&gt; = { editor: { tabs: { size: 4 } } };
+const shallow: Partial&lt;Settings&gt; = { editor: { tabs: { size: 4 } } }; // ❌ Partial is only 1 level deep
+
+function deepMerge&lt;T&gt;(base: T, patch: DeepPartial&lt;T&gt;): T {
+  const out: any = { ...base };
+  for (const [k, v] of Object.entries(patch as object)) {
+    out[k] = v &amp;&amp; typeof v === "object" ? deepMerge(out[k], v) : v;
+  }
+  return out;
+}
+console.log(JSON.stringify(deepMerge(defaults, userChanges)));
+
+// Paths: every "a.b.c" path to a leaf, as a union of strings
+type Paths&lt;T&gt; = T extends object
+  ? { [K in keyof T &amp; string]: T[K] extends object ? `${K}.${Paths&lt;T[K]&gt;}` : K }[keyof T &amp; string]
+  : never;
+
+type t1 = Expect&lt;Equal&lt;Paths&lt;Settings&gt;,
+  "theme.mode" | "theme.accent" | "editor.fontSize" | "editor.tabs.size" | "editor.tabs.useSpaces"&gt;&gt;;</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Every recursion needs a way out</span>A recursive type needs a <b>base case</b> (here: "not an object → stop"), just like a recursive function. Without one, or with very deep data, the compiler stops with <code>TS2589: Type instantiation is excessively deep and possibly infinite</code>. TypeScript allows deep recursion (up to about 1000 levels when the recursive call is the whole result, the "tail" position), but long recursive types also make your editor <b>slow</b>. Section 14 talks about that.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A type can refer to itself: perfect for trees and JSON.</li>
+          <li>Recursive generic types walk nested objects: <code>DeepPartial</code>, <code>DeepReadonly</code>, <code>Paths</code>.</li>
+          <li>Always have a base case; too deep → TS2589.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. SATISFIES
+           ====================================================== -->
+      <h2 id="satisfies"><span class="sec-num">11</span> The satisfies Operator</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>value satisfies Type</code> <b>checks</b> that the value fits the type, but <b>keeps the more exact type</b> that TypeScript inferred. An annotation (<code>const x: Type = …</code>) checks too, but then <b>forgets</b> the details and only remembers <code>Type</code>. <code>satisfies</code> came in TypeScript 4.9.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="An annotation checks and then the variable has the wide type; satisfies checks and the variable keeps its exact type; as does not check">
+          <g class="c-orange"><rect class="d-tint" x="15" y="20" width="235" height="230" rx="12"/></g>
+          <text class="d-strong" x="32" y="48">const x: T = value</text>
+          <text class="d-text" x="32" y="84">✓ checks value</text>
+          <text class="d-text" x="32" y="112">✗ x becomes T</text>
+          <text class="d-muted" x="32" y="140">details are lost</text>
+          <text class="d-mono" x="32" y="190">x.red  → string | RGB</text>
+          <g class="c-green"><rect class="d-tint" x="262" y="20" width="235" height="230" rx="12"/></g>
+          <text class="d-strong" x="279" y="48">value satisfies T</text>
+          <text class="d-text" x="279" y="84">✓ checks value</text>
+          <text class="d-text" x="279" y="112">✓ keeps exact type</text>
+          <text class="d-muted" x="279" y="140">best of both</text>
+          <text class="d-mono" x="279" y="190">x.red  → RGB tuple</text>
+          <g class="c-red"><rect class="d-tint" x="509" y="20" width="235" height="230" rx="12"/></g>
+          <text class="d-strong" x="526" y="48">value as T</text>
+          <text class="d-text" x="526" y="84">✗ (almost) no check</text>
+          <text class="d-text" x="526" y="112">✗ x becomes T</text>
+          <text class="d-muted" x="526" y="140">"trust me" — avoid</text>
+          <text class="d-mono" x="526" y="190">typos slip through</text>
+        </svg>
+        <figcaption>Three ways to connect a value with a type. <code>satisfies</code> is the only one that checks <b>and</b> keeps the details.</figcaption>
+      </figure>
+
+<pre data-run data-title="satisfies.ts"><code>type Color = "red" | "green" | "blue";
+type RGB = [number, number, number];
+type Palette = Record&lt;Color, string | RGB&gt;;
+
+// 1. Annotation: checked, but every value is now "string | RGB"
+const p1: Palette = { red: [255, 0, 0], green: "#00ff00", blue: [0, 0, 255] };
+p1.green.toUpperCase(); // ❌ could be an RGB tuple, as far as TS knows
+
+// 2. satisfies: checked, AND TypeScript remembers which is which
+const p2 = { red: [255, 0, 0], green: "#00ff00", blue: [0, 0, 255] } satisfies Palette;
+console.log(p2.green.toUpperCase());     // string methods OK
+console.log(p2.red.map((n) =&gt; n / 255)); // array methods OK
+
+// 3. satisfies still catches mistakes
+const p3 = { red: [255, 0, 0], green: "#0f0", bleu: "#00f" } satisfies Palette; // ❌ typo "bleu" (and blue is missing)</code></pre>
+
+      <h3>as const satisfies: exact and checked</h3>
+      <p>The most useful combination for config objects and lookup tables. <code>as const</code> keeps exact literal values and makes it readonly; <code>satisfies</code> makes sure it matches the shape:</p>
+
+<pre data-run data-title="as-const-satisfies.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type RouteDef = { path: `/${string}`; auth: boolean };
+
+const routes = {
+  home: { path: "/", auth: false },
+  profile: { path: "/me", auth: true },
+  admin: { path: "/admin", auth: true },
+} as const satisfies Record&lt;string, RouteDef&gt;;
+
+type RouteName = keyof typeof routes;                     // "home" | "profile" | "admin"
+type ProfilePath = (typeof routes)["profile"]["path"];    // exactly "/me"
+
+type t1 = Expect&lt;Equal&lt;RouteName, "home" | "profile" | "admin"&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;ProfilePath, "/me"&gt;&gt;;
+
+function go(name: RouteName) {
+  const r = routes[name];
+  if (!r) return console.log(`no route called ${name}`);
+  console.log(`→ ${r.path}${r.auth ? " (login needed)" : ""}`);
+}
+go("profile");
+go("settings"); // ❌ no such route
+
+const broken = {
+  home: { path: "home", auth: false }, // ❌ path must start with /
+} as const satisfies Record&lt;string, RouteDef&gt;;</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which one should I use?</span>Use an <b>annotation</b> when you want the variable to have exactly that type (function parameters, class fields, a value you will reassign). Use <b>satisfies</b> for <b>constant data</b> (config, lookup tables, route maps) where you want both a check and precise types. Use <b>as</b> only when you truly know more than the compiler, and keep it rare.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>x: T = v</code> checks, then <code>x</code> has the (wider) type <code>T</code>.</li>
+          <li><code>v satisfies T</code> checks, and keeps the exact inferred type.</li>
+          <li><code>as const satisfies T</code> = exact literal values + a shape check. Great for config.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. BRANDED TYPES
+           ====================================================== -->
+      <h2 id="branded-types"><span class="sec-num">12</span> Branded Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>TypeScript compares types by <b>shape</b> (<a href="04-objects-interfaces.html#structural-typing">Chapter 4</a>), so a <code>UserId</code> that is "just a string" and an <code>OrderId</code> that is "just a string" are the <b>same type</b>, and you can mix them up. A <b>brand</b> is a fake, type-only property that makes them different. Like a stamp on a box: the box inside is the same, but the stamp says what it is for.</p>
+      </div>
+
+<pre data-run data-title="no-brand-bug.ts"><code>type UserId = string;
+type OrderId = string;
+
+function cancelOrder(orderId: OrderId, by: UserId) {
+  console.log(`cancelling order ${orderId}, requested by ${by}`);
+}
+
+const user: UserId = "u_42";
+const order: OrderId = "o_9001";
+
+cancelOrder(user, order); // 😱 arguments swapped, and NO error: both are just string</code></pre>
+
+      <p>A type alias is only a <b>nickname</b>. To make two string types really different, we add a brand:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="A plain string can't be used as a UserId; only the makeUserId function, which validates, adds the brand">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="70" width="160" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="100" y="100">"u_42"</text>
+          <text class="d-muted d-center" x="100" y="122">plain string</text>
+          <path class="d-line d-arrow" d="M180,105 L280,105"/>
+          <g class="c-blue"><rect class="d-tint" x="285" y="60" width="200" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="385" y="92">makeUserId()</text>
+          <text class="d-muted d-center" x="385" y="114">checks the format,</text>
+          <text class="d-muted d-center" x="385" y="132">then stamps it</text>
+          <path class="d-line d-arrow" d="M485,105 L560,105"/>
+          <g class="c-green"><rect class="d-tint" x="565" y="55" width="180" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="655" y="88">UserId 🏷️</text>
+          <text class="d-mono d-center" x="655" y="112">string &amp;</text>
+          <text class="d-mono d-center" x="655" y="134">{ __brand: "UserId" }</text>
+          <path class="d-line d-dash d-arrow" d="M100,140 C100,200 655,200 655,155" style="marker-end:url(#arrow-red)"/>
+          <text class="d-text d-center" x="380" y="208" style="fill:var(--red)">✗ direct: "string is not assignable to UserId"</text>
+        </svg>
+        <figcaption>The brand exists only in the type world. At runtime a <code>UserId</code> is still a normal string, with zero cost.</figcaption>
+      </figure>
+
+<pre data-run data-title="branded.ts"><code>// the brand: a property that never really exists at runtime
+type Brand&lt;T, Name extends string&gt; = T &amp; { readonly __brand: Name };
+
+type UserId = Brand&lt;string, "UserId"&gt;;
+type OrderId = Brand&lt;string, "OrderId"&gt;;
+
+// the ONLY places where a brand is added: functions that check the value first
+function makeUserId(raw: string): UserId {
+  if (!raw.startsWith("u_")) throw new Error(`not a user id: ${raw}`);
+  return raw as UserId;
+}
+function makeOrderId(raw: string): OrderId {
+  if (!raw.startsWith("o_")) throw new Error(`not an order id: ${raw}`);
+  return raw as OrderId;
+}
+
+function cancelOrder(orderId: OrderId, by: UserId) {
+  console.log(`cancelling order ${orderId}, requested by ${by}`);
+}
+
+const user = makeUserId("u_42");
+const order = makeOrderId("o_9001");
+
+cancelOrder(order, user);      // ✓ correct order
+cancelOrder(user, order);      // ❌ swapped: now it's an error!
+cancelOrder("o_1", user);      // ❌ a plain string has no brand
+console.log(user.toUpperCase()); // still a string: all string methods work</code></pre>
+
+      <h3>Brands for checked values: "validated" types</h3>
+      <p>A brand can also mean "<b>this value was checked</b>". Once an email passed <code>validateEmail</code>, the type remembers it, and functions deeper in your code can require a <code>ValidEmail</code>, so nobody can skip the check:</p>
+
+<pre data-run data-title="validated.ts"><code>declare const valid: unique symbol;          // a unique, type-only key: can't clash with real props
+type ValidEmail = string &amp; { readonly [valid]: "email" };
+type Positive = number &amp; { readonly [valid]: "positive" };
+
+function validateEmail(s: string): ValidEmail | null {
+  return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(s) ? (s as ValidEmail) : null;
+}
+function positive(n: number): Positive {
+  if (n &lt;= 0) throw new RangeError(`${n} is not positive`);
+  return n as Positive;
+}
+
+function sendInvoice(to: ValidEmail, amount: Positive) {
+  console.log(`invoice of ₹${amount} sent to ${to}`);
+}
+
+const email = validateEmail("asha@mail.in");
+if (email) {
+  sendInvoice(email, positive(499));
+}
+sendInvoice("not-checked@x.com", positive(1)); // ❌ unchecked string
+const total: number = positive(5) + 1;        // a Positive is still a number</code></pre>
+
+      <div class="callout note"><span class="callout-title">Brands vs classes</span>You could also wrap the value in a class (<code>class UserId { constructor(readonly value: string) {} }</code>, a value object from <a href="10-advanced-classes.html#value-objects">Chapter 10</a>). A class costs an object at runtime and you must write <code>.value</code> everywhere, but it can hold methods. A brand costs <b>nothing</b> at runtime and stays a normal string. Use brands for IDs and checked primitives; use value objects when the value needs behavior.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Type aliases are nicknames: <code>UserId = string</code> doesn't stop mix-ups.</li>
+          <li>A brand (<code>string &amp; { __brand: "UserId" }</code>) makes the type unique, with no runtime cost.</li>
+          <li>Add brands only in <b>one</b> checking function, with a single <code>as</code>.</li>
+          <li>Brands can mean "already validated", so the check can't be skipped.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. VARIANCE
+           ====================================================== -->
+      <h2 id="variance"><span class="sec-num">13</span> Variance Basics</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Variance</b> answers this question: "a <code>Dog</code> is an <code>Animal</code>. Is a <b>box of dogs</b> also a <b>box of animals</b>?" The answer depends on what the box <b>does</b> with its contents. If you can only <b>take out</b>, yes. If you can <b>put in</b>, it's dangerous. If it only <b>takes in</b> (like a function parameter), the arrow turns around.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Covariant: a producer of Dog can be used as a producer of Animal. Contravariant: a consumer of Animal can be used as a consumer of Dog. Invariant: a box you read and write needs the exact type">
+          <g class="c-green"><rect class="d-tint" x="15" y="20" width="235" height="260" rx="12"/></g>
+          <text class="d-strong" x="32" y="48">📤 Covariant (out)</text>
+          <text class="d-muted" x="32" y="72">only gives values out</text>
+          <text class="d-mono" x="32" y="112">() =&gt; Dog</text>
+          <path class="d-line d-arrow" d="M70,122 L70,160" style="marker-end:url(#arrow-green)"/>
+          <text class="d-text" x="82" y="146">can be used as</text>
+          <text class="d-mono" x="32" y="182">() =&gt; Animal</text>
+          <text class="d-muted" x="32" y="230">same direction as</text>
+          <text class="d-muted" x="32" y="250">Dog → Animal ✓</text>
+          <g class="c-blue"><rect class="d-tint" x="262" y="20" width="235" height="260" rx="12"/></g>
+          <text class="d-strong" x="279" y="48">📥 Contravariant (in)</text>
+          <text class="d-muted" x="279" y="72">only takes values in</text>
+          <text class="d-mono" x="279" y="112">(a: Animal) =&gt; void</text>
+          <path class="d-line d-arrow" d="M317,122 L317,160" style="marker-end:url(#arrow-blue)"/>
+          <text class="d-text" x="329" y="146">can be used as</text>
+          <text class="d-mono" x="279" y="182">(d: Dog) =&gt; void</text>
+          <text class="d-muted" x="279" y="230">the arrow is REVERSED:</text>
+          <text class="d-muted" x="279" y="250">Animal-handler → Dog-handler</text>
+          <g class="c-red"><rect class="d-tint" x="509" y="20" width="235" height="260" rx="12"/></g>
+          <text class="d-strong" x="526" y="48">🔁 Invariant (in + out)</text>
+          <text class="d-muted" x="526" y="72">reads AND writes</text>
+          <text class="d-mono" x="526" y="112">Box&lt;Dog&gt;</text>
+          <text class="d-text" x="526" y="146" style="fill:var(--red)">✗ not safe as</text>
+          <text class="d-mono" x="526" y="182">Box&lt;Animal&gt;</text>
+          <text class="d-muted" x="526" y="230">someone could put</text>
+          <text class="d-muted" x="526" y="250">a Cat inside 🐱</text>
+        </svg>
+        <figcaption>Out-only = covariant (same direction). In-only = contravariant (reversed). Both = invariant (must match exactly).</figcaption>
+      </figure>
+
+      <h3>The famous hole: arrays are covariant</h3>
+      <p>Arrays can be read <b>and</b> written, so they should be invariant. But TypeScript lets <code>Dog[]</code> be used as <code>Animal[]</code>, because forbidding it would make everyday code very annoying. The price: this program compiles with <b>no error</b> and crashes:</p>
+
+<pre data-run data-title="array-covariance.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+interface Cat extends Animal { meow(): string }
+
+const dogs: Dog[] = [{ name: "Rex", bark: () =&gt; "Woof!" }];
+
+const animals: Animal[] = dogs;       // allowed (arrays are covariant)
+const tom: Cat = { name: "Tom", meow: () =&gt; "Meow" };
+animals.push(tom);                    // allowed: a Cat is an Animal
+// ...but animals and dogs are the SAME array!
+
+try {
+  for (const d of dogs) console.log(d.name, "says", d.bark()); // Tom has no bark()
+} catch (e) {
+  console.log("💥 runtime crash:", (e as Error).message);
+}
+
+// The safe fix: if a function only READS, ask for a readonly array
+function names(list: readonly Animal[]) {
+  return list.map((a) =&gt; a.name);
+}
+console.log(names(dogs));
+function addCat(list: readonly Animal[]) {
+  list.push(tom); // ❌ a readonly array can't be written: no hole
+}</code></pre>
+
+      <h3>Function parameters are contravariant</h3>
+      <p>With <code>strictFunctionTypes</code> (part of <code>strict</code>), function types are checked properly. A function that can handle <b>any</b> Animal can stand in for one that handles Dogs. Not the other way round: a Dog-only function would get a Cat and call <code>bark()</code> on it.</p>
+
+<pre data-run data-title="contravariance.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+
+const greetAnimal = (a: Animal) =&gt; console.log("hello", a.name);
+const makeDogBark = (d: Dog) =&gt; console.log(d.bark());
+
+let onDog: (d: Dog) =&gt; void;
+let onAnimal: (a: Animal) =&gt; void;
+
+onDog = greetAnimal;   // ✓ it can handle any animal, so dogs are fine
+onAnimal = makeDogBark; // ❌ it would be called with cats too, and cats can't bark
+
+onDog({ name: "Rex", bark: () =&gt; "Woof!" });</code></pre>
+
+      <div class="callout warn"><span class="callout-title">The method loophole</span>The check above is done for <b>function-type properties</b> (<code>handle: (a: Animal) =&gt; void</code>). For <b>methods</b> written with method syntax (<code>handle(a: Animal): void</code>), TypeScript is more relaxed and accepts both directions ("bivariant"), for historical reasons. Prefer property syntax in interfaces when you want the strict check. <a href="10-advanced-classes.html#method-variance">Chapter 10</a> shows this with classes.</div>
+
+<pre data-run data-title="method-bivariance.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+
+interface MethodStyle   { handle(a: Animal): void }       // method syntax
+interface PropertyStyle { handle: (a: Animal) =&gt; void }   // property syntax
+
+const dogOnly = { handle(d: Dog) { console.log(d.bark()); } };
+
+const m: MethodStyle = dogOnly;   // allowed (bivariant) — an unsafe hole
+const p: PropertyStyle = dogOnly; // ❌ caught (strict check)
+
+console.log("method syntax let the unsafe one through");</code></pre>
+
+      <h3>Writing variance yourself: in and out</h3>
+      <p>TypeScript works out variance by itself. Since TypeScript 4.7 you can also <b>write it down</b> on a type parameter: <code>out T</code> (only produced), <code>in T</code> (only consumed), <code>in out T</code> (both). It documents your intent and the compiler checks that you keep the promise.</p>
+
+<pre data-run data-title="in-out.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+
+interface Producer&lt;out T&gt; { get(): T }             // only gives T out
+interface Consumer&lt;in T&gt; { accept(value: T): void } // only takes T in
+
+const dogMaker: Producer&lt;Dog&gt; = { get: () =&gt; ({ name: "Rex", bark: () =&gt; "Woof" }) };
+const animalSink: Consumer&lt;Animal&gt; = { accept: (a) =&gt; console.log("got", a.name) };
+
+const p: Producer&lt;Animal&gt; = dogMaker;   // ✓ covariant
+const c: Consumer&lt;Dog&gt; = animalSink;    // ✓ contravariant
+const wrong: Producer&lt;Dog&gt; = {} as Producer&lt;Animal&gt;; // ❌ an Animal maker can't promise dogs
+
+interface Broken&lt;out T&gt; { set: (value: T) =&gt; void } // ❌ T is used as an input, but marked out
+
+c.accept(p.get() as Dog);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Out-only (return values, readonly data) = <b>covariant</b>: <code>Dog</code>-thing fits where <code>Animal</code>-thing is wanted.</li>
+          <li>In-only (parameters) = <b>contravariant</b>: the arrow reverses.</li>
+          <li>Read + write = should be <b>invariant</b>. Arrays are a known exception: use <code>readonly T[]</code> for inputs.</li>
+          <li>Methods are bivariant (looser); function-type properties are checked strictly.</li>
+          <li><code>in</code> / <code>out</code> on type parameters write variance down.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. TOO CLEVER
+           ====================================================== -->
+      <h2 id="too-clever"><span class="sec-num">14</span> When a Type Is Too Clever</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Type-level code is still <b>code</b>: somebody must read it, debug it and wait for it to compile. A type is <b>too clever</b> when it costs more (confusion, slow editor, unreadable errors) than the bugs it prevents. Library authors sometimes need clever types; app code almost never does.</p>
+      </div>
+
+      <p>Here is a real-looking example. Both versions type the same <code>formatPrice</code> function:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Too clever</span>
+<pre><code>type Digits = "0"|"1"|"2"|"3"|"4"|"5"|"6"|"7"|"8"|"9";
+type IsCurrency&lt;S&gt; =
+  S extends `${infer A}${infer B}${infer C}`
+    ? [A, B, C] extends [Uppercase&lt;A&gt;, Uppercase&lt;B&gt;, Uppercase&lt;C&gt;]
+      ? C extends "" ? never
+        : A extends Digits ? never : S
+      : never
+    : never;
+function formatPrice&lt;S extends string&gt;(
+  amount: number, cur: IsCurrency&lt;S&gt;): string</code></pre></div>
+        <div class="good"><span class="label">✓ Simple and enough</span>
+<pre><code>type Currency = "INR" | "USD" | "EUR";
+
+function formatPrice(
+  amount: number,
+  cur: Currency
+): string</code></pre></div>
+      </div>
+
+      <p>The clever one accepts <b>any</b> three-capital-letter code and its errors say "<i>Argument of type 'string' is not assignable to parameter of type 'never'</i>", which helps nobody. The simple one lists the currencies your shop actually supports, and its error says exactly which values are allowed.</p>
+
+      <h3>Warning signs</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Sign</th><th>What to do instead</th></tr>
+        <tr><td>Nobody on the team can explain the type in one sentence</td><td>Write the simple, explicit version, even if it repeats a little.</td></tr>
+        <tr><td>Errors say <code>never</code> or are 20 lines long</td><td>Use plain unions and overloads; they produce readable errors.</td></tr>
+        <tr><td>The editor gets slow; hover shows <code>…</code></td><td>Remove deep recursion and huge template-literal unions (section 9: they multiply).</td></tr>
+        <tr><td>You need <code>as any</code> inside to make the clever type work</td><td>The type and the code disagree; simplify the type.</td></tr>
+        <tr><td>The type protects against a bug that never happened</td><td>YAGNI (<a href="11-solid.html#kiss-yagni">Chapter 11</a>): add it when the bug appears.</td></tr>
+        <tr><td>You check the type with 5 nested conditionals for a 3-case problem</td><td>A discriminated union (<a href="05-unions-narrowing.html#discriminated-unions">Chapter 5</a>) or overloads.</td></tr>
+      </table></div>
+
+      <h3>Good reasons to be clever</h3>
+      <ul>
+        <li><b>Library code used by many people</b>: one clever type in a router or ORM saves thousands of users from bugs (Express params, Prisma queries, Zod's <code>z.infer</code>).</li>
+        <li><b>Deriving instead of copying</b>: <code>ReturnType&lt;typeof fn&gt;</code> or a mapped type over one source of truth is simpler <b>overall</b> than keeping five copies in sync.</li>
+        <li><b>A bug that really keeps happening</b>: if IDs keep getting swapped in production, brands pay for themselves.</li>
+      </ul>
+
+      <div class="callout tip"><span class="callout-title">Make clever types easier to live with</span>
+        <ul style="margin:6px 0 0">
+          <li><b>Name the steps</b>: split one giant type into small named types, like small functions.</li>
+          <li><b>Add type tests</b> (the <code>Expect&lt;Equal&lt;…&gt;&gt;</code> lines from this chapter, or <code>expectTypeOf</code> in Vitest, <a href="15-real-world.html#testing">Chapter 15</a>).</li>
+          <li><b>Write a comment with an example</b>: <code>// Paths&lt;{a:{b:1}}&gt; = "a.b"</code>.</li>
+          <li><b>Keep clever types at the edges</b> (library wrappers), and keep plain types in your business code.</li>
+        </ul>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The best type is the <b>simplest one that catches the real bugs</b>.</li>
+          <li>Warning signs: can't explain it, <code>never</code> in errors, slow editor, <code>as any</code> inside.</li>
+          <li>Clever types belong in libraries and in "derive from one source" helpers, with tests and examples.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">15</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🌉 Values → types</h4>
+<pre><code>type C = typeof config;
+type K = keyof typeof config;
+const L = ["a", "b"] as const;
+type Item = (typeof L)[number];
+type R = ReturnType&lt;typeof fn&gt;;</code></pre></div>
+        <div class="card"><h4>🔍 Reading parts</h4>
+<pre><code>User["address"]["city"]
+User["id" | "name"]
+User[keyof User]     // any value
+Arr[number]          // element
+Tuple[0]  Tuple["length"]</code></pre></div>
+        <div class="card"><h4>🔁 Mapped types</h4>
+<pre><code>{ [K in keyof T]: T[K] }      // copy
+{ [K in keyof T]?: T[K] }     // Partial
+{ [K in keyof T]-?: T[K] }    // Required
+{ readonly [K in keyof T]: T[K] }
+{ -readonly [K in keyof T]: T[K] }
+{ [K in "a" | "b"]: V }       // Record</code></pre></div>
+        <div class="card"><h4>🏷️ Key remapping</h4>
+<pre><code>{ [K in keyof T as `get${Capitalize&lt;K &amp; string&gt;}`]: () =&gt; T[K] }
+{ [K in keyof T as K extends `_${string}`
+    ? never : K]: T[K] }  // drop keys</code></pre></div>
+        <div class="card"><h4>❓ Conditional + infer</h4>
+<pre><code>T extends U ? X : Y
+T extends Promise&lt;infer V&gt; ? V : T
+T extends (infer E)[] ? E : never
+T extends (...a: infer P) =&gt; infer R ? R : never
+S extends `${infer H}.${infer Rest}` ? H : S
+[T] extends [never] ? … : …  // no distribution</code></pre></div>
+        <div class="card"><h4>🧰 Utility types</h4><ul>
+          <li><code>Partial Required Readonly Pick Omit Record</code></li>
+          <li><code>Exclude Extract NonNullable</code></li>
+          <li><code>ReturnType Parameters Awaited InstanceType</code></li>
+          <li><code>Uppercase Lowercase Capitalize Uncapitalize</code></li>
+          <li>⚠ <code>Omit</code> doesn't check key names</li>
+        </ul></div>
+        <div class="card"><h4>✅ satisfies &amp; brands</h4>
+<pre><code>const cfg = { … } as const satisfies Config;
+
+type UserId = string &amp; { readonly __brand: "UserId" };
+const toUserId = (s: string) =&gt; s as UserId;</code></pre></div>
+        <div class="card"><h4>↔️ Variance</h4><ul>
+          <li>out (return) = covariant: <code>Dog</code> → <code>Animal</code> ✓</li>
+          <li>in (param) = contravariant: reversed</li>
+          <li>in + out = invariant; arrays are a known hole → <code>readonly T[]</code></li>
+          <li>methods are bivariant; use property syntax for strict checks</li>
+        </ul></div>
+        <div class="card"><h4>🧪 Type tests</h4>
+<pre><code>type Equal&lt;A, B&gt; =
+  (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends
+  (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+type t = Expect&lt;Equal&lt;X, Y&gt;&gt;;</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">16</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title"><code>const cfg = { port: 3000, host: "localhost" };</code> What is <code>keyof typeof cfg</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>{ port: number; host: string }</code></button>
+            <button class="opt" data-correct><code>"port" | "host"</code></button>
+            <button class="opt"><code>number | string</code></button>
+            <button class="opt">An error: <code>keyof</code> only works on types</button>
+          </div>
+          <div class="explain"><code>typeof cfg</code> turns the value into its type <code>{ port: number; host: string }</code>, then <code>keyof</code> takes the key names. <code>number | string</code> would be <code>(typeof cfg)[keyof typeof cfg]</code>, the values.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>[string, number, boolean][number]</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>string</code></button>
+            <button class="opt"><code>3</code></button>
+            <button class="opt" data-correct><code>string | number | boolean</code></button>
+            <button class="opt"><code>never</code></button>
+          </div>
+          <div class="explain">Indexing with <code>number</code> means "any index", so you get the union of all element types. <code>[0]</code> would give <code>string</code>, and <code>["length"]</code> would give <code>3</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which mapped type is the same as the built-in <code>Required&lt;T&gt;</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>{ [K in keyof T]?: T[K] }</code></button>
+            <button class="opt" data-correct><code>{ [K in keyof T]-?: T[K] }</code></button>
+            <button class="opt"><code>{ readonly [K in keyof T]: T[K] }</code></button>
+            <button class="opt"><code>{ [K in T]: K }</code></button>
+          </div>
+          <div class="explain">The <code>-?</code> modifier <b>removes</b> the optional mark from every key. <code>?</code> alone (or <code>+?</code>) is <code>Partial</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is <code>Omit&lt;User, "emial"&gt;</code> (typo!) NOT an error?</p>
+          <div class="opts">
+            <button class="opt">Because TypeScript ignores typos in string literal types</button>
+            <button class="opt">Because <code>Omit</code> is checked only at runtime</button>
+            <button class="opt" data-correct>Because <code>Omit</code>'s key parameter is <code>K extends keyof any</code>, not <code>keyof T</code></button>
+            <button class="opt">It is an error</button>
+          </div>
+          <div class="explain"><code>Omit&lt;T, K extends keyof any&gt; = Pick&lt;T, Exclude&lt;keyof T, K&gt;&gt;</code>. Any string is allowed, so a typo removes nothing silently. <code>Pick</code> uses <code>K extends keyof T</code> and does catch typos.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>Exclude&lt;"a" | "b" | "c", "a" | "c"&gt;</code>, and why?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>"b"</code>: the condition runs once per member, and matches become <code>never</code></button>
+            <button class="opt"><code>"a" | "b" | "c"</code>: the whole union isn't assignable to <code>"a" | "c"</code></button>
+            <button class="opt"><code>never</code></button>
+            <button class="opt"><code>"a" | "c"</code></button>
+          </div>
+          <div class="explain">Conditional types on a naked type parameter <b>distribute</b>: <code>"a"</code> → never, <code>"b"</code> → "b", <code>"c"</code> → never. Joined: <code>"b"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Given <code>type F&lt;T&gt; = T extends (infer E)[] ? E : T;</code> what is <code>F&lt;string[] | number&gt;</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>string[] | number</code></button>
+            <button class="opt" data-correct><code>string | number</code></button>
+            <button class="opt"><code>string</code></button>
+            <button class="opt"><code>never</code></button>
+          </div>
+          <div class="explain">It distributes: <code>string[]</code> matches the pattern → <code>string</code>; <code>number</code> doesn't → the else branch gives <code>number</code> back.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How do you write a conditional type that checks a union <b>as a whole</b>, without splitting it?</p>
+          <div class="opts">
+            <button class="opt"><code>T extends U ? X : Y</code> with <code>as const</code></button>
+            <button class="opt"><code>keyof T extends U ? X : Y</code></button>
+            <button class="opt" data-correct><code>[T] extends [U] ? X : Y</code></button>
+            <button class="opt">It's not possible</button>
+          </div>
+          <div class="explain">Distribution only happens on a <b>naked</b> type parameter. Wrapping both sides in a one-element tuple turns it off. This is also the only correct way to test for <code>never</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How many members does <code>`${"a" | "b"}-${"x" | "y" | "z"}`</code> have?</p>
+          <div class="opts">
+            <button class="opt">2</button>
+            <button class="opt">5</button>
+            <button class="opt" data-correct>6</button>
+            <button class="opt">1 (it becomes <code>string</code>)</button>
+          </div>
+          <div class="explain">Unions inside a template literal make <b>every combination</b>: 2 × 3 = 6, from <code>"a-x"</code> to <code>"b-z"</code>. That's why big unions in templates can slow the compiler.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>satisfies</code> give you that a type annotation does not?</p>
+          <div class="opts">
+            <button class="opt">A check at runtime</button>
+            <button class="opt" data-correct>The value is checked, but the variable keeps its precise inferred type</button>
+            <button class="opt">It skips the check, like <code>as</code></button>
+            <button class="opt">It makes the object readonly</button>
+          </div>
+          <div class="explain">An annotation widens the variable to the annotated type. <code>satisfies</code> checks the same way, but keeps e.g. <code>"#00ff00"</code> as a <code>string</code> instead of <code>string | RGB</code>. For readonly, add <code>as const</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does a branded type like <code>string &amp; { readonly __brand: "UserId" }</code> cost at runtime?</p>
+          <div class="opts">
+            <button class="opt">An extra <code>__brand</code> property on every string</button>
+            <button class="opt">A wrapper object, like a class</button>
+            <button class="opt" data-correct>Nothing: the brand only exists in the type world</button>
+            <button class="opt">A runtime check on every function call</button>
+          </div>
+          <div class="explain">The <code>__brand</code> property is never created. The value stays a plain string. The brand only stops you from passing an unbranded string where a <code>UserId</code> is expected.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>strict</code> on, can a <code>(d: Dog) =&gt; void</code> be assigned to a variable of type <code>(a: Animal) =&gt; void</code>?</p>
+          <div class="opts">
+            <button class="opt">Yes, because a Dog is an Animal</button>
+            <button class="opt" data-correct>No: it could be called with a Cat. Parameters are contravariant</button>
+            <button class="opt">Yes, functions are never checked</button>
+            <button class="opt">Only with <code>as const</code></button>
+          </div>
+          <div class="explain">The variable promises "I can handle any Animal". A Dog-only function can't keep that promise. The <b>reverse</b> assignment (Animal-handler into a Dog-handler variable) is fine.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the strongest sign a type is <b>too clever</b> for app code?</p>
+          <div class="opts">
+            <button class="opt">It uses a generic</button>
+            <button class="opt">It uses <code>keyof</code></button>
+            <button class="opt" data-correct>Its errors talk about <code>never</code> and nobody on the team can explain it</button>
+            <button class="opt">It is longer than one line</button>
+          </div>
+          <div class="explain">Generics and <code>keyof</code> are everyday tools. A type is too clever when its cost (unreadable errors, slow editor, nobody can change it) is higher than the bugs it prevents.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">17</span> Exercise 1: Rebuild the Utility Types</h2>
+
+      <p>The roadmap's challenge: rebuild the built-in utility types <b>without looking</b>. Each <code>TODO</code> type below is <code>unknown</code> for now, so the tests are <b>red on purpose</b> (there are no <code>❌</code> marks in this starter). Replace each <code>unknown</code> until the box says <b>✓ No type errors</b>.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><code>MyPartial&lt;T&gt;</code>, <code>MyReadonly&lt;T&gt;</code> (section 4)</li>
+          <li><code>MyPick&lt;T, K&gt;</code>: <code>K</code> must be a key of <code>T</code></li>
+          <li><code>MyExclude&lt;T, U&gt;</code> (section 6)</li>
+          <li><code>MyOmit&lt;T, K&gt;</code>: build it from your own <code>MyPick</code> and <code>MyExclude</code>. Bonus: make it <b>reject typos</b> (stricter than the built-in).</li>
+          <li><code>MyReturnType&lt;F&gt;</code> and <code>MyParameters&lt;F&gt;</code> with <code>infer</code> (section 7)</li>
+          <li><code>MyAwaited&lt;T&gt;</code>: unwraps nested promises too. Hint: recursion (section 10).</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="rebuild-starter.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type MyPartial&lt;T&gt; = unknown;                 // TODO
+type MyReadonly&lt;T&gt; = unknown;                // TODO
+type MyPick&lt;T, K&gt; = unknown;                 // TODO (and constrain K)
+type MyExclude&lt;T, U&gt; = unknown;              // TODO
+type MyOmit&lt;T, K&gt; = unknown;                 // TODO
+type MyReturnType&lt;F&gt; = unknown;              // TODO
+type MyParameters&lt;F&gt; = unknown;              // TODO
+type MyAwaited&lt;T&gt; = unknown;                 // TODO
+
+// ---- tests: don't change below this line ----
+type Todo = { id: number; title: string; done?: boolean };
+declare function save(todo: Todo, force: boolean): Promise&lt;Promise&lt;{ ok: true }&gt;&gt;;
+
+type t1 = Expect&lt;Equal&lt;MyPartial&lt;Todo&gt;, { id?: number; title?: string; done?: boolean }&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;MyReadonly&lt;Todo&gt;, { readonly id: number; readonly title: string; readonly done?: boolean }&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;MyPick&lt;Todo, "id" | "title"&gt;, { id: number; title: string }&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;MyExclude&lt;"a" | "b" | "c", "b"&gt;, "a" | "c"&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;MyOmit&lt;Todo, "done"&gt;, { id: number; title: string }&gt;&gt;;
+type t6 = Expect&lt;Equal&lt;MyReturnType&lt;typeof save&gt;, Promise&lt;Promise&lt;{ ok: true }&gt;&gt;&gt;&gt;;
+type t7 = Expect&lt;Equal&lt;MyParameters&lt;typeof save&gt;, [todo: Todo, force: boolean]&gt;&gt;;
+type t8 = Expect&lt;Equal&lt;MyAwaited&lt;ReturnType&lt;typeof save&gt;&gt;, { ok: true }&gt;&gt;;
+
+console.log("All green? Then you can read lib.es5.d.ts like a book.");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="rebuild-solution.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+type MyPartial&lt;T&gt; = { [K in keyof T]?: T[K] };
+type MyReadonly&lt;T&gt; = { readonly [K in keyof T]: T[K] };
+type MyPick&lt;T, K extends keyof T&gt; = { [P in K]: T[P] };
+type MyExclude&lt;T, U&gt; = T extends U ? never : T;
+type MyOmit&lt;T, K extends keyof T&gt; = MyPick&lt;T, MyExclude&lt;keyof T, K&gt;&gt;; // K extends keyof T: typos rejected
+type MyReturnType&lt;F extends (...args: any) =&gt; any&gt; = F extends (...args: any) =&gt; infer R ? R : never;
+type MyParameters&lt;F extends (...args: any) =&gt; any&gt; = F extends (...args: infer P) =&gt; any ? P : never;
+type MyAwaited&lt;T&gt; = T extends Promise&lt;infer V&gt; ? MyAwaited&lt;V&gt; : T;     // keep unwrapping
+
+// ---- tests ----
+type Todo = { id: number; title: string; done?: boolean };
+declare function save(todo: Todo, force: boolean): Promise&lt;Promise&lt;{ ok: true }&gt;&gt;;
+
+type t1 = Expect&lt;Equal&lt;MyPartial&lt;Todo&gt;, { id?: number; title?: string; done?: boolean }&gt;&gt;;
+type t2 = Expect&lt;Equal&lt;MyReadonly&lt;Todo&gt;, { readonly id: number; readonly title: string; readonly done?: boolean }&gt;&gt;;
+type t3 = Expect&lt;Equal&lt;MyPick&lt;Todo, "id" | "title"&gt;, { id: number; title: string }&gt;&gt;;
+type t4 = Expect&lt;Equal&lt;MyExclude&lt;"a" | "b" | "c", "b"&gt;, "a" | "c"&gt;&gt;;
+type t5 = Expect&lt;Equal&lt;MyOmit&lt;Todo, "done"&gt;, { id: number; title: string }&gt;&gt;;
+type t6 = Expect&lt;Equal&lt;MyReturnType&lt;typeof save&gt;, Promise&lt;Promise&lt;{ ok: true }&gt;&gt;&gt;&gt;;
+type t7 = Expect&lt;Equal&lt;MyParameters&lt;typeof save&gt;, [todo: Todo, force: boolean]&gt;&gt;;
+type t8 = Expect&lt;Equal&lt;MyAwaited&lt;ReturnType&lt;typeof save&gt;&gt;, { ok: true }&gt;&gt;;
+
+type typo = MyOmit&lt;Todo, "titel"&gt;; // ❌ the bonus works: typos are rejected
+
+console.log("All green!");</code></pre>
+          <p><b>Notes:</b></p>
+          <ul>
+            <li><b>Why does <code>MyOmit</code>'s result keep <code>done?</code> correct in other tests?</b> <code>MyPick</code> loops over <code>K extends keyof T</code>, so it is homomorphic and copies <code>?</code> and <code>readonly</code> from <code>T</code>.</li>
+            <li><b><code>MyReturnType</code> returns <code>never</code></b> in the else branch; the built-in returns <code>any</code>. Because of the constraint on <code>F</code>, the else branch is never reached anyway.</li>
+            <li><b>The real <code>Awaited</code></b> also unwraps any "thenable" (an object with a <code>then</code> method), not only <code>Promise</code>. Open <code>lib.es5.d.ts</code> in your editor (<kbd>F12</kbd> on <code>Awaited</code>) and compare.</li>
+          </ul>
+          <p><b>Want more?</b> The <b>type-challenges</b> project on GitHub has hundreds of puzzles like these, sorted by difficulty. The roadmap goal: solve 10 "easy" and 5 "medium" ones.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">18</span> Exercise 2: DeepReadonly and a Typed on()</h2>
+
+      <p>Two classic type puzzles that you will meet in real code. The tests are again <b>red on purpose</b> until you finish (no <code>❌</code> marks in the starter).</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>DeepReadonly&lt;T&gt;</b>: like <code>Readonly</code>, but for <b>every level</b> of nested objects and arrays. Functions must stay callable (don't map over them).</li>
+          <li><b>A typed event bus.</b> Given an <code>AppEvents</code> map from event name to payload type, write <code>createBus&lt;E&gt;()</code> that returns <code>on(name, handler)</code> and <code>emit(name, payload)</code>. The handler's parameter type and the payload type must <b>change with the event name</b>.</li>
+          <li><b>Bonus:</b> add <code>handlers(obj)</code> that takes an object like <code>{ onLogin: …, onPurchase: … }</code>. Build its type with key remapping and <code>Capitalize</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="exercise-2-starter.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// ---------- Part 1 ----------
+type DeepReadonly&lt;T&gt; = unknown; // TODO
+
+type Config = { server: { host: string; ports: number[] }; log: (msg: string) =&gt; void };
+type t1 = Expect&lt;Equal&lt;DeepReadonly&lt;Config&gt;, {
+  readonly server: { readonly host: string; readonly ports: readonly number[] };
+  readonly log: (msg: string) =&gt; void;
+}&gt;&gt;;
+
+// ---------- Part 2 ----------
+interface AppEvents {
+  login: { userId: string };
+  logout: { reason: "timeout" | "user" };
+  purchase: { sku: string; amount: number };
+}
+
+function createBus&lt;E&gt;() {
+  // TODO: store handlers and return { on, emit } with precise types
+  return {
+    on(name: string, handler: (payload: any) =&gt; void) {},
+    emit(name: string, payload: any) {},
+  };
+}
+
+const bus = createBus&lt;AppEvents&gt;();
+bus.on("purchase", (p) =&gt; console.log(`sold ${p.sku} for ₹${p.amount}`));
+bus.on("login", (p) =&gt; console.log("welcome", p.userId));
+bus.emit("purchase", { sku: "PEN-1", amount: 49 });
+bus.emit("login", { userId: "u_7" });
+// When you're done, the next two lines must become type errors:
+bus.emit("purchase", { sku: "PEN-1" });
+bus.on("signup", () =&gt; {});</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-2-solution.ts"><code>type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// ---------- Part 1 ----------
+type DeepReadonly&lt;T&gt; =
+  T extends (...args: any[]) =&gt; any ? T                     // functions: leave them alone
+  : T extends object ? { readonly [K in keyof T]: DeepReadonly&lt;T[K]&gt; } // objects AND arrays: go deeper
+  : T;                                                      // primitives: stop
+
+type Config = { server: { host: string; ports: number[] }; log: (msg: string) =&gt; void };
+type t1 = Expect&lt;Equal&lt;DeepReadonly&lt;Config&gt;, {
+  readonly server: { readonly host: string; readonly ports: readonly number[] };
+  readonly log: (msg: string) =&gt; void;
+}&gt;&gt;;
+
+const cfg: DeepReadonly&lt;Config&gt; = { server: { host: "localhost", ports: [80, 443] }, log: console.log };
+cfg.server.ports.push(8080); // ❌ deep readonly: no push
+cfg.log("config is frozen (in the type world)");
+
+// ---------- Part 2 ----------
+interface AppEvents {
+  login: { userId: string };
+  logout: { reason: "timeout" | "user" };
+  purchase: { sku: string; amount: number };
+}
+
+type Handler&lt;P&gt; = (payload: P) =&gt; void;
+
+function createBus&lt;E&gt;() {
+  const listeners: { [K in keyof E]?: Handler&lt;E[K]&gt;[] } = {};
+
+  function on&lt;K extends keyof E&gt;(name: K, handler: Handler&lt;E[K]&gt;): void {
+    (listeners[name] ??= []).push(handler);
+  }
+  function emit&lt;K extends keyof E&gt;(name: K, payload: E[K]): void {
+    for (const h of listeners[name] ?? []) h(payload);
+  }
+
+  // Bonus: { onLogin: …, onPurchase: … }
+  type HandlerMap = { [K in keyof E &amp; string as `on${Capitalize&lt;K&gt;}`]?: Handler&lt;E[K]&gt; };
+  function handlers(map: HandlerMap): void {
+    for (const [prop, h] of Object.entries(map)) {
+      const name = prop[2].toLowerCase() + prop.slice(3); // "onLogin" → "login"
+      on(name as keyof E, h as Handler&lt;E[keyof E]&gt;);
+    }
+  }
+
+  return { on, emit, handlers };
+}
+
+const bus = createBus&lt;AppEvents&gt;();
+bus.on("purchase", (p) =&gt; console.log(`sold ${p.sku} for ₹${p.amount}`));
+bus.on("login", (p) =&gt; console.log("welcome", p.userId));
+bus.handlers({ onLogout: (p) =&gt; console.log("bye, reason:", p.reason) });
+
+bus.emit("purchase", { sku: "PEN-1", amount: 49 });
+bus.emit("login", { userId: "u_7" });
+bus.emit("logout", { reason: "timeout" });
+
+bus.emit("purchase", { sku: "PEN-1" }); // ❌ amount is missing
+bus.on("signup", () =&gt; {});            // ❌ no such event
+bus.handlers({ onSignup: () =&gt; {} });  // ❌ no such handler name</code></pre>
+          <p><b>How it works, step by step:</b></p>
+          <ol>
+            <li><b>DeepReadonly</b> is a recursive conditional type with three branches: functions are kept as they are, objects get <code>readonly</code> keys and recurse, primitives stop. Arrays are objects, and a mapped type over an array type makes a <b>readonly array</b>, so <code>number[]</code> becomes <code>readonly number[]</code> for free.</li>
+            <li><b>on / emit</b> use <code>K extends keyof E</code>, so TypeScript <b>infers</b> <code>K</code> from the event name you type (<code>"purchase"</code>), and <code>E[K]</code> (indexed access) gives that event's payload type.</li>
+            <li><b>listeners</b> is a mapped type: for each event, an optional list of handlers for exactly that payload.</li>
+            <li><b>handlers</b> uses key remapping: <code>`on${Capitalize&lt;K&gt;}`</code>. Inside it, the runtime code turns <code>onLogin</code> back into <code>login</code>, which TypeScript can't follow, so there is one small <code>as</code>. Keep such casts in one well-tested place.</li>
+          </ol>
+          <p>This is the same idea as the typed <code>EventEmitter</code> from <a href="06-generics.html#exercise-2">Chapter 6</a>, now with template literal keys: the pattern used by <code>addEventListener</code> in <code>lib.dom.d.ts</code> and by typed emitters in many libraries.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 15 – Real-World TypeScript</b> you leave the type world and meet the real one: checking data at runtime with <b>Zod</b> (where <code>z.infer</code> is a type-level trick like the ones you just learned), typed <code>fetch</code>, Node and Express, databases, React, <code>Result</code> types, migrating JavaScript projects, and testing your types.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

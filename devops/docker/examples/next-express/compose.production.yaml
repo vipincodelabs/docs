@@ -1,0 +1,60 @@
+# This is a complete deployment file. Use it by itself with -f, not as an override.
+name: docker-lab
+
+x-app-defaults: &app-defaults
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  backend:
+    <<: *app-defaults
+    image: ${IMAGE_NAMESPACE:?Set IMAGE_NAMESPACE}/backend:${APP_TAG:?Set APP_TAG}
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      APP_VERSION: ${APP_TAG:?Set APP_TAG}
+    expose:
+      - "4000"
+    mem_limit: 256m
+
+  frontend:
+    <<: *app-defaults
+    image: ${IMAGE_NAMESPACE:?Set IMAGE_NAMESPACE}/frontend:${APP_TAG:?Set APP_TAG}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      API_URL: http://backend:4000
+    expose:
+      - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 512m
+
+  edge:
+    <<: *app-defaults
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN to your public host name}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    mem_limit: 128m
+
+volumes:
+  caddy_data:
+  caddy_config:

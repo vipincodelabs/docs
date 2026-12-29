@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>07 · Search params as state — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="07">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 07 · Part 2 — Data in the URL</p>
+      <h1>Search params (query string) as state</h1>
+      <p class="lead">This is TanStack Router's superpower. The query string (<code>?status=active&amp;page=2</code>) becomes validated, typed state with defaults, like a <code>useState</code> that lives in the URL. We build TaskBoard's project list with a status filter, a search box, pagination and tabs.</p>
+      <div class="meta">
+        <span class="chip">⏱ 40 min</span>
+        <span class="chip">TaskBoard: step 5</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Why put state in the URL?</h2>
+    <p>Imagine the project list with a filter kept in <code>useState</code>. The user filters "archived", opens page 3, clicks a project, then presses Back. The filter is gone, they're on page 1. They copy the link to a colleague: the colleague sees something else. They refresh: gone again.</p>
+    <p>Put the same state in the URL and all of that just works:</p>
+    <div class="grid">
+      <div class="card"><h4>Refresh</h4><p><code>/projects?status=archived&amp;page=3</code> reloads to the same view.</p></div>
+      <div class="card"><h4>Back / forward</h4><p>Every filter change can be a history entry (or replace the current one; your choice).</p></div>
+      <div class="card"><h4>Share &amp; bookmark</h4><p>The link <em>is</em> the view. Support tickets get easier.</p></div>
+      <div class="card"><h4>Loaders can use it</h4><p>The route can load data for <code>page=3</code> <em>before</em> rendering (chapter 11).</p></div>
+    </div>
+    <p>The problem with plain query strings is that they're untyped text. Anyone can type <code>?page=banana</code>. TanStack Router solves that with <strong>validation</strong>: you describe the shape once, and every read and every link is typed and safe.</p>
+
+    <h2>validateSearch: describe the shape</h2>
+    <p>Each route can have a <code>validateSearch</code>. It receives the raw parsed search object and returns the typed one. With zod you just pass the schema:</p>
+    <script type="text/code" data-lang="ts" data-file="src/routes/_app/projects/-projects.search.ts">
+      import { z } from 'zod';
+
+      export const ProjectStatusFilter = { All: 'all', Active: 'active', Archived: 'archived' } as const;
+
+      export const projectsSearchSchema = z.object({
+        status: z.enum(['all', 'active', 'archived']).default('all').catch('all'),
+        q: z.string().max(100).default('').catch(''),
+        page: z.number().int().min(1).default(1).catch(1),
+      });
+
+      export type ProjectsSearch = z.infer<typeof projectsSearchSchema>;
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { projectsSearchSchema } from './-projects.search';
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        component: ProjectsPage,
+      });
+
+      function ProjectsPage() {
+        const { status, q, page } = Route.useSearch();
+        // status: 'all' | 'active' | 'archived'   q: string   page: number
+        return <p>Status {status}, search "{q}", page {page}</p>;
+      }
+    </script>
+    <p>Note the file name <code>-projects.search.ts</code>: the dash keeps it from becoming a route (chapter 4).</p>
+
+    <h3>.default() and .catch(): the two safety nets</h3>
+    <div class="table-wrap"><table>
+      <tr><th>URL</th><th>Without default/catch</th><th>With <code>.default(1).catch(1)</code></th></tr>
+      <tr><td><code>/projects</code> (no page)</td><td>Validation error → error screen</td><td><code>page = 1</code> (default)</td></tr>
+      <tr><td><code>/projects?page=3</code></td><td><code>page = 3</code></td><td><code>page = 3</code></td></tr>
+      <tr><td><code>/projects?page=banana</code></td><td>Validation error → error screen</td><td><code>page = 1</code> (catch)</td></tr>
+      <tr><td><code>/projects?page=-5</code></td><td>Validation error → error screen</td><td><code>page = 1</code> (catch)</td></tr>
+    </table></div>
+    <ul>
+      <li><code>.default(x)</code>: the value when the param is <strong>missing</strong>. It also makes the param <em>optional</em> in links, so <code>&lt;Link to="/projects"&gt;</code> doesn't force you to pass <code>search</code>.</li>
+      <li><code>.catch(x)</code>: the value when the param is <strong>wrong</strong>. A broken or old link never crashes the page.</li>
+    </ul>
+    <div class="callout tip">
+      <span class="callout-title">Always catch on search params</span>
+      <p>Search params come from users, old bookmarks, other apps and copy-paste. Treat them like form input. A page should never show an error screen because of <code>?tab=oldname</code>; it should fall back to a sensible default.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>modules/dashboard/validation/dashboard.search.ts</code> follows this exactly, with <code>.optional().catch(undefined)</code>: <code>homOverviewSearchSchema = z.object({ tab: needsActionTabSchema.optional().catch(undefined) })</code>. Its comment: "an unknown value falls back to the default instead of failing", and "tabs and ranges only, never personal data". The page picks the default when reading: <code>const { tab = NeedsActionTab.Critical } = route.useSearch();</code>. Both styles work: <code>.default()</code> in the schema, or <code>optional()</code> plus a default where you read it. The second keeps the URL free of defaults.</p>
+    </div>
+
+    <h3>Numbers are numbers (no coerce needed)</h3>
+    <p>By default TanStack Router parses each search value as JSON when it can. <code>?page=2</code> becomes the number <code>2</code>, <code>?done=true</code> the boolean <code>true</code>, and arrays/objects work too. So you write <code>z.number()</code>, not <code>z.coerce.number()</code>. (Path params are different: they're always strings, see chapter 6.)</p>
+
+    <h3>Other validators</h3>
+    <p>Because the router accepts any <a href="https://standardschema.dev">Standard Schema</a> library, Valibot or ArkType work the same way. You may also see two older styles in tutorials:</p>
+    <script type="text/code" data-lang="tsx">
+      // A plain function: you do the checking by hand
+      validateSearch: (search: Record<string, unknown>) => ({
+        page: Number(search.page ?? 1) || 1,
+      }),
+
+      // The zod adapter (from older setups / zod v3)
+      import { zodValidator, fallback } from '@tanstack/zod-adapter';
+      validateSearch: zodValidator(
+        z.object({ page: fallback(z.number(), 1).default(1) }),
+      ),
+    </script>
+    <p>With zod v4 you don't need the adapter; pass the schema directly as we do.</p>
+
+    <h2>Reading search params</h2>
+    <script type="text/code" data-lang="tsx">
+      // In the route file
+      const search = Route.useSearch();
+
+      // In a page in another file (modules)
+      const route = getRouteApi('/_app/projects/');
+      const { page } = route.useSearch();
+
+      // Only re-render when ONE value changes: select
+      const page = Route.useSearch({ select: (s) => s.page });
+
+      // Shared component under unknown routes
+      const search = useSearch({ strict: false }); // every search key of every route, all optional
+    </script>
+    <p><code>select</code> matters for performance: a component that only shows the page number won't re-render when the user types in the search box. Chapter 15 shows more.</p>
+    <p>Search params are also available (validated) in <code>beforeLoad</code> as <code>search</code>, and in <code>loaderDeps</code> (more below).</p>
+
+    <h2>Writing search params</h2>
+    <p>You never call <code>setState</code> for URL state. You <em>navigate</em> to a URL with new search params. There are two tools.</p>
+    <h3>With Link (best for clicks)</h3>
+    <script type="text/code" data-lang="tsx">
+      // A full new search object
+      <Link to="/projects" search={{ status: 'active', q: '', page: 1 }}>Active projects</Link>
+
+      // An updater: keep everything, change one key (most common)
+      <Link to="." search={(prev) => ({ ...prev, page: prev.page + 1 })}>Next page</Link>
+
+      // Typed! This is an error: 'done' is not a valid status
+      <Link to="/projects" search={{ status: 'done' }}>...</Link>
+    </script>
+    <p><code>to="."</code> means "the current route". Links with search are real anchors, so "open in new tab" keeps the filter.</p>
+    <h3>With navigate (best for inputs and code)</h3>
+    <script type="text/code" data-lang="tsx">
+      const navigate = Route.useNavigate(); // already "from" this route, so search is typed
+
+      navigate({ search: (prev) => ({ ...prev, status: 'archived', page: 1 }) });
+
+      // While typing: replace the history entry instead of adding one per keystroke
+      navigate({ search: (prev) => ({ ...prev, q: value, page: 1 }), replace: true });
+    </script>
+    <div class="callout info">
+      <span class="callout-title">replace: true — when?</span>
+      <p>Adding a history entry for every keystroke makes the Back button useless. Use <code>replace: true</code> for text inputs, sliders and toggles you change often. Leave it off for "big" moves like changing a tab or page, where Back should undo the move.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Reset the page when a filter changes</span>
+      <p>If you're on page 4 and change the status filter, there may be only 1 page of results. Always set <code>page: 1</code> when changing a filter or the search text.</p>
+    </div>
+
+    <h2>Build it: the TaskBoard project list</h2>
+    <p>Let's put it all together. A status filter, a debounced search box, a list and pagination, with all state in the URL.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute, Link } from '@tanstack/react-router';
+      import { api } from '@/lib/fake-api';
+      import { projectsSearchSchema } from './-projects.search';
+      import { SearchBox } from './-components/search-box';
+
+      const PAGE_SIZE = 10;
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        // The loader re-runs only when these values change (chapter 11)
+        loaderDeps: ({ search }) => ({ status: search.status, q: search.q, page: search.page }),
+        loader: ({ deps }) =>
+          api.listProjects({
+            status: deps.status === 'all' ? undefined : deps.status,
+            q: deps.q,
+            page: deps.page,
+            pageSize: PAGE_SIZE,
+          }),
+        component: ProjectsPage,
+      });
+
+      function ProjectsPage() {
+        const { status, q, page } = Route.useSearch();
+        const { items, total } = Route.useLoaderData();
+        const navigate = Route.useNavigate();
+        const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+        return (
+          <div className="flex flex-col gap-4">
+            {/* Status filter: links, so each is a real, shareable URL */}
+            <nav className="flex gap-2">
+              {(['all', 'active', 'archived'] as const).map((s) => (
+                <Link
+                  key={s}
+                  to="."
+                  search={(prev) => ({ ...prev, status: s, page: 1 })}
+                  className={s === status ? 'font-bold underline' : ''}
+                >
+                  {s}
+                </Link>
+              ))}
+            </nav>
+
+            <SearchBox
+              value={q}
+              onChange={(value) =>
+                navigate({ search: (prev) => ({ ...prev, q: value, page: 1 }), replace: true })
+              }
+            />
+
+            <ul>
+              {items.map((p) => (
+                <li key={p.id}>
+                  <Link to="/projects/$projectId" params={{ projectId: p.id }}>{p.name}</Link>
+                </li>
+              ))}
+            </ul>
+
+            <footer className="flex items-center gap-3">
+              <Link to="." search={(prev) => ({ ...prev, page: page - 1 })} disabled={page <= 1}>
+                Previous
+              </Link>
+              <span>Page {page} of {pages}</span>
+              <Link to="." search={(prev) => ({ ...prev, page: page + 1 })} disabled={page >= pages}>
+                Next
+              </Link>
+            </footer>
+          </div>
+        );
+      }
+    </script>
+    <p>The search box keeps its own text while typing, and only writes to the URL after a short pause. Otherwise every keystroke would navigate and re-run the loader.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/-components/search-box.tsx">
+      import { useEffect, useState } from 'react';
+
+      export function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+        const [text, setText] = useState(value);
+
+        // URL changed from outside (Back button, a link): show it
+        useEffect(() => setText(value), [value]);
+
+        // Write to the URL 300 ms after the user stops typing
+        useEffect(() => {
+          if (text === value) return;
+          const id = setTimeout(() => onChange(text), 300);
+          return () => clearTimeout(id);
+        }, [text, value, onChange]);
+
+        return (
+          <input
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Search projects"
+          />
+        );
+      }
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Local state is fine for the draft</span>
+      <p>"State in the URL" doesn't mean <em>every</em> keystroke. The draft text is local UI state; the committed search term is URL state. Same for a form: the inputs are local until you submit.</p>
+    </div>
+
+    <h2>Tabs in the URL</h2>
+    <p>Tabs are a classic: users expect a refresh or a shared link to open the same tab. Add a search param:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { z } from 'zod';
+
+      const DashboardTab = { Mine: 'mine', Team: 'team', Overdue: 'overdue' } as const;
+
+      export const Route = createFileRoute('/_app/dashboard')({
+        validateSearch: z.object({
+          tab: z.enum(DashboardTab).optional().catch(undefined),
+        }),
+        component: Dashboard,
+      });
+
+      function Dashboard() {
+        const { tab = DashboardTab.Mine } = Route.useSearch();
+        const navigate = Route.useNavigate();
+
+        return (
+          <div role="tablist">
+            {Object.values(DashboardTab).map((t) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={t === tab}
+                onClick={() => navigate({ search: (prev) => ({ ...prev, tab: t }) })}
+              >
+                {t}
+              </button>
+            ))}
+            {tab === DashboardTab.Mine && <p>My tasks…</p>}
+            {tab === DashboardTab.Team && <p>Team tasks…</p>}
+            {tab === DashboardTab.Overdue && <p>Overdue…</p>}
+          </div>
+        );
+      }
+    </script>
+    <p>Notice the <code>as const</code> object for the tab values: one source of truth, no bare strings scattered around (norevia does the same with <code>WorkTab</code>, <code>OperatorTab</code>).</p>
+
+    <h2>Arrays, objects and booleans</h2>
+    <p>Because values are JSON, rich state works without extra code:</p>
+    <script type="text/code" data-lang="tsx">
+      validateSearch: z.object({
+        priorities: z.array(z.enum(['low', 'medium', 'high'])).default([]).catch([]),
+        sort: z
+          .object({ by: z.enum(['name', 'created']), dir: z.enum(['asc', 'desc']) })
+          .default({ by: 'name', dir: 'asc' })
+          .catch({ by: 'name', dir: 'asc' }),
+        onlyMine: z.boolean().default(false).catch(false),
+      }),
+
+      // URL: ?priorities=["high","medium"]&sort={"by":"created","dir":"desc"}&onlyMine=true
+      // (URL-encoded in the address bar)
+    </script>
+    <p>It's handy, but keep URLs readable. A few flat keys (<code>?sort=created&amp;dir=desc</code>) are friendlier to humans than nested JSON. If you need a different format everywhere, the router accepts custom <code>parseSearch</code> / <code>stringifySearch</code> functions (for example with the <code>qs</code> library):</p>
+    <script type="text/code" data-lang="tsx">
+      import { createRouter, parseSearchWith, stringifySearchWith } from '@tanstack/react-router';
+      import qs from 'qs';
+
+      const router = createRouter({
+        routeTree,
+        parseSearch: parseSearchWith((value) => qs.parse(value)),
+        stringifySearch: stringifySearchWith((value) => qs.stringify(value)),
+      });
+    </script>
+    <p>Most apps never need this. Stick with the default unless you have a reason.</p>
+
+    <h2>Search params are inherited by children</h2>
+    <p>A child route sees its parents' validated search params, merged with its own. Put a search param on a <strong>layout</strong> and every page below it can read it, typed.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        validateSearch: z.object({
+          view: z.enum(['list', 'board']).optional().catch(undefined),
+        }),
+        component: ProjectLayout,
+      });
+
+      // In tasks.tsx (a child): Route.useSearch() includes `view` too
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/_app/admin.tsx</code> is a route whose <em>only</em> job is this: <code>validateSearch: z.object({ domain: domainSchema.optional().catch(undefined) })</code>. Every page under <code>/admin</code> inherits <code>?domain=plant|fm</code> (the Plant | FM switch in the sidebar). The shared hook <code>components/layout/use-domain-choice.ts</code> reads it with <code>useSearch({ strict: false })</code> (it's a shared component, it can't name one route) and writes it with <code>navigate({ to: '.', search: (prev) =&gt; ({ ...prev, domain }), replace: true })</code>.</p>
+    </div>
+
+    <h2>Search middlewares: keep or strip params</h2>
+    <p>Two common needs:</p>
+    <ol>
+      <li><strong>Keep</strong> a param across links automatically (e.g. <code>?domain</code> or <code>?view</code> should stick when you click around).</li>
+      <li><strong>Strip</strong> params that equal their default, so the URL stays clean (<code>/projects</code> instead of <code>/projects?status=all&amp;q=&amp;page=1</code>).</li>
+    </ol>
+    <p>Search middlewares do that. They run whenever a link or navigation to this route builds its search:</p>
+    <script type="text/code" data-lang="tsx">
+      import { createFileRoute, retainSearchParams, stripSearchParams } from '@tanstack/react-router';
+
+      const defaults = { status: 'all', q: '', page: 1 } as const;
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        search: {
+          middlewares: [
+            stripSearchParams(defaults),      // drop keys whose value equals the default
+          ],
+        },
+        component: ProjectsPage,
+      });
+
+      // On a layout: keep ?view on every link inside the project
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        validateSearch: z.object({ view: z.enum(['list', 'board']).optional().catch(undefined) }),
+        search: { middlewares: [retainSearchParams(['view'])] },
+      });
+    </script>
+    <p><code>retainSearchParams(true)</code> keeps <em>all</em> of the route's search params. You can also write your own middleware: a function <code>({ search, next }) =&gt; next(search)</code> that changes the search before or after the next one.</p>
+
+    <h2>Search + loaders: loaderDeps</h2>
+    <p>In the list above you saw <code>loaderDeps</code>. Here's the short version (chapter 11 has the full story):</p>
+    <ul>
+      <li>A loader does <em>not</em> get <code>search</code> directly. That's on purpose.</li>
+      <li>You pick the search values the loader depends on with <code>loaderDeps</code>. They become part of the loader's cache key.</li>
+      <li>When those values change, the loader runs again. When other search params change (say a UI-only <code>?panel=open</code>), it doesn't.</li>
+    </ul>
+    <script type="text/code" data-lang="tsx">
+      loaderDeps: ({ search: { status, q, page } }) => ({ status, q, page }),
+      loader: ({ deps }) => api.listProjects(deps),
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Don't return the whole search</span>
+      <p><code>loaderDeps: ({ search }) =&gt; search</code> works, but then <em>any</em> change in the query string reloads the data, even ones that don't affect it. Return only what the loader uses.</p>
+    </div>
+
+    <h2>Common mistakes</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Mistake</th><th>Why it hurts</th><th>Fix</th></tr>
+      <tr><td>Filter/page/tab in <code>useState</code></td><td>Lost on refresh, back, share</td><td>Move it to <code>validateSearch</code>.</td></tr>
+      <tr><td>No <code>.catch()</code></td><td>An old or edited link shows an error screen</td><td>Add <code>.catch(default)</code> to every key.</td></tr>
+      <tr><td>Reading <code>window.location.search</code></td><td>Untyped, not reactive</td><td><code>Route.useSearch()</code>.</td></tr>
+      <tr><td>Navigating on every keystroke</td><td>History spam, loader on every key</td><td>Debounce + <code>replace: true</code>.</td></tr>
+      <tr><td>Not resetting <code>page</code> on filter change</td><td>Empty page 4 of 1</td><td><code>{ ...prev, status, page: 1 }</code>.</td></tr>
+      <tr><td>Overwriting search: <code>search={{ page: 2 }}</code></td><td>Drops the other filters</td><td>Use the updater: <code>(prev) =&gt; ({ ...prev, page: 2 })</code>.</td></tr>
+      <tr><td>Emails, names, tokens in search (<code>?email=…</code>)</td><td>URLs end up in logs, history, analytics, Referer headers</td><td>Only ids, tabs, filters. Never personal data or secrets.</td></tr>
+      <tr><td><code>loaderDeps</code> returns everything</td><td>Pointless reloads</td><td>Return only what the loader uses.</td></tr>
+    </table></div>
+    <div class="callout danger">
+      <span class="callout-title">Personal data never goes in the URL</span>
+      <p>The URL is copied into browser history, server access logs, proxy logs, error trackers and the <code>Referer</code> header sent to other sites. Searching users by email? Send it in a POST body or keep it in component state, not in <code>?q=</code>. Norevia's AGENTS.md rule 9: "No personal data in URLs, logs or error tracking."</p>
+    </div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Build the project list above. Filter "archived", go to page 2, open a project, press Back. Is everything still there?</li>
+        <li>Type <code>?page=banana&amp;status=lol</code> by hand. The page should show page 1 / all, with no error.</li>
+        <li>Add <code>stripSearchParams</code> and confirm <code>/projects</code> stays clean on the defaults.</li>
+        <li>Add a <code>?view=list|board</code> param on the project layout with <code>retainSearchParams(['view'])</code>. Switch tabs: does <code>view</code> stay?</li>
+        <li>Add a priority multi-filter as an array param. Look at how the URL is encoded.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

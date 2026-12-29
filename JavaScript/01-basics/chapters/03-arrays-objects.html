@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3. Arrays, Objects &amp; Collections — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b3">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 3 — Arrays, Objects &amp; Collections</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 03</span>
+      <h1 style="border:0;margin-top:8px">Arrays, Objects &amp; Collections</h1>
+      <p class="lead">Real programs work with <b>lots</b> of data: a list of products, a user with a name and an email, a set of tags. This chapter teaches the containers JavaScript gives you to hold that data — <b>arrays</b>, <b>objects</b>, <b>Map</b> and <b>Set</b> — and the tools to search, sort, change, group and save it.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3.5 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 53 runnable examples</span>
+        <span class="pill">🗺️ 20 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How arrays work: indexes, <code>length</code>, adding and removing items</li>
+            <li>The big three: <code>map</code>, <code>filter</code> and <code>reduce</code></li>
+            <li>Searching and sorting arrays (and the sort trap with numbers)</li>
+            <li>Methods that change an array vs methods that return a new one</li>
+            <li>Objects, nested data, destructuring, spread and rest, <code>?.</code></li>
+            <li>Grouping data, <code>Map</code>, <code>Set</code>, <code>WeakMap</code> and JSON</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Variables, types, loops and conditions (<a href="01-fundamentals.html">Chapter 1</a>)</li>
+            <li>Arrow functions and callbacks (<a href="02-functions.html">Chapter 2</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Most array methods take a <b>callback</b>: a small function that you give to the method, and the method calls it for each item. If <code>x =&gt; x * 2</code> looks strange, read the arrow functions and callbacks sections of Chapter 2 first.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <!-- ======================================================
+           1. ARRAYS
+           ====================================================== -->
+      <h2 id="arrays"><span class="sec-num">01</span> Arrays Fundamentals</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>array</b> is an <b>ordered list</b> of values kept in one variable. Each value is called an <b>element</b> (or item). Each element has a position number called its <b>index</b>. Indexes start at <b>0</b>, not 1.</p>
+      </div>
+
+      <p>Think of a train. The train is the array. Each coach holds one value. Coaches are numbered from 0. To get a value, you ask for the coach number: <code>train[2]</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="An array is a row of boxes numbered from 0">
+          <text class="d-mono" x="20" y="34">const fruits = ["apple", "banana", "cherry", "mango"];</text>
+          <g class="c-blue"><rect class="d-tint" x="60" y="70" width="150" height="70" rx="10"/></g>
+          <g class="c-blue"><rect class="d-tint" x="220" y="70" width="150" height="70" rx="10"/></g>
+          <g class="c-blue"><rect class="d-tint" x="380" y="70" width="150" height="70" rx="10"/></g>
+          <g class="c-blue"><rect class="d-tint" x="540" y="70" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="135" y="111">"apple"</text>
+          <text class="d-strong d-center" x="295" y="111">"banana"</text>
+          <text class="d-strong d-center" x="455" y="111">"cherry"</text>
+          <text class="d-strong d-center" x="615" y="111">"mango"</text>
+          <text class="d-mono d-center" x="135" y="165">index 0</text>
+          <text class="d-mono d-center" x="295" y="165">index 1</text>
+          <text class="d-mono d-center" x="455" y="165">index 2</text>
+          <text class="d-mono d-center" x="615" y="165">index 3</text>
+          <text class="d-muted d-center" x="135" y="192">fruits[0]</text>
+          <text class="d-muted d-center" x="295" y="192">fruits[1]</text>
+          <text class="d-muted d-center" x="455" y="192">fruits[2]</text>
+          <text class="d-muted d-center" x="615" y="192">fruits[3]</text>
+          <text class="d-text" x="700" y="111">length 4</text>
+        </svg>
+        <figcaption>4 elements, indexes 0 to 3. The <b>last index</b> is always <code>length - 1</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="array-basics.js"><code>// 1. Make an array with square brackets [ ]
+const fruits = ["apple", "banana", "cherry", "mango"];
+
+// 2. Read one element by its index
+console.log(fruits[0]);                  // "apple"  (first)
+console.log(fruits[2]);                  // "cherry"
+console.log(fruits[fruits.length - 1]);  // "mango"  (last)
+
+// 3. How many elements?
+console.log(fruits.length);              // 4
+
+// 4. Asking for an index that does not exist is NOT an error
+console.log(fruits[10]);                 // undefined
+
+// 5. Change an element by its index
+fruits[1] = "blueberry";
+console.log(fruits);
+
+// 6. An array can hold any types, even mixed (but usually keep one type)
+const mixed = [42, "hi", true, null, [1, 2], { name: "Asha" }];
+console.log(mixed.length);               // 6</code></pre>
+
+      <h3 id="array-is-object">Is an array a special type?</h3>
+      <p>No. In JavaScript an array is a special kind of <b>object</b>. That is why <code>typeof</code> does not help you here. Use <code>Array.isArray()</code> to check if something is an array.</p>
+
+<pre data-run data-title="is-array.js"><code>const list = [1, 2, 3];
+
+console.log(typeof list);           // "object"  — not helpful!
+console.log(Array.isArray(list));   // true      — use this
+console.log(Array.isArray("123"));  // false
+
+// const stops you from REPLACING the array,
+// but you can still CHANGE what is inside it
+const scores = [10, 20];
+scores[0] = 99;          // allowed
+console.log(scores);     // [99, 20]
+// scores = [];          // TypeError: Assignment to constant variable</code></pre>
+
+      <h3 id="looping-arrays">Looping over an array</h3>
+      <p>You met loops in Chapter 1. There are three common ways to visit every element. Pick <code>for...of</code> when you only need the values, and a classic <code>for</code> when you need the index too. <code>forEach</code> takes a callback.</p>
+
+<pre data-run data-title="array-loops.js"><code>const colors = ["red", "green", "blue"];
+
+// 1. for...of — simplest, gives each value
+for (const color of colors) {
+  console.log("for...of:", color);
+}
+
+// 2. classic for — when you need the index
+for (let i = 0; i &lt; colors.length; i++) {
+  console.log(`for: index ${i} is ${colors[i]}`);
+}
+
+// 3. forEach — calls your function for each element
+colors.forEach((color, index) =&gt; {
+  console.log("forEach:", index, color);
+});
+
+// entries() gives [index, value] pairs to for...of
+for (const [i, color] of colors.entries()) {
+  console.log("entries:", i, color);
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">You can't stop a forEach</span><code>break</code> does not work inside <code>forEach</code>. If you may need to stop early, use <code>for...of</code> (with <code>break</code>), or a search method like <code>find</code> or <code>some</code> that stops by itself (section 4).</div>
+
+      <h3 id="making-arrays">Other ways to make an array</h3>
+
+<pre data-run data-title="make-arrays.js"><code>const empty = [];                       // empty array
+const letters = "hello".split("");      // from a string
+console.log(letters);                   // ["h","e","l","l","o"]
+
+const numbers = Array.of(7);            // [7]
+console.log(numbers);
+
+// Careful: new Array(7) makes 7 EMPTY slots, not [7]
+const holes = new Array(7);
+console.log(holes.length);              // 7
+
+// join() goes the other way: array → string
+console.log(["a", "b", "c"].join("-")); // "a-b-c"</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">Why start at 0?</span>The index is really "how many steps from the start". The first element is <b>0 steps</b> away from the start, the second is 1 step away, and so on. Most programming languages count this way.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An array is an ordered list: <code>[a, b, c]</code>. Indexes start at <b>0</b>; the last is <code>length - 1</code>.</li>
+          <li>Read and write with <code>arr[i]</code>. A missing index gives <code>undefined</code>, not an error.</li>
+          <li><code>typeof []</code> is <code>"object"</code>; check with <code>Array.isArray()</code>.</li>
+          <li><code>const</code> arrays can still change inside; you just can't assign a new array.</li>
+          <li>Loop with <code>for...of</code>, classic <code>for</code>, or <code>forEach</code> (which can't <code>break</code>).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. ARRAY MODIFY
+           ====================================================== -->
+      <h2 id="array-modify"><span class="sec-num">02</span> Array Indexing and Modification</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Arrays grow and shrink. Four short methods add or remove one item at an <b>end</b>: <code>push</code> / <code>pop</code> work at the <b>back</b>, <code>unshift</code> / <code>shift</code> work at the <b>front</b>. <code>splice</code> can add or remove items <b>anywhere</b>. These methods <b>mutate</b> the array: they change the original.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="unshift and shift work at the front, push and pop at the back">
+          <g class="c-blue"><rect class="d-tint" x="230" y="80" width="70" height="56" rx="8"/></g>
+          <g class="c-blue"><rect class="d-tint" x="310" y="80" width="70" height="56" rx="8"/></g>
+          <g class="c-blue"><rect class="d-tint" x="390" y="80" width="70" height="56" rx="8"/></g>
+          <g class="c-blue"><rect class="d-tint" x="470" y="80" width="70" height="56" rx="8"/></g>
+          <text class="d-strong d-center" x="265" y="114">"b"</text>
+          <text class="d-strong d-center" x="345" y="114">"c"</text>
+          <text class="d-strong d-center" x="425" y="114">"d"</text>
+          <text class="d-strong d-center" x="505" y="114">"e"</text>
+          <text class="d-muted d-center" x="385" y="160">the array</text>
+
+          <g class="c-green"><rect class="d-tint" x="40" y="30" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="57">unshift("a")</text>
+          <line class="d-line" x1="180" y1="56" x2="226" y2="92" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <g class="c-red"><rect class="d-tint" x="40" y="146" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="173">shift()</text>
+          <line class="d-line" x1="228" y1="126" x2="182" y2="162" marker-end="url(#arrow-red)" style="stroke:var(--red)"/>
+
+          <g class="c-green"><rect class="d-tint" x="580" y="30" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="650" y="57">push("f")</text>
+          <line class="d-line" x1="580" y1="56" x2="544" y2="92" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <g class="c-red"><rect class="d-tint" x="580" y="146" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="650" y="173">pop()</text>
+          <line class="d-line" x1="542" y1="126" x2="578" y2="162" marker-end="url(#arrow-red)" style="stroke:var(--red)"/>
+
+          <text class="d-muted d-center" x="110" y="212">FRONT (index 0)</text>
+          <text class="d-muted d-center" x="650" y="212">BACK (last index)</text>
+        </svg>
+        <figcaption>Green arrows <b>add</b> an item, red arrows <b>remove</b> one. Working at the back (<code>push</code>/<code>pop</code>) is fast. Working at the front has to move every other item along by one.</figcaption>
+      </figure>
+
+<pre data-run data-title="push-pop.js"><code>const queue = ["b", "c", "d"];
+
+queue.push("e");          // add to the back → returns the new length
+console.log(queue);       // ["b","c","d","e"]
+
+queue.unshift("a");       // add to the front
+console.log(queue);       // ["a","b","c","d","e"]
+
+const last = queue.pop(); // remove from the back → returns the removed item
+console.log(last, queue); // "e" ["a","b","c","d"]
+
+const first = queue.shift(); // remove from the front
+console.log(first, queue);   // "a" ["b","c","d"]
+
+// push can take many items at once
+queue.push("x", "y");
+console.log(queue);       // ["b","c","d","x","y"]
+
+// pop on an empty array gives undefined (no error)
+console.log([].pop());    // undefined</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Stack and queue</span>A <b>stack</b> is like a pile of plates: last in, first out. Use <code>push</code> + <code>pop</code>. A <b>queue</b> is like a line at a shop: first in, first out. Use <code>push</code> + <code>shift</code>. The browser "Back" button is a stack; a print queue is a queue.</div>
+
+      <h3 id="at-method">Reading from the end with <code>at()</code></h3>
+      <p><code>arr.at(i)</code> works like <code>arr[i]</code>, but it also accepts <b>negative</b> numbers that count from the end. <code>at(-1)</code> is the last item, <code>at(-2)</code> the one before it. It's much easier to read than <code>arr[arr.length - 1]</code>.</p>
+
+<pre data-run data-title="at.js"><code>const steps = ["wake", "brush", "eat", "code"];
+
+console.log(steps.at(0));    // "wake"
+console.log(steps.at(-1));   // "code"  (last)
+console.log(steps.at(-2));   // "eat"
+
+console.log(steps[-1]);      // undefined — brackets do NOT count from the end</code></pre>
+
+      <h3 id="splice">splice: the Swiss-army knife</h3>
+      <p><code>arr.splice(start, deleteCount, ...newItems)</code> goes to index <code>start</code>, <b>removes</b> <code>deleteCount</code> items there, and <b>inserts</b> any new items in their place. It returns an array of the removed items.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="splice removes items at a position and inserts new ones">
+          <text class="d-mono" x="20" y="30">nums.splice(1, 2, "X", "Y", "Z")</text>
+          <text class="d-muted" x="20" y="60">before</text>
+          <g class="c-blue"><rect class="d-tint" x="110" y="42" width="70" height="40" rx="6"/></g>
+          <g class="c-red"><rect class="d-tint" x="190" y="42" width="70" height="40" rx="6"/></g>
+          <g class="c-red"><rect class="d-tint" x="270" y="42" width="70" height="40" rx="6"/></g>
+          <g class="c-blue"><rect class="d-tint" x="350" y="42" width="70" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="145" y="67">10</text>
+          <text class="d-strong d-center" x="225" y="67">20</text>
+          <text class="d-strong d-center" x="305" y="67">30</text>
+          <text class="d-strong d-center" x="385" y="67">40</text>
+          <text class="d-small d-text d-center" x="145" y="98">0</text>
+          <text class="d-small d-text d-center" x="225" y="98">1 ← start</text>
+          <text class="d-small d-text d-center" x="305" y="98">2</text>
+          <text class="d-small d-text d-center" x="385" y="98">3</text>
+          <path class="d-line" d="M265,104 L265,130" marker-end="url(#arrow-red)" style="stroke:var(--red)"/>
+          <text class="d-text" x="460" y="60">removed (deleteCount = 2)</text>
+          <text class="d-mono" x="460" y="82">returns [20, 30]</text>
+
+          <text class="d-muted" x="20" y="170">after</text>
+          <g class="c-blue"><rect class="d-tint" x="110" y="150" width="70" height="40" rx="6"/></g>
+          <g class="c-green"><rect class="d-tint" x="190" y="150" width="70" height="40" rx="6"/></g>
+          <g class="c-green"><rect class="d-tint" x="270" y="150" width="70" height="40" rx="6"/></g>
+          <g class="c-green"><rect class="d-tint" x="350" y="150" width="70" height="40" rx="6"/></g>
+          <g class="c-blue"><rect class="d-tint" x="430" y="150" width="70" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="145" y="175">10</text>
+          <text class="d-strong d-center" x="225" y="175">"X"</text>
+          <text class="d-strong d-center" x="305" y="175">"Y"</text>
+          <text class="d-strong d-center" x="385" y="175">"Z"</text>
+          <text class="d-strong d-center" x="465" y="175">40</text>
+          <text class="d-text" x="530" y="175">inserted 3 new items</text>
+          <text class="d-muted" x="110" y="216">the ORIGINAL array changed (mutated)</text>
+        </svg>
+        <figcaption><code>splice</code> = go to a position, cut some items out, glue new ones in.</figcaption>
+      </figure>
+
+<pre data-run data-title="splice.js"><code>const nums = [10, 20, 30, 40];
+
+// remove 2 items from index 1, insert "X", "Y", "Z"
+const removed = nums.splice(1, 2, "X", "Y", "Z");
+console.log(removed);   // [20, 30]
+console.log(nums);      // [10, "X", "Y", "Z", 40]
+
+// only REMOVE: deleteCount, no new items
+const todo = ["wash", "cook", "read", "sleep"];
+todo.splice(2, 1);      // remove "read"
+console.log(todo);      // ["wash","cook","sleep"]
+
+// only INSERT: deleteCount = 0
+todo.splice(1, 0, "shop");
+console.log(todo);      // ["wash","shop","cook","sleep"]
+
+// remove an item by value: find its index first
+const i = todo.indexOf("cook");
+if (i !== -1) todo.splice(i, 1);
+console.log(todo);      // ["wash","shop","sleep"]</code></pre>
+
+      <h3 id="slice-vs-splice">slice vs splice (they sound the same!)</h3>
+      <div class="compare">
+        <div class="bad"><span class="label">✂️ splice — CHANGES the array</span>
+<pre data-run data-title="splice-mutates.js"><code>const a = [1, 2, 3, 4, 5];
+const part = a.splice(1, 3);
+console.log(part); // [2, 3, 4]
+console.log(a);    // [1, 5]  ← changed!</code></pre>
+        </div>
+        <div class="good"><span class="label">📋 slice — makes a COPY of a part</span>
+<pre data-run data-title="slice-copies.js"><code>const a = [1, 2, 3, 4, 5];
+const part = a.slice(1, 4); // end not included
+console.log(part); // [2, 3, 4]
+console.log(a);    // [1, 2, 3, 4, 5] ← same</code></pre>
+        </div>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">Mutating vs non-mutating</span>A method that <b>mutates</b> changes the original array. Anybody else who uses that same array sees the change, which can cause surprising bugs. Methods that <b>return a new array</b> are safer. Section 6 shows the new non-mutating versions of <code>sort</code>, <code>reverse</code> and <code>splice</code>. Why "anybody else sees it" is explained in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2 (value vs reference)</a>.</div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>What it does</th><th>Returns</th><th>Changes original?</th></tr>
+        <tr><td><code>push(x)</code></td><td>add to the back</td><td>new length</td><td>yes</td></tr>
+        <tr><td><code>pop()</code></td><td>remove from the back</td><td>removed item</td><td>yes</td></tr>
+        <tr><td><code>unshift(x)</code></td><td>add to the front</td><td>new length</td><td>yes</td></tr>
+        <tr><td><code>shift()</code></td><td>remove from the front</td><td>removed item</td><td>yes</td></tr>
+        <tr><td><code>splice(i, n, ...)</code></td><td>remove / insert anywhere</td><td>array of removed items</td><td>yes</td></tr>
+        <tr><td><code>slice(a, b)</code></td><td>copy a part</td><td>new array</td><td>no</td></tr>
+        <tr><td><code>at(i)</code></td><td>read (negative = from end)</td><td>the item</td><td>no</td></tr>
+        <tr><td><code>concat(b)</code></td><td>join arrays</td><td>new array</td><td>no</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>push</code>/<code>pop</code> = back, <code>unshift</code>/<code>shift</code> = front. All four mutate.</li>
+          <li><code>at(-1)</code> reads the last item; <code>arr[-1]</code> does not work.</li>
+          <li><code>splice(start, deleteCount, ...items)</code> removes and inserts anywhere and changes the array.</li>
+          <li><code>slice(start, end)</code> copies a part and leaves the original alone.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. MAP FILTER REDUCE
+           ====================================================== -->
+      <h2 id="map-filter-reduce"><span class="sec-num">03</span> Array Methods: map, filter, reduce</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>These three methods replace most of the loops you will ever write. Each one takes a <b>callback</b> and runs it for every element.</p>
+        <p><b>map</b> = change every item → a new array of the <b>same length</b>.<br><b>filter</b> = keep only items that pass a test → a new, <b>shorter or equal</b> array.<br><b>reduce</b> = combine all items into <b>one value</b> (a total, an object, anything).</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="map changes each item, filter keeps some items, reduce combines all items into one">
+          <text class="d-strong" x="20" y="40">map</text>
+          <text class="d-mono" x="20" y="62">x =&gt; x * 2</text>
+          <g class="c-blue"><rect class="d-tint" x="170" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="220" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="270" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="320" y="22" width="44" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="192" y="48">1</text><text class="d-strong d-center" x="242" y="48">2</text><text class="d-strong d-center" x="292" y="48">3</text><text class="d-strong d-center" x="342" y="48">4</text>
+          <line class="d-line" x1="380" y1="42" x2="480" y2="42" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="500" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="550" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="600" y="22" width="44" height="40" rx="6"/><rect class="d-tint" x="650" y="22" width="44" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="522" y="48">2</text><text class="d-strong d-center" x="572" y="48">4</text><text class="d-strong d-center" x="622" y="48">6</text><text class="d-strong d-center" x="672" y="48">8</text>
+          <text class="d-muted" x="500" y="84">same length, new values</text>
+
+          <text class="d-strong" x="20" y="140">filter</text>
+          <text class="d-mono" x="20" y="162">x =&gt; x % 2 === 0</text>
+          <g class="c-blue"><rect class="d-tint" x="170" y="122" width="44" height="40" rx="6"/><rect class="d-tint" x="270" y="122" width="44" height="40" rx="6"/></g>
+          <g class="c-green"><rect class="d-tint" x="220" y="122" width="44" height="40" rx="6"/><rect class="d-tint" x="320" y="122" width="44" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="192" y="148">1</text><text class="d-strong d-center" x="242" y="148">2</text><text class="d-strong d-center" x="292" y="148">3</text><text class="d-strong d-center" x="342" y="148">4</text>
+          <line class="d-line" x1="380" y1="142" x2="480" y2="142" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="500" y="122" width="44" height="40" rx="6"/><rect class="d-tint" x="550" y="122" width="44" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="522" y="148">2</text><text class="d-strong d-center" x="572" y="148">4</text>
+          <text class="d-muted" x="500" y="184">only the items that passed</text>
+
+          <text class="d-strong" x="20" y="240">reduce</text>
+          <text class="d-mono" x="20" y="262">(sum, x) =&gt;</text>
+          <text class="d-mono" x="20" y="282">  sum + x, 0</text>
+          <g class="c-blue"><rect class="d-tint" x="170" y="222" width="44" height="40" rx="6"/><rect class="d-tint" x="220" y="222" width="44" height="40" rx="6"/><rect class="d-tint" x="270" y="222" width="44" height="40" rx="6"/><rect class="d-tint" x="320" y="222" width="44" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="192" y="248">1</text><text class="d-strong d-center" x="242" y="248">2</text><text class="d-strong d-center" x="292" y="248">3</text><text class="d-strong d-center" x="342" y="248">4</text>
+          <line class="d-line" x1="380" y1="242" x2="480" y2="242" marker-end="url(#arrow)"/>
+          <g class="c-yellow"><rect class="d-tint" x="500" y="222" width="70" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="535" y="248">10</text>
+          <text class="d-muted" x="500" y="284">one single value</text>
+        </svg>
+        <figcaption>None of the three changes the original array. <code>map</code> and <code>filter</code> give back a <b>new array</b>; <code>reduce</code> gives back <b>whatever you build</b>.</figcaption>
+      </figure>
+
+      <h3 id="map">map: change every item</h3>
+      <p>The callback gets each element and <b>returns</b> the new value for that spot. Whatever you return goes into the new array. If you forget to return, you get <code>undefined</code> in every spot.</p>
+
+<pre data-run data-title="map.js"><code>const prices = [100, 250, 40];
+
+// add 18% tax to every price
+const withTax = prices.map((p) =&gt; p * 1.18);
+console.log(withTax);        // [118, 295, 47.2]
+console.log(prices);         // [100, 250, 40]  ← original is untouched
+
+// turn objects into strings
+const users = [
+  { name: "Asha", age: 28 },
+  { name: "Ravi", age: 35 },
+];
+const names = users.map((u) =&gt; u.name);
+console.log(names);          // ["Asha", "Ravi"]
+
+// the callback also gets the index
+const labels = names.map((name, i) =&gt; `${i + 1}. ${name}`);
+console.log(labels);         // ["1. Asha", "2. Ravi"]
+
+// ❌ common mistake: curly braces with no return
+const broken = prices.map((p) =&gt; { p * 2 });
+console.log(broken);         // [undefined, undefined, undefined]</code></pre>
+
+      <h3 id="filter">filter: keep items that pass a test</h3>
+      <p>The callback returns <code>true</code> (keep) or <code>false</code> (drop). Truthy and falsy values work too (Chapter 1).</p>
+
+<pre data-run data-title="filter.js"><code>const ages = [12, 25, 17, 40, 15, 33];
+
+const adults = ages.filter((age) =&gt; age &gt;= 18);
+console.log(adults);         // [25, 40, 33]
+
+const products = [
+  { name: "Pen", price: 10, inStock: true },
+  { name: "Bag", price: 900, inStock: false },
+  { name: "Book", price: 250, inStock: true },
+];
+const available = products.filter((p) =&gt; p.inStock);
+console.log(available.map((p) =&gt; p.name)); // ["Pen", "Book"]
+
+// a neat trick: remove all falsy values (empty strings, null, 0 ...)
+const messy = ["a", "", null, "b", undefined, "c"];
+console.log(messy.filter(Boolean)); // ["a", "b", "c"]
+
+// nothing passes → empty array (never undefined)
+console.log(ages.filter((a) =&gt; a &gt; 100)); // []</code></pre>
+
+      <h3 id="reduce">reduce: boil everything down to one value</h3>
+      <p><code>reduce</code> is the hardest of the three, so let's go slowly. It keeps a running result called the <b>accumulator</b> (think "the total so far"). For every element it calls your callback with <code>(accumulator, element)</code>, and what you return becomes the accumulator for the next element. The second argument to <code>reduce</code> is the <b>starting value</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="reduce step by step: accumulator 0, then 1, 3, 6, 10">
+          <text class="d-mono" x="20" y="26">[1, 2, 3, 4].reduce((sum, x) =&gt; sum + x, 0)</text>
+          <g class="c-yellow"><rect class="d-solid" x="20" y="60" width="80" height="50" rx="10"/></g>
+          <text class="d-center" x="60" y="91" style="font:800 17px var(--font);fill:#111">0</text>
+          <text class="d-muted d-center" x="60" y="132">start</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="170" y="60" width="80" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="210" y="91">1</text>
+          <text class="d-mono d-center" x="210" y="132">0 + 1</text>
+          <g class="c-yellow"><rect class="d-tint" x="320" y="60" width="80" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="360" y="91">3</text>
+          <text class="d-mono d-center" x="360" y="132">1 + 2</text>
+          <g class="c-yellow"><rect class="d-tint" x="470" y="60" width="80" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="510" y="91">6</text>
+          <text class="d-mono d-center" x="510" y="132">3 + 3</text>
+          <g class="c-green"><rect class="d-solid" x="620" y="60" width="80" height="50" rx="10"/></g>
+          <text class="d-center" x="660" y="91" style="font:800 17px var(--font);fill:#111">10</text>
+          <text class="d-mono d-center" x="660" y="132">6 + 4</text>
+
+          <line class="d-line" x1="100" y1="85" x2="166" y2="85" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="250" y1="85" x2="316" y2="85" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="400" y1="85" x2="466" y2="85" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="550" y1="85" x2="616" y2="85" marker-end="url(#arrow)"/>
+          <text class="d-small d-text d-center" x="133" y="76">x = 1</text>
+          <text class="d-small d-text d-center" x="283" y="76">x = 2</text>
+          <text class="d-small d-text d-center" x="433" y="76">x = 3</text>
+          <text class="d-small d-text d-center" x="583" y="76">x = 4</text>
+          <text class="d-text" x="20" y="180">Each box is the accumulator (sum) after one step. The last box is the result.</text>
+        </svg>
+        <figcaption>The accumulator is passed along like a bucket, collecting each element.</figcaption>
+      </figure>
+
+<pre data-run data-title="reduce.js"><code>const nums = [1, 2, 3, 4];
+
+// 1. a sum — log every step to see how it works
+const total = nums.reduce((sum, x) =&gt; {
+  console.log(`sum = ${sum}, x = ${x} → ${sum + x}`);
+  return sum + x;
+}, 0);
+console.log("total:", total);              // 10
+
+// 2. cart total from objects
+const cart = [
+  { item: "Pen", price: 10, qty: 3 },
+  { item: "Book", price: 250, qty: 1 },
+];
+const bill = cart.reduce((sum, line) =&gt; sum + line.price * line.qty, 0);
+console.log("bill:", bill);                // 280
+
+// 3. the biggest number
+const max = [5, 41, 9, 23].reduce((best, x) =&gt; (x &gt; best ? x : best));
+console.log("max:", max);                  // 41
+
+// 4. build an OBJECT: count words
+const words = ["cat", "dog", "cat", "bird", "cat"];
+const counts = words.reduce((acc, w) =&gt; {
+  acc[w] = (acc[w] ?? 0) + 1;
+  return acc;                              // always return the accumulator!
+}, {});
+console.log(counts);                       // { cat: 3, dog: 1, bird: 1 }</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Always give a starting value</span>If you leave out the second argument, <code>reduce</code> uses the first element as the start. That works for sums, but on an <b>empty array</b> it throws <code>TypeError: Reduce of empty array with no initial value</code>. Writing <code>, 0)</code> or <code>, {})</code> avoids this.</div>
+
+      <h3 id="chaining">Chaining: map, filter and reduce together</h3>
+      <p>Because <code>map</code> and <code>filter</code> return arrays, you can call the next method right after the dot. Read a chain from top to bottom, like a recipe.</p>
+
+<pre data-run data-title="chaining.js"><code>const orders = [
+  { id: 1, amount: 1200, status: "paid" },
+  { id: 2, amount: 300, status: "cancelled" },
+  { id: 3, amount: 800, status: "paid" },
+  { id: 4, amount: 150, status: "paid" },
+];
+
+// "What is the total of paid orders, after a 10% discount?"
+const result = orders
+  .filter((o) =&gt; o.status === "paid")   // keep paid      → 3 orders
+  .map((o) =&gt; o.amount * 0.9)           // apply discount → [1080, 720, 135]
+  .reduce((sum, a) =&gt; sum + a, 0);      // add them up    → 1935
+
+console.log(result);</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Manual loop</span>
+<pre data-title="loop-version.js"><code>const names = [];
+for (const u of users) {
+  if (u.active) {
+    names.push(u.name.toUpperCase());
+  }
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ filter + map</span>
+<pre data-title="method-version.js"><code>const names = users
+  .filter((u) =&gt; u.active)
+  .map((u) =&gt; u.name.toUpperCase());</code></pre>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">forEach vs map</span>Use <code>map</code> when you want a <b>new array</b> back. Use <code>forEach</code> when you only want to <b>do something</b> with each item (like print it) and need nothing back. <code>forEach</code> always returns <code>undefined</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>map</code>: same length, each item changed. Don't forget to <b>return</b>.</li>
+          <li><code>filter</code>: keep items where the callback returns truthy. <code>filter(Boolean)</code> removes falsy values.</li>
+          <li><code>reduce(fn, start)</code>: an accumulator collects every item into one value. Always pass <code>start</code>.</li>
+          <li>None of them changes the original array, so you can chain them.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. SEARCHING
+           ====================================================== -->
+      <h2 id="searching"><span class="sec-num">04</span> Searching Arrays</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Searching means asking a question about an array. The right method depends on <b>what answer you want</b>: the item itself, its position, or just yes / no.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Choose a search method by the answer you want">
+          <g class="c-purple"><rect class="d-tint" x="270" y="10" width="220" height="50" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="41">What do you want back?</text>
+          <line class="d-line" x1="330" y1="60" x2="130" y2="104" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="380" y1="60" x2="380" y2="104" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="430" y1="60" x2="630" y2="104" marker-end="url(#arrow)"/>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="108" width="220" height="140" rx="12"/></g>
+          <text class="d-strong" x="38" y="136">The ITEM</text>
+          <text class="d-mono" x="38" y="164">find(fn)</text>
+          <text class="d-mono" x="38" y="188">findLast(fn)</text>
+          <text class="d-muted" x="38" y="226">or undefined</text>
+
+          <g class="c-green"><rect class="d-tint" x="270" y="108" width="220" height="140" rx="12"/></g>
+          <text class="d-strong" x="288" y="136">Its INDEX</text>
+          <text class="d-mono" x="288" y="164">findIndex(fn)</text>
+          <text class="d-mono" x="288" y="188">findLastIndex(fn)</text>
+          <text class="d-mono" x="288" y="212">indexOf(value)</text>
+          <text class="d-muted" x="288" y="236">or -1</text>
+
+          <g class="c-orange"><rect class="d-tint" x="520" y="108" width="220" height="140" rx="12"/></g>
+          <text class="d-strong" x="538" y="136">YES or NO</text>
+          <text class="d-mono" x="538" y="164">includes(value)</text>
+          <text class="d-mono" x="538" y="188">some(fn)</text>
+          <text class="d-mono" x="538" y="212">every(fn)</text>
+          <text class="d-muted" x="538" y="236">true / false</text>
+        </svg>
+        <figcaption>Methods that take a <b>function</b> (<code>fn</code>) can test anything. Methods that take a <b>value</b> just compare with <code>===</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="find.js"><code>const users = [
+  { id: 1, name: "Asha", role: "admin" },
+  { id: 2, name: "Ravi", role: "user" },
+  { id: 3, name: "Meena", role: "admin" },
+];
+
+// find → the FIRST item that matches (then it stops looking)
+const ravi = users.find((u) =&gt; u.id === 2);
+console.log(ravi);                        // { id: 2, name: "Ravi", role: "user" }
+
+// no match → undefined
+console.log(users.find((u) =&gt; u.id === 99)); // undefined
+
+// findLast → searches from the END
+console.log(users.findLast((u) =&gt; u.role === "admin").name); // "Meena"
+
+// findIndex → the POSITION of the first match, or -1
+console.log(users.findIndex((u) =&gt; u.name === "Meena")); // 2
+console.log(users.findIndex((u) =&gt; u.name === "Zoe"));   // -1</code></pre>
+
+<pre data-run data-title="includes-indexof.js"><code>const tags = ["js", "css", "html", "js"];
+
+// includes → simple yes / no for a VALUE
+console.log(tags.includes("css"));    // true
+console.log(tags.includes("python")); // false
+
+// indexOf → first position of a value, or -1
+console.log(tags.indexOf("js"));      // 0
+console.log(tags.lastIndexOf("js"));  // 3
+console.log(tags.indexOf("php"));     // -1
+
+// ❌ a classic bug: 0 is falsy!
+if (tags.indexOf("js")) {
+  console.log("never printed, because indexOf returned 0");
+}
+// ✅ compare with -1, or simply use includes
+if (tags.indexOf("js") !== -1) console.log("found with !== -1");
+if (tags.includes("js")) console.log("found with includes");
+
+// one small difference: includes can find NaN, indexOf can't
+console.log([NaN].includes(NaN), [NaN].indexOf(NaN)); // true -1</code></pre>
+
+      <h3 id="some-every">some and every</h3>
+      <p><code>some</code> asks: "does <b>at least one</b> item pass?" <code>every</code> asks: "do <b>all</b> items pass?" Both stop as soon as they know the answer.</p>
+
+<pre data-run data-title="some-every.js"><code>const marks = [72, 88, 35, 91];
+
+console.log(marks.some((m) =&gt; m &lt; 40));   // true  — at least one failed
+console.log(marks.every((m) =&gt; m &gt;= 40)); // false — not everyone passed
+
+const form = [
+  { field: "name", value: "Asha" },
+  { field: "email", value: "asha@mail.com" },
+  { field: "phone", value: "" },
+];
+const allFilled = form.every((f) =&gt; f.value.trim() !== "");
+console.log("Form complete?", allFilled);     // false
+
+// edge case: on an EMPTY array, some → false, every → true
+console.log([].some((x) =&gt; x), [].every((x) =&gt; x)); // false true</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why "every" of an empty list is true</span>"Every student in an empty class passed" is not false: there is nobody who failed. That is how logic works, and it is why <code>[].every(...)</code> is <code>true</code>. Check <code>length</code> first if that matters to you.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Want the item? <code>find</code> / <code>findLast</code> (or <code>undefined</code>).</li>
+          <li>Want the position? <code>findIndex</code> / <code>indexOf</code> (or <code>-1</code>, never test it as truthy).</li>
+          <li>Want yes / no? <code>includes</code> for a value, <code>some</code> / <code>every</code> for a test.</li>
+          <li>Search methods stop as soon as they have the answer.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. SORTING
+           ====================================================== -->
+      <h2 id="sorting"><span class="sec-num">05</span> Sorting Arrays <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>arr.sort()</code> puts the items in order. It <b>changes the original array</b>. With no arguments, it sorts items <b>as text</b>, even numbers. To sort any other way, you give it a <b>compare function</b>.</p>
+      </div>
+
+      <h3 id="sort-trap">The number trap</h3>
+
+<pre data-run data-title="sort-trap.js"><code>const words = ["banana", "apple", "cherry"];
+words.sort();
+console.log(words);          // ["apple", "banana", "cherry"] ✅
+
+const nums = [10, 1, 5, 100, 25];
+nums.sort();
+console.log(nums);           // [1, 10, 100, 25, 5] 😱
+
+// Why? sort() turns each number into a string first, then compares
+// "1" &lt; "10" &lt; "100" &lt; "25" &lt; "5"  — like words in a dictionary</code></pre>
+
+      <h3 id="compare-fn">The compare function</h3>
+      <p>A compare function gets two items, <code>a</code> and <code>b</code>, and returns a number that tells <code>sort</code> which goes first:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="compare function: negative means a first, positive means b first, zero means keep">
+          <text class="d-mono" x="20" y="30">(a, b) =&gt; a - b</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="50" width="230" height="130" rx="12"/></g>
+          <text class="d-strong" x="38" y="78">returns NEGATIVE</text>
+          <text class="d-text" x="38" y="104">a comes first</text>
+          <text class="d-mono" x="38" y="140">a=2, b=7 → -5</text>
+          <text class="d-mono" x="38" y="164">[2, 7]</text>
+
+          <g class="c-orange"><rect class="d-tint" x="265" y="50" width="230" height="130" rx="12"/></g>
+          <text class="d-strong" x="283" y="78">returns POSITIVE</text>
+          <text class="d-text" x="283" y="104">b comes first</text>
+          <text class="d-mono" x="283" y="140">a=9, b=4 → 5</text>
+          <text class="d-mono" x="283" y="164">[4, 9]</text>
+
+          <g class="c-blue"><rect class="d-tint" x="510" y="50" width="230" height="130" rx="12"/></g>
+          <text class="d-strong" x="528" y="78">returns 0</text>
+          <text class="d-text" x="528" y="104">keep their order</text>
+          <text class="d-mono" x="528" y="140">a=3, b=3 → 0</text>
+          <text class="d-mono" x="528" y="164">[3, 3]</text>
+        </svg>
+        <figcaption>Only the <b>sign</b> matters. <code>a - b</code> sorts small to big (ascending). <code>b - a</code> sorts big to small (descending).</figcaption>
+      </figure>
+
+<pre data-run data-title="compare-functions.js"><code>const nums = [10, 1, 5, 100, 25];
+
+console.log([...nums].sort((a, b) =&gt; a - b)); // [1, 5, 10, 25, 100]  ascending
+console.log([...nums].sort((a, b) =&gt; b - a)); // [100, 25, 10, 5, 1]  descending
+
+// sort objects by a number property
+const products = [
+  { name: "Mouse", price: 599 },
+  { name: "Keyboard", price: 1299 },
+  { name: "Cable", price: 149 },
+];
+products.sort((a, b) =&gt; a.price - b.price);
+console.log(products.map((p) =&gt; `${p.name} ₹${p.price}`));
+
+// sort by a TEXT property: use localeCompare (handles case and accents)
+const people = ["zara", "Ali", "émile", "Bob"];
+people.sort((a, b) =&gt; a.localeCompare(b));
+console.log(people);                 // ["Ali", "Bob", "émile", "zara"]</code></pre>
+
+      <h3 id="multi-sort">Sorting by two things</h3>
+      <p>"Sort by grade, and if grades are equal, by name." Compare the first key; only when it is equal (0), compare the second. The <code>||</code> operator does this neatly, because <code>0</code> is falsy.</p>
+
+<pre data-run data-title="sort-two-keys.js"><code>const students = [
+  { name: "Ravi", grade: "B" },
+  { name: "Asha", grade: "A" },
+  { name: "Neha", grade: "B" },
+  { name: "Arun", grade: "A" },
+];
+
+students.sort((a, b) =&gt;
+  a.grade.localeCompare(b.grade) ||   // first by grade
+  a.name.localeCompare(b.name)        // then by name if grades tie
+);
+
+console.table(students);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">sort() changes the original array</span>Both <code>sort</code> and <code>reverse</code> mutate the array <b>and</b> return it. So <code>const sorted = list.sort()</code> does not make a copy: <code>sorted</code> and <code>list</code> are the same array. That's why the examples above use <code>[...nums].sort()</code> (copy first), or the new <code>toSorted()</code> from the next section.</div>
+
+      <div class="callout note"><span class="callout-title">Stable sort</span>Since 2019, JavaScript's sort is <b>stable</b>: items that compare as equal keep their original order. That's what makes sorting in steps (first by name, then by grade) safe.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>sort()</code> with no compare function sorts as <b>strings</b>: <code>[10, 1, 5]</code> → <code>[1, 10, 5]</code>.</li>
+          <li>Numbers: <code>(a, b) =&gt; a - b</code> (ascending) or <code>b - a</code> (descending).</li>
+          <li>Text: <code>a.localeCompare(b)</code>. Two keys: <code>first || second</code>.</li>
+          <li><code>sort</code> and <code>reverse</code> mutate. Copy first, or use <code>toSorted</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. NON-MUTATING
+           ====================================================== -->
+      <h2 id="non-mutating"><span class="sec-num">06</span> Non-mutating Array Methods: toSorted, toReversed, toSpliced, with <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>In 2023 JavaScript got four "copy" versions of methods that used to change the array. They do the same job, but they leave the original alone and <b>return a new array</b>.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Old (mutates ⚠️)</th><th>New (returns a copy ✅)</th><th>What it does</th></tr>
+        <tr><td><code>sort(fn)</code></td><td><code>toSorted(fn)</code></td><td>order the items</td></tr>
+        <tr><td><code>reverse()</code></td><td><code>toReversed()</code></td><td>flip the order</td></tr>
+        <tr><td><code>splice(i, n, ...)</code></td><td><code>toSpliced(i, n, ...)</code></td><td>remove / insert items</td></tr>
+        <tr><td><code>arr[i] = x</code></td><td><code>with(i, x)</code></td><td>replace one item</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="sort changes the original array, toSorted makes a new one">
+          <text class="d-strong" x="20" y="28">list.sort()</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="44" width="320" height="60" rx="10"/></g>
+          <text class="d-mono" x="40" y="80">list: [3, 1, 2] → [1, 2, 3]</text>
+          <text class="d-text" x="20" y="134">ONE array. The old order is gone.</text>
+          <text class="d-text" x="20" y="158">Every place that uses "list" sees</text>
+          <text class="d-text" x="20" y="180">the new order.</text>
+
+          <text class="d-strong" x="420" y="28">list.toSorted()</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="44" width="320" height="60" rx="10"/></g>
+          <text class="d-mono" x="440" y="80">list:   [3, 1, 2]  (unchanged)</text>
+          <line class="d-line" x1="580" y1="104" x2="580" y2="128" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <g class="c-green"><rect class="d-tint" x="420" y="132" width="320" height="60" rx="10"/></g>
+          <text class="d-mono" x="440" y="168">sorted: [1, 2, 3]  (new)</text>
+        </svg>
+        <figcaption>Not changing data you were given is a good habit. It makes bugs much easier to find.</figcaption>
+      </figure>
+
+<pre data-run data-title="to-methods.js"><code>const scores = [40, 90, 70];
+
+const sorted = scores.toSorted((a, b) =&gt; b - a);
+console.log(sorted);   // [90, 70, 40]
+console.log(scores);   // [40, 90, 70]  ← still the same
+
+const reversed = scores.toReversed();
+console.log(reversed); // [70, 90, 40]
+
+// toSpliced: remove 1 item at index 1, insert 55 and 60
+const spliced = scores.toSpliced(1, 1, 55, 60);
+console.log(spliced);  // [40, 55, 60, 70]
+
+// with: replace ONE item by index (negative works too)
+const fixed = scores.with(0, 45);
+console.log(fixed);    // [45, 90, 70]
+console.log(scores.with(-1, 100)); // [40, 90, 100]
+
+console.log("original after all of that:", scores); // [40, 90, 70]</code></pre>
+
+      <h3 id="why-copies">Why it matters: a real bug</h3>
+      <p>Imagine a function that shows the top 3 scores. If it uses <code>sort()</code>, it secretly re-orders the caller's array too.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ sort() leaks a change</span>
+<pre data-run data-title="leaky.js"><code>function top3(list) {
+  return list.sort((a, b) =&gt; b - a).slice(0, 3);
+}
+const byDate = [50, 80, 30, 95];
+console.log(top3(byDate));
+console.log(byDate); // order is ruined!</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ toSorted() is safe</span>
+<pre data-run data-title="safe.js"><code>function top3(list) {
+  return list.toSorted((a, b) =&gt; b - a).slice(0, 3);
+}
+const byDate = [50, 80, 30, 95];
+console.log(top3(byDate));
+console.log(byDate); // still in date order</code></pre>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Before 2023</span>In older code you'll see <code>[...arr].sort()</code> or <code>arr.slice().sort()</code>. Both copy first, then sort the copy. Same result, just longer. <code>[...arr]</code> is the spread operator (section 12).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>toSorted</code>, <code>toReversed</code>, <code>toSpliced</code>, <code>with</code> return a <b>new</b> array.</li>
+          <li>Prefer them when you work with an array you were <b>given</b> (a function parameter, shared data).</li>
+          <li>Older equivalent: copy first with <code>[...arr]</code>, then mutate the copy.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. OTHER ARRAY METHODS
+           ====================================================== -->
+      <h2 id="other-array-methods"><span class="sec-num">07</span> Other Useful Array Methods: flat, flatMap, Array.from, fill <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>flat</b> takes arrays that are inside an array and pours their items out into one list. <b>flatMap</b> is <code>map</code> then <code>flat</code> in one step. <b>Array.from</b> makes a real array from something "array-like". <b>fill</b> sets every slot to the same value.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="flat removes one level of nesting">
+          <text class="d-mono" x="20" y="30">[[1, 2], [3], [4, 5]].flat()</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="50" width="330" height="70" rx="12"/></g>
+          <g class="c-blue"><rect class="d-tint" x="36" y="64" width="100" height="42" rx="8"/><rect class="d-tint" x="146" y="64" width="64" height="42" rx="8"/><rect class="d-tint" x="220" y="64" width="114" height="42" rx="8"/></g>
+          <text class="d-mono d-center" x="86" y="90">[1, 2]</text>
+          <text class="d-mono d-center" x="178" y="90">[3]</text>
+          <text class="d-mono d-center" x="277" y="90">[4, 5]</text>
+          <line class="d-line" x1="360" y1="85" x2="420" y2="85" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="430" y="50" width="310" height="70" rx="12"/></g>
+          <text class="d-mono d-center" x="585" y="90">[1, 2, 3, 4, 5]</text>
+          <text class="d-muted" x="20" y="150">boxes inside a box</text>
+          <text class="d-muted" x="430" y="150">one flat list</text>
+        </svg>
+        <figcaption><code>flat()</code> removes <b>one</b> level of nesting by default. <code>flat(2)</code> removes two, <code>flat(Infinity)</code> removes all.</figcaption>
+      </figure>
+
+<pre data-run data-title="flat-flatmap.js"><code>console.log([[1, 2], [3], [4, 5]].flat());   // [1, 2, 3, 4, 5]
+console.log([1, [2, [3, [4]]]].flat());       // [1, 2, [3, [4]]]  only 1 level
+console.log([1, [2, [3, [4]]]].flat(Infinity)); // [1, 2, 3, 4]
+
+// flatMap: each item can turn into 0, 1 or MANY items
+const sentences = ["hello world", "good morning"];
+console.log(sentences.map((s) =&gt; s.split(" ")));     // [["hello","world"],["good","morning"]]
+console.log(sentences.flatMap((s) =&gt; s.split(" "))); // ["hello","world","good","morning"]
+
+// return [] to drop an item, [x] to keep one — filter + map in one go
+const orders = [{ items: ["pen", "ink"] }, { items: [] }, { items: ["book"] }];
+console.log(orders.flatMap((o) =&gt; o.items));        // ["pen","ink","book"]</code></pre>
+
+      <h3 id="array-from">Array.from and fill</h3>
+      <p>Some things look like arrays but are not: a string, a <code>Set</code>, the list of elements you get from the page (Chapter 5). <code>Array.from(thing)</code> copies them into a real array so you can use <code>map</code>, <code>filter</code> and friends. Its second argument is a map function, which makes it great for <b>generating</b> arrays.</p>
+
+<pre data-run data-title="array-from.js"><code>// from a string
+console.log(Array.from("hey"));               // ["h", "e", "y"]
+
+// from a Set (removes duplicates — see section 15)
+console.log(Array.from(new Set([1, 1, 2, 3]))); // [1, 2, 3]
+
+// generate: { length: 5 } is "array-like", and the map fn fills each slot
+const squares = Array.from({ length: 5 }, (_, i) =&gt; i * i);
+console.log(squares);                         // [0, 1, 4, 9, 16]
+
+const days = Array.from({ length: 7 }, (_, i) =&gt; `Day ${i + 1}`);
+console.log(days);
+
+// fill: same value everywhere
+console.log(new Array(4).fill(0));            // [0, 0, 0, 0]
+console.log([1, 2, 3, 4, 5].fill("x", 1, 3)); // [1, "x", "x", 4, 5]  (from 1, up to 3)</code></pre>
+
+      <div class="callout warn"><span class="callout-title">fill with an object shares ONE object</span><code>new Array(3).fill([])</code> puts the <b>same</b> empty array in all three slots. Push into one, and all three seem to change. To get separate ones, use <code>Array.from({ length: 3 }, () =&gt; [])</code>, which calls the function once per slot.</div>
+
+<pre data-run data-title="fill-trap.js"><code>const shared = new Array(3).fill([]);
+shared[0].push("oops");
+console.log(shared);   // [["oops"], ["oops"], ["oops"]]  — one array, three names
+
+const separate = Array.from({ length: 3 }, () =&gt; []);
+separate[0].push("ok");
+console.log(separate); // [["ok"], [], []]</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>flat(depth)</code> un-nests arrays; <code>flatMap</code> = <code>map</code> + <code>flat(1)</code>.</li>
+          <li><code>Array.from(x)</code> turns strings, Sets and array-likes into real arrays.</li>
+          <li><code>Array.from({ length: n }, (_, i) =&gt; ...)</code> generates an array.</li>
+          <li><code>fill(value)</code> sets all slots, but objects are <b>shared</b>, not copied.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. OBJECTS
+           ====================================================== -->
+      <h2 id="objects"><span class="sec-num">08</span> Objects Fundamentals</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>object</b> groups related values under <b>names</b>. Each name–value pair is a <b>property</b>. The name is called the <b>key</b>. An array is good for "a list of things"; an object is good for "one thing with many details".</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Array uses numbered positions, object uses named keys">
+          <text class="d-strong" x="20" y="28">Array: items by POSITION</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="320" height="170" rx="12"/></g>
+          <text class="d-mono" x="40" y="80">0</text><text class="d-mono" x="100" y="80">"Asha"</text>
+          <text class="d-mono" x="40" y="112">1</text><text class="d-mono" x="100" y="112">28</text>
+          <text class="d-mono" x="40" y="144">2</text><text class="d-mono" x="100" y="144">"Delhi"</text>
+          <text class="d-muted" x="40" y="190">what is 1? you have to remember</text>
+
+          <text class="d-strong" x="420" y="28">Object: values by NAME</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="44" width="320" height="170" rx="12"/></g>
+          <text class="d-mono" x="440" y="80">name</text><text class="d-mono" x="530" y="80">"Asha"</text>
+          <text class="d-mono" x="440" y="112">age</text><text class="d-mono" x="530" y="112">28</text>
+          <text class="d-mono" x="440" y="144">city</text><text class="d-mono" x="530" y="144">"Delhi"</text>
+          <text class="d-muted" x="440" y="190">every value has a clear label</text>
+        </svg>
+        <figcaption>Left column = keys, right column = values. An object is like a form with labeled fields.</figcaption>
+      </figure>
+
+<pre data-run data-title="object-basics.js"><code>// make an object with curly braces { key: value }
+const user = {
+  name: "Asha",
+  age: 28,
+  city: "Delhi",
+  isAdmin: false,
+  "favourite color": "teal",   // keys with spaces need quotes
+};
+
+// READ: dot notation (most common)
+console.log(user.name);                 // "Asha"
+
+// READ: bracket notation (key in a string or a variable)
+console.log(user["favourite color"]);   // "teal"
+const field = "city";
+console.log(user[field]);               // "Delhi"
+
+// missing key → undefined, not an error
+console.log(user.email);                // undefined
+
+// ADD and CHANGE
+user.email = "asha@mail.com";
+user.age = 29;
+
+// REMOVE
+delete user.isAdmin;
+
+console.log(user);
+
+// does a key exist?
+console.log("email" in user);           // true
+console.log(Object.hasOwn(user, "isAdmin")); // false</code></pre>
+
+      <h3 id="object-loop">Looping over an object</h3>
+      <p>Objects are not lists, so <code>for...of</code> does not work on them directly. Turn them into arrays first with <code>Object.keys</code>, <code>Object.values</code> or <code>Object.entries</code>.</p>
+
+<pre data-run data-title="object-loop.js"><code>const stock = { apples: 12, pears: 0, plums: 7 };
+
+console.log(Object.keys(stock));    // ["apples", "pears", "plums"]
+console.log(Object.values(stock));  // [12, 0, 7]
+console.log(Object.entries(stock)); // [["apples",12], ["pears",0], ["plums",7]]
+
+for (const [fruit, count] of Object.entries(stock)) {
+  console.log(`${fruit.padEnd(7)} ${count}`);
+}
+
+// entries → array methods → back to an object
+const inStock = Object.fromEntries(
+  Object.entries(stock).filter(([, count]) =&gt; count &gt; 0)
+);
+console.log(inStock);               // { apples: 12, plums: 7 }
+
+// total of all values
+console.log(Object.values(stock).reduce((a, b) =&gt; a + b, 0)); // 19</code></pre>
+
+      <h3 id="shorthand">Shorthand: when the variable name is the key</h3>
+
+<pre data-run data-title="shorthand.js"><code>const name = "Ravi";
+const age = 35;
+
+const long = { name: name, age: age };
+const short = { name, age };            // same thing, shorter
+console.log(short);
+
+// computed key: the key comes from an expression in [ ]
+const lang = "hi";
+const greetings = { [lang]: "Namaste", [`${lang}_formal`]: "Namaskar" };
+console.log(greetings);                 // { hi: "Namaste", hi_formal: "Namaskar" }</code></pre>
+
+      <div class="callout note"><span class="callout-title">This is only the start</span>Objects are the heart of JavaScript. Methods (functions inside objects), <code>this</code>, <code>Object.freeze</code>, getters and setters, and how objects are <b>copied vs shared</b> are all taught in depth in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2 – Objects</a>. Here we only need enough to store and read data.</div>
+
+      <div class="callout warn"><span class="callout-title">Two names, one object</span><code>const b = a;</code> does <b>not</b> copy an object or an array. It gives the same one a second name. Change <code>b.x</code> and <code>a.x</code> changes too. To get a real copy, use spread (section 12) or <code>structuredClone</code>. The full story is in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2 (value vs reference)</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An object stores values under named <b>keys</b>: <code>{ name: "Asha", age: 28 }</code>.</li>
+          <li>Read with <code>obj.key</code> or <code>obj["key"]</code> (use brackets for variables and odd names).</li>
+          <li>Add/change by assigning, remove with <code>delete</code>, check with <code>in</code> or <code>Object.hasOwn</code>.</li>
+          <li>Loop with <code>Object.keys / values / entries</code>; build back with <code>Object.fromEntries</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. NESTED
+           ====================================================== -->
+      <h2 id="nested"><span class="sec-num">09</span> Nested Objects and Arrays</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Objects and arrays can hold other objects and arrays. This is called <b>nesting</b>. Almost all real data looks like this: a user has an address (an object) and a list of orders (an array), and each order has a list of items. You reach deep values by joining dots and brackets into a <b>path</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Tree of a nested user object">
+          <g class="c-purple"><rect class="d-tint" x="300" y="10" width="160" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="38">user</text>
+          <line class="d-line" x1="330" y1="54" x2="110" y2="96" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="380" y1="54" x2="380" y2="96" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="430" y1="54" x2="640" y2="96" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="30" y="100" width="160" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="110" y="128">name: "Asha"</text>
+          <g class="c-green"><rect class="d-tint" x="300" y="100" width="160" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="128">address { }</text>
+          <g class="c-orange"><rect class="d-tint" x="560" y="100" width="160" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="640" y="128">orders [ ]</text>
+          <line class="d-line" x1="380" y1="144" x2="300" y2="186" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="380" y1="144" x2="440" y2="186" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-box-plain" x="220" y="190" width="150" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="295" y="215">city: "Pune"</text>
+          <g class="c-green"><rect class="d-box-plain" x="380" y="190" width="150" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="455" y="215">pin: "411001"</text>
+          <line class="d-line" x1="640" y1="144" x2="640" y2="186" marker-end="url(#arrow)"/>
+          <g class="c-orange"><rect class="d-box-plain" x="560" y="190" width="160" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="640" y="215">[0] { total: 499 }</text>
+          <text class="d-mono" x="20" y="268">user.address.city → "Pune"</text>
+          <text class="d-mono" x="400" y="268">user.orders[0].total → 499</text>
+        </svg>
+        <figcaption>Read a path from left to right. Each dot or bracket goes one level deeper.</figcaption>
+      </figure>
+
+<pre data-run data-title="nested.js"><code>const user = {
+  name: "Asha",
+  address: { city: "Pune", pin: "411001" },
+  orders: [
+    { id: "A1", total: 499, items: ["book", "pen"] },
+    { id: "A2", total: 1299, items: ["headphones"] },
+  ],
+};
+
+console.log(user.address.city);           // "Pune"
+console.log(user.orders[1].id);           // "A2"
+console.log(user.orders[0].items[1]);     // "pen"
+console.log(user.orders.length);          // 2
+
+// change a deep value
+user.address.city = "Mumbai";
+
+// add to a nested array
+user.orders.push({ id: "A3", total: 99, items: ["sticker"] });
+
+// array methods work at any level
+const allItems = user.orders.flatMap((o) =&gt; o.items);
+console.log(allItems);                    // ["book","pen","headphones","sticker"]
+
+const spent = user.orders.reduce((sum, o) =&gt; sum + o.total, 0);
+console.log("spent:", spent);             // 1897
+
+// ❌ reading through something missing throws
+try {
+  console.log(user.company.name);
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">See the shape first</span>When you get data you don't know (for example from an API in Chapter 6), print it first: <code>console.log(data)</code> or <code>console.log(JSON.stringify(data, null, 2))</code>. In the browser console you can click the little arrows to open each level. Knowing the shape makes the path obvious.</div>
+
+      <p>The error above — <code>Cannot read properties of undefined</code> — is the most common error in JavaScript. Section 13 (<b>optional chaining</b>) shows the clean way to avoid it.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Objects and arrays nest inside each other freely; real data is almost always nested.</li>
+          <li>Reach deep values with a path: <code>user.orders[0].items[1]</code>.</li>
+          <li>Reading a property of <code>undefined</code> throws a <code>TypeError</code>.</li>
+          <li>Print unknown data first to learn its shape.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. ARRAY DESTRUCTURING
+           ====================================================== -->
+      <h2 id="array-destructuring"><span class="sec-num">10</span> Array Destructuring</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Destructuring</b> means "unpacking". Instead of taking values out of an array one line at a time, you write a <b>pattern</b> on the left side that looks like the array, and JavaScript puts each value into its own variable. For arrays, values are matched by <b>position</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 180" role="img" aria-label="Array destructuring matches by position">
+          <text class="d-mono" x="20" y="36">const [first, second, third] = ["gold", "silver", "bronze"];</text>
+          <g class="c-blue"><rect class="d-tint" x="80" y="70" width="140" height="40" rx="8"/><rect class="d-tint" x="310" y="70" width="140" height="40" rx="8"/><rect class="d-tint" x="540" y="70" width="140" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="150" y="95">"gold"</text>
+          <text class="d-mono d-center" x="380" y="95">"silver"</text>
+          <text class="d-mono d-center" x="610" y="95">"bronze"</text>
+          <line class="d-line" x1="150" y1="110" x2="150" y2="136" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <line class="d-line" x1="380" y1="110" x2="380" y2="136" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <line class="d-line" x1="610" y1="110" x2="610" y2="136" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <text class="d-strong d-center" x="150" y="160">first</text>
+          <text class="d-strong d-center" x="380" y="160">second</text>
+          <text class="d-strong d-center" x="610" y="160">third</text>
+        </svg>
+        <figcaption>Position 0 goes to the first name, position 1 to the second, and so on.</figcaption>
+      </figure>
+
+<pre data-run data-title="array-destructuring.js"><code>const medals = ["gold", "silver", "bronze"];
+
+// old way
+const a = medals[0];
+const b = medals[1];
+
+// destructuring
+const [first, second, third] = medals;
+console.log(first, second, third);   // gold silver bronze
+
+// skip a position with an empty slot (just a comma)
+const [winner, , bronze] = medals;
+console.log(winner, bronze);         // gold bronze
+
+// default value when the slot is missing (undefined)
+const [x, y, z, fourth = "none"] = medals;
+console.log(fourth);                 // "none"
+
+// collect the rest into a new array (rest — section 12)
+const [top, ...others] = medals;
+console.log(top, others);            // gold ["silver", "bronze"]</code></pre>
+
+      <h3 id="swap">Two handy tricks</h3>
+
+<pre data-run data-title="swap-and-return.js"><code>// 1. swap two variables, no temp variable needed
+let left = "L";
+let right = "R";
+[left, right] = [right, left];
+console.log(left, right);          // R L
+
+// 2. a function can "return two values" as an array
+function minMax(nums) {
+  return [Math.min(...nums), Math.max(...nums)];
+}
+const [low, high] = minMax([7, 2, 9, 4]);
+console.log(low, high);            // 2 9
+
+// 3. destructure inside for...of with entries()
+for (const [i, name] of ["Asha", "Ravi"].entries()) {
+  console.log(i, name);
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">You will see this everywhere</span>React's <code>const [count, setCount] = useState(0)</code> is array destructuring. A function returns a pair, and you name the two parts whatever you like.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>const [a, b] = arr</code> unpacks by <b>position</b>.</li>
+          <li>Skip with an empty slot <code>[a, , c]</code>; set a default with <code>[a = 1]</code>.</li>
+          <li><code>[first, ...rest]</code> collects what's left; <code>[a, b] = [b, a]</code> swaps.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. OBJECT DESTRUCTURING
+           ====================================================== -->
+      <h2 id="object-destructuring"><span class="sec-num">11</span> Object Destructuring</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Object destructuring unpacks properties into variables by <b>name</b>, not by position. You write <code>{ name, age } = user</code> and you get two variables called <code>name</code> and <code>age</code>. The order doesn't matter.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Object destructuring matches by key name, and can rename">
+          <g class="c-green"><rect class="d-tint" x="20" y="20" width="260" height="160" rx="12"/></g>
+          <text class="d-strong" x="40" y="48">user</text>
+          <text class="d-mono" x="40" y="82">name: "Asha"</text>
+          <text class="d-mono" x="40" y="112">age: 28</text>
+          <text class="d-mono" x="40" y="142">city: "Pune"</text>
+
+          <line class="d-line" x1="200" y1="78" x2="440" y2="64" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="200" y1="108" x2="440" y2="104" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="200" y1="138" x2="440" y2="146" marker-end="url(#arrow)"/>
+
+          <g class="c-blue"><rect class="d-tint" x="450" y="40" width="290" height="40" rx="8"/><rect class="d-tint" x="450" y="86" width="290" height="40" rx="8"/><rect class="d-tint" x="450" y="132" width="290" height="40" rx="8"/></g>
+          <text class="d-mono" x="466" y="65">name → variable name</text>
+          <text class="d-mono" x="466" y="111">age → variable age</text>
+          <text class="d-mono" x="466" y="157">city: town → variable town</text>
+          <text class="d-mono" x="20" y="198">const { name, age, city: town } = user;</text>
+        </svg>
+        <figcaption><code>city: town</code> means "take the <b>city</b> property, but call the variable <b>town</b>".</figcaption>
+      </figure>
+
+<pre data-run data-title="object-destructuring.js"><code>const user = { name: "Asha", age: 28, city: "Pune", role: "admin" };
+
+// pick the keys you want, in any order
+const { age, name } = user;
+console.log(name, age);               // Asha 28
+
+// rename while unpacking:  key: newName
+const { city: town } = user;
+console.log(town);                    // Pune
+
+// default for a missing key
+const { theme = "dark" } = user;
+console.log(theme);                   // "dark"
+
+// rename AND default together
+const { country: land = "India" } = user;
+console.log(land);                    // "India"
+
+// rest: everything else into a new object
+const { role, ...publicInfo } = user;
+console.log(publicInfo);              // { name, age, city } — role removed
+
+// nested: follow the shape
+const order = { id: 7, customer: { name: "Ravi", address: { pin: "560001" } } };
+const { customer: { address: { pin } } } = order;
+console.log(pin);                     // "560001"</code></pre>
+
+      <h3 id="destructure-params">Destructuring in function parameters</h3>
+      <p>This is where destructuring shines. A function that takes an <b>options object</b> can unpack it right in the parameter list, with defaults. The caller can pass the options in any order and leave out what they don't need.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Many positional parameters</span>
+<pre data-run data-title="positional.js"><code>function createUser(name, age, admin, theme) {
+  return `${name} ${age} ${admin} ${theme}`;
+}
+// what do true and "light" mean here?
+console.log(createUser("Asha", 28, true, "light"));</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ One options object</span>
+<pre data-run data-title="options-object.js"><code>function createUser({ name, age, admin = false, theme = "dark" }) {
+  return `${name} ${age} ${admin} ${theme}`;
+}
+console.log(createUser({ name: "Asha", age: 28, admin: true }));</code></pre>
+        </div>
+      </div>
+
+<pre data-run data-title="destructure-callbacks.js"><code>const products = [
+  { name: "Pen", price: 10 },
+  { name: "Bag", price: 900 },
+];
+
+// destructure right in the callback parameter
+products.forEach(({ name, price }) =&gt; console.log(`${name}: ₹${price}`));
+
+// with Object.entries: [key, value] pairs
+const stock = { apples: 4, pears: 9 };
+for (const [fruit, qty] of Object.entries(stock)) {
+  console.log(fruit, qty);
+}
+
+// default for the whole object, so calling with nothing still works
+function greet({ name = "friend" } = {}) {
+  return `Hello, ${name}!`;
+}
+console.log(greet());                 // Hello, friend!
+console.log(greet({ name: "Meena" })); // Hello, Meena!</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Destructuring undefined throws</span><code>const { a } = undefined;</code> throws a <code>TypeError</code>. That's why the <code>greet</code> function above has <code>= {}</code> after the pattern: if nobody passes an object, it destructures an empty one instead.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>const { a, b } = obj</code> unpacks by <b>key name</b>; order doesn't matter.</li>
+          <li>Rename with <code>{ key: newName }</code>, default with <code>{ key = value }</code>.</li>
+          <li><code>{ x, ...rest }</code> collects the other properties into a new object.</li>
+          <li>Use it in parameters for clean "options objects": <code>function f({ a, b = 1 } = {})</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. SPREAD AND REST
+           ====================================================== -->
+      <h2 id="spread-rest"><span class="sec-num">12</span> Spread and Rest Operators</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The three dots <code>...</code> have two jobs that are opposites.<br><b>Spread</b> = "open the box and pour the items out" (where values are <b>used</b>).<br><b>Rest</b> = "collect the leftover items into a box" (where variables are <b>made</b>: in destructuring and parameters).</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Spread unpacks, rest packs">
+          <text class="d-strong" x="20" y="28">SPREAD: unpack</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="74">[1, 2, 3]</text>
+          <line class="d-line" x1="176" y1="69" x2="226" y2="69" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="232" y="49" width="40" height="40" rx="6"/><rect class="d-tint" x="280" y="49" width="40" height="40" rx="6"/><rect class="d-tint" x="328" y="49" width="40" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="252" y="74">1</text><text class="d-strong d-center" x="300" y="74">2</text><text class="d-strong d-center" x="348" y="74">3</text>
+          <text class="d-mono" x="20" y="130">Math.max(...nums)</text>
+          <text class="d-mono" x="20" y="156">[...a, ...b]</text>
+          <text class="d-mono" x="20" y="182">{ ...user, age: 30 }</text>
+
+          <text class="d-strong" x="420" y="28">REST: pack</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="49" width="40" height="40" rx="6"/><rect class="d-tint" x="468" y="49" width="40" height="40" rx="6"/><rect class="d-tint" x="516" y="49" width="40" height="40" rx="6"/></g>
+          <text class="d-strong d-center" x="440" y="74">1</text><text class="d-strong d-center" x="488" y="74">2</text><text class="d-strong d-center" x="536" y="74">3</text>
+          <line class="d-line" x1="562" y1="69" x2="612" y2="69" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="618" y="44" width="126" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="681" y="74">[1, 2, 3]</text>
+          <text class="d-mono" x="420" y="130">function f(...args)</text>
+          <text class="d-mono" x="420" y="156">const [a, ...others] = list</text>
+          <text class="d-mono" x="420" y="182">const { id, ...rest } = obj</text>
+        </svg>
+        <figcaption>Same three dots. On the <b>right side</b> or in a call → spread. On the <b>left side</b> or in a parameter list → rest.</figcaption>
+      </figure>
+
+<pre data-run data-title="spread-arrays.js"><code>const nums = [5, 1, 9];
+
+// spread into a function call
+console.log(Math.max(nums));       // NaN — max got ONE argument, an array
+console.log(Math.max(...nums));    // 9   — max got 5, 1, 9
+
+// combine arrays
+const more = [...nums, 100, ...[7, 8]];
+console.log(more);                 // [5, 1, 9, 100, 7, 8]
+
+// copy an array (a new array, same items)
+const copy = [...nums];
+copy.push(42);
+console.log(nums, copy);           // [5, 1, 9] [5, 1, 9, 42]
+
+// spread a string into characters
+console.log([..."hi!"]);           // ["h", "i", "!"]
+
+// remove duplicates: spread a Set
+console.log([...new Set([1, 2, 2, 3, 3])]); // [1, 2, 3]</code></pre>
+
+<pre data-run data-title="spread-objects.js"><code>const defaults = { theme: "light", fontSize: 14, sound: true };
+const saved = { theme: "dark" };
+
+// merge: later properties WIN
+const settings = { ...defaults, ...saved };
+console.log(settings);   // { theme: "dark", fontSize: 14, sound: true }
+
+// "update" one field without changing the original
+const user = { name: "Asha", age: 28 };
+const older = { ...user, age: 29 };
+console.log(user.age, older.age);   // 28 29
+
+// add a property only when a condition is true
+const isAdmin = true;
+const profile = { ...user, ...(isAdmin &amp;&amp; { role: "admin" }) };
+console.log(profile);</code></pre>
+
+<pre data-run data-title="rest-params.js"><code>// rest parameter: any number of arguments → one real array
+function sum(...numbers) {
+  return numbers.reduce((total, n) =&gt; total + n, 0);
+}
+console.log(sum(1, 2));          // 3
+console.log(sum(1, 2, 3, 4, 5)); // 15
+console.log(sum());              // 0
+
+// fixed parameters first, rest LAST
+function tag(label, ...items) {
+  return `${label}: ${items.join(", ")}`;
+}
+console.log(tag("Fruits", "apple", "kiwi", "fig"));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Spread copies only ONE level</span><code>{ ...user }</code> makes a new outer object, but nested objects inside are <b>shared</b>, not copied. This is called a <b>shallow copy</b>. Change <code>copy.address.city</code> and the original changes too. For a full ("deep") copy use <code>structuredClone(user)</code>. Shallow vs deep copy is explained with pictures in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>.</div>
+
+<pre data-run data-title="shallow-copy.js"><code>const user = { name: "Asha", address: { city: "Pune" } };
+
+const shallow = { ...user };
+shallow.name = "Ravi";            // fine: top level is a new object
+shallow.address.city = "Goa";     // ⚠ nested object is SHARED
+console.log(user.name, user.address.city);   // Asha Goa
+
+const deep = structuredClone(user);
+deep.address.city = "Delhi";
+console.log(user.address.city);   // Goa — the deep copy is separate</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Spread</b> <code>...x</code> unpacks: in calls, array literals and object literals.</li>
+          <li><b>Rest</b> <code>...x</code> packs: in parameters and destructuring, and must be last.</li>
+          <li><code>{ ...a, ...b }</code> merges; later keys win. <code>[...arr]</code> copies an array.</li>
+          <li>Spread copies one level only (shallow). Use <code>structuredClone</code> for a deep copy.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. OPTIONAL CHAINING
+           ====================================================== -->
+      <h2 id="optional-chaining"><span class="sec-num">13</span> Optional Chaining (<code>?.</code>)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>a?.b</code> means: "if <code>a</code> is <code>null</code> or <code>undefined</code>, stop and give <code>undefined</code>; otherwise read <code>a.b</code>." It lets you read deep paths safely, without crashing when a middle part is missing.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="Optional chaining stops at the first missing part and returns undefined">
+          <text class="d-mono" x="20" y="30">user?.address?.city</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="50" width="150" height="46" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="79">user ✓</text>
+          <line class="d-line" x1="170" y1="73" x2="216" y2="73" marker-end="url(#arrow)"/>
+          <g class="c-red"><rect class="d-tint" x="220" y="50" width="200" height="46" rx="10"/></g>
+          <text class="d-mono d-center" x="320" y="79">address: undefined</text>
+          <line class="d-line d-dash" x1="420" y1="73" x2="476" y2="73"/>
+          <g class="c-blue"><rect class="d-box-plain" x="480" y="50" width="120" height="46" rx="10"/></g>
+          <text class="d-muted d-center" x="540" y="79">city (skipped)</text>
+          <path class="d-line" d="M320,96 L320,140 L620,140" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <g class="c-green"><rect class="d-tint" x="624" y="118" width="120" height="44" rx="10"/></g>
+          <text class="d-mono d-center" x="684" y="145">undefined</text>
+          <text class="d-text" x="20" y="180">Without ?. this would throw "Cannot read properties of undefined".</text>
+        </svg>
+        <figcaption>The chain "short-circuits": once a part is missing, the rest is not even looked at.</figcaption>
+      </figure>
+
+<pre data-run data-title="optional-chaining.js"><code>const users = [
+  { name: "Asha", address: { city: "Pune" }, tags: ["vip"] },
+  { name: "Ravi" },                     // no address, no tags
+];
+
+for (const u of users) {
+  // ?. on properties
+  console.log(u.name, "lives in", u.address?.city);
+
+  // ?.[ ] on arrays / dynamic keys
+  console.log("  first tag:", u.tags?.[0]);
+}
+
+// combine with ?? to give a fallback
+const city = users[1].address?.city ?? "Unknown";
+console.log(city);                     // "Unknown"
+
+// ?.() calls a function only if it exists
+const settings = { onSave: () =&gt; "saved!" };
+console.log(settings.onSave?.());      // "saved!"
+console.log(settings.onLoad?.());      // undefined (no error)</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't put ?. everywhere</span>Use <code>?.</code> only where a value is <b>allowed</b> to be missing. If <code>user</code> should always exist, write <code>user.name</code>: if it ever is missing, you <i>want</i> the error, because it points to a real bug. Hiding every error with <code>?.</code> makes bugs harder to find.</div>
+
+      <div class="callout note"><span class="callout-title">You can't assign with ?.</span><code>user?.name = "x"</code> is a syntax error. <code>?.</code> is only for reading and calling.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>a?.b</code>, <code>a?.[key]</code>, <code>fn?.()</code> give <code>undefined</code> instead of throwing when the left side is <code>null</code>/<code>undefined</code>.</li>
+          <li>Pair with <code>??</code> for a default: <code>user?.city ?? "Unknown"</code>.</li>
+          <li>Use it only where "missing" is normal.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. GROUPING
+           ====================================================== -->
+      <h2 id="grouping"><span class="sec-num">14</span> Grouping Data: Object.groupBy and Map.groupBy <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Grouping</b> means sorting items into buckets by some property: orders by status, people by city, words by first letter. <code>Object.groupBy(list, fn)</code> (added in 2024) calls your function for each item; whatever it returns is the <b>bucket name</b>. You get back an object with one array per bucket.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Object.groupBy puts items into buckets by a key">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="200" height="190" rx="12"/></g>
+          <text class="d-strong" x="36" y="56">orders</text>
+          <text class="d-mono" x="36" y="88">#1 paid</text>
+          <text class="d-mono" x="36" y="114">#2 pending</text>
+          <text class="d-mono" x="36" y="140">#3 paid</text>
+          <text class="d-mono" x="36" y="166">#4 cancelled</text>
+          <text class="d-mono" x="36" y="192">#5 pending</text>
+          <line class="d-line" x1="226" y1="125" x2="360" y2="125" marker-end="url(#arrow)"/>
+          <text class="d-mono" x="232" y="112">o =&gt; o.status</text>
+
+          <g class="c-green"><rect class="d-tint" x="370" y="20" width="370" height="58" rx="10"/></g>
+          <text class="d-strong" x="386" y="54">paid:</text><text class="d-mono" x="500" y="54">[#1, #3]</text>
+          <g class="c-yellow"><rect class="d-tint" x="370" y="94" width="370" height="58" rx="10"/></g>
+          <text class="d-strong" x="386" y="128">pending:</text><text class="d-mono" x="500" y="128">[#2, #5]</text>
+          <g class="c-red"><rect class="d-tint" x="370" y="168" width="370" height="58" rx="10"/></g>
+          <text class="d-strong" x="386" y="202">cancelled:</text><text class="d-mono" x="500" y="202">[#4]</text>
+        </svg>
+        <figcaption>The function decides the bucket. Buckets are created only when an item lands in them.</figcaption>
+      </figure>
+
+<pre data-run data-title="group-by.js"><code>const orders = [
+  { id: 1, status: "paid", total: 500 },
+  { id: 2, status: "pending", total: 120 },
+  { id: 3, status: "paid", total: 80 },
+  { id: 4, status: "cancelled", total: 300 },
+  { id: 5, status: "pending", total: 60 },
+];
+
+const byStatus = Object.groupBy(orders, (o) =&gt; o.status);
+console.log(Object.keys(byStatus));          // ["paid", "pending", "cancelled"]
+console.log(byStatus.paid.map((o) =&gt; o.id)); // [1, 3]
+
+// the bucket name can be computed — group by size
+const bySize = Object.groupBy(orders, (o) =&gt; (o.total &gt;= 200 ? "big" : "small"));
+console.log(bySize.big.length, bySize.small.length); // 2 3
+
+// then summarise each group
+for (const [status, list] of Object.entries(byStatus)) {
+  const sum = list.reduce((s, o) =&gt; s + o.total, 0);
+  console.log(`${status.padEnd(10)} ${list.length} orders, ₹${sum}`);
+}</code></pre>
+
+      <h3 id="map-groupby">Map.groupBy: when the key is not a string</h3>
+      <p>Object keys are always strings. If you want to group by something else, like an <b>object</b>, use <code>Map.groupBy</code>. It returns a <code>Map</code> (next section).</p>
+
+<pre data-run data-title="map-group-by.js"><code>const asha = { name: "Asha" };
+const ravi = { name: "Ravi" };
+const tasks = [
+  { title: "Write docs", owner: asha },
+  { title: "Fix bug", owner: ravi },
+  { title: "Review", owner: asha },
+];
+
+const byOwner = Map.groupBy(tasks, (t) =&gt; t.owner);
+console.log(byOwner.get(asha).map((t) =&gt; t.title)); // ["Write docs", "Review"]
+console.log(byOwner.size);                           // 2
+
+// how you did it before 2024: reduce
+const old = tasks.reduce((acc, t) =&gt; {
+  (acc[t.owner.name] ??= []).push(t.title);
+  return acc;
+}, {});
+console.log(old);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Very new</span><code>Object.groupBy</code> and <code>Map.groupBy</code> work in all modern browsers and Node 21+. In older code you will see the <code>reduce</code> version shown above, or a library like Lodash's <code>_.groupBy</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Object.groupBy(list, fn)</code> → <code>{ bucket: [items] }</code>; <code>fn</code> returns the bucket name.</li>
+          <li><code>Map.groupBy</code> does the same but returns a Map, so keys can be any value.</li>
+          <li>Before 2024: <code>reduce</code> with <code>(acc[key] ??= []).push(item)</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           15. MAP AND SET
+           ====================================================== -->
+      <h2 id="map-set"><span class="sec-num">15</span> Map and Set</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Set</b> is a collection of <b>unique</b> values: each value can be in it only once. Think of a guest list: adding the same name twice changes nothing.</p>
+        <p>A <b>Map</b> is a collection of <b>key → value</b> pairs, like an object, but built for that job: keys can be <b>any type</b> (numbers, objects…), it remembers insertion order, and it has a <code>size</code>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="A Set holds unique values; a Map holds key value pairs with any type of key">
+          <text class="d-strong" x="20" y="28">Set: unique values</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="44" width="320" height="170" rx="60"/></g>
+          <text class="d-mono d-center" x="110" y="100">"js"</text>
+          <text class="d-mono d-center" x="230" y="96">"css"</text>
+          <text class="d-mono d-center" x="160" y="150">"html"</text>
+          <text class="d-mono d-center" x="270" y="160">"sql"</text>
+          <text class="d-muted d-center" x="180" y="196">add("js") again → no change</text>
+
+          <text class="d-strong" x="400" y="28">Map: key → value</text>
+          <g class="c-orange"><rect class="d-tint" x="400" y="44" width="340" height="170" rx="12"/></g>
+          <text class="d-mono" x="420" y="82">"apple"</text><text class="d-mono" x="560" y="82">→ 40</text>
+          <text class="d-mono" x="420" y="116">42</text><text class="d-mono" x="560" y="116">→ "answer"</text>
+          <text class="d-mono" x="420" y="150">userObj</text><text class="d-mono" x="560" y="150">→ "last seen 5pm"</text>
+          <text class="d-muted" x="420" y="196">keys can be ANY type</text>
+        </svg>
+        <figcaption>Use a Set when you care "is it there?". Use a Map when you need "look up a value by a key".</figcaption>
+      </figure>
+
+<pre data-run data-title="set-basics.js"><code>const tags = new Set(["js", "css"]);
+
+tags.add("html");
+tags.add("js");                   // already there → ignored
+console.log(tags.size);           // 3
+console.log(tags.has("css"));     // true  (very fast, even for huge sets)
+
+tags.delete("css");
+console.log([...tags]);           // ["js", "html"]
+
+for (const t of tags) console.log("tag:", t);
+
+// the #1 use: remove duplicates from an array
+const visits = ["home", "about", "home", "shop", "about"];
+const uniquePages = [...new Set(visits)];
+console.log(uniquePages);         // ["home", "about", "shop"]</code></pre>
+
+      <h3 id="set-methods">New Set methods: union, intersection, difference</h3>
+      <p>Since 2024, Sets can be combined like in school maths, with Venn diagrams.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Venn diagrams of union, intersection and difference">
+          <g class="c-blue"><circle class="d-tint" cx="90" cy="90" r="55"/></g>
+          <g class="c-blue"><circle class="d-tint" cx="150" cy="90" r="55"/></g>
+          <text class="d-strong d-center" x="120" y="175">a.union(b)</text>
+          <text class="d-muted d-center" x="120" y="195">everything</text>
+
+          <circle class="d-line" cx="350" cy="90" r="55" style="fill:none"/>
+          <circle class="d-line" cx="410" cy="90" r="55" style="fill:none"/>
+          <g class="c-green"><path class="d-solid" d="M380,44 A55,55 0 0,1 380,136 A55,55 0 0,1 380,44 z"/></g>
+          <text class="d-strong d-center" x="380" y="175">a.intersection(b)</text>
+          <text class="d-muted d-center" x="380" y="195">only in both</text>
+
+          <g class="c-orange"><circle class="d-tint" cx="610" cy="90" r="55"/></g>
+          <circle class="d-line" cx="670" cy="90" r="55" style="fill:var(--surface)"/>
+          <text class="d-strong d-center" x="590" y="95">a</text>
+          <text class="d-strong d-center" x="640" y="175">a.difference(b)</text>
+          <text class="d-muted d-center" x="640" y="195">in a but not in b</text>
+          <text class="d-strong d-center" x="70" y="95">a</text>
+          <text class="d-strong d-center" x="170" y="95">b</text>
+          <text class="d-strong d-center" x="330" y="95">a</text>
+          <text class="d-strong d-center" x="430" y="95">b</text>
+          <text class="d-strong d-center" x="690" y="95">b</text>
+        </svg>
+        <figcaption>Colored area = the result.</figcaption>
+      </figure>
+
+<pre data-run data-title="set-methods.js"><code>const frontEnd = new Set(["js", "html", "css"]);
+const backEnd = new Set(["js", "sql", "python"]);
+
+console.log([...frontEnd.union(backEnd)]);        // js html css sql python
+console.log([...frontEnd.intersection(backEnd)]); // ["js"]
+console.log([...frontEnd.difference(backEnd)]);   // ["html", "css"]
+console.log([...frontEnd.symmetricDifference(backEnd)]); // in one, not both
+
+console.log(new Set(["js"]).isSubsetOf(frontEnd));  // true
+console.log(frontEnd.isDisjointFrom(new Set(["go"]))); // true — nothing shared</code></pre>
+
+      <h3 id="map-basics">Map in practice</h3>
+
+<pre data-run data-title="map-basics.js"><code>const prices = new Map();
+prices.set("apple", 40);
+prices.set("banana", 10).set("mango", 90);    // set() can be chained
+
+console.log(prices.get("mango"));     // 90
+console.log(prices.get("kiwi"));      // undefined
+console.log(prices.has("apple"));     // true
+console.log(prices.size);             // 3
+
+prices.delete("banana");
+
+for (const [fruit, price] of prices) {
+  console.log(`${fruit}: ₹${price}`);
+}
+
+// keys can be ANY type — an object as a key:
+const asha = { name: "Asha" };
+const lastSeen = new Map([[asha, "5 pm"]]);
+console.log(lastSeen.get(asha));      // "5 pm"
+
+// count things with a Map
+const counts = new Map();
+for (const w of "to be or not to be".split(" ")) {
+  counts.set(w, (counts.get(w) ?? 0) + 1);
+}
+console.log([...counts]);             // [["to",2],["be",2],["or",1],["not",1]]
+
+// convert between Map and object
+console.log(Object.fromEntries(counts));
+console.log(new Map(Object.entries({ a: 1, b: 2 })));</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Object <code>{}</code></th><th>Map</th></tr>
+        <tr><td>Key types</td><td>strings (and Symbols) only — <code>1</code> becomes <code>"1"</code></td><td>anything, even objects</td></tr>
+        <tr><td>Size</td><td><code>Object.keys(o).length</code></td><td><code>m.size</code></td></tr>
+        <tr><td>Loop</td><td>via <code>Object.entries</code></td><td>directly with <code>for...of</code></td></tr>
+        <tr><td>Adding / removing often</td><td>okay</td><td>faster, made for it</td></tr>
+        <tr><td>JSON</td><td>works directly</td><td>convert first (<code>Object.fromEntries</code>)</td></tr>
+        <tr><td>Best for</td><td>a fixed "record" (a user, a product)</td><td>a lookup table / dictionary that grows</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Don't use brackets on a Map</span><code>map["apple"] = 40</code> does <b>not</b> add an entry to the Map; it just sticks a normal property on the object, and <code>get</code>, <code>size</code> and loops won't see it. Always use <code>set</code> and <code>get</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Set</b>: unique values. <code>add / has / delete / size</code>. <code>[...new Set(arr)]</code> removes duplicates.</li>
+          <li>New Set methods: <code>union</code>, <code>intersection</code>, <code>difference</code>, <code>isSubsetOf</code> …</li>
+          <li><b>Map</b>: key → value with any key type. <code>set / get / has / delete / size</code>.</li>
+          <li>Records → object. Growing lookup tables, non-string keys → Map.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           16. WEAKMAP AND WEAKSET
+           ====================================================== -->
+      <h2 id="weakmap-weakset"><span class="sec-num">16</span> WeakMap and WeakSet</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>JavaScript cleans up memory for you. When no part of your program can reach an object any more, the <b>garbage collector</b> (an automatic cleaner) throws it away. A normal Map <b>holds on</b> to its keys, so they can never be thrown away. A <b>WeakMap</b> holds its keys <b>weakly</b>: it does not stop the cleaner. When the key object is gone everywhere else, its entry vanishes from the WeakMap too.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="A Map keeps the object alive; a WeakMap lets it be garbage collected">
+          <text class="d-strong" x="20" y="28">Map: strong hold</text>
+          <g class="c-orange"><rect class="d-tint" x="20" y="44" width="150" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="80">cache (Map)</text>
+          <line class="d-line" x1="170" y1="74" x2="236" y2="74" marker-end="url(#arrow)" style="stroke-width:3"/>
+          <g class="c-blue"><rect class="d-tint" x="240" y="44" width="110" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="295" y="80">{ user }</text>
+          <text class="d-text" x="20" y="140">Your code forgot the user,</text>
+          <text class="d-text" x="20" y="162">but the Map still holds it →</text>
+          <text class="d-text" x="20" y="184">it can never be cleaned (a leak).</text>
+
+          <text class="d-strong" x="420" y="28">WeakMap: weak hold</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="44" width="150" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="495" y="80">cache (WeakMap)</text>
+          <line class="d-line d-dash" x1="570" y1="74" x2="636" y2="74" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-box-plain" x="640" y="44" width="110" height="60" rx="10"/></g>
+          <text class="d-muted d-center" x="695" y="80">🗑️ cleaned</text>
+          <text class="d-text" x="420" y="140">Your code forgot the user →</text>
+          <text class="d-text" x="420" y="162">the garbage collector removes it,</text>
+          <text class="d-text" x="420" y="184">and the entry disappears too.</text>
+        </svg>
+        <figcaption>A dashed line = a weak reference. It points to the object but doesn't keep it alive.</figcaption>
+      </figure>
+
+<pre data-run data-title="weakmap.js"><code>// Extra data about objects you don't own, without changing them
+const clickCount = new WeakMap();
+
+function trackClick(button) {
+  clickCount.set(button, (clickCount.get(button) ?? 0) + 1);
+}
+
+let saveBtn = { id: "save" };    // imagine a button element on the page
+trackClick(saveBtn);
+trackClick(saveBtn);
+console.log(clickCount.get(saveBtn));   // 2
+console.log(clickCount.has(saveBtn));   // true
+
+saveBtn = null;   // the button is removed from the page and forgotten
+// Now nothing else points to that object, so the garbage collector
+// may delete it — and its WeakMap entry goes with it. No leak.
+
+// WeakSet: remember "have I seen this object?"
+const visited = new WeakSet();
+const pageA = { url: "/a" };
+visited.add(pageA);
+console.log(visited.has(pageA));        // true
+
+// rules: keys must be objects, and you can't list or count them
+try {
+  clickCount.set("text", 1);
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}
+console.log(clickCount.size);           // undefined — no size, no loops</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why no size and no loop?</span>The cleaner runs whenever it wants. If you could list a WeakMap's keys, the answer could change at random moments. So JavaScript simply doesn't allow it: you can only <code>get</code>, <code>set</code>, <code>has</code> and <code>delete</code> with a key you already have.</div>
+
+      <div class="callout tip"><span class="callout-title">When will I use these?</span>Rarely, as a beginner. Typical uses: a cache of results for objects, extra info about DOM elements, or "private" data for objects. More about memory and leaks in <a href="08-internals.html">Chapter 8</a>, and WeakMap-based privacy in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The <b>garbage collector</b> frees objects that nothing can reach any more.</li>
+          <li>WeakMap / WeakSet hold <b>object</b> keys weakly, so they don't keep them alive.</li>
+          <li>No <code>size</code>, no looping. Only <code>get / set / has / delete</code> (or <code>add</code> for WeakSet).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           17. JSON
+           ====================================================== -->
+      <h2 id="json"><span class="sec-num">17</span> JSON: stringify and parse</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>JSON</b> (JavaScript Object Notation) is a <b>text format</b> for data. It looks almost like a JavaScript object, but it is just a string. Because it's plain text, you can send it over the internet, save it in a file or in <code>localStorage</code>, and almost every language can read it.</p>
+        <p><code>JSON.stringify(value)</code> turns a value <b>into</b> JSON text. <code>JSON.parse(text)</code> turns JSON text <b>back</b> into a value.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="stringify turns an object into text, parse turns text into an object">
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="230" height="110" rx="12"/></g>
+          <text class="d-strong" x="38" y="76">JS object (in memory)</text>
+          <text class="d-mono" x="38" y="108">{ name: "Asha",</text>
+          <text class="d-mono" x="38" y="132">  age: 28 }</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="510" y="50" width="230" height="110" rx="12"/></g>
+          <text class="d-strong" x="528" y="76">JSON (a string)</text>
+          <text class="d-mono" x="528" y="108">'{"name":"Asha",</text>
+          <text class="d-mono" x="528" y="132">  "age":28}'</text>
+
+          <path class="d-line" d="M256,80 L504,80" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <text class="d-mono d-center" x="380" y="70">JSON.stringify()</text>
+          <path class="d-line" d="M504,134 L256,134" marker-end="url(#arrow-blue)" style="stroke:var(--blue)"/>
+          <text class="d-mono d-center" x="380" y="156">JSON.parse()</text>
+          <text class="d-muted d-center" x="380" y="196">send / save as text  ⇄  use as data</text>
+        </svg>
+        <figcaption>stringify = pack for travel. parse = unpack on arrival.</figcaption>
+      </figure>
+
+<pre data-run data-title="json-basics.js"><code>const user = { name: "Asha", age: 28, skills: ["js", "css"], active: true };
+
+const text = JSON.stringify(user);
+console.log(text);           // {"name":"Asha","age":28,"skills":["js","css"],"active":true}
+console.log(typeof text);    // "string"
+
+// pretty print: 3rd argument = spaces of indent
+console.log(JSON.stringify(user, null, 2));
+
+// back to an object
+const back = JSON.parse(text);
+console.log(back.skills[0]); // "js"
+
+// only some keys: 2nd argument = list of keys to keep
+console.log(JSON.stringify(user, ["name", "age"]));</code></pre>
+
+      <h3 id="json-rules">JSON rules and what gets lost</h3>
+      <p>JSON is stricter than JavaScript: keys must be in <b>double quotes</b>, strings must use <b>double quotes</b>, and there are no comments and no trailing commas. And JSON only knows strings, numbers, booleans, <code>null</code>, arrays and plain objects. Everything else is changed or dropped:</p>
+
+<pre data-run data-title="json-lost.js"><code>const data = {
+  when: new Date(2026, 0, 15),   // → becomes a string
+  greet() { return "hi"; },      // functions → dropped
+  missing: undefined,            // undefined → dropped
+  big: NaN,                      // NaN / Infinity → null
+  tags: new Set(["a", "b"]),     // Set / Map → {}
+};
+console.log(JSON.stringify(data));
+
+// the date comes back as TEXT, not a Date — convert it yourself
+const back = JSON.parse(JSON.stringify({ when: new Date(2026, 0, 15) }));
+console.log(typeof back.when);            // "string"
+console.log(new Date(back.when).getFullYear()); // 2026</code></pre>
+
+<pre data-run data-title="json-errors.js"><code>// parse throws on bad JSON — always guard it when the text comes from outside
+const inputs = ['{"ok":true}', "{'ok':true}", '{"a":1,}', ""];
+
+for (const input of inputs) {
+  try {
+    console.log("parsed:", JSON.parse(input));
+  } catch (err) {
+    console.error(`bad JSON ${JSON.stringify(input)} → ${err.name}`);
+  }
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Where you'll use JSON</span>Saving data in the browser: <code>localStorage.setItem("cart", JSON.stringify(cart))</code> and later <code>JSON.parse(localStorage.getItem("cart"))</code> (<a href="05-dom.html">Chapter 5</a>). Talking to servers: <code>await response.json()</code> runs <code>JSON.parse</code> for you (<a href="06-async.html">Chapter 6</a>). <code>try/catch</code> is explained fully in <a href="04-core-concepts.html">Chapter 4</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>JSON is <b>text</b>. <code>stringify</code> packs data into it, <code>parse</code> unpacks it.</li>
+          <li><code>JSON.stringify(x, null, 2)</code> pretty-prints.</li>
+          <li>Functions and <code>undefined</code> are dropped; Dates become strings; Map/Set become <code>{}</code>.</li>
+          <li><code>JSON.parse</code> throws on bad text: wrap outside data in <code>try/catch</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">18</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📚 Array basics</h4>
+<pre><code>const a = [10, 20, 30];
+a[0]  a.at(-1)  a.length
+Array.isArray(a)
+for (const x of a) {}
+a.join(", ")   "a,b".split(",")</code></pre></div>
+        <div class="card"><h4>➕ Add / remove (mutate)</h4>
+<pre><code>a.push(x)    a.pop()      // back
+a.unshift(x) a.shift()    // front
+a.splice(i, n, ...items)  // anywhere
+a.slice(start, end)       // copy part</code></pre></div>
+        <div class="card"><h4>🔁 map / filter / reduce</h4>
+<pre><code>a.map(x =&gt; x * 2)
+a.filter(x =&gt; x &gt; 0)
+a.reduce((acc, x) =&gt; acc + x, 0)
+a.forEach(x =&gt; console.log(x))
+a.filter(Boolean) // drop falsy</code></pre></div>
+        <div class="card"><h4>🔍 Search</h4>
+<pre><code>a.find(fn)  a.findLast(fn)  // item | undefined
+a.findIndex(fn)  a.indexOf(v) // index | -1
+a.includes(v)               // true/false
+a.some(fn)  a.every(fn)</code></pre></div>
+        <div class="card"><h4>↕️ Sort</h4>
+<pre><code>a.sort()                  // as TEXT!
+a.sort((x, y) =&gt; x - y)   // numbers asc
+a.sort((x, y) =&gt; y - x)   // desc
+a.sort((x, y) =&gt; x.name.localeCompare(y.name))
+a.toSorted(fn) a.toReversed()
+a.toSpliced(i, n) a.with(i, v)</code></pre></div>
+        <div class="card"><h4>🧰 More arrays</h4>
+<pre><code>[[1], [2]].flat()         // [1, 2]
+a.flatMap(x =&gt; [x, x])
+Array.from("abc")
+Array.from({ length: 3 }, (_, i) =&gt; i)
+new Array(3).fill(0)</code></pre></div>
+        <div class="card"><h4>🗂️ Objects</h4>
+<pre><code>const o = { name, age, [key]: v };
+o.name  o["my key"]  delete o.age
+"age" in o   Object.hasOwn(o, "age")
+Object.keys / values / entries(o)
+Object.fromEntries(pairs)</code></pre></div>
+        <div class="card"><h4>📦 Destructuring</h4>
+<pre><code>const [a, , c = 0, ...rest] = arr;
+[x, y] = [y, x];          // swap
+const { name, city: town = "?" } = user;
+const { id, ...others } = user;
+function f({ a, b = 1 } = {}) {}</code></pre></div>
+        <div class="card"><h4>… Spread / rest · ?.</h4>
+<pre><code>Math.max(...nums)
+[...a, ...b]   { ...defaults, ...saved }
+function sum(...nums) {}
+structuredClone(obj)      // deep copy
+user?.address?.city ?? "Unknown"
+fn?.()</code></pre></div>
+        <div class="card"><h4>🧺 Group · Map · Set</h4>
+<pre><code>Object.groupBy(list, x =&gt; x.type)
+Map.groupBy(list, x =&gt; x.owner)
+const s = new Set(arr); [...s]
+s.add / has / delete / size
+a.union(b) a.intersection(b) a.difference(b)
+const m = new Map(); m.set(k, v); m.get(k)</code></pre></div>
+        <div class="card"><h4>🪶 Weak collections</h4><ul>
+          <li><code>WeakMap</code> / <code>WeakSet</code>: object keys only</li>
+          <li>don't stop garbage collection</li>
+          <li>no <code>size</code>, no loops</li>
+        </ul></div>
+        <div class="card"><h4>📝 JSON</h4>
+<pre><code>JSON.stringify(obj)          // → text
+JSON.stringify(obj, null, 2) // pretty
+JSON.parse(text)             // → value
+// lost: functions, undefined, Map/Set
+// Date → string; wrap parse in try</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">19</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">For <code>const a = ["x", "y", "z"]</code>, which expression gives <code>"z"</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>a[3]</code></button>
+            <button class="opt"><code>a[-1]</code></button>
+            <button class="opt" data-correct><code>a.at(-1)</code></button>
+            <button class="opt"><code>a.length</code></button>
+          </div>
+          <div class="explain">Indexes start at 0, so the last one is <code>a[2]</code> or <code>a[a.length - 1]</code>. <code>at(-1)</code> counts from the end. <code>a[-1]</code> is <code>undefined</code>: brackets don't count backwards.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>[10, 1, 5].sort()</code> return?</p>
+          <div class="opts">
+            <button class="opt"><code>[1, 5, 10]</code></button>
+            <button class="opt" data-correct><code>[1, 10, 5]</code></button>
+            <button class="opt"><code>[10, 5, 1]</code></button>
+            <button class="opt">An error</button>
+          </div>
+          <div class="explain">With no compare function, <code>sort</code> compares items as <b>strings</b>: "1" &lt; "10" &lt; "5". Use <code>sort((a, b) =&gt; a - b)</code> for numbers.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which method changes (mutates) the original array?</p>
+          <div class="opts">
+            <button class="opt"><code>slice</code></button>
+            <button class="opt"><code>map</code></button>
+            <button class="opt" data-correct><code>splice</code></button>
+            <button class="opt"><code>toSorted</code></button>
+          </div>
+          <div class="explain"><code>splice</code> removes and inserts items in the array itself. <code>slice</code>, <code>map</code> and <code>toSorted</code> all return a <b>new</b> array.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>[1, 2, 3].map(x =&gt; { x * 2 })</code> return?</p>
+          <div class="opts">
+            <button class="opt"><code>[2, 4, 6]</code></button>
+            <button class="opt" data-correct><code>[undefined, undefined, undefined]</code></button>
+            <button class="opt"><code>[1, 2, 3]</code></button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain">With curly braces, an arrow function needs an explicit <code>return</code>. Without it each call returns <code>undefined</code>. Fix: <code>x =&gt; x * 2</code> or <code>x =&gt; { return x * 2; }</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>find</code> return when nothing matches?</p>
+          <div class="opts">
+            <button class="opt"><code>-1</code></button>
+            <button class="opt"><code>null</code></button>
+            <button class="opt" data-correct><code>undefined</code></button>
+            <button class="opt"><code>[]</code></button>
+          </div>
+          <div class="explain"><code>find</code> returns the item or <code>undefined</code>. It's <code>findIndex</code> and <code>indexOf</code> that return <code>-1</code>, and <code>filter</code> that returns <code>[]</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>[1, 2, 3, 4].reduce((sum, x) =&gt; sum + x, 10)</code>?</p>
+          <div class="opts">
+            <button class="opt">10</button>
+            <button class="opt" data-correct>20</button>
+            <button class="opt">14</button>
+            <button class="opt">"101234"</button>
+          </div>
+          <div class="explain">The accumulator starts at 10 (the second argument), then adds 1, 2, 3 and 4: 10 + 10 = 20.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>const { city: town = "Goa" } = { city: "Pune" }</code>, what is defined?</p>
+          <div class="opts">
+            <button class="opt">a variable <code>city</code> with "Pune"</button>
+            <button class="opt" data-correct>a variable <code>town</code> with "Pune"</button>
+            <button class="opt">a variable <code>town</code> with "Goa"</button>
+            <button class="opt">both <code>city</code> and <code>town</code></button>
+          </div>
+          <div class="explain"><code>city: town</code> means "read <code>city</code>, name the variable <code>town</code>". The default "Goa" is used only if <code>city</code> is missing (undefined), and here it's "Pune".</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>{ ...{ a: 1, b: 2 }, ...{ b: 3 } }</code> give?</p>
+          <div class="opts">
+            <button class="opt"><code>{ a: 1, b: 2 }</code></button>
+            <button class="opt" data-correct><code>{ a: 1, b: 3 }</code></button>
+            <button class="opt"><code>{ a: 1, b: [2, 3] }</code></button>
+            <button class="opt">A SyntaxError</button>
+          </div>
+          <div class="explain">When spreading objects, a key that appears later <b>overwrites</b> the earlier one. That's how "defaults + user settings" merging works.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const user = {}</code>. What is <code>user.address?.city</code>?</p>
+          <div class="opts">
+            <button class="opt">A TypeError</button>
+            <button class="opt"><code>null</code></button>
+            <button class="opt" data-correct><code>undefined</code></button>
+            <button class="opt"><code>""</code></button>
+          </div>
+          <div class="explain"><code>user.address</code> is <code>undefined</code>, so <code>?.</code> stops and returns <code>undefined</code> instead of throwing. Without <code>?.</code> you'd get "Cannot read properties of undefined".</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>new Set([1, 1, 2, 2, 3]).size</code>?</p>
+          <div class="opts">
+            <button class="opt">5</button>
+            <button class="opt" data-correct>3</button>
+            <button class="opt">2</button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain">A Set keeps only unique values, so it holds 1, 2 and 3. Sets use <code>size</code>, not <code>length</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When is a <code>Map</code> a better choice than a plain object?</p>
+          <div class="opts">
+            <button class="opt">For a fixed record like one user's profile</button>
+            <button class="opt" data-correct>When keys are not strings (e.g. objects) or entries are added and removed often</button>
+            <button class="opt">When you need to send it as JSON directly</button>
+            <button class="opt">Never; they are the same</button>
+          </div>
+          <div class="explain">Maps accept any key type, have <code>size</code>, loop in insertion order and are made for frequent changes. Objects are great for fixed records and work with JSON directly.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>JSON.stringify({ a: 1, f() {}, u: undefined })</code> return?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>'{"a":1}'</code></button>
+            <button class="opt"><code>'{"a":1,"f":null,"u":null}'</code></button>
+            <button class="opt"><code>'{a:1}'</code></button>
+            <button class="opt">It throws</button>
+          </div>
+          <div class="explain">JSON has no functions and no <code>undefined</code>, so those properties are simply left out. Keys are always written in double quotes.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">20</span> Exercise 1: Class Report Card</h2>
+
+      <p>A teacher has the marks of every student in three subjects. Build a report: averages, a ranking, grade groups and a few yes/no facts. This uses <code>map</code>, <code>reduce</code>, <code>toSorted</code>, <code>find</code>, <code>some</code>/<code>every</code>, destructuring and <code>Object.groupBy</code>.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>For each student, work out the <b>average</b> of their marks (1 decimal). Use <code>map</code> to make a new array of <code>{ name, average }</code>, and <code>reduce</code> for the sum.</li>
+          <li>Give a <b>grade</b>: 85+ → "A", 70+ → "B", 50+ → "C", below 50 → "F".</li>
+          <li>Print the <b>ranking</b> from best to worst, without changing the original <code>students</code> array.</li>
+          <li><b>Group</b> students by grade and print each group's names.</li>
+          <li>Print: who is the first student with an "F" (if any), whether <b>anyone</b> scored a perfect 100 in any subject, and whether <b>everyone</b> passed (average ≥ 50).</li>
+          <li>Print the <b>class topper</b> of each subject. (Hint: <code>Object.keys(students[0].marks)</code>.)</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="report-starter.js"><code>const students = [
+  { name: "Asha",  marks: { maths: 92, science: 88, english: 79 } },
+  { name: "Ravi",  marks: { maths: 45, science: 52, english: 40 } },
+  { name: "Meena", marks: { maths: 78, science: 100, english: 85 } },
+  { name: "Arun",  marks: { maths: 66, science: 70, english: 74 } },
+  { name: "Zoya",  marks: { maths: 88, science: 81, english: 95 } },
+];
+
+// TODO 1: averages → [{ name, average, grade }, ...]
+//   Object.values(s.marks) gives the numbers; reduce adds them up
+
+// TODO 2: ranking with toSorted (b.average - a.average)
+
+// TODO 3: Object.groupBy by grade
+
+// TODO 4: find / some / every
+
+// TODO 5: topper per subject
+
+console.log(students.length, "students");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="report-solution.js"><code>const students = [
+  { name: "Asha",  marks: { maths: 92, science: 88, english: 79 } },
+  { name: "Ravi",  marks: { maths: 45, science: 52, english: 40 } },
+  { name: "Meena", marks: { maths: 78, science: 100, english: 85 } },
+  { name: "Arun",  marks: { maths: 66, science: 70, english: 74 } },
+  { name: "Zoya",  marks: { maths: 88, science: 81, english: 95 } },
+];
+
+const toGrade = (avg) =&gt;
+  avg &gt;= 85 ? "A" : avg &gt;= 70 ? "B" : avg &gt;= 50 ? "C" : "F";
+
+// rule 1 + 2: a NEW array of summaries
+const report = students.map(({ name, marks }) =&gt; {
+  const scores = Object.values(marks);
+  const sum = scores.reduce((total, m) =&gt; total + m, 0);
+  const average = Math.round((sum / scores.length) * 10) / 10;
+  return { name, average, grade: toGrade(average) };
+});
+
+// rule 3: ranking — toSorted leaves "report" in its original order
+console.log("🏆 Ranking");
+report
+  .toSorted((a, b) =&gt; b.average - a.average)
+  .forEach(({ name, average, grade }, i) =&gt; {
+    console.log(`${i + 1}. ${name.padEnd(6)} ${average.toFixed(1).padStart(5)}  ${grade}`);
+  });
+
+// rule 4: groups
+console.log("📚 By grade");
+const byGrade = Object.groupBy(report, (r) =&gt; r.grade);
+for (const grade of ["A", "B", "C", "F"]) {
+  const names = byGrade[grade]?.map((r) =&gt; r.name) ?? [];
+  console.log(`${grade}: ${names.join(", ") || "-"}`);
+}
+
+// rule 5: yes / no facts
+const firstFail = report.find((r) =&gt; r.grade === "F");
+console.log("First F:", firstFail?.name ?? "nobody 🎉");
+const perfect = students.some(({ marks }) =&gt; Object.values(marks).includes(100));
+console.log("Any perfect 100?", perfect);
+console.log("Everyone passed?", report.every((r) =&gt; r.average &gt;= 50));
+
+// rule 6: topper per subject
+console.log("⭐ Subject toppers");
+for (const subject of Object.keys(students[0].marks)) {
+  const best = students.reduce((top, s) =&gt;
+    s.marks[subject] &gt; top.marks[subject] ? s : top
+  );
+  console.log(`${subject.padEnd(8)} ${best.name} (${best.marks[subject]})`);
+}</code></pre>
+          <p><b>Try these changes:</b> raise Ravi's english to 70 and see "Everyone passed?" flip to <code>true</code> and the F group become empty. Add a sixth student. Add a fourth subject, like <code>art</code>, to every student — the averages and toppers update with no other code change, because nothing is hard-coded.</p>
+          <p><b>What you practised:</b> <code>map</code> with destructured parameters, <code>reduce</code> for sums and for "the best so far", <code>toSorted</code>, <code>Object.groupBy</code> plus <code>?.</code> and <code>??</code> for empty groups, <code>find</code>, <code>some</code>, <code>every</code> and <code>includes</code>.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">21</span> Exercise 2: Contact Merger</h2>
+
+      <p>Your phone and your email app each have a contact list. Some people are in both, sometimes with a differently-written email. Merge them into one clean list, with no duplicates, and save it as JSON. This uses <code>Map</code>, <code>Set</code>, spread, destructuring, <code>?.</code> and JSON.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Two contacts are the <b>same person</b> if their emails match, ignoring case and spaces (<code>trim().toLowerCase()</code>).</li>
+          <li>Use a <code>Map</code> with the clean email as the key.</li>
+          <li>When a person is in both lists, <b>merge</b> them: later values win (spread), but <b>tags</b> are combined with no duplicates (a <code>Set</code>).</li>
+          <li>Some contacts have <code>company: { name }</code>, some don't. Print each person as <code>Name &lt;email&gt; · Company</code>, using "—" when there is no company (<code>?.</code> and <code>??</code>).</li>
+          <li>Sort the final list by name, and print how many duplicates were merged.</li>
+          <li>Turn the result into pretty JSON, then parse it back and check the count is the same.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="contacts-starter.js"><code>const phone = [
+  { name: "Asha Rao", email: "Asha@Mail.com ", tags: ["family"] },
+  { name: "Ravi K", email: "ravi@work.in", tags: ["work"], company: { name: "Acme" } },
+  { name: "Meena", email: "meena@mail.com", tags: [] },
+];
+const emailApp = [
+  { name: "Asha Rao", email: "asha@mail.com", tags: ["friends", "family"], company: { name: "Byte Co" } },
+  { name: "Zoya", email: "zoya@mail.com", tags: ["gym"] },
+  { name: "Ravi Kumar", email: " RAVI@work.in", tags: ["work", "cricket"] },
+];
+
+const byEmail = new Map();
+
+// TODO 1: loop over [...phone, ...emailApp]
+// TODO 2: clean the email; if the Map already has it, merge, else add
+// TODO 3: tags: [...new Set([...old.tags, ...next.tags])]
+// TODO 4: print sorted list with ?. and ??
+// TODO 5: JSON round trip
+
+console.log(byEmail.size);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="contacts-solution.js"><code>const phone = [
+  { name: "Asha Rao", email: "Asha@Mail.com ", tags: ["family"] },
+  { name: "Ravi K", email: "ravi@work.in", tags: ["work"], company: { name: "Acme" } },
+  { name: "Meena", email: "meena@mail.com", tags: [] },
+];
+const emailApp = [
+  { name: "Asha Rao", email: "asha@mail.com", tags: ["friends", "family"], company: { name: "Byte Co" } },
+  { name: "Zoya", email: "zoya@mail.com", tags: ["gym"] },
+  { name: "Ravi Kumar", email: " RAVI@work.in", tags: ["work", "cricket"] },
+];
+
+const byEmail = new Map();
+let merged = 0;
+
+for (const contact of [...phone, ...emailApp]) {
+  const email = contact.email.trim().toLowerCase();          // rule 1
+  const clean = { ...contact, email };
+
+  const old = byEmail.get(email);                            // rule 2
+  if (old) {
+    merged++;
+    byEmail.set(email, {
+      ...old,
+      ...clean,                                              // later values win
+      tags: [...new Set([...old.tags, ...clean.tags])],      // rule 3
+    });
+  } else {
+    byEmail.set(email, clean);
+  }
+}
+
+// rule 5: sorted by name (Map → array first)
+const contacts = [...byEmail.values()].toSorted((a, b) =&gt; a.name.localeCompare(b.name));
+
+console.log(`📇 ${contacts.length} contacts (${merged} duplicates merged)`);
+for (const { name, email, company, tags } of contacts) {       // rule 4
+  const companyName = company?.name ?? "—";
+  const tagText = tags.length ? ` [${tags.join(", ")}]` : "";
+  console.log(`${name} &lt;${email}&gt; · ${companyName}${tagText}`);
+}
+
+// rule 6: JSON round trip
+const json = JSON.stringify(contacts, null, 2);
+console.log(json.slice(0, 120) + " …");
+const restored = JSON.parse(json);
+console.log("same count after JSON?", restored.length === contacts.length);</code></pre>
+          <p><b>Try these changes:</b> add a contact to <code>phone</code> whose email is <code>"ZOYA@mail.com"</code> and watch the merge count go up. Swap the order to <code>[...emailApp, ...phone]</code>: names like "Ravi K" vs "Ravi Kumar" change, because the <b>later</b> one wins. Notice that Ravi keeps the company "Acme" even though the second record had none: spread only overwrites keys that exist.</p>
+          <p><b>Going further:</b> save <code>json</code> in <code>localStorage</code> (Chapter 5), or group the contacts by their first tag with <code>Object.groupBy</code>.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b><a href="04-core-concepts.html">Chapter 4 – Core JavaScript Concepts</a></b> you'll look under the hood: how JavaScript runs your code (<b>execution context</b> and the <b>call stack</b>), how to handle errors properly with <b>try / catch / finally</b>, and how to work with <b>dates</b>, <b>Intl</b> formatting and <b>regular expressions</b>.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

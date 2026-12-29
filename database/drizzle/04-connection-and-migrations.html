@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Connect and change the schema · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a aria-current="page" href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 4</div><p class="eyebrow">CHAPTER 04 OF 16</p><h1>Connect and change the schema</h1><p class="lead">A TypeScript file describes tables. A migration actually creates or changes them.</p><article class="lesson"><section><h2>src/db/index.ts</h2><p>This is the complete file in <a href="blog-app/src/db/index.ts">blog-app/src/db/index.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>import 'server-only';
+import { Pool } from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+
+if (!process.env.DATABASE_URL) throw new Error('Add DATABASE_URL to .env');
+
+// Keep one pool while Next.js reloads files during development.
+const globalDb = globalThis as unknown as { blogPool?: Pool };
+const pool = globalDb.blogPool ?? new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+});
+if (process.env.NODE_ENV !== 'production') globalDb.blogPool = pool;
+
+export const db = drizzle({ client: pool });</code></pre></section><ol class="steps"><li><code>server-only</code> prevents this module from being used inside a Client Component.</li><li><code>Pool</code> manages reusable database connections. Creating a new connection for every query would waste work.</li><li>Development reloads can re-run modules. The global reference reuses the pool while files reload.</li><li><code>drizzle({ client: pool })</code> wraps the driver in the query builder. The underlying database still executes SQL.</li><li>The pool limit is per running process. Several deployed instances each have a pool, so choose a total connection budget and use provider pooling when needed.</li></ol><section><h2>drizzle.config.ts</h2><p>This is the complete file in <a href="blog-app/drizzle.config.ts">blog-app/drizzle.config.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>import 'dotenv/config';
+import { defineConfig } from 'drizzle-kit';
+
+if (!process.env.DATABASE_URL) throw new Error('Add DATABASE_URL to .env');
+
+export default defineConfig({
+  schema: './src/db/schema.ts',
+  out: './migrations',
+  dialect: 'postgresql',
+  dbCredentials: { url: process.env.DATABASE_URL },
+});</code></pre></section><section><h2>The repeatable migration loop</h2><div class="code-label">powershell</div><pre><code>npm.cmd run db:generate
+# Read the new SQL file in migrations/.
+npm.cmd run db:migrate</code></pre><ol class="steps"><li>Edit src/db/schema.ts. For example, add a nullable summary text column to posts.</li><li>generate compares your schema with the previous snapshot and writes SQL. It does not apply that SQL to your database.</li><li>Review the SQL. A drop or type change may remove data. A required new column needs a plan for existing rows.</li><li>migrate applies pending migration files and records them. Commit migration SQL, snapshots, and journal together.</li><li>Change the app query and form to use the new field. Do not edit a migration already applied in a shared environment. Write a new migration.</li></ol></section><aside class="note"><strong>Keep this in mind</strong><p>This project uses generate + migrate. Do not mix in drizzle-kit push while learning this workflow; push changes the database directly and can leave your migration history out of step.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Why did editing schema.ts not create a column?</p><details><summary>Check your answer</summary><p>It changed TypeScript metadata. Generate and apply a migration to change the actual database.</p></details></div><div class="exercise"><p>Why does make-admin create its own connection?</p><details><summary>Check your answer</summary><p>It runs as a CLI script outside Next.js. It uses the same schema but does not import the app’s server-only connection module.</p></details></div></section><section><h2>Reference</h2><a href="https://orm.drizzle.team/docs/migrations">Drizzle migrations</a></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/04-connection-and-migrations" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="03-schema.html"><small>← Previous</small>Design the tables with Drizzle</a><a href="05-query-basics.html"><small>Next →</small>Translate SQL into Drizzle</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A runnable Fastify + TypeScript + Mongoose application with create, read, update, delete, filtering, literal search, sorting, and pagination."><title>Build a product catalog API. · Fastify Field Guide</title><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><div class="layout"><aside class="sidebar"><a class="brand" href="../index.html"><b>F<span>↗</span></b> BACKEND<br><small>THE LEARNING LIBRARY</small></a><p class="edition">Fastify 5 · MongoDB · Mongoose</p><nav aria-label="Course"><a href="../index.html" >Learning hub</a><details class="track-nav" ><summary>Fastify essentials</summary><a href="../fastify/index.html" ><span>01</span>Foundations</a><a href="../fastify/chapter-02.html" ><span>02</span>Composition and testing</a></details><details class="track-nav" open><summary>Products API · MongoDB</summary><a href="../fastify/architecture.html" ><span>01</span>Architecture and request flow</a><a href="persistence.html" ><span>02</span>Persistence with Mongoose</a><a href="crud.html" aria-current="page"><span>03</span>Products CRUD workshop</a><a href="operations.html" ><span>04</span>Load and failure</a></details><details class="track-nav" ><summary>Drizzle classroom · PostgreSQL</summary><a href="../drizzle/index.html" ><span>01</span>Drizzle: start here</a><a href="../drizzle/foundations.html" ><span>02</span>Drizzle: foundations</a><a href="../drizzle/queries.html" ><span>03</span>Drizzle: daily queries</a><a href="../drizzle/relations.html" ><span>04</span>Drizzle: connected data</a><a href="../drizzle/advanced.html" ><span>05</span>Drizzle: advanced</a><a href="../drizzle/project.html" ><span>06</span>Drizzle: blog workshop</a></details><details class="track-nav" ><summary>Task Desk · Capstone</summary><a href="../project/index.html" ><span>01</span>Task Desk · Plan</a><a href="../project/database.html" ><span>02</span>Task Desk · Database</a><a href="../project/build.html" ><span>03</span>Task Desk · Build</a><a href="../project/practice.html" ><span>04</span>Task Desk · Practice</a></details><details class="track-nav" ><summary>Fastify integrations · Optional</summary><a href="../ecosystem/index.html" ><span>01</span>Ecosystem reading map</a><a href="../ecosystem/concepts.html" ><span>02</span>Cookies, identity and OpenAPI</a><a href="../ecosystem/practice.html" ><span>03</span>Ecosystem · Hands-on</a></details><details class="track-nav" ><summary>MCP · Optional study</summary><a href="../mcp/index.html" ><span>01</span>Fastify &amp; MCP</a></details></nav><label class="search-label" for="search">Find a section on this page</label><input id="search" type="search" placeholder="Find a concept…"><div id="search-status" role="status"></div><p class="side-note">One track at a time.<br>Lessons open offline; exercises need their listed tools.</p></aside>
+<div class="workspace"><header class="topbar"><span>THE BACKEND NOTEBOOK</span><a href="https://fastify.dev/docs/latest/">Official docs ↗</a></header><main id="main"><div class="hero"><p class="track-position"><a href="../index.html#track-products">Products API · MongoDB</a> / Lesson 3 of 4</p><p class="eyebrow">PRODUCTS API / CRUD WORKSHOP</p><h1>Build a product catalog API.</h1><p class="intro">A runnable Fastify + TypeScript + Mongoose application with create, read, update, delete, filtering, literal search, sorting, and pagination.</p><div class="tags"><span>Products API · MongoDB</span><span>TypeScript + ESM</span><span>Practice and checkpoints</span></div></div><div class="lesson-layout"><article><section id="your-place" data-section><p class="section-number">01 / LESSON</p><h2>Before you start</h2><p><strong>Prerequisites:</strong> Read architecture and persistence. Use MongoDB for the full workflow; injected tests can run without it.</p><p><strong>Learning goal:</strong> Run a real shop catalog: create a book, find it by category and price, update the price, then delete it.</p><p><strong>Working files:</strong> <a href="../../src/modules/products/product.schemas.ts">src/modules/products/product.schemas.ts</a>, <a href="../../src/modules/products/product.model.ts">src/modules/products/product.model.ts</a>, <a href="../../src/modules/products/product.repository.ts">src/modules/products/product.repository.ts</a>, <a href="../../src/modules/products/product.service.ts">src/modules/products/product.service.ts</a> and <a href="../../src/modules/products/product.routes.ts">src/modules/products/product.routes.ts</a> form one complete feature. <a href="../../tests/products.test.ts">tests/products.test.ts</a> tests HTTP behavior.</p><aside class="note"><strong>Workspace · Products API · MongoDB</strong><p>Repository root: src/ and tests/. MongoDB is needed for persistence and integration checks.</p></aside><p class="section-next">Next on this page: <a href="#run">Start the workshop</a>.</p></section><section id="run" data-section><p class="section-number">02 / LESSON</p><h2>Start the workshop</h2><p>This chapter uses the real files in src/. You do not need to assemble disconnected snippets. Start MongoDB locally, or create an Atlas development database and configure its credentials and network access. Copy the environment example and use your development URI.</p><figure class="code"><figcaption>PowerShell</figcaption><pre><code>npm.cmd ci
+Copy-Item .env.example .env
+# Edit .env. Default URI: mongodb://127.0.0.1:27017/fastify_learning
+npm.cmd run dev</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Visit <code>http://127.0.0.1:3000/reference</code>. You should see the product operations. <code>/health/live</code> and <code>/health/ready</code> should both return 200 once MongoDB is connected. Stop the app with Ctrl+C.</p><div class="table-wrap"><table><thead><tr><th scope="col">Method and URL</th><th scope="col">Meaning</th><th scope="col">Success</th></tr></thead><tbody><tr><td>POST /api/products</td><td>Create a product</td><td>201 + Location</td></tr><tr><td>GET /api/products</td><td>List/search/filter products</td><td>200 + data/meta</td></tr><tr><td>GET /api/products/:id</td><td>Read one product</td><td>200</td></tr><tr><td>PATCH /api/products/:id</td><td>Update allowed fields</td><td>200</td></tr><tr><td>DELETE /api/products/:id</td><td>Delete one product</td><td>204, empty body</td></tr></tbody></table></div><aside class="note"><strong>Learning API</strong><p>All products are shared and unauthenticated. Use a development database. Before public deployment, add identities, ownership, appropriate indexes and the deployment controls from chapter 03.</p></aside><p class="section-next">Next on this page: <a href="#contracts">Step 1 · Define the HTTP contracts</a>.</p></section><section id="contracts" data-section><p class="section-number">03 / LESSON</p><h2>Step 1 · Define the HTTP contracts</h2><p>A product has name, price, category and inStock. Create requires all four; PATCH allows a non-empty subset. Clients cannot set id, timestamps or MongoDB operators. Price is a simple numeric teaching field; a billing system should define currency and integer minor units or an appropriate decimal representation.</p><p>Working file: <a href="../../src/modules/products/product.schemas.ts">src/modules/products/product.schemas.ts</a>.</p><figure class="code"><figcaption>src/modules/products/product.schemas.ts</figcaption><pre><code>import type { FromSchema } from 'json-schema-to-ts';
+
+const fields = {
+  name: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S' },
+  price: { type: 'number', minimum: 0, maximum: 10000000 },
+  category: { type: 'string', enum: ['books', 'electronics', 'other'] },
+  inStock: { type: 'boolean' },
+} as const;
+export const createProductSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'price', 'category', 'inStock'],
+  properties: fields,
+} as const;
+export const updateProductSchema = {
+  type: 'object',
+  additionalProperties: false,
+  minProperties: 1,
+  properties: fields,
+} as const;
+export const idSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id'],
+  properties: { id: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } },
+} as const;
+export const listProductsSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    page: { type: 'integer', minimum: 1, maximum: 1000, default: 1 },
+    limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+    sortBy: { type: 'string', enum: ['createdAt', 'price', 'name'], default: 'createdAt' },
+    order: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+    category: fields.category,
+    inStock: fields.inStock,
+    minPrice: { type: 'number', minimum: 0 },
+    maxPrice: { type: 'number', minimum: 0 },
+    q: { type: 'string', minLength: 1, maxLength: 80 },
+  },
+} as const;
+export const productResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'name', 'price', 'category', 'inStock', 'createdAt', 'updatedAt'],
+  properties: {
+    id: { type: 'string' },
+    ...fields,
+    createdAt: { type: 'string' },
+    updatedAt: { type: 'string' },
+  },
+} as const;
+export const listResponseSchema = {
+  type: 'object',
+  required: ['data', 'meta'],
+  properties: {
+    data: { type: 'array', items: productResponseSchema },
+    meta: {
+      type: 'object',
+      required: ['page', 'limit', 'total', 'pages'],
+      properties: {
+        page: { type: 'integer' },
+        limit: { type: 'integer' },
+        total: { type: 'integer' },
+        pages: { type: 'integer' },
+      },
+    },
+  },
+} as const;
+export type CreateProduct = FromSchema&lt;typeof createProductSchema&gt;;
+export type UpdateProduct = FromSchema&lt;typeof updateProductSchema&gt;;
+export type ListProducts = FromSchema&lt;typeof listProductsSchema&gt;;
+export type ProductDto = FromSchema&lt;typeof productResponseSchema&gt;;</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>The list schema caps limit at 100 and page at 1000. It allows three sort fields and two sort directions. Defaults are applied during validation. The response contract exposes id and timestamps but not _id or __v. <code>additionalProperties: false</code> plus the app’s Ajv setting rejects unexpected fields.</p><div class="exercise"><h3>Try it yourself</h3><p>Add a description with maximum length 500. Which files change?</p><details><summary>Check your reasoning</summary><p>Add the API input/output field and persistence field, map it in the DTO, then update contract/integration checks. Routes continue to infer input types. If the field is optional, define what omission means on create and PATCH.</p></details></div><p class="section-next">Next on this page: <a href="#persistence">Step 2 · Model storage and build the repository</a>.</p></section><section id="persistence" data-section><p class="section-number">04 / LESSON</p><h2>Step 2 · Model storage and build the repository</h2><p>Read the model in chapter 02, then follow the repository below. It translates validated selection into MongoDB predicates. Notice that a false boolean and a zero minimum price must not be accidentally ignored: checking for undefined handles both correctly.</p><p>Working file: <a href="../../src/modules/products/product.repository.ts">src/modules/products/product.repository.ts</a>.</p><figure class="code"><figcaption>src/modules/products/product.repository.ts</figcaption><pre><code>import type { Types } from 'mongoose';
+import { createProductModel, type ProductRecord } from './product.model.js';
+import type { CreateProduct, ListProducts, ProductDto, UpdateProduct } from './product.schemas.js';
+
+export type ProductList = {
+  data: ProductDto[];
+  meta: { page: number; limit: number; total: number; pages: number };
+};
+export interface ProductRepository {
+  create(input: CreateProduct): Promise&lt;ProductDto&gt;;
+  list(query: ListProducts): Promise&lt;ProductList&gt;;
+  find(id: string): Promise&lt;ProductDto | null&gt;;
+  update(id: string, input: UpdateProduct): Promise&lt;ProductDto | null&gt;;
+  delete(id: string): Promise&lt;boolean&gt;;
+}
+function toDto(row: ProductRecord &amp; { _id: Types.ObjectId }): ProductDto {
+  return {
+    id: row._id.toString(),
+    name: row.name,
+    price: row.price,
+    category: row.category,
+    inStock: row.inStock,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+export function createProductRepository(model: ReturnType&lt;typeof createProductModel&gt;): ProductRepository {
+  return {
+    async create(input) {
+      return toDto(await model.create(input));
+    },
+    async list(query) {
+      const { page = 1, limit = 20, sortBy = 'createdAt', order = 'desc' } = query;
+      // Build every predicate ourselves. Never pass request.query to MongoDB.
+      const filter: Record&lt;string, unknown&gt; = {};
+      if (query.category !== undefined) filter.category = query.category;
+      if (query.inStock !== undefined) filter.inStock = query.inStock;
+      if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+        filter.price = {
+          ...(query.minPrice !== undefined ? { $gte: query.minPrice } : {}),
+          ...(query.maxPrice !== undefined ? { $lte: query.maxPrice } : {}),
+        };
+      }
+      if (query.q) {
+        // Treat search as literal text, not a client-supplied regular expression.
+        filter.name = { $regex: query.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&amp;'), $options: 'i' };
+      }
+      const direction = order === 'asc' ? 1 : -1;
+      const [rows, total] = await Promise.all([
+        model
+          .find(filter)
+          .sort({ [sortBy]: direction, _id: direction })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .maxTimeMS(2000)
+          .lean()
+          .exec(),
+        model.countDocuments(filter).maxTimeMS(2000).exec(),
+      ]);
+      return { data: rows.map(toDto), meta: { page, limit, total, pages: Math.ceil(total / limit) } };
+    },
+    async find(id) {
+      const row = await model.findById(id).lean().exec();
+      return row ? toDto(row) : null;
+    },
+    async update(id, input) {
+      const row = await model
+        .findByIdAndUpdate(
+          id,
+          { $set: input },
+          {
+            returnDocument: 'after',
+            runValidators: true,
+          }
+        )
+        .lean()
+        .exec();
+      return row ? toDto(row) : null;
+    },
+    async delete(id) {
+      return (await model.deleteOne({ _id: id }).exec()).deletedCount === 1;
+    },
+  };
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Creation returns a DTO rather than a raw document. Read/update return null when no record matches; the service turns that into 404. PATCH uses $set and runValidators. It does not replace the whole document. DELETE checks deletedCount so repeated deletion becomes a clear 404 in this API.</p><p>The count and page queries share the same filter. They run concurrently outside a transaction. Concurrent writes may change the count between reads, so meta is a practical live listing, not a consistent snapshot. An empty result has total=0 and pages=0; requesting a page beyond the available data returns an empty array.</p><p>Official reading for this lesson:</p><ul><li><a href="https://mongoosejs.com/docs/queries.html">Mongoose queries</a></li><li><a href="https://mongoosejs.com/docs/validation.html">Update validation</a></li></ul><p class="section-next">Next on this page: <a href="#service">Step 3 · Put decisions in the service</a>.</p></section><section id="service" data-section><p class="section-number">05 / LESSON</p><h2>Step 3 · Put decisions in the service</h2><p>Working file: <a href="../../src/modules/products/product.service.ts">src/modules/products/product.service.ts</a>.</p><figure class="code"><figcaption>src/modules/products/product.service.ts</figcaption><pre><code>import { AppError } from '../../lib/app-error.js';
+import type { ProductRepository } from './product.repository.js';
+import type { CreateProduct, ListProducts, UpdateProduct } from './product.schemas.js';
+
+export function createProductService(repository: ProductRepository) {
+  function cleanName&lt;T extends { name?: string }&gt;(input: T): T {
+    if (input.name === undefined) return input;
+    const name = input.name.trim();
+    if (!name) throw new AppError(400, 'Name cannot be blank');
+    return { ...input, name };
+  }
+  return {
+    create: (input: CreateProduct) =&gt; repository.create(cleanName(input)),
+    list(query: ListProducts) {
+      if (query.minPrice !== undefined &amp;&amp; query.maxPrice !== undefined &amp;&amp; query.minPrice &gt; query.maxPrice) {
+        throw new AppError(400, 'minPrice cannot exceed maxPrice');
+      }
+      return repository.list(query);
+    },
+    async find(id: string) {
+      const product = await repository.find(id);
+      if (!product) throw new AppError(404, 'Product not found');
+      return product;
+    },
+    async update(id: string, input: UpdateProduct) {
+      const product = await repository.update(id, cleanName(input));
+      if (!product) throw new AppError(404, 'Product not found');
+      return product;
+    },
+    async delete(id: string) {
+      if (!(await repository.delete(id))) throw new AppError(404, 'Product not found');
+    },
+  };
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>JSON Schema checks individual fields; the service checks relationships and decisions, such as minPrice not exceeding maxPrice. Trimming and rejecting blank names belongs here as a domain rule. The repository does not need to know what an HTTP 404 response looks like.</p><p>When you later add users, change the service/repository contracts to require a verified actor or owner scope. Avoid making owner filtering optional. An optional security predicate is easy to forget on a new route.</p><p class="section-next">Next on this page: <a href="#routes">Step 4 · Connect the routes</a>.</p></section><section id="routes" data-section><p class="section-number">06 / LESSON</p><h2>Step 4 · Connect the routes</h2><p>Working file: <a href="../../src/modules/products/product.routes.ts">src/modules/products/product.routes.ts</a>.</p><figure class="code"><figcaption>src/modules/products/product.routes.ts</figcaption><pre><code>import type { JsonSchemaToTsProvider } from '@fastify/type-provider-json-schema-to-ts';
+import type { FastifyPluginAsync } from 'fastify';
+import type { ProductRepository } from './product.repository.js';
+import {
+  createProductSchema,
+  idSchema,
+  listProductsSchema,
+  listResponseSchema,
+  productResponseSchema,
+  updateProductSchema,
+} from './product.schemas.js';
+import { createProductService } from './product.service.js';
+
+export const productRoutes: FastifyPluginAsync&lt;{ repository: ProductRepository }&gt; = async (
+  instance,
+  options
+) =&gt; {
+  const app = instance.withTypeProvider&lt;JsonSchemaToTsProvider&gt;();
+  const service = createProductService(options.repository);
+  app.post(
+    '/',
+    { schema: { tags: ['products'], body: createProductSchema, response: { 201: productResponseSchema } } },
+    async (request, reply) =&gt; {
+      const product = await service.create(request.body);
+      return reply.code(201).header('location', `/api/products/${product.id}`).send(product);
+    }
+  );
+  app.get(
+    '/',
+    {
+      schema: { tags: ['products'], querystring: listProductsSchema, response: { 200: listResponseSchema } },
+    },
+    async (request) =&gt; service.list(request.query)
+  );
+  app.get(
+    '/:id',
+    { schema: { tags: ['products'], params: idSchema, response: { 200: productResponseSchema } } },
+    async (request) =&gt; service.find(request.params.id)
+  );
+  app.patch(
+    '/:id',
+    {
+      schema: {
+        tags: ['products'],
+        params: idSchema,
+        body: updateProductSchema,
+        response: { 200: productResponseSchema },
+      },
+    },
+    async (request) =&gt; service.update(request.params.id, request.body)
+  );
+  app.delete('/:id', { schema: { tags: ['products'], params: idSchema } }, async (request, reply) =&gt; {
+    await service.delete(request.params.id);
+    return reply.code(204).send();
+  });
+};</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Registration in app.ts gives these relative paths the /api/products prefix. Fastify’s default prefix handling makes the root route accessible at /api/products; use the documented URL consistently. Route handlers only take validated input, call a service, and set HTTP response details.</p><p>You can inspect the app composition in the architecture guide. Security and OpenAPI plugins register before feature routes; the database plugin registers before the product model/repository are constructed.</p><p>Official reading for this lesson:</p><ul><li><a href="https://fastify.dev/docs/latest/Reference/Routes/">Route schemas and prefixes</a></li></ul><p class="section-next">Next on this page: <a href="#requests">Step 5 · Exercise every operation</a>.</p></section><section id="requests" data-section><p class="section-number">07 / LESSON</p><h2>Step 5 · Exercise every operation</h2><p>Run the following in a second PowerShell terminal while the API is running. These commands reuse the id returned by the actual database, so there are no hardcoded ids to replace.</p><figure class="code"><figcaption>PowerShell · CRUD walkthrough</figcaption><pre><code>$base = 'http://127.0.0.1:3000/api/products'
+$payload = @{
+  name = 'TypeScript Handbook'
+  price = 29.99
+  category = 'books'
+  inStock = $true
+} | ConvertTo-Json
+$product = Invoke-RestMethod -Method Post -Uri $base -ContentType 'application/json' -Body $payload
+$product
+
+Invoke-RestMethod -Uri &quot;$base/$($product.id)&quot;
+Invoke-RestMethod -Method Patch -Uri &quot;$base/$($product.id)&quot; -ContentType 'application/json' -Body '{&quot;price&quot;:24.99}'
+Invoke-RestMethod -Uri &quot;$base/?category=books&amp;minPrice=10&amp;maxPrice=40&amp;inStock=true&amp;sortBy=price&amp;order=asc&amp;page=1&amp;limit=10&amp;q=TypeScript&quot;
+Invoke-RestMethod -Method Delete -Uri &quot;$base/$($product.id)&quot;</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><figure class="code"><figcaption>Example list response · ids/timestamps will differ</figcaption><pre><code>{
+  &quot;data&quot;: [{
+    &quot;id&quot;: &quot;507f1f77bcf86cd799439011&quot;,
+    &quot;name&quot;: &quot;TypeScript Handbook&quot;,
+    &quot;price&quot;: 24.99,
+    &quot;category&quot;: &quot;books&quot;,
+    &quot;inStock&quot;: true,
+    &quot;createdAt&quot;: &quot;2026-10-25T08:00:00.000Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-10-25T08:05:00.000Z&quot;
+  }],
+  &quot;meta&quot;: { &quot;page&quot;: 1, &quot;limit&quot;: 10, &quot;total&quot;: 1, &quot;pages&quot;: 1 }
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>After deletion, GET with that id returns 404. If PowerShell raises an HTTP exception for an intentional error case, inspect its response/status; that is expected. You can also use the OpenAPI UI to submit each request.</p><p class="section-next">Next on this page: <a href="#list-query">Understand filtering, searching, sorting, and pagination</a>.</p></section><section id="list-query" data-section><p class="section-number">08 / LESSON</p><h2>Understand filtering, searching, sorting, and pagination</h2><div class="table-wrap"><table><thead><tr><th scope="col">Parameter</th><th scope="col">Example</th><th scope="col">Interpretation</th></tr></thead><tbody><tr><td>category</td><td>books</td><td>Exact category equality</td></tr><tr><td>inStock</td><td>false</td><td>Exact boolean equality; false is meaningful</td></tr><tr><td>minPrice / maxPrice</td><td>0 / 50</td><td>Inclusive $gte and $lte range</td></tr><tr><td>q</td><td>book</td><td>Case-insensitive literal substring on name</td></tr><tr><td>sortBy</td><td>price</td><td>Only createdAt, price, name are accepted</td></tr><tr><td>order</td><td>asc</td><td>Ascending or descending; default desc</td></tr><tr><td>page / limit</td><td>2 / 10</td><td>Skip 10 matching records and return at most 10</td></tr></tbody></table></div><p>All selection conditions combine with AND. Escape user search text before turning it into a regex, so <code>[book]</code> searches for those literal characters. The starter does not support arbitrary field operators, relevance-ranked search or a client-selected projection. The _id tie-breaker makes equal sort values deterministic. Name sorting follows the collection’s default collation, not a locale-aware natural-language order.</p><p>Offset formula: <code>skip = (page - 1) × limit</code>. Page size and page count are bounded, but a high offset still costs work. See chapter 03 for cursor pagination and search/index alternatives. Do not add indexes for every possible filter combination without measuring representative queries.</p><div class="exercise"><h3>Try it yourself</h3><p>What should /api/products?inStock=false&minPrice=0 return?</p><details><summary>Check your reasoning</summary><p>Only out-of-stock products with a price of at least zero. The code must keep false and zero, rather than discarding them with truthiness checks.</p></details></div><p class="section-next">Next on this page: <a href="#errors">Step 6 · Handle invalid input and failures</a>.</p></section><section id="errors" data-section><p class="section-number">09 / LESSON</p><h2>Step 6 · Handle invalid input and failures</h2><p>Working file: <a href="../../src/lib/error-handler.ts">src/lib/error-handler.ts</a>.</p><figure class="code"><figcaption>src/lib/error-handler.ts</figcaption><pre><code>import type { FastifyInstance } from 'fastify';
+import { AppError } from './app-error.js';
+
+export function installErrorHandler(app: FastifyInstance) {
+  app.setErrorHandler((error, request, reply) =&gt; {
+    const err = error as { statusCode?: number; validation?: unknown; code?: number; name?: string };
+    let statusCode = 500;
+    let message = 'Internal server error';
+    if (error instanceof AppError) {
+      statusCode = error.statusCode;
+      message = error.message;
+    } else if (err.validation || err.name === 'ValidationError' || err.name === 'CastError') {
+      statusCode = 400;
+      message = 'Invalid request data';
+    } else if (err.code === 11000) {
+      statusCode = 409;
+      message = 'A record with that unique value already exists';
+    } else if (err.statusCode &amp;&amp; err.statusCode &gt;= 400 &amp;&amp; err.statusCode &lt; 500) {
+      statusCode = err.statusCode;
+      message = 'Request rejected';
+    }
+    if (statusCode &gt;= 500) request.log.error({ err: error }, 'request failed');
+    return reply.code(statusCode).send({ statusCode, message, requestId: request.id });
+  });
+  app.setNotFoundHandler((request, reply) =&gt;
+    reply.code(404).send({
+      statusCode: 404,
+      message: 'Route not found',
+      requestId: request.id,
+    })
+  );
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><div class="table-wrap"><table><thead><tr><th scope="col">Try this</th><th scope="col">Expected result</th></tr></thead><tbody><tr><td>POST missing price</td><td>400 validation error</td></tr><tr><td>PATCH with {}</td><td>400; at least one property is required</td></tr><tr><td>PATCH with { "$set": ... }</td><td>400; field is not allowed</td></tr><tr><td>GET ?sortBy=password</td><td>400; sort field is not allowed</td></tr><tr><td>GET ?minPrice=30&maxPrice=5</td><td>400; range is inconsistent</td></tr><tr><td>GET /not-an-object-id</td><td>400; id format is wrong</td></tr><tr><td>GET a valid-looking missing id</td><td>404; resource does not exist</td></tr><tr><td>Database operation throws unexpectedly</td><td>500 with safe message and request id; internal error logged</td></tr></tbody></table></div><p>The common handler also maps duplicate-key errors to 409. This product model currently has no unique business field, so that branch becomes useful when you add a unique sku or another feature with a unique index. Do not manufacture a duplicate-key example for a field with no such constraint.</p><p class="section-next">Next on this page: <a href="#verify">Step 7 · Verify and extend</a>.</p></section><section id="verify" data-section><p class="section-number">10 / LESSON</p><h2>Step 7 · Verify and extend</h2><figure class="code"><figcaption>PowerShell · verification</figcaption><pre><code>npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+# With a development MongoDB reachable through .env:
+npm.cmd run test:integration</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>The HTTP test injects a repository and checks contracts without MongoDB. The integration test creates a uniquely named test database, verifies real filtering, sorting, escaped search and persistence, then drops only that database. The test account needs permission to create and drop that isolated database; do not point this exercise at a production account.</p><ul><li>Add a unique sku, create its index, and map a duplicate write to 409.</li><li>Add a category summary endpoint with aggregation and a response schema.</li><li>Add actor ownership and tests for unauthorized object access.</li><li>Add cursor pagination as a separate exercise.</li><li>Use test data with equal prices and false stock values to catch edge cases.</li></ul><div class="exercise"><h3>Try it yourself</h3><p>You add ?q=book to find() but forget it in countDocuments(). What breaks?</p><details><summary>Check your reasoning</summary><p>The returned data and total describe different selections. Pagination reports extra pages and wrong totals. Construct the filter once and reuse it for both operations.</p></details></div><p class="section-next">Next on this page: <a href="#use-it">Practice and checkpoint</a>.</p></section><section id="use-it" data-section><p class="section-number">11 / LESSON</p><h2>Practice and checkpoint</h2><p><strong>Try without the answer:</strong> Run the request sequence. Then try inStock=false, minPrice=0, an empty PATCH, and a valid-looking id that does not exist.</p><p><strong>Evidence of understanding:</strong> Explain which failures happen in schema validation, which happen in the service, and why list data and its count must use the same filter.</p><p>Continue within this track: <a href="operations.html">Load and failure</a>.</p></section><p id="no-results" hidden>No matching sections. Clear the search to show this page again.</p></article><aside class="toc"><strong>ON THIS PAGE</strong><nav aria-label="On this page"><a href="#your-place">Before you start</a><a href="#run">Start the workshop</a><a href="#contracts">Step 1 · Define the HTTP contracts</a><a href="#persistence">Step 2 · Model storage and build the repository</a><a href="#service">Step 3 · Put decisions in the service</a><a href="#routes">Step 4 · Connect the routes</a><a href="#requests">Step 5 · Exercise every operation</a><a href="#list-query">Understand filtering, searching, sorting, and pagination</a><a href="#errors">Step 6 · Handle invalid input and failures</a><a href="#verify">Step 7 · Verify and extend</a><a href="#use-it">Practice and checkpoint</a></nav><button type="button" id="print">Print / save PDF</button></aside></div><nav class="pager" aria-label="Lesson pagination"><a href="persistence.html">← Persistence with Mongoose</a><a href="operations.html">Load and failure →</a></nav><footer>Fastify Field Guide · Original learning examples · Sources linked within each lesson.<br>Installed versions are recorded in package-lock.json. Recheck compatibility before upgrading.</footer></main></div></div></body></html>

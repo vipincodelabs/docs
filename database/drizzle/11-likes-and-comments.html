@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Likes and comments · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a aria-current="page" href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 11</div><p class="eyebrow">CHAPTER 11 OF 16</p><h1>Likes and comments</h1><p class="lead">The user ID must come from the session. The browser only tells us which post it is about.</p><article class="lesson"><section><h2>src/app/actions/interactions.ts</h2><p>This is the complete file in <a href="blog-app/src/app/actions/interactions.ts">blog-app/src/app/actions/interactions.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>'use server';
+
+import { and, eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { db } from '@/db';
+import { posts, likes, comments } from '@/db/schema';
+import { requireUser } from '@/lib/auth';
+import { field, postId } from '@/lib/validation';
+
+async function publishedPost(id: string) {
+  const [post] = await db.select({ id: posts.id }).from(posts)
+    .where(and(eq(posts.id, id), eq(posts.published, true))).limit(1);
+  if (!post) throw new Error('Published post not found');
+}
+
+export async function likePost(form: FormData): Promise&lt;void&gt; {
+  const user = await requireUser();
+  const id = postId(form);
+  // The shared row lock keeps an admin from unpublishing/deleting during this write.
+  await db.transaction(async (tx) =&gt; {
+    const [post] = await tx.select({ id: posts.id }).from(posts)
+      .where(and(eq(posts.id, id), eq(posts.published, true))).for('share');
+    if (!post) throw new Error('Published post not found');
+    await tx.insert(likes).values({ userId: user.id, postId: id }).onConflictDoNothing();
+  });
+  revalidatePath(`/posts/${id}`);
+}
+
+export async function unlikePost(form: FormData): Promise&lt;void&gt; {
+  const user = await requireUser();
+  const id = postId(form);
+  await publishedPost(id);
+  await db.delete(likes).where(and(eq(likes.userId, user.id), eq(likes.postId, id)));
+  revalidatePath(`/posts/${id}`);
+}
+
+export async function addComment(form: FormData): Promise&lt;void&gt; {
+  const user = await requireUser();
+  const id = postId(form);
+  const body = field(form, 'body', 1, 1000);
+  await db.transaction(async (tx) =&gt; {
+    const [post] = await tx.select({ id: posts.id }).from(posts)
+      .where(and(eq(posts.id, id), eq(posts.published, true))).for('share');
+    if (!post) throw new Error('Published post not found');
+    await tx.insert(comments).values({ userId: user.id, postId: id, body });
+  });
+  revalidatePath(`/posts/${id}`);
+}</code></pre></section><section><h2>One like per person</h2><ol class="steps"><li>requireUser finds the current user. The action ignores any userId the browser might send.</li><li>Validate the post ID. Inside a transaction, select a published post and take a shared row lock.</li><li>The lock keeps a competing post update or delete from changing its publication status during this write. If it was already unpublished, reject the action.</li><li>insert the user/post pair. The composite primary key prevents duplicates even for simultaneous clicks.</li><li>onConflictDoNothing makes repeating Like harmless. Unlike is a separate action deleting only the current user’s pair.</li><li>Revalidate the post detail page so the count and button can refresh.</li></ol></section><section><h2>Comments are independent rows</h2><p>addComment checks a trimmed body of 1–1000 JavaScript characters and takes the same publication lock before inserting. The database also enforces a length check. We save plain text and render it as text, so a comment containing HTML is displayed rather than executed. Repeating a comment submission can create another comment; unlike likes, comments do not have a uniqueness rule.</p></section><aside class="note"><strong>Keep this in mind</strong><p>JavaScript string length counts UTF-16 code units; PostgreSQL char_length counts characters. The browser/server checks may be stricter for emoji. That is acceptable for this simple limit, but choose and document one measurement if exact character counts matter.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Why use separate Like and Unlike actions rather than a toggle?</p><details><summary>Check your answer</summary><p>Repeated Like requests should leave one like in place. A retry of a toggle could undo the intended change.</p></details></div><div class="exercise"><p>Could a caller like a draft by changing a hidden post ID?</p><details><summary>Check your answer</summary><p>The action checks published=true inside the transaction. A draft is rejected even if the caller knows its UUID.</p></details></div><div class="exercise"><p>How would you let a user delete their own comment?</p><details><summary>Check your answer</summary><p>Validate the comment ID, require a user, then delete WHERE comments.id = suppliedId AND comments.userId = sessionUser.id. Do not trust a browser userId. Add an admin branch only if that is your intended rule.</p></details></div></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/11-likes-and-comments" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="10-admin-create-edit-delete.html"><small>← Previous</small>Admin: create, edit, update, delete</a><a href="12-post-detail-and-joins.html"><small>Next →</small>The post detail page</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

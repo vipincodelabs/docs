@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 · Dynamic segments and path params — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="06">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 06 · Part 2 — Data in the URL</p>
+      <h1>Dynamic segments ($id) and path params</h1>
+      <p class="lead"><code>/projects/42</code> and <code>/projects/7</code> are the same page with different data. A <code>$</code> segment captures the changing part. You'll learn to read params, pass them in links, turn them into numbers safely, and use splat and optional params.</p>
+      <div class="meta">
+        <span class="chip">⏱ 30 min</span>
+        <span class="chip">TaskBoard: step 4</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Path or search? Decide first</h2>
+    <p>Before params, one design rule. Put a value in the <strong>path</strong> when it says <em>which thing</em> you are looking at. Put it in the <strong>search</strong> when it says <em>how</em> you are looking at it.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Value</th><th>Where</th><th>Why</th></tr>
+      <tr><td>project id, task id, user id</td><td>path: <code>/projects/42</code></td><td>It identifies the resource. Without it the page makes no sense.</td></tr>
+      <tr><td>filter, sort, page number, open tab, search text</td><td>search: <code>?status=active&amp;page=2</code></td><td>Optional. The page works without it (with defaults).</td></tr>
+    </table></div>
+    <p>This chapter is about the path. Chapter 7 is about search.</p>
+
+    <h2>A $ segment captures a value</h2>
+    <p>A file or folder starting with <code>$</code> matches any value in that position and names it:</p>
+    <div class="tree">routes/_app/projects/<span class="hl">$projectId</span>/index.tsx
+
+/projects/42     →  params = { projectId: '42' }
+/projects/abc    →  params = { projectId: 'abc' }
+/projects        →  does NOT match (the segment is required)</div>
+    <p>Read it inside the route's own component with <code>Route.useParams()</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/')({
+        component: ProjectOverview,
+      });
+
+      function ProjectOverview() {
+        const { projectId } = Route.useParams(); // typed: { projectId: string }
+        return <p>You are looking at project {projectId}.</p>;
+      }
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Params are always strings</span>
+      <p>The URL is text, so <code>projectId</code> is <code>'42'</code>, a string, not the number <code>42</code>. <code>projectId === 42</code> is <code>false</code>. Below you'll learn to parse it once, at the route, so the rest of your code gets a real number.</p>
+    </div>
+
+    <h2>Four ways to read params</h2>
+    <p>Which one you use depends on <em>where</em> your code is.</p>
+    <script type="text/code" data-lang="tsx">
+      // 1. In the route file itself: Route.useParams()
+      const { projectId } = Route.useParams();
+
+      // 2. In a component in another file that you KNOW is under this route: getRouteApi
+      import { getRouteApi } from '@tanstack/react-router';
+      const route = getRouteApi('/_app/projects/$projectId/');
+      function ProjectHeader() {
+        const { projectId } = route.useParams();
+      }
+
+      // 3. The plain hook with "from": same as 2, one-off
+      import { useParams } from '@tanstack/react-router';
+      const { projectId } = useParams({ from: '/_app/projects/$projectId/' });
+
+      // 4. A shared component that may be used under ANY route: strict: false
+      const params = useParams({ strict: false }); // { projectId?: string; taskId?: string; ... }
+    </script>
+    <div class="table-wrap"><table>
+      <tr><th>Way</th><th>Typed?</th><th>Throws if used under the wrong route?</th><th>Use when</th></tr>
+      <tr><td><code>Route.useParams()</code></td><td>Exactly</td><td>Yes</td><td>Component is in the route file.</td></tr>
+      <tr><td><code>getRouteApi(id).useParams()</code></td><td>Exactly</td><td>Yes</td><td>Page lives in another file (modules). Avoids importing the route file → no circular imports.</td></tr>
+      <tr><td><code>useParams({ from })</code></td><td>Exactly</td><td>Yes</td><td>Quick one-off.</td></tr>
+      <tr><td><code>useParams({ strict: false })</code></td><td>Every param of every route, all optional</td><td>No</td><td>Shared components (breadcrumbs, sidebar).</td></tr>
+    </table></div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia's pages live in <code>src/modules/&lt;feature&gt;/pages/</code>, never in the route file, so they use way 2. <code>modules/provider/pages/provider-job.page.tsx</code> starts with <code>const route = getRouteApi('/_link/jobs/$token');</code> and then <code>const { token } = route.useParams();</code>. The rule in <code>apps/web/AGENTS.md</code>: "Modules never import from <code>src/routes/</code>; a page reads its route with <code>getRouteApi()</code>."</p>
+    </div>
+    <h3>Params of parents are visible to children</h3>
+    <p>A child route sees every param above it. In <code>tasks.$taskId.tsx</code>, <code>Route.useParams()</code> returns <code>{ projectId, taskId }</code>. A parent cannot see a child's params with its own <code>Route.useParams()</code> (they aren't its params); use <code>useParams({ strict: false })</code> if you really need to.</p>
+
+    <h2>Linking with params</h2>
+    <p>In links you write the <em>pattern</em> in <code>to</code> and the values in <code>params</code>. Never glue strings together.</p>
+    <script type="text/code" data-lang="tsx">
+      // ✅ Right: pattern + params. Type-checked: missing or misspelled params are errors.
+      <Link to="/projects/$projectId" params={{ projectId: '42' }}>Project 42</Link>
+
+      <Link to="/projects/$projectId/tasks/$taskId" params={{ projectId: '42', taskId: '7' }}>
+        Task 7
+      </Link>
+
+      // ❌ Wrong: string building. No type check, no encoding, breaks on refactor.
+      <Link to={`/projects/${id}`}>Project</Link>
+    </script>
+    <p>Why the pattern style is better:</p>
+    <ul>
+      <li><strong>Refactor-safe:</strong> rename <code>$projectId</code> to <code>$id</code> and TypeScript shows every link to fix.</li>
+      <li><strong>Encoded:</strong> values with spaces or slashes are escaped correctly.</li>
+      <li><strong>Active state works:</strong> the router compares patterns, not strings.</li>
+    </ul>
+    <h3>Keep or change some params</h3>
+    <p><code>params</code> can also be a function of the current params. Handy for "same project, other task":</p>
+    <script type="text/code" data-lang="tsx">
+      <Link to="/projects/$projectId/tasks/$taskId" params={(prev) => ({ ...prev, taskId: '8' })}>
+        Next task
+      </Link>
+
+      // params={true} keeps all current params as they are
+      <Link to="/projects/$projectId/tasks" params={true}>Back to tasks</Link>
+    </script>
+
+    <h2>Parsing params into real types</h2>
+    <p>We want <code>projectId</code> to be a number everywhere, and <code>/projects/banana</code> to be rejected instead of crashing deep in a component. The route option <code>params</code> has two functions:</p>
+    <ul>
+      <li><code>parse</code>: URL text → your type. Runs when the URL is matched.</li>
+      <li><code>stringify</code>: your type → URL text. Runs when building a link.</li>
+    </ul>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+      import { z } from 'zod';
+
+      const projectIdSchema = z.coerce.number().int().positive();
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: {
+          parse: (raw) => ({ projectId: projectIdSchema.parse(raw.projectId) }),
+          stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+        },
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const { projectId } = Route.useParams(); // number now!
+        return (
+          <section>
+            <h2>Project #{projectId}</h2>
+            <Outlet />
+          </section>
+        );
+      }
+    </script>
+    <p>Two nice effects:</p>
+    <ol>
+      <li>Every child route (<code>index</code>, <code>tasks</code>, <code>tasks.$taskId</code>) also gets <code>projectId: number</code>. Parse once, at the highest route that owns the param.</li>
+      <li>Links now take a number: <code>params={{ projectId: 42 }}</code>. <code>stringify</code> turns it back into <code>'42'</code>.</li>
+    </ol>
+    <h3>What happens when parse throws?</h3>
+    <p>If <code>parse</code> throws (for <code>/projects/banana</code>), the route goes into its <strong>error</strong> state: the nearest <code>errorComponent</code> shows the zod error. That's safe, but users would rather see "not found". Throw <code>notFound()</code> instead:</p>
+    <script type="text/code" data-lang="tsx">
+      import { createFileRoute, notFound } from '@tanstack/react-router';
+
+      params: {
+        parse: (raw) => {
+          const result = projectIdSchema.safeParse(raw.projectId);
+          if (!result.success) throw notFound(); // → notFoundComponent, like a missing page
+          return { projectId: result.data };
+        },
+        stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+      },
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Parse shape, not existence</span>
+      <p><code>parse</code> should only check the <em>shape</em> ("is it a positive integer?"). Whether project 99999 <em>exists</em> is a question for the loader, which asks the API and throws <code>notFound()</code> if not (chapter 11 and 14). Keep <code>parse</code> fast and synchronous; no fetching there.</p>
+    </div>
+
+    <h2>Two params: the task detail</h2>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.$taskId.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { z } from 'zod';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks/$taskId')({
+        params: {
+          parse: (raw) => ({ taskId: z.coerce.number().int().parse(raw.taskId) }),
+          stringify: ({ taskId }) => ({ taskId: String(taskId) }),
+        },
+        component: TaskDetail,
+      });
+
+      function TaskDetail() {
+        // projectId comes from the parent's parse, taskId from ours. Both numbers.
+        const { projectId, taskId } = Route.useParams();
+        return <aside>Task {taskId} in project {projectId}</aside>;
+      }
+    </script>
+    <p>And the list links to it:</p>
+    <script type="text/code" data-lang="tsx">
+      <Link
+        to="/projects/$projectId/tasks/$taskId"
+        params={{ projectId, taskId: task.id }}
+        activeProps={{ className: 'bg-teal-50' }}
+      >
+        {task.title}
+      </Link>
+    </script>
+
+    <h2>Params in loaders and beforeLoad</h2>
+    <p>Params aren't only for components. The route's <code>beforeLoad</code> and <code>loader</code> receive them (already parsed). This is how a page loads <em>its</em> data:</p>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: { parse, stringify },
+        loader: ({ params }) => api.getProject(params.projectId), // number, thanks to parse
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const project = Route.useLoaderData();
+        return <h2>{project.name}</h2>;
+      }
+    </script>
+    <p>Loaders get their own chapter (11). Just notice: the param flows URL → parse → loader → component, with one type the whole way.</p>
+
+    <h2>Token routes: _link/share.$token</h2>
+    <p>Not every param is an id. A share link carries a secret token:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_link/share.$token.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { api } from '@/lib/fake-api';
+
+      // /share/demo-token — no login. The token IS the permission.
+      export const Route = createFileRoute('/_link/share/$token')({
+        loader: ({ params }) => api.getShare(params.token),
+        component: SharedProject,
+      });
+
+      function SharedProject() {
+        const { project, tasks } = Route.useLoaderData();
+        return (
+          <main>
+            <h1>{project.name}</h1>
+            <ul>{tasks.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+          </main>
+        );
+      }
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">A token in the URL is a password</span>
+      <p>Anyone who sees the URL can open the page. Don't log it, don't send it to analytics, and be careful with the <code>Referer</code> header when the page links elsewhere. Chapter 17 covers this in detail.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/_link/jobs.$token.tsx</code> is this exact pattern. Its query file, <code>modules/provider/api/provider-jobs.queries.ts</code>, notes: "The token is a secret: it is a query key here (memory only), never logged."</p>
+    </div>
+
+    <h2>Splat routes: $ alone</h2>
+    <p>A file named just <code>$.tsx</code> catches <em>everything</em> after its position, slashes included. Perfect for docs, file browsers or wiki paths:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/docs/$.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/docs/$')({
+        component: DocPage,
+      });
+
+      function DocPage() {
+        const { _splat } = Route.useParams();
+        // /docs                     → _splat = ''   (or undefined)
+        // /docs/guide/install/vite  → _splat = 'guide/install/vite'
+        const parts = (_splat ?? '').split('/').filter(Boolean);
+        return <p>Breadcrumb: docs › {parts.join(' › ')}</p>;
+      }
+    </script>
+    <script type="text/code" data-lang="tsx">
+      <Link to="/docs/$" params={{ _splat: 'guide/install' }}>Install guide</Link>
+    </script>
+    <p>A splat in <code>routes/$.tsx</code> (at the top) catches every unmatched URL. You <em>can</em> use that as a 404 page, but <code>notFoundComponent</code> (chapter 14) is the better tool for "not found".</p>
+
+    <h2>Optional params: {-$lang}</h2>
+    <p>Sometimes a segment may or may not be there. Wrap it in braces with a dash:</p>
+    <div class="tree">routes/<span class="hl">{-$category}</span>/products.tsx
+
+/products            → params = { category: undefined }
+/books/products      → params = { category: 'books' }</div>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/{-$category}/products')({
+        component: () => {
+          const { category } = Route.useParams(); // string | undefined
+          return <h1>{category ? `Products in ${category}` : 'All products'}</h1>;
+        },
+      });
+
+      // Links: leave it out, or set it
+      <Link to="/{-$category}/products" params={{ category: undefined }}>All</Link>
+      <Link to="/{-$category}/products" params={{ category: 'books' }}>Books</Link>
+    </script>
+    <p>Use optional params sparingly: they make matching more ambiguous (is <code>/books</code> a category or a page?). Often a search param (<code>/products?category=books</code>) is clearer.</p>
+    <p>There are also <strong>prefix/suffix params</strong>, where the param is only part of a segment: a file <code>files/{$name}.pdf.tsx</code> matches <code>/files/report.pdf</code> with <code>name = 'report'</code>.</p>
+
+    <h2>Common mistakes</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Mistake</th><th>Fix</th></tr>
+      <tr><td>Comparing <code>projectId === 42</code> without parsing</td><td>Add <code>params.parse</code> at the route that owns the param.</td></tr>
+      <tr><td><code>Number(projectId)</code> sprinkled in every component</td><td>Parse once in the route; children inherit the type.</td></tr>
+      <tr><td>Template strings in <code>to</code></td><td><code>to="/projects/$projectId" params={{ projectId }}</code></td></tr>
+      <tr><td>Fetching in <code>parse</code> to check existence</td><td>Check the shape in parse; existence in the loader with <code>notFound()</code>.</td></tr>
+      <tr><td><code>Route.useParams()</code> in a shared component</td><td>Use <code>useParams({ strict: false })</code> or pass the value as a prop.</td></tr>
+      <tr><td>Local state not resetting when moving from project 42 to 7</td><td>Same route, new params → no remount. Use <code>remountDeps</code> or a <code>key</code>.</td></tr>
+      <tr><td>Putting a filter in the path (<code>/projects/active</code>)</td><td>Filters are search params: <code>/projects?status=active</code>.</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add <code>params.parse</code> to <code>$projectId/route.tsx</code>. Open <code>/projects/banana</code>. Then switch to <code>notFound()</code> and compare.</li>
+        <li>In <code>tasks.tsx</code>, list the tasks of the project (call <code>api.listTasks(projectId)</code> in a loader) and link each to its detail. Check that the active task is highlighted.</li>
+        <li>Build a <code>Breadcrumbs</code> component in <code>src/components/</code> that uses <code>useParams({ strict: false })</code> to show "Projects › 42 › Task 7".</li>
+        <li>Make <code>docs/$.tsx</code> and link to three nested doc paths.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

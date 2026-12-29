@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6. Generics — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t6">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 6 — Generics</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 06 · Part B: Core TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Generics</h1>
+      <p class="lead">Some code doesn't care <b>what</b> type it works with. A function that returns the first item of a list works the same for a list of numbers, a list of users or a list of strings. Without generics you have two bad choices: write the function many times, or use <code>any</code> and lose all checking. <b>Generics</b> give you a third choice: write the code <b>once</b>, and let TypeScript remember the exact type each time you use it. In this chapter you'll learn to write generic functions, interfaces and classes, limit them with constraints, and read the generic types you see in every library.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3.5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 50+ runnable examples</span>
+        <span class="pill">🗺️ 8 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Why generics exist, and why <code>any</code> is not the answer</li>
+            <li>How to write generic functions like <code>first&lt;T&gt;()</code></li>
+            <li>Generic interfaces, type aliases and classes (<code>Box&lt;T&gt;</code>, <code>Stack&lt;T&gt;</code>)</li>
+            <li>Constraints with <code>extends</code>, and the famous <code>K extends keyof T</code></li>
+            <li>Default and <code>const</code> type parameters</li>
+            <li>How TypeScript <b>guesses</b> (infers) type arguments, and when you must write them</li>
+            <li>How to read <code>Promise&lt;T&gt;</code>, <code>Map&lt;K, V&gt;</code> and real library types</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Basic types, arrays, <code>unknown</code> and literal types (<a href="02-basic-types.html">Chapter 2</a>)</li>
+            <li>Typing functions and function types (<a href="03-functions.html">Chapter 3</a>)</li>
+            <li>Interfaces and object types (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+            <li>Union types and narrowing (<a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Generics feel strange at first. That's normal. Read the examples slowly, run them, and hover in your editor to see the types.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. WHY GENERICS
+           ====================================================== -->
+      <h2 id="why-generics"><span class="sec-num">01</span> Why Generics?</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>generic</b> is code with a <b>type parameter</b>: a blank space for a type, filled in later. You write <code>&lt;T&gt;</code> to say "some type, I'll call it T". Each time the code is used, <code>T</code> becomes a real type, like <code>number</code> or <code>User</code>. It's like a function parameter, but for <b>types</b> instead of values.</p>
+      </div>
+
+      <p>Let's feel the problem first. We want a function <code>first</code> that returns the first item of an array. Here is attempt 1: one version per type.</p>
+
+<pre data-run data-title="attempt-1-copies.ts"><code>function firstNumber(list: number[]): number | undefined {
+  return list[0];
+}
+function firstString(list: string[]): string | undefined {
+  return list[0];
+}
+// …and firstUser, firstProduct, firstOrder… the SAME body again and again
+
+console.log(firstNumber([10, 20, 30]));
+console.log(firstString(["a", "b"]));</code></pre>
+
+      <p>The body is the same every time. Only the type changes. Copying code is a bad sign: a fix in one copy is forgotten in the others. Attempt 2: use <code>any</code>, so one function accepts everything.</p>
+
+<pre data-run data-title="attempt-2-any.ts"><code>function first(list: any[]): any {
+  return list[0];
+}
+
+const n = first([10, 20, 30]);   // n is any
+const s = first(["a", "b"]);     // s is any
+
+console.log(n.toUpperCase());    // no error from TypeScript… but crashes when it runs!</code></pre>
+
+      <p>Now there is one function, but the result is <code>any</code>. TypeScript forgot that we passed numbers. <code>n.toUpperCase()</code> is a bug (numbers have no <code>toUpperCase</code>), and TypeScript says nothing. The box above <b>crashes</b> when it runs. <code>any</code> switches the checker off.</p>
+
+      <p>Attempt 3: a <b>generic</b> function. We add a type parameter <code>&lt;T&gt;</code>:</p>
+
+<pre data-run data-title="attempt-3-generic.ts"><code>function first&lt;T&gt;(list: T[]): T | undefined {
+  return list[0];
+}
+
+const n = first([10, 20, 30]);   // T = number, so n: number | undefined
+const s = first(["a", "b"]);     // T = string, so s: string | undefined
+
+console.log(n?.toFixed(1));      // ✅ numbers have toFixed
+console.log(s?.toUpperCase());   // ✅ strings have toUpperCase
+console.log(n?.toUpperCase());   // ❌ number has no toUpperCase</code></pre>
+
+      <p>One function, and <b>no type is lost</b>. TypeScript sees that we passed a <code>number[]</code>, so for this call <code>T</code> is <code>number</code>, and the result is <code>number | undefined</code>. The bug from attempt 2 is now a red error.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="any loses the type: number goes in and any comes out. A generic keeps it: number goes in, number comes out">
+          <text class="d-title" x="20" y="28">any forgets, generics remember</text>
+          <!-- any row -->
+          <g class="c-red"><rect class="d-tint" x="20" y="50" width="720" height="100" rx="12"/></g>
+          <g class="c-blue"><rect class="d-tint" x="40" y="78" width="160" height="46" rx="8"/></g>
+          <text class="d-mono d-center" x="120" y="106">[10, 20, 30]</text>
+          <path class="d-line d-arrow" d="M205,101 L280,101"/>
+          <rect class="d-box" x="285" y="70" width="200" height="62" rx="10"/>
+          <text class="d-strong d-center" x="385" y="97">first(list: any[])</text>
+          <text class="d-muted d-center" x="385" y="118">returns any</text>
+          <path class="d-line d-arrow" d="M490,101 L565,101"/>
+          <g class="c-red"><rect class="d-tint" x="570" y="78" width="150" height="46" rx="8"/></g>
+          <text class="d-mono d-center" x="645" y="106">any 😶</text>
+          <text class="d-muted" x="40" y="70">number[] goes in…</text>
+          <text class="d-muted" x="570" y="70">…the type is lost</text>
+          <!-- generic row -->
+          <g class="c-green"><rect class="d-tint" x="20" y="175" width="720" height="110" rx="12"/></g>
+          <g class="c-blue"><rect class="d-tint" x="40" y="208" width="160" height="46" rx="8"/></g>
+          <text class="d-mono d-center" x="120" y="236">[10, 20, 30]</text>
+          <path class="d-line d-arrow" d="M205,231 L280,231"/>
+          <rect class="d-box" x="285" y="200" width="200" height="62" rx="10"/>
+          <text class="d-strong d-center" x="385" y="227">first&lt;T&gt;(list: T[])</text>
+          <text class="d-muted d-center" x="385" y="248">T = number</text>
+          <path class="d-line d-arrow" d="M490,231 L565,231"/>
+          <g class="c-green"><rect class="d-tint" x="570" y="208" width="150" height="46" rx="8"/></g>
+          <text class="d-mono d-center" x="645" y="236">number ✅</text>
+          <text class="d-muted" x="40" y="198">number[] goes in…</text>
+          <text class="d-muted" x="570" y="198">…number comes out</text>
+          <text class="d-muted d-center" x="385" y="280">the type "flows through" the function</text>
+        </svg>
+        <figcaption>With <code>any</code>, the type information is thrown away at the door. With a type parameter, it <b>flows through</b> the function and comes out the other side.</figcaption>
+      </figure>
+
+      <h3>Why not <code>unknown</code>?</h3>
+      <p>You learned in <a href="02-basic-types.html">Chapter 2</a> that <code>unknown</code> is the safe <code>any</code>. It is safe, but it also forgets. If <code>first</code> returned <code>unknown</code>, you'd have to check the type again after every call, even though <b>you</b> know exactly what you passed in:</p>
+
+<pre data-run data-title="unknown-forgets.ts"><code>function firstUnknown(list: unknown[]): unknown {
+  return list[0];
+}
+
+const n = firstUnknown([10, 20, 30]); // n: unknown
+console.log(n.toFixed(1));            // ❌ 'n' is of type 'unknown'
+
+if (typeof n === "number") {
+  console.log(n.toFixed(1));          // ✅ only after a check
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Option</th><th>One copy of the code?</th><th>Safe?</th><th>Keeps the exact type?</th></tr>
+        <tr><td>One function per type</td><td>❌ many copies</td><td>✅</td><td>✅</td></tr>
+        <tr><td><code>any</code></td><td>✅</td><td>❌ checking off</td><td>❌</td></tr>
+        <tr><td><code>unknown</code></td><td>✅</td><td>✅</td><td>❌ you must check again</td></tr>
+        <tr><td><b>Generic <code>&lt;T&gt;</code></b></td><td>✅</td><td>✅</td><td>✅</td></tr>
+      </table></div>
+
+      <h3>You already use generics every day</h3>
+      <p>Generics are not an advanced trick. The built-in types are full of them. <code>number[]</code> is just a short way to write <code>Array&lt;number&gt;</code>. <code>Promise&lt;string&gt;</code> is "a promise that gives a string". <code>Map&lt;string, number&gt;</code> is "a map from strings to numbers". Hover over <code>.map</code> or <code>.find</code> in your editor and you'll see type parameters everywhere.</p>
+
+<pre data-run data-title="built-in-generics.ts"><code>const scores: Array&lt;number&gt; = [90, 75, 60];        // same as number[]
+const ages = new Map&lt;string, number&gt;([["Asha", 31]]);
+const later: Promise&lt;string&gt; = Promise.resolve("done");
+
+const found = scores.find((s) =&gt; s &gt; 70);  // number | undefined (from Array&lt;T&gt;)
+const age = ages.get("Asha");              // number | undefined (from Map&lt;K, V&gt;)
+later.then((text) =&gt; console.log(text.toUpperCase())); // text: string
+
+console.log(found, age);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why the letter T?</span><code>T</code> stands for "Type". It's only a name, like <code>x</code> in maths. By habit people use <code>T</code> for the main type, <code>U</code> for a second one, <code>K</code> for a key, <code>V</code> for a value, <code>E</code> for an element or event. When the meaning isn't obvious, use a real name: <code>TItem</code>, <code>TResponse</code>, <code>Events</code>. Clear names beat short names.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <b>type parameter</b> (<code>&lt;T&gt;</code>) is a blank for a type, filled in each time the code is used.</li>
+          <li>Generics give you <b>one copy</b> of the code that is <b>safe</b> and <b>keeps the exact type</b>.</li>
+          <li><code>any</code> turns checking off; <code>unknown</code> is safe but forgets. Generics remember.</li>
+          <li><code>Array&lt;T&gt;</code>, <code>Promise&lt;T&gt;</code>, <code>Map&lt;K, V&gt;</code> are generics you already use.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. GENERIC FUNCTIONS
+           ====================================================== -->
+      <h2 id="generic-functions"><span class="sec-num">02</span> Generic Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>generic function</b> declares its type parameters in angle brackets <b>before</b> the normal parameters: <code>function name&lt;T&gt;(…)</code>. Then it can use <code>T</code> anywhere in its signature and body, like any other type. When you call it, the real type that fills <code>T</code> is called the <b>type argument</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Parts of a generic function signature: type parameter list, parameter using T, return type using T">
+          <text class="d-mono" x="40" y="80" style="font-size:22px">function first&lt;T&gt;(list: T[]): T | undefined</text>
+          <g class="c-purple"><rect class="d-tint" x="190" y="54" width="48" height="36" rx="6"/></g>
+          <g class="c-blue"><rect class="d-tint" x="244" y="54" width="120" height="36" rx="6"/></g>
+          <g class="c-green"><rect class="d-tint" x="380" y="54" width="170" height="36" rx="6"/></g>
+          <path class="d-line d-arrow" d="M214,95 L150,150"/>
+          <text class="d-strong" x="40" y="170">① type parameter list</text>
+          <text class="d-muted" x="40" y="190">"this function has a type</text>
+          <text class="d-muted" x="40" y="208">blank called T"</text>
+          <path class="d-line d-arrow" d="M304,95 L340,150"/>
+          <text class="d-strong" x="290" y="170">② parameter uses T</text>
+          <text class="d-muted" x="290" y="190">"give me an array of T"</text>
+          <text class="d-muted" x="290" y="208">→ this is where T is found</text>
+          <path class="d-line d-arrow" d="M465,95 L560,150"/>
+          <text class="d-strong" x="530" y="170">③ return type uses T</text>
+          <text class="d-muted" x="530" y="190">"you get a T back</text>
+          <text class="d-muted" x="530" y="208">(or undefined)"</text>
+        </svg>
+        <figcaption>Declare <code>T</code> once in <code>&lt;…&gt;</code>, then use it to <b>connect</b> the input and the output.</figcaption>
+      </figure>
+
+      <h3>Calling a generic function</h3>
+      <p>You can write the type argument yourself, or let TypeScript work it out from the values you pass. Almost always, you let TypeScript do it (this is <b>inference</b>, section 9).</p>
+
+<pre data-run data-title="calling-generics.ts"><code>function identity&lt;T&gt;(value: T): T {
+  return value;
+}
+
+const a = identity&lt;string&gt;("hello"); // explicit: T = string
+const b = identity("hello");         // inferred: T = "hello" (a literal, because nothing can change it)
+const c = identity(42);              // inferred: T = 42
+let d = identity&lt;number&gt;(42);        // explicit: T = number
+
+const e = identity&lt;number&gt;("oops");  // ❌ "oops" is not a number
+
+console.log(a, b, c, d);</code></pre>
+
+      <h3>The real power: connecting inputs and outputs</h3>
+      <p>A type parameter is useful when it <b>links</b> two places: a parameter and the return type, or two parameters. Here are some everyday helpers:</p>
+
+<pre data-run data-title="helpers.ts"><code>// last item
+function last&lt;T&gt;(list: T[]): T | undefined {
+  return list[list.length - 1];
+}
+
+// wrap a value in an array
+function wrap&lt;T&gt;(value: T): T[] {
+  return [value];
+}
+
+// swap a pair: two type parameters!
+function swap&lt;A, B&gt;(pair: [A, B]): [B, A] {
+  return [pair[1], pair[0]];
+}
+
+// repeat a value n times
+function repeat&lt;T&gt;(value: T, times: number): T[] {
+  return Array.from({ length: times }, () =&gt; value);
+}
+
+const l = last(["x", "y", "z"]);      // string | undefined
+const w = wrap({ id: 1 });            // { id: number }[]
+const s = swap(["age", 31] as [string, number]); // [number, string]
+const r = repeat("ab", 3);            // string[]
+
+console.log(l, w, s, r);</code></pre>
+
+      <h3>Two parameters that must match</h3>
+      <p>Using the same <code>T</code> in two parameters means "these two must be the <b>same</b> type":</p>
+
+<pre data-run data-title="same-type.ts"><code>function pickRandom&lt;T&gt;(a: T, b: T): T {
+  return Math.random() &lt; 0.5 ? a : b;
+}
+
+const x = pickRandom(1, 2);           // T = number
+const y = pickRandom("tea", "coffee"); // T = string
+const z = pickRandom(1, "two");       // ❌ T is number, so "two" doesn't fit
+
+console.log(x, y);</code></pre>
+
+      <p>On the bad line, TypeScript decides <code>T = number</code> from the first argument, then complains that <code>"two"</code> is not a number. If you really want either, write it: <code>pickRandom&lt;number | string&gt;(1, "two")</code>.</p>
+
+      <h3>Arrow functions and methods</h3>
+      <p>Type parameters work on every kind of function. For an arrow function, the <code>&lt;T&gt;</code> goes before the parentheses:</p>
+
+<pre data-run data-title="arrow-generic.ts"><code>// arrow function
+const firstOf = &lt;T,&gt;(list: T[]): T | undefined =&gt; list[0];
+
+// a function type with a type parameter
+type Mapper = &lt;T, U&gt;(list: T[], fn: (item: T) =&gt; U) =&gt; U[];
+const myMap: Mapper = (list, fn) =&gt; list.map(fn);
+
+// a method in an object
+const tools = {
+  pair&lt;T&gt;(value: T): [T, T] {
+    return [value, value];
+  },
+};
+
+console.log(firstOf([3, 2, 1]));
+console.log(myMap([1, 2, 3], (n) =&gt; `#${n}`));
+console.log(tools.pair("hi"));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why &lt;T,&gt; with a comma?</span>In a <code>.tsx</code> file (React), <code>&lt;T&gt;</code> before an arrow function looks like a JSX tag, so the parser gets confused. Writing <code>&lt;T,&gt;</code> (or <code>&lt;T extends unknown&gt;</code>) removes the doubt. In a plain <code>.ts</code> file, <code>&lt;T&gt;</code> works fine; the comma is a harmless habit.</div>
+
+      <h3>Rule of thumb: every T must be used twice</h3>
+      <p>If a type parameter appears only <b>once</b>, it isn't connecting anything, so it isn't helping. It only makes the signature harder to read:</p>
+
+<pre data-run data-title="useless-generic.ts"><code>// 🙁 T is used once: it connects nothing
+function logIt&lt;T&gt;(value: T): void {
+  console.log(value);
+}
+
+// 🙂 the same thing, simpler
+function logIt2(value: unknown): void {
+  console.log(value);
+}
+
+// 🙁 T only in the return type: a hidden "as T", a lie
+function parse&lt;T&gt;(json: string): T {
+  return JSON.parse(json);
+}
+const user = parse&lt;{ name: string }&gt;('{"nme":"Asha"}'); // typo in data, no error
+console.log(user.name); // undefined, but the type says string!
+
+logIt(1);
+logIt2(2);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: a generic return type can lie</span><code>parse&lt;T&gt;(json): T</code> <i>looks</i> safe, but nothing checks the data. It's an <code>as T</code> in disguise. For data from outside (JSON, APIs, forms), return <code>unknown</code> and check it (<a href="05-unions-narrowing.html">Chapter 5</a>), or use a validator like Zod (<a href="15-real-world.html">Chapter 15</a>). We'll meet the same issue with <code>fetchJson&lt;T&gt;()</code> in Exercise 2.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Write type parameters before the parameters: <code>function f&lt;T&gt;(x: T): T</code>.</li>
+          <li>The real type for <code>T</code> is the <b>type argument</b>. Usually TypeScript infers it.</li>
+          <li>A good type parameter <b>connects</b> at least two places (input ↔ output, or two inputs).</li>
+          <li>A <code>T</code> used only in the return type is a hidden type assertion. Be careful.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. GENERIC INTERFACES AND TYPE ALIASES
+           ====================================================== -->
+      <h2 id="generic-interfaces"><span class="sec-num">03</span> Generic Interfaces and Type Aliases</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Types can have type parameters too. A <b>generic type</b> like <code>Box&lt;T&gt;</code> is a <b>type maker</b>: give it a type and it gives you a new type. <code>Box&lt;string&gt;</code> and <code>Box&lt;number&gt;</code> are two different types made from the same recipe.</p>
+      </div>
+
+<pre data-run data-title="box.ts"><code>interface Box&lt;T&gt; {
+  value: T;
+  label: string;
+}
+
+const nameBox: Box&lt;string&gt; = { value: "Asha", label: "name" };
+const ageBox: Box&lt;number&gt; = { value: 31, label: "age" };
+const badBox: Box&lt;number&gt; = { value: "31", label: "age" }; // ❌ value must be a number
+
+console.log(nameBox.value.toUpperCase(), ageBox.value + 1);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Box of T is a recipe; giving it string makes Box of string, giving it number makes Box of number">
+          <g class="c-purple"><rect class="d-tint" x="270" y="20" width="220" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="48">recipe: Box&lt;T&gt;</text>
+          <text class="d-mono d-center" x="380" y="74">value: T</text>
+          <text class="d-mono d-center" x="380" y="96">label: string</text>
+          <path class="d-line d-arrow" d="M320,115 L160,165"/>
+          <path class="d-line d-arrow" d="M440,115 L600,165"/>
+          <text class="d-muted" x="150" y="140">T = string</text>
+          <text class="d-muted" x="540" y="140">T = number</text>
+          <g class="c-blue"><rect class="d-tint" x="40" y="170" width="240" height="66" rx="10"/></g>
+          <text class="d-strong d-center" x="160" y="194">Box&lt;string&gt;</text>
+          <text class="d-mono d-center" x="160" y="220">value: string</text>
+          <g class="c-green"><rect class="d-tint" x="480" y="170" width="240" height="66" rx="10"/></g>
+          <text class="d-strong d-center" x="600" y="194">Box&lt;number&gt;</text>
+          <text class="d-mono d-center" x="600" y="220">value: number</text>
+        </svg>
+        <figcaption>A generic type is a recipe. Each type argument "bakes" a new, concrete type.</figcaption>
+      </figure>
+
+      <h3>Type aliases work the same way</h3>
+
+<pre data-run data-title="aliases.ts"><code>type Pair&lt;A, B&gt; = [A, B];
+type Maybe&lt;T&gt; = T | null;
+type List&lt;T&gt; = { items: T[]; total: number };
+type Callback&lt;T&gt; = (value: T) =&gt; void;
+
+const p: Pair&lt;string, number&gt; = ["Asha", 31];
+let current: Maybe&lt;string&gt; = null;
+current = "loaded";
+const page: List&lt;{ id: number }&gt; = { items: [{ id: 1 }, { id: 2 }], total: 2 };
+const onName: Callback&lt;string&gt; = (name) =&gt; console.log("name is", name);
+
+onName(p[0]);
+console.log(current, page.total);</code></pre>
+
+      <h3>A real one: the API result</h3>
+      <p>Every API call can succeed or fail. The <b>shape</b> of the success data changes, but the wrapper is always the same. This is the classic place for a generic type (you'll build a full version in Exercise 2):</p>
+
+<pre data-run data-title="api-result.ts"><code>type ApiResult&lt;T&gt; =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+interface User { id: number; name: string }
+interface Product { sku: string; price: number }
+
+function show&lt;T&gt;(result: ApiResult&lt;T&gt;, print: (data: T) =&gt; string): void {
+  if (result.ok) {
+    console.log("✓", print(result.data)); // narrowed: data is T
+  } else {
+    console.log("✗", result.error);
+  }
+}
+
+// pretend these came from the network
+function loadUser(): ApiResult&lt;User&gt; {
+  return { ok: true, data: { id: 1, name: "Asha" } };
+}
+function loadProduct(): ApiResult&lt;Product&gt; {
+  return { ok: false, error: "Not found" };
+}
+
+const userRes = loadUser();
+const prodRes = loadProduct();
+
+show(userRes, (u) =&gt; u.name);                // u: User
+show(prodRes, (p) =&gt; `${p.sku} ₹${p.price}`); // p: Product</code></pre>
+
+      <p>Notice that the discriminated union from <a href="05-unions-narrowing.html">Chapter 5</a> still works inside a generic: after <code>if (result.ok)</code>, TypeScript knows <code>result.data</code> exists and has type <code>T</code>.</p>
+
+      <h3>Generic interfaces with methods</h3>
+
+<pre data-run data-title="repository.ts"><code>interface Repository&lt;T&gt; {
+  getAll(): T[];
+  getById(id: number): T | undefined;
+  add(item: T): void;
+}
+
+interface Note { id: number; text: string }
+
+const notes: Note[] = [];
+const noteRepo: Repository&lt;Note&gt; = {
+  getAll: () =&gt; notes,
+  getById: (id) =&gt; notes.find((n) =&gt; n.id === id),
+  add: (item) =&gt; { notes.push(item); },
+};
+
+noteRepo.add({ id: 1, text: "Buy milk" });
+noteRepo.add({ id: 2, txt: "Call mum" }); // ❌ 'txt' is not in Note
+console.log(noteRepo.getById(1)?.text);</code></pre>
+
+      <h3>A generic type must get its argument</h3>
+      <p>A generic type is not finished until it gets a type argument (unless it has a default, section 7). Writing just <code>Box</code> is an error:</p>
+
+<pre data-run data-title="missing-arg.ts"><code>interface Box&lt;T&gt; { value: T }
+
+const b1: Box&lt;boolean&gt; = { value: true };
+const b2: Box = { value: true }; // ❌ Generic type 'Box' requires 1 type argument
+
+console.log(b1);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Functions infer, types don't</span>When you <b>call a function</b>, TypeScript infers <code>T</code> from the arguments. When you <b>write a type</b> like <code>Box&lt;…&gt;</code> on a variable, there is nothing to infer from, so you must give the argument yourself. That's why you write <code>Box&lt;string&gt;</code> but just <code>first([1, 2])</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>interface Box&lt;T&gt;</code> and <code>type Pair&lt;A, B&gt;</code> are type recipes.</li>
+          <li><code>Box&lt;string&gt;</code> and <code>Box&lt;number&gt;</code> are different types from one recipe.</li>
+          <li>Great uses: wrappers like <code>ApiResult&lt;T&gt;</code>, <code>Repository&lt;T&gt;</code>, <code>Maybe&lt;T&gt;</code>.</li>
+          <li>Narrowing works inside generic types as usual.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. GENERIC CLASSES
+           ====================================================== -->
+      <h2 id="generic-classes"><span class="sec-num">04</span> Generic Classes</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>generic class</b> has type parameters after its name: <code>class Stack&lt;T&gt;</code>. Every property and method inside can use <code>T</code>. When you write <code>new Stack&lt;number&gt;()</code>, that one object is "locked" to numbers for its whole life.</p>
+      </div>
+
+      <p>Collections are the classic example. A stack (last in, first out) works the same for any item type:</p>
+
+<pre data-run data-title="stack.ts"><code>class Stack&lt;T&gt; {
+  private items: T[] = [];
+
+  push(item: T): void {
+    this.items.push(item);
+  }
+  pop(): T | undefined {
+    return this.items.pop();
+  }
+  peek(): T | undefined {
+    return this.items[this.items.length - 1];
+  }
+  get size(): number {
+    return this.items.length;
+  }
+}
+
+const numbers = new Stack&lt;number&gt;();
+numbers.push(1);
+numbers.push(2);
+numbers.push("3"); // ❌ this stack only holds numbers
+
+const top = numbers.pop(); // number | undefined
+console.log(top, numbers.size);
+
+const words = new Stack&lt;string&gt;();
+words.push("hello");
+console.log(words.peek()?.toUpperCase());</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="One class Stack of T creates objects locked to number or string">
+          <g class="c-purple"><rect class="d-tint" x="280" y="20" width="200" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="46">class Stack&lt;T&gt;</text>
+          <text class="d-mono d-center" x="380" y="72">items: T[]</text>
+          <text class="d-mono d-center" x="380" y="94">push(item: T)</text>
+          <text class="d-mono d-center" x="380" y="116">pop(): T | undefined</text>
+          <path class="d-line d-arrow" d="M300,135 L170,170"/>
+          <path class="d-line d-arrow" d="M460,135 L590,170"/>
+          <g class="c-blue"><rect class="d-tint" x="40" y="172" width="260" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="170" y="196">new Stack&lt;number&gt;()</text>
+          <text class="d-muted d-center" x="170" y="216">push(1) ✅ push("3") ❌</text>
+          <g class="c-green"><rect class="d-tint" x="460" y="172" width="260" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="590" y="196">new Stack&lt;string&gt;()</text>
+          <text class="d-muted d-center" x="590" y="216">push("a") ✅ push(1) ❌</text>
+        </svg>
+        <figcaption>One class, many objects. Each object picks its <code>T</code> when it is created and keeps it.</figcaption>
+      </figure>
+
+      <h3>Inferring T from the constructor</h3>
+      <p>If the constructor takes a <code>T</code>, TypeScript can infer it, just like with a function:</p>
+
+<pre data-run data-title="class-infer.ts"><code>class Box&lt;T&gt; {
+  constructor(public value: T) {}
+
+  map&lt;U&gt;(fn: (value: T) =&gt; U): Box&lt;U&gt; {
+    return new Box(fn(this.value));
+  }
+}
+
+const b = new Box(21);                 // Box&lt;number&gt;
+const doubled = b.map((n) =&gt; n * 2);   // Box&lt;number&gt;
+const text = doubled.map((n) =&gt; `#${n}`); // Box&lt;string&gt;
+
+console.log(text.value);
+
+// with no argument there is nothing to infer from:
+class Stack&lt;T&gt; { items: T[] = []; }
+const empty = new Stack();  // Stack&lt;unknown&gt;: write new Stack&lt;string&gt;() instead
+console.log(empty.items);</code></pre>
+
+      <p>Notice <code>map&lt;U&gt;</code>: a <b>method</b> can have its own extra type parameter. The class's <code>T</code> is fixed per object, the method's <code>U</code> is chosen per call.</p>
+
+      <h3>A typed key-value cache</h3>
+
+<pre data-run data-title="cache.ts"><code>class Cache&lt;K, V&gt; {
+  private store = new Map&lt;K, { value: V; expires: number }&gt;();
+
+  constructor(private ttlMs: number) {}
+
+  set(key: K, value: V): void {
+    this.store.set(key, { value, expires: Date.now() + this.ttlMs });
+  }
+
+  get(key: K): V | undefined {
+    const entry = this.store.get(key);
+    if (!entry) return undefined;
+    if (Date.now() &gt; entry.expires) {
+      this.store.delete(key);
+      return undefined;
+    }
+    return entry.value;
+  }
+}
+
+interface Weather { city: string; tempC: number }
+
+const weather = new Cache&lt;string, Weather&gt;(60_000);
+weather.set("Pune", { city: "Pune", tempC: 29 });
+weather.set(42, { city: "X", tempC: 0 }); // ❌ keys are strings
+
+console.log(weather.get("Pune")?.tempC);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: static members can't use the class's T</span>A <code>static</code> property belongs to the class itself, not to one object, so it can't know which <code>T</code> you mean. <code>class Stack&lt;T&gt; { static empty: T[] = [] }</code> is an error (<i>Static members cannot reference class type parameters</i>). Give a static <b>method</b> its own type parameter instead: <code>static of&lt;U&gt;(...items: U[]): Stack&lt;U&gt;</code>. <a href="10-advanced-classes.html">Chapter 10</a> goes deeper into generic classes.</div>
+
+<pre data-run data-title="static-generic.ts"><code>class Queue&lt;T&gt; {
+  private items: T[] = [];
+  static shared: T[] = []; // ❌ static can't use the class T
+
+  static of&lt;U&gt;(...items: U[]): Queue&lt;U&gt; {  // ✅ its own type parameter
+    const q = new Queue&lt;U&gt;();
+    q.items.push(...items);
+    return q;
+  }
+  next(): T | undefined {
+    return this.items.shift();
+  }
+}
+
+const q = Queue.of("a", "b"); // Queue&lt;string&gt;
+console.log(q.next());</code></pre>
+
+      <div class="callout note"><span class="callout-title">Types are erased</span>Remember type erasure (<a href="01-getting-started.html">Chapter 1</a>). At runtime, <code>new Stack&lt;number&gt;()</code> and <code>new Stack&lt;string&gt;()</code> are the <b>same</b> JavaScript object. You cannot ask "is this a <code>Stack&lt;number&gt;</code>?" while the code runs. <code>x instanceof Stack</code> works, <code>x instanceof Stack&lt;number&gt;</code> does not exist.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>class Stack&lt;T&gt;</code>: each object picks its <code>T</code> when created.</li>
+          <li>T can be inferred from constructor arguments; otherwise write <code>new Stack&lt;string&gt;()</code>.</li>
+          <li>Methods can add their own type parameters (<code>map&lt;U&gt;</code>).</li>
+          <li>Static members can't use the class's <code>T</code>; give them their own.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. CONSTRAINTS
+           ====================================================== -->
+      <h2 id="constraints"><span class="sec-num">05</span> Generic Constraints</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>constraint</b> is a rule for a type parameter: <code>&lt;T extends Something&gt;</code> means "T can be any type, <b>as long as</b> it fits <code>Something</code>". Inside the function you may then use everything <code>Something</code> has. Here <code>extends</code> means "fits" or "is assignable to", not class inheritance.</p>
+      </div>
+
+      <p>Without a constraint, <code>T</code> could be <b>anything</b>: a number, <code>null</code>, a function… So TypeScript lets you do almost nothing with it:</p>
+
+<pre data-run data-title="no-constraint.ts"><code>function longest&lt;T&gt;(a: T, b: T): T {
+  return a.length &gt;= b.length ? a : b; // ❌ T might not have .length
+}</code></pre>
+
+      <p>We need to say "T must have a <code>length</code> that is a number". That's a constraint:</p>
+
+<pre data-run data-title="with-constraint.ts"><code>function longest&lt;T extends { length: number }&gt;(a: T, b: T): T {
+  return a.length &gt;= b.length ? a : b; // ✅ every T has .length
+}
+
+console.log(longest("apple", "fig"));          // T = string
+console.log(longest([1, 2, 3], [4]));          // T = number[]
+console.log(longest({ length: 5 }, { length: 9 }));
+console.log(longest(10, 20)); // ❌ number has no length</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The constraint is a gate: types with a length property pass, number is stopped">
+          <text class="d-title" x="20" y="28">T extends { length: number } is a gate</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="55" width="160" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="80">string</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="110" width="160" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="135">number[]</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="165" width="160" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="190">{ length: 5 }</text>
+          <g class="c-red"><rect class="d-tint" x="30" y="220" width="160" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="245">number</text>
+          <path class="d-line d-arrow" d="M195,75 L320,140"/>
+          <path class="d-line d-arrow" d="M195,130 L320,150"/>
+          <path class="d-line d-arrow" d="M195,185 L320,160"/>
+          <path class="d-line d-arrow" d="M195,240 L320,200"/>
+          <g class="c-yellow"><rect class="d-tint" x="325" y="110" width="150" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="400" y="150">🚪 gate</text>
+          <text class="d-muted d-center" x="400" y="172">has length:</text>
+          <text class="d-muted d-center" x="400" y="190">number?</text>
+          <path class="d-line d-arrow" d="M480,150 L560,110"/>
+          <path class="d-line d-arrow" d="M480,195 L560,225"/>
+          <g class="c-green"><rect class="d-tint" x="565" y="80" width="170" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="106">✅ allowed</text>
+          <text class="d-muted d-center" x="650" y="126">string, arrays, …</text>
+          <g class="c-red"><rect class="d-tint" x="565" y="200" width="170" height="54" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="224">❌ error</text>
+          <text class="d-muted d-center" x="650" y="243">number</text>
+        </svg>
+        <figcaption>The constraint checks every type argument at the call site. Inside the function, you can rely on everything the constraint promises.</figcaption>
+      </figure>
+
+      <h3>Constraint vs a plain parameter type</h3>
+      <p>"Why not just write <code>(a: { length: number })</code>?" Because then the <b>return type</b> would also be just <code>{ length: number }</code>, and you'd lose the real type. The constraint gives you both: a rule, <b>and</b> the exact type back.</p>
+
+<pre data-run data-title="constraint-keeps-type.ts"><code>function longestPlain(a: { length: number }, b: { length: number }) {
+  return a.length &gt;= b.length ? a : b;
+}
+function longestGeneric&lt;T extends { length: number }&gt;(a: T, b: T): T {
+  return a.length &gt;= b.length ? a : b;
+}
+
+const p = longestPlain("apple", "fig");   // { length: number } 🙁
+const g = longestGeneric("apple", "fig"); // string 🙂
+
+console.log(g.toUpperCase());
+console.log(p.toUpperCase()); // ❌ lost: TypeScript only knows "it has length"</code></pre>
+
+      <h3>The most common constraint: "has an id"</h3>
+
+<pre data-run data-title="find-by-id.ts"><code>interface HasId { id: number }
+
+function findById&lt;T extends HasId&gt;(items: T[], id: number): T | undefined {
+  return items.find((item) =&gt; item.id === id);
+}
+
+function upsert&lt;T extends HasId&gt;(items: T[], item: T): T[] {
+  const index = items.findIndex((x) =&gt; x.id === item.id);
+  if (index === -1) return [...items, item];
+  const copy = [...items];
+  copy[index] = item;
+  return copy;
+}
+
+const users = [
+  { id: 1, name: "Asha", role: "admin" },
+  { id: 2, name: "Ravi", role: "user" },
+];
+
+const u = findById(users, 2);       // { id; name; role } | undefined: full type kept
+console.log(u?.role);
+
+const next = upsert(users, { id: 3, name: "Meera", role: "user" });
+console.log(next.length);
+
+findById([{ name: "no id" }], 1);   // ❌ objects must have an id</code></pre>
+
+      <h3>Constraints using other type parameters</h3>
+      <p>A constraint can mention another type parameter. Here, <code>U</code> must have <b>at least</b> the fields of <code>T</code>:</p>
+
+<pre data-run data-title="merge.ts"><code>function withDefaults&lt;T extends object&gt;(defaults: T, overrides: Partial&lt;T&gt;): T {
+  return { ...defaults, ...overrides };
+}
+
+const settings = withDefaults(
+  { theme: "dark", fontSize: 14, autosave: true },
+  { fontSize: 16 },
+);
+console.log(settings);
+
+withDefaults({ theme: "dark" }, { colour: "red" }); // ❌ colour is not a known setting
+withDefaults("not an object", {});                  // ❌ T must be an object</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Common constraints</span>
+        <ul style="margin:6px 0 0">
+          <li><code>T extends object</code>: any non-primitive (objects, arrays, functions)</li>
+          <li><code>T extends string | number</code>: only strings or numbers</li>
+          <li><code>T extends { id: number }</code>: anything with a numeric <code>id</code></li>
+          <li><code>T extends unknown[]</code>: any array (or tuple)</li>
+          <li><code>T extends (...args: any[]) =&gt; unknown</code>: any function</li>
+          <li><code>K extends keyof T</code>: a key of <code>T</code> (next section)</li>
+        </ul>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: you can't return a "new" T</span>Inside <code>function f&lt;T extends { id: number }&gt;(x: T): T</code>, returning <code>{ id: 1 }</code> is an error. The caller might have chosen <code>T = { id: number; name: string }</code>, and <code>{ id: 1 }</code> has no name. A constraint is the <b>minimum</b> T has, not what T <b>is</b>. Return what you were given (or a copy of it with spread).</div>
+
+<pre data-run data-title="constraint-gotcha.ts"><code>function resetId&lt;T extends { id: number }&gt;(item: T): T {
+  return { id: 0 }; // ❌ { id: number } is not the same as T
+}
+
+function resetIdOk&lt;T extends { id: number }&gt;(item: T): T {
+  return { ...item, id: 0 }; // ✅ keeps every other field of T
+}
+
+console.log(resetIdOk({ id: 7, name: "Asha" }));</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>&lt;T extends X&gt;</code> = "any T that fits X". Inside, you can use what X has.</li>
+          <li>A constraint is better than a plain parameter type because the <b>exact</b> type comes back out.</li>
+          <li>Callers who pass a type that doesn't fit get an error at the call.</li>
+          <li>The constraint is a <b>minimum</b>. T may have more, so don't build a "new T" from scratch.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. KEYOF AND T[K]
+           ====================================================== -->
+      <h2 id="keyof-indexed"><span class="sec-num">06</span> keyof and T[K] Together</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>keyof T</code> is the <b>union of all key names</b> of <code>T</code>. If <code>T</code> is <code>{ name: string; age: number }</code>, then <code>keyof T</code> is <code>"name" | "age"</code>. <code>T[K]</code> (an <b>indexed access type</b>) is "the type of property <code>K</code> in <code>T</code>": <code>T["age"]</code> is <code>number</code>. Together they let a function know <b>which</b> key you asked for and <b>what type</b> lives there.</p>
+      </div>
+
+<pre data-run data-title="keyof-basics.ts"><code>interface User {
+  name: string;
+  age: number;
+  admin: boolean;
+}
+
+type UserKey = keyof User;       // "name" | "age" | "admin"
+type AgeType = User["age"];      // number
+type NameOrAge = User["name" | "age"]; // string | number
+
+let k: UserKey = "age";
+k = "email"; // ❌ not a key of User
+
+const a: AgeType = 31;
+console.log(k, a);</code></pre>
+
+      <h3>The famous getProp</h3>
+      <p>Let's write a function that reads a property by name. First, a naive version:</p>
+
+<pre data-run data-title="getprop-naive.ts"><code>function getPropBad(obj: object, key: string): unknown {
+  return (obj as Record&lt;string, unknown&gt;)[key];
+}
+
+const user = { name: "Asha", age: 31 };
+const age = getPropBad(user, "age");    // unknown 🙁 we lost "number"
+const oops = getPropBad(user, "agee");  // no error 🙁 typo accepted
+console.log(age, oops);</code></pre>
+
+      <p>Two problems: typos are accepted, and the result is <code>unknown</code>. Now the generic version with two type parameters:</p>
+
+<pre data-run data-title="getprop.ts"><code>function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+const user = { name: "Asha", age: 31, admin: false };
+
+const name = getProp(user, "name");   // string
+const age = getProp(user, "age");     // number
+const admin = getProp(user, "admin"); // boolean
+
+console.log(name.toUpperCase(), age + 1, !admin);
+getProp(user, "agee"); // ❌ "agee" is not a key of user</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="getProp: T is the object type, K is one of its keys, T of K is the type at that key">
+          <text class="d-mono" x="30" y="34" style="font-size:17px">getProp(user, "age")</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="60" width="260" height="140" rx="12"/></g>
+          <text class="d-strong" x="48" y="86">T = typeof user</text>
+          <text class="d-mono" x="48" y="114">name:  string</text>
+          <text class="d-mono" x="48" y="142">age:   number</text>
+          <text class="d-mono" x="48" y="170">admin: boolean</text>
+          <g class="c-yellow"><rect class="d-tint" x="40" y="124" width="240" height="26" rx="5"/></g>
+          <g class="c-purple"><rect class="d-tint" x="350" y="60" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="450" y="84">keyof T</text>
+          <text class="d-mono d-center" x="450" y="106">"name"|"age"|"admin"</text>
+          <path class="d-line d-arrow" d="M290,90 L345,90"/>
+          <g class="c-orange"><rect class="d-tint" x="350" y="150" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="450" y="174">K = "age"</text>
+          <text class="d-muted d-center" x="450" y="196">must be one of keyof T</text>
+          <path class="d-line d-arrow" d="M450,125 L450,145"/>
+          <path class="d-line d-arrow" d="M555,180 L600,180"/>
+          <g class="c-green"><rect class="d-tint" x="605" y="150" width="140" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="675" y="174">T[K]</text>
+          <text class="d-mono d-center" x="675" y="196">number</text>
+          <text class="d-muted" x="30" y="240">① T is inferred from the object.</text>
+          <text class="d-muted" x="30" y="262">② K is inferred from the key, and must be in keyof T (typos fail).</text>
+          <text class="d-muted" x="30" y="284">③ The return type T[K] looks up the type at that key.</text>
+        </svg>
+        <figcaption><code>K extends keyof T</code> ties the key to the object. <code>T[K]</code> ties the result to the key.</figcaption>
+      </figure>
+
+      <h3>setProp: the value must match the key</h3>
+
+<pre data-run data-title="setprop.ts"><code>function setProp&lt;T, K extends keyof T&gt;(obj: T, key: K, value: T[K]): void {
+  obj[key] = value;
+}
+
+const settings = { theme: "dark", fontSize: 14, autosave: true };
+
+setProp(settings, "fontSize", 16);     // ✅ number for fontSize
+setProp(settings, "autosave", false);  // ✅ boolean for autosave
+setProp(settings, "fontSize", "big");  // ❌ fontSize wants a number
+setProp(settings, "colour", "red");    // ❌ no such key
+
+console.log(settings);</code></pre>
+
+      <h3>pick and pluck: many keys at once</h3>
+
+<pre data-run data-title="pick-pluck.ts"><code>// take one field from every item
+function pluck&lt;T, K extends keyof T&gt;(items: T[], key: K): T[K][] {
+  return items.map((item) =&gt; item[key]);
+}
+
+// copy only some fields
+function pick&lt;T, K extends keyof T&gt;(obj: T, ...keys: K[]): Pick&lt;T, K&gt; {
+  const out = {} as Pick&lt;T, K&gt;;
+  for (const key of keys) out[key] = obj[key];
+  return out;
+}
+
+const products = [
+  { sku: "A1", name: "Pen", price: 12 },
+  { sku: "B2", name: "Notebook", price: 45 },
+];
+
+const prices = pluck(products, "price"); // number[]
+const names = pluck(products, "name");   // string[]
+console.log(prices, names);
+
+const short = pick(products[0], "sku", "price"); // { sku: string; price: number }
+console.log(short);
+console.log(short.name); // ❌ name was not picked</code></pre>
+
+      <p><code>Pick&lt;T, K&gt;</code> is a built-in utility type: "T with only the keys K". You'll learn how it's built (with mapped types) in <a href="14-type-level.html">Chapter 14</a>.</p>
+
+      <h3>sortBy: keys of a certain kind</h3>
+      <p>Sometimes not every key is OK. A <code>sortBy</code> should only accept keys whose values can be compared. That's harder; for now a simple version that accepts any key and compares with <code>&lt;</code>:</p>
+
+<pre data-run data-title="sortby.ts"><code>function sortBy&lt;T, K extends keyof T&gt;(items: T[], key: K): T[] {
+  return [...items].sort((a, b) =&gt; (a[key] &lt; b[key] ? -1 : a[key] &gt; b[key] ? 1 : 0));
+}
+
+const people = [
+  { name: "Ravi", age: 28 },
+  { name: "Asha", age: 31 },
+  { name: "Meera", age: 22 },
+];
+
+console.log(sortBy(people, "age").map((p) =&gt; p.name));
+console.log(sortBy(people, "name").map((p) =&gt; p.name));
+sortBy(people, "height"); // ❌ no height key</code></pre>
+
+      <div class="callout note"><span class="callout-title">keyof with number and symbol keys</span><code>keyof</code> gives <b>every</b> kind of key: <code>string</code>, <code>number</code> and <code>symbol</code>. For an array type, <code>keyof string[]</code> includes <code>number</code> and all method names (<code>"push"</code>, <code>"map"</code>…). If you only want string keys, write <code>K extends keyof T &amp; string</code> (or <code>Extract&lt;keyof T, string&gt;</code>). That matters when you build text like <code>`on${K}`</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>keyof T</code> = union of T's keys. <code>T[K]</code> = the type at key K.</li>
+          <li><code>&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code> is the pattern to remember.</li>
+          <li>Typos in key names become compile errors, and each key gets its own exact result type.</li>
+          <li>It powers <code>getProp</code>, <code>setProp</code>, <code>pluck</code>, <code>pick</code>, <code>sortBy</code>, and typed event emitters.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. DEFAULT TYPE PARAMETERS
+           ====================================================== -->
+      <h2 id="default-type-params"><span class="sec-num">07</span> Default Type Parameters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>default type parameter</b> is a type used when nobody gives one: <code>&lt;T = string&gt;</code>. It works just like a default value for a function parameter (<code>function f(x = 10)</code>), but for types.</p>
+      </div>
+
+<pre data-run data-title="defaults.ts"><code>interface ApiResponse&lt;T = unknown&gt; {
+  status: number;
+  data: T;
+}
+
+const raw: ApiResponse = { status: 200, data: "anything" }; // T = unknown
+const typed: ApiResponse&lt;{ id: number }&gt; = { status: 200, data: { id: 1 } };
+
+console.log(typed.data.id);
+console.log(raw.data.id); // ❌ data is unknown: check it first</code></pre>
+
+      <p>Without the default, every use would have to write <code>ApiResponse&lt;something&gt;</code>. With <code>= unknown</code>, the short form is allowed, and it stays <b>safe</b> (an <code>unknown</code> must be checked before use).</p>
+
+      <h3>Defaults can use earlier parameters</h3>
+
+<pre data-run data-title="default-uses-earlier.ts"><code>// the error type defaults to Error; the "id" type defaults to string
+interface Result&lt;T, E = Error&gt; {
+  value?: T;
+  error?: E;
+}
+
+// V defaults to the same type as K
+class BiMap&lt;K, V = K&gt; {
+  private forward = new Map&lt;K, V&gt;();
+  private backward = new Map&lt;V, K&gt;();
+  set(key: K, value: V): void {
+    this.forward.set(key, value);
+    this.backward.set(value, key);
+  }
+  getValue(key: K): V | undefined { return this.forward.get(key); }
+  getKey(value: V): K | undefined { return this.backward.get(value); }
+}
+
+const r1: Result&lt;number&gt; = { error: new Error("nope") };        // E = Error
+const r2: Result&lt;number, string&gt; = { error: "nope as text" };   // E = string
+
+const codes = new BiMap&lt;string&gt;();   // BiMap&lt;string, string&gt;
+codes.set("IN", "India");
+console.log(codes.getKey("India"), r1.error?.message, r2.error);</code></pre>
+
+      <h3>The order rule</h3>
+      <p>Like normal function parameters, the ones with defaults must come <b>last</b>:</p>
+
+<pre data-run data-title="default-order.ts"><code>type Good&lt;T, U = string&gt; = [T, U];
+type Bad&lt;T = string, U&gt; = [T, U]; // ❌ required U after optional T
+
+const g: Good&lt;number&gt; = [1, "one"];
+console.log(g);</code></pre>
+
+      <h3>Default + constraint together</h3>
+      <p>Write the constraint first, then the default. The default must fit the constraint:</p>
+
+<pre data-run data-title="default-constraint.ts"><code>type EventMap = Record&lt;string, unknown&gt;;
+
+class Bus&lt;Events extends EventMap = EventMap&gt; {
+  emit&lt;K extends keyof Events&gt;(name: K, payload: Events[K]): void {
+    console.log("emit", String(name), payload);
+  }
+}
+
+// no type argument: any event name, unknown payload
+const loose = new Bus();
+loose.emit("anything", 123);
+
+// with a type argument: names and payloads are checked
+const strict = new Bus&lt;{ login: { user: string }; logout: undefined }&gt;();
+strict.emit("login", { user: "Asha" });
+strict.emit("logn", undefined);   // ❌ no such event
+
+type Wrong&lt;T extends string = 42&gt; = T; // ❌ the default must fit the constraint</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which default to pick?</span>For "some data I don't know yet", default to <code>unknown</code> (safe). Avoid <code>= any</code>: it quietly turns off checking for everyone who forgets the type argument. Libraries use defaults a lot: React's <code>useState&lt;S = undefined&gt;()</code>, Express's <code>Request&lt;P = ParamsDictionary, …&gt;</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>&lt;T = Default&gt;</code> lets users skip the type argument.</li>
+          <li>Parameters with defaults go last; a default can use earlier parameters.</li>
+          <li><code>&lt;T extends C = D&gt;</code>: constraint first, then a default that fits it.</li>
+          <li>Prefer <code>= unknown</code> over <code>= any</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. CONST TYPE PARAMETERS
+           ====================================================== -->
+      <h2 id="const-type-params"><span class="sec-num">08</span> const Type Parameters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Normally TypeScript <b>widens</b> what it infers: <code>["home", "about"]</code> becomes <code>string[]</code>. Writing <code>const</code> before a type parameter (<code>&lt;const T&gt;</code>, TypeScript 5.0+) asks for the <b>narrowest</b> type instead, as if the caller had written <code>as const</code>: <code>readonly ["home", "about"]</code>.</p>
+      </div>
+
+      <p>You met <code>as const</code> in <a href="02-basic-types.html">Chapter 2</a>. The problem: the <b>caller</b> has to remember to write it. A <code>const</code> type parameter moves that job into the function:</p>
+
+<pre data-run data-title="const-param.ts"><code>function routesLoose&lt;T extends readonly string[]&gt;(paths: T): T {
+  return paths;
+}
+function routes&lt;const T extends readonly string[]&gt;(paths: T): T {
+  return paths;
+}
+
+const a = routesLoose(["home", "about"]);          // string[]
+const b = routesLoose(["home", "about"] as const); // readonly ["home", "about"]: caller had to remember
+const c = routes(["home", "about"]);               // readonly ["home", "about"]: automatic!
+
+type Page = (typeof c)[number];  // "home" | "about"
+const p1: Page = "about";
+const p2: Page = "contact"; // ❌ not one of the routes
+
+console.log(a, b, c, p1);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Without const the array widens to string array; with const T it stays a readonly tuple of literals">
+          <g class="c-blue"><rect class="d-tint" x="30" y="80" width="200" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="130" y="113">["home", "about"]</text>
+          <path class="d-line d-arrow" d="M235,100 L330,55"/>
+          <path class="d-line d-arrow" d="M235,118 L330,165"/>
+          <text class="d-muted" x="250" y="64">&lt;T&gt;</text>
+          <text class="d-muted" x="240" y="170">&lt;const T&gt;</text>
+          <g class="c-red"><rect class="d-tint" x="335" y="25" width="400" height="56" rx="10"/></g>
+          <text class="d-mono" x="355" y="50">string[]</text>
+          <text class="d-muted" x="355" y="70">widened: the names are forgotten</text>
+          <g class="c-green"><rect class="d-tint" x="335" y="135" width="400" height="56" rx="10"/></g>
+          <text class="d-mono" x="355" y="160">readonly ["home", "about"]</text>
+          <text class="d-muted" x="355" y="180">narrow: exact names, exact order, can't change</text>
+        </svg>
+        <figcaption><code>&lt;const T&gt;</code> is a way for a function to say "please infer my argument as if it had <code>as const</code>".</figcaption>
+      </figure>
+
+      <h3>A real use: typed config and options lists</h3>
+
+<pre data-run data-title="select-options.ts"><code>function defineOptions&lt;const T extends readonly { value: string; label: string }[]&gt;(options: T) {
+  return {
+    options,
+    isValid(value: string): value is T[number]["value"] {
+      return options.some((o) =&gt; o.value === value);
+    },
+  };
+}
+
+const sizes = defineOptions([
+  { value: "s", label: "Small" },
+  { value: "m", label: "Medium" },
+  { value: "l", label: "Large" },
+]);
+
+type Size = (typeof sizes.options)[number]["value"]; // "s" | "m" | "l"
+
+const fromForm = "m"; // imagine this came from a &lt;select&gt;
+if (sizes.isValid(fromForm)) {
+  const size: Size = fromForm; // ✅ narrowed to "s" | "m" | "l"
+  console.log("chosen size:", size);
+}
+const wrong: Size = "xl"; // ❌ not a size</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Tip: use a readonly constraint</span>With a mutable constraint (<code>T extends string[]</code>), <code>const</code> still keeps the literals, but gives a <b>mutable</b> tuple <code>["a", "b"]</code>. (Before TypeScript 5.3 it silently fell back to <code>string[]</code>, so you'll still see old advice about this.) The bigger problem: a mutable constraint <b>refuses readonly arrays</b>, such as a list someone made with <code>as const</code>. Write <code>T extends readonly string[]</code> (or <code>readonly unknown[]</code>) and both work.</div>
+
+<pre data-run data-title="const-gotcha.ts"><code>function mutableC&lt;const T extends string[]&gt;(x: T): T { return x; }
+function readonlyC&lt;const T extends readonly string[]&gt;(x: T): T { return x; }
+
+const m = mutableC(["a", "b"]);   // ["a", "b"]           (mutable tuple)
+const r = readonlyC(["a", "b"]);  // readonly ["a", "b"]  (readonly tuple)
+
+const saved = ["x", "y"] as const; // a readonly list made elsewhere
+mutableC(saved);                   // ❌ readonly can't go where a mutable array is wanted
+readonlyC(saved);                  // ✅
+console.log(m, r);</code></pre>
+
+      <div class="callout note"><span class="callout-title">It only affects literals written in the call</span><code>const</code> changes inference only for values written <b>right there</b> in the call, like <code>routes(["a", "b"])</code>. If you pass a variable (<code>routes(list)</code>), its type was already decided when the variable was declared, so nothing changes.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>&lt;const T&gt;</code> infers arguments as if they had <code>as const</code>: literal types, readonly tuples.</li>
+          <li>Great for route lists, option lists, config objects, and builders.</li>
+          <li>Pair it with a <code>readonly</code> array constraint, or it does nothing.</li>
+          <li>It only affects literals written in the call itself.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. INFERENCE
+           ====================================================== -->
+      <h2 id="generic-inference"><span class="sec-num">09</span> How TypeScript Infers Generics</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Inference</b> is TypeScript guessing the type arguments for you. It looks at every place a type parameter appears in the parameters, compares it with the argument you passed, and collects <b>candidates</b>. Then it picks one type that fits them all. If it can't, you get an error, or you write the type argument yourself.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Inference steps: match parameters to arguments, collect candidates, pick the best one, check every argument">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="165" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="102" y="66">① match</text>
+          <text class="d-muted d-center" x="102" y="90">param  list: T[]</text>
+          <text class="d-muted d-center" x="102" y="110">arg   [1, 2, 3]</text>
+          <text class="d-muted d-center" x="102" y="140">"T[] lines up</text>
+          <text class="d-muted d-center" x="102" y="158">with number[]"</text>
+          <path class="d-line d-arrow" d="M188,105 L210,105"/>
+          <g class="c-purple"><rect class="d-tint" x="213" y="40" width="165" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="295" y="66">② collect</text>
+          <text class="d-muted d-center" x="295" y="96">candidates for T:</text>
+          <text class="d-mono d-center" x="295" y="124">number</text>
+          <text class="d-muted d-center" x="295" y="152">(one per use of T)</text>
+          <path class="d-line d-arrow" d="M381,105 L403,105"/>
+          <g class="c-yellow"><rect class="d-tint" x="406" y="40" width="165" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="488" y="66">③ choose</text>
+          <text class="d-muted d-center" x="488" y="96">one type that</text>
+          <text class="d-muted d-center" x="488" y="116">fits all candidates</text>
+          <text class="d-mono d-center" x="488" y="146">T = number</text>
+          <path class="d-line d-arrow" d="M574,105 L596,105"/>
+          <g class="c-green"><rect class="d-tint" x="599" y="40" width="145" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="671" y="66">④ check</text>
+          <text class="d-muted d-center" x="671" y="96">every argument</text>
+          <text class="d-muted d-center" x="671" y="116">against T and</text>
+          <text class="d-muted d-center" x="671" y="136">the constraint</text>
+          <text class="d-muted d-center" x="671" y="156">→ ✅ or ❌</text>
+          <text class="d-muted" x="20" y="210">If there are no candidates at all, T becomes its constraint (or unknown when there's no constraint).</text>
+          <text class="d-muted" x="20" y="232">You can always skip all of this by writing the type arguments yourself: first&lt;number&gt;(…).</text>
+        </svg>
+        <figcaption>A simplified picture of what the compiler does for every call to a generic function.</figcaption>
+      </figure>
+
+      <h3>Inferring from deep inside arguments</h3>
+      <p>TypeScript can find <code>T</code> inside arrays, objects, and even callback parameters and return values:</p>
+
+<pre data-run data-title="deep-inference.ts"><code>function mapValues&lt;T, U&gt;(obj: Record&lt;string, T&gt;, fn: (value: T) =&gt; U): Record&lt;string, U&gt; {
+  const out: Record&lt;string, U&gt; = {};
+  for (const [key, value] of Object.entries(obj)) out[key] = fn(value);
+  return out;
+}
+
+const prices = { pen: 12, book: 45 };
+
+// T is found in obj (number); U is found in the callback's RETURN (string)
+const labels = mapValues(prices, (p) =&gt; `₹${p}`); // Record&lt;string, string&gt;
+console.log(labels);
+
+// from the return of an async callback
+async function retry&lt;T&gt;(task: () =&gt; Promise&lt;T&gt;): Promise&lt;T&gt; {
+  try { return await task(); } catch { return task(); }
+}
+const user = await retry(async () =&gt; ({ id: 1, name: "Asha" })); // T = { id: number; name: string }
+console.log(user.name);</code></pre>
+
+      <h3>When inference picks something you didn't want</h3>
+      <p>Sometimes inference works, but gives a type that's too narrow or too wide. Here are the usual cases and fixes:</p>
+
+<pre data-run data-title="inference-surprises.ts"><code>function makeList&lt;T&gt;(items: T[]) {
+  return { items, add(item: T) { items.push(item); } };
+}
+
+// 1. empty array: nothing to infer from
+const empty = makeList([]);               // T = never
+empty.add("x");                           // ❌ can't add anything to never[]
+const fixed = makeList&lt;string&gt;([]);       // ✅ say it yourself
+fixed.add("x");
+
+// 2. mixed values: T becomes a union
+const mixed = makeList([1, "two"]);        // T = string | number
+mixed.add(true);                          // ❌ boolean isn't in the union
+
+// 3. one value decides, the other must fit
+function same&lt;T&gt;(a: T, b: T) { return [a, b]; }
+same(new Date(), "2024-01-01");           // ❌ T = Date, so the string doesn't fit
+same&lt;Date | string&gt;(new Date(), "2024-01-01"); // ✅ say what you mean
+
+console.log(fixed.items, mixed.items);</code></pre>
+
+      <h3>All or nothing</h3>
+      <p>When you write type arguments, you must write <b>all</b> of them (except ones with defaults). You can't give the first and let TypeScript infer the second:</p>
+
+<pre data-run data-title="all-or-nothing.ts"><code>function convert&lt;From, To&gt;(value: From, fn: (v: From) =&gt; To): To {
+  return fn(value);
+}
+
+const a = convert(5, (n) =&gt; String(n));                 // both inferred ✅
+const b = convert&lt;number, string&gt;(5, (n) =&gt; String(n)); // both written ✅
+const c = convert&lt;number&gt;(5, (n) =&gt; String(n));         // ❌ expected 2 type arguments
+
+console.log(a, b);</code></pre>
+
+      <h3>Inference from the expected type</h3>
+      <p>If a call has no useful arguments, TypeScript can also look at <b>where the result goes</b>. This is called <b>contextual</b> inference:</p>
+
+<pre data-run data-title="contextual.ts"><code>function emptyList&lt;T&gt;(): T[] {
+  return [];
+}
+
+const names: string[] = emptyList();  // T inferred from the variable's type: string
+names.push("Asha");
+
+const ids = emptyList();              // nothing to go on: T = unknown
+ids.push(1);
+const first: number = ids[0];         // ❌ unknown is not number
+
+console.log(names, first);</code></pre>
+
+      <h3>NoInfer: "don't guess from this one"</h3>
+      <p>Sometimes a parameter <b>should not</b> be a source of candidates. Imagine a function with a list of choices and a default. You want the default to be <b>checked against</b> the list, not added <b>to</b> it. <code>NoInfer&lt;T&gt;</code> (TypeScript 5.4+) does exactly that:</p>
+
+<pre data-run data-title="noinfer.ts"><code>function chooseLoose&lt;T extends string&gt;(options: T[], initial: T): T {
+  return initial;
+}
+function choose&lt;T extends string&gt;(options: T[], initial: NoInfer&lt;T&gt;): T {
+  return initial;
+}
+
+// without NoInfer, "purple" becomes a candidate: T = "red" | "green" | "purple"
+chooseLoose(["red", "green"], "purple"); // no error 🙁
+
+// with NoInfer, T comes only from the list: T = "red" | "green"
+choose(["red", "green"], "green");       // ✅
+choose(["red", "green"], "purple");      // ❌ not one of the options</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Situation</th><th>Let TypeScript infer?</th><th>What to do</th></tr>
+        <tr><td>The arguments contain T</td><td>✅ yes, almost always</td><td>Just call <code>f(x)</code></td></tr>
+        <tr><td>Empty array / no arguments</td><td>❌ T becomes <code>never</code> or <code>unknown</code></td><td>Write <code>f&lt;string&gt;([])</code> or annotate the variable</td></tr>
+        <tr><td>Two arguments disagree</td><td>⚠️ error or a wide union</td><td>Write the type you mean: <code>f&lt;A | B&gt;(…)</code></td></tr>
+        <tr><td>T only in the return type</td><td>⚠️ nothing checks it</td><td>Prefer returning <code>unknown</code> + validation</td></tr>
+        <tr><td>A parameter should be checked, not guessed from</td><td>⚠️ it widens T</td><td>Wrap it in <code>NoInfer&lt;T&gt;</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript collects candidates for T from every argument (even callback returns), then picks one.</li>
+          <li>Let it infer whenever the arguments contain T. Write type arguments for empty or ambiguous calls.</li>
+          <li>Explicit type arguments are all-or-nothing.</li>
+          <li><code>NoInfer&lt;T&gt;</code> stops one parameter from influencing the guess.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. READING GENERICS IN LIBRARY CODE
+           ====================================================== -->
+      <h2 id="reading-generics"><span class="sec-num">10</span> Reading Generic Types in Library Code</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When you press <kbd>F12</kbd> on <code>.map</code> or hover a library function, you see its <b>signature</b> from a <code>.d.ts</code> file. These are full of type parameters. Reading them is a skill: find the type parameters, see where each one is <b>used</b>, and you understand what the function promises.</p>
+      </div>
+
+      <h3>A 4-step method</h3>
+      <div class="steps">
+        <div class="step"><b>1. List the type parameters.</b> Everything in <code>&lt;…&gt;</code> after the name. Note any <code>extends</code> (rules) and <code>=</code> (defaults).</div>
+        <div class="step"><b>2. Find where each one comes from.</b> Which parameter "feeds" it? That's what you control when you call.</div>
+        <div class="step"><b>3. Find where each one goes.</b> Usually the return type. That's what you get back.</div>
+        <div class="step"><b>4. Read it as a sentence.</b> "Give me X of T, and a function from T to U, and I give you Y of U."</div>
+      </div>
+
+      <h3>Array&lt;T&gt;.map</h3>
+<pre data-title="lib.es5.d.ts (simplified)"><code>interface Array&lt;T&gt; {
+  map&lt;U&gt;(callbackfn: (value: T, index: number, array: T[]) =&gt; U, thisArg?: any): U[];
+}</code></pre>
+      <p>Sentence: "An array of <code>T</code> has a <code>map</code>. Give it a function that takes a <code>T</code> (plus index and the array) and returns a <code>U</code>, and you get back an array of <code>U</code>." <code>T</code> comes from the array, <code>U</code> comes from your callback's return.</p>
+
+      <h3>Array&lt;T&gt;.filter (the overload with a type guard)</h3>
+<pre data-title="lib.es5.d.ts (simplified)"><code>interface Array&lt;T&gt; {
+  filter&lt;S extends T&gt;(predicate: (value: T, index: number, array: T[]) =&gt; value is S): S[];
+  filter(predicate: (value: T, index: number, array: T[]) =&gt; unknown): T[];
+}</code></pre>
+      <p>Two overloads (<a href="03-functions.html">Chapter 3</a>). If your callback is a <b>type guard</b> (<code>value is S</code>, <a href="05-unions-narrowing.html">Chapter 5</a>), you get an array of the narrower <code>S</code>. Otherwise you get <code>T[]</code> back. <code>S extends T</code> means "S is a smaller type inside T". Since TypeScript 5.5, simple arrow functions like <code>(x) =&gt; x !== null</code> are inferred as type guards automatically:</p>
+
+<pre data-run data-title="filter-guard.ts"><code>const raw: (string | null)[] = ["a", null, "b", null];
+
+const kept = raw.filter((x) =&gt; x !== null);        // string[]: inferred type guard (TS 5.5+)
+const upper = kept.map((s) =&gt; s.toUpperCase());   // s: string, no null check needed
+
+function isLong(s: string | null): s is string {
+  return s !== null &amp;&amp; s.length &gt; 0;
+}
+const long = raw.filter(isLong);                  // string[]: S = string
+
+console.log(upper, long);</code></pre>
+
+      <h3>Promise&lt;T&gt; and Awaited</h3>
+<pre data-title="lib.es5.d.ts / lib.es2015.promise.d.ts (simplified)"><code>interface Promise&lt;T&gt; {
+  then&lt;TResult1 = T, TResult2 = never&gt;(
+    onfulfilled?: ((value: T) =&gt; TResult1 | PromiseLike&lt;TResult1&gt;) | null,
+    onrejected?: ((reason: any) =&gt; TResult2 | PromiseLike&lt;TResult2&gt;) | null,
+  ): Promise&lt;TResult1 | TResult2&gt;;
+}
+interface PromiseConstructor {
+  all&lt;T extends readonly unknown[] | []&gt;(values: T): Promise&lt;{ -readonly [P in keyof T]: Awaited&lt;T[P]&gt; }&gt;;
+}</code></pre>
+      <p><code>then</code> has <b>defaults</b>: if you give no callback, <code>TResult1 = T</code>, so the value passes through. <code>Promise.all</code> looks scary, but read it slowly: "give me a list <code>T</code>; for each position <code>P</code>, the result is the <b>awaited</b> type of <code>T[P]</code>". So a tuple of promises becomes a promise of a tuple of values. (<code>[P in keyof T]</code> is a mapped type, <a href="14-type-level.html">Chapter 14</a>.)</p>
+
+<pre data-run data-title="promise-all.ts"><code>const getUser = async () =&gt; ({ id: 1, name: "Asha" });
+const getCount = async () =&gt; 42;
+
+const [user, count, label] = await Promise.all([getUser(), getCount(), "plain"]);
+// user: { id: number; name: string }, count: number, label: string
+
+console.log(user.name, count + 1, label.toUpperCase());
+
+type A = Awaited&lt;Promise&lt;Promise&lt;number&gt;&gt;&gt;; // number: Awaited unwraps every level
+const n: A = 5;
+console.log(n);</code></pre>
+
+      <h3>Map&lt;K, V&gt; and Record&lt;K, V&gt;</h3>
+<pre data-title="lib.es2015.collection.d.ts / lib.es5.d.ts (simplified)"><code>interface Map&lt;K, V&gt; {
+  get(key: K): V | undefined;
+  set(key: K, value: V): this;
+  forEach(callbackfn: (value: V, key: K, map: Map&lt;K, V&gt;) =&gt; void): void;
+}
+type Record&lt;K extends keyof any, T&gt; = { [P in K]: T };</code></pre>
+      <p><code>Map</code> has two type parameters: key type and value type. <code>get</code> may return <code>undefined</code> because the key might be missing. <code>Record&lt;K, T&gt;</code> is "an object whose keys are <code>K</code> and whose values are <code>T</code>". <code>keyof any</code> is just <code>string | number | symbol</code>: "anything that can be a key".</p>
+
+      <h3>A React hook</h3>
+<pre data-title="@types/react (simplified)"><code>function useState&lt;S&gt;(initialState: S | (() =&gt; S)): [S, Dispatch&lt;SetStateAction&lt;S&gt;&gt;];
+type SetStateAction&lt;S&gt; = S | ((prevState: S) =&gt; S);
+type Dispatch&lt;A&gt; = (value: A) =&gt; void;</code></pre>
+      <p>Sentence: "Give me a starting value <code>S</code> (or a function that makes one). I give you a pair: the current <code>S</code>, and a setter that takes a new <code>S</code> or a function from the old <code>S</code> to a new one." That's why <code>useState(0)</code> gives a number state, and <code>useState&lt;User | null&gt;(null)</code> is needed when the start value is <code>null</code> (inference from <code>null</code> alone would give <code>S = null</code>, forever).</p>
+
+<pre data-run data-title="mini-usestate.ts"><code>type SetStateAction&lt;S&gt; = S | ((prev: S) =&gt; S);
+
+function useState&lt;S&gt;(initial: S): [() =&gt; S, (action: SetStateAction&lt;S&gt;) =&gt; void] {
+  let state = initial;
+  const get = () =&gt; state;
+  const set = (action: SetStateAction&lt;S&gt;) =&gt; {
+    state = typeof action === "function" ? (action as (prev: S) =&gt; S)(state) : action;
+  };
+  return [get, set];
+}
+
+const [count, setCount] = useState(0);        // S = number
+setCount(5);
+setCount((c) =&gt; c + 1);
+setCount("six");                              // ❌ count is a number
+console.log(count());
+
+interface User { name: string }
+const [user, setUser] = useState&lt;User | null&gt;(null); // must write S here
+setUser({ name: "Asha" });
+console.log(user()?.name);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Hover is your best friend</span>Hover a call in VS Code and you see the signature <b>with the type parameters already filled in</b>: <code>map&lt;string&gt;(callbackfn: (value: number, …) =&gt; string): string[]</code>. When a library type confuses you, hover the call, not the declaration. The concrete version is much easier to read.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Read a generic signature in 4 steps: list the parameters, where they come from, where they go, say it as a sentence.</li>
+          <li><code>Array&lt;T&gt;.map&lt;U&gt;</code>: T from the array, U from your callback.</li>
+          <li>Defaults (<code>TResult1 = T</code>) and constraints (<code>S extends T</code>) are everywhere in library code.</li>
+          <li>Hover a <b>call</b> to see the signature with real types filled in.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">11</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧠 The big idea</h4><ul>
+          <li><code>&lt;T&gt;</code> = a blank for a type, filled per use</li>
+          <li>Keeps the exact type: no <code>any</code>, no re-checking</li>
+          <li>A good T connects 2+ places</li>
+          <li>Types are erased: no <code>T</code> at runtime</li>
+        </ul></div>
+        <div class="card"><h4>✍️ Generic functions</h4>
+<pre><code>function first&lt;T&gt;(xs: T[]): T | undefined {
+  return xs[0];
+}
+const f = &lt;T,&gt;(x: T): T[] =&gt; [x];
+first([1, 2]);          // inferred
+first&lt;string&gt;([]);      // explicit</code></pre></div>
+        <div class="card"><h4>📦 Generic types</h4>
+<pre><code>interface Box&lt;T&gt; { value: T }
+type Pair&lt;A, B&gt; = [A, B];
+type Result&lt;T, E = Error&gt; =
+  | { ok: true; data: T }
+  | { ok: false; error: E };</code></pre></div>
+        <div class="card"><h4>🏗️ Generic classes</h4>
+<pre><code>class Stack&lt;T&gt; {
+  private items: T[] = [];
+  push(x: T) { this.items.push(x); }
+  map&lt;U&gt;(fn: (x: T) =&gt; U) { /*…*/ }
+  static of&lt;U&gt;(...xs: U[]) { /*…*/ }
+}
+new Stack&lt;number&gt;();</code></pre></div>
+        <div class="card"><h4>🚪 Constraints</h4>
+<pre><code>&lt;T extends { length: number }&gt;
+&lt;T extends { id: number }&gt;
+&lt;T extends object&gt;
+&lt;T extends readonly unknown[]&gt;
+&lt;T extends C = D&gt;   // + default</code></pre></div>
+        <div class="card"><h4>🔑 keyof + T[K]</h4>
+<pre><code>function get&lt;T, K extends keyof T&gt;(
+  obj: T, key: K,
+): T[K] {
+  return obj[key];
+}
+keyof User     // "name" | "age"
+User["age"]    // number</code></pre></div>
+        <div class="card"><h4>🎯 const and NoInfer</h4>
+<pre><code>function r&lt;const T extends readonly string[]&gt;(x: T) {}
+r(["a", "b"]); // readonly ["a", "b"]
+
+function pick&lt;T extends string&gt;(
+  opts: T[], init: NoInfer&lt;T&gt;) {}</code></pre></div>
+        <div class="card"><h4>🔎 Inference rules</h4><ul>
+          <li>Candidates come from every argument</li>
+          <li><code>[]</code> alone → <code>never[]</code>: write the type</li>
+          <li>Type args are all-or-nothing</li>
+          <li>T only in the return type = hidden <code>as</code></li>
+          <li>Hover the <b>call</b> to see T filled in</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">12</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Why is <code>function first&lt;T&gt;(list: T[]): T | undefined</code> better than <code>function first(list: any[]): any</code>?</p>
+          <div class="opts">
+            <button class="opt">It runs faster</button>
+            <button class="opt" data-correct>It keeps the exact type of the items, so the result is still checked</button>
+            <button class="opt">It adds a runtime check that the items have the same type</button>
+            <button class="opt">There is no difference after compiling, so neither is better</button>
+          </div>
+          <div class="explain">Both compile to the same JavaScript (types are erased), but the generic version tells TypeScript that the result has the same type as the items. With <code>any</code>, every use of the result is unchecked.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>T</code> in the call <code>first(["a", "b"])</code>?</p>
+          <div class="opts">
+            <button class="opt">any</button>
+            <button class="opt">unknown</button>
+            <button class="opt" data-correct>string</button>
+            <button class="opt">You must write it: first&lt;string&gt;(…)</button>
+          </div>
+          <div class="explain">TypeScript <b>infers</b> it: the parameter is <code>T[]</code> and the argument is a <code>string[]</code>, so <code>T = string</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which signature correctly says "T must have an <code>id</code> number"?</p>
+          <div class="opts">
+            <button class="opt">function f&lt;T: { id: number }&gt;(x: T)</button>
+            <button class="opt" data-correct>function f&lt;T extends { id: number }&gt;(x: T)</button>
+            <button class="opt">function f&lt;T implements { id: number }&gt;(x: T)</button>
+            <button class="opt">function f&lt;T&gt;(x: T &amp; id)</button>
+          </div>
+          <div class="explain">Constraints use <code>extends</code>. Here it means "T is assignable to <code>{ id: number }</code>", not class inheritance.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Given <code>interface User { name: string; age: number }</code>, what is <code>keyof User</code>?</p>
+          <div class="opts">
+            <button class="opt">string</button>
+            <button class="opt">string | number</button>
+            <button class="opt" data-correct>"name" | "age"</button>
+            <button class="opt">["name", "age"]</button>
+          </div>
+          <div class="explain"><code>keyof</code> gives a <b>union of the key names</b> as literal types. <code>string | number</code> would be <code>User["name" | "age"]</code>, the types of the <b>values</b>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code>, what does <code>getProp({ a: 1, b: "x" }, "b")</code> return?</p>
+          <div class="opts">
+            <button class="opt">number</button>
+            <button class="opt" data-correct>string</button>
+            <button class="opt">string | number</button>
+            <button class="opt">unknown</button>
+          </div>
+          <div class="explain"><code>K</code> is inferred as the literal <code>"b"</code>, and <code>T["b"]</code> is <code>string</code>. That's the power of the pattern: each key gets its own exact type.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>function longest&lt;T&gt;(a: T, b: T) { return a.length }</code> fail?</p>
+          <div class="opts">
+            <button class="opt">Generic functions can't use properties</button>
+            <button class="opt" data-correct>T could be any type, like a number, so TypeScript can't promise it has length</button>
+            <button class="opt">You need to write T twice</button>
+            <button class="opt">length is reserved</button>
+          </div>
+          <div class="explain">With no constraint, T might be <b>anything</b>. Add <code>T extends { length: number }</code> and the error goes away.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>makeList([])</code> infer for <code>function makeList&lt;T&gt;(items: T[])</code>?</p>
+          <div class="opts">
+            <button class="opt">any</button>
+            <button class="opt" data-correct>never, because there's nothing to infer from</button>
+            <button class="opt">unknown[]</button>
+            <button class="opt">It's a compile error</button>
+          </div>
+          <div class="explain">An empty array literal gives no candidates, so you end up with <code>never[]</code>, and nothing can be added. Write <code>makeList&lt;string&gt;([])</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which of these is an error?</p>
+          <div class="opts">
+            <button class="opt">type A&lt;T, U = string&gt; = [T, U]</button>
+            <button class="opt" data-correct>type B&lt;T = string, U&gt; = [T, U]</button>
+            <button class="opt">type C&lt;T extends string = "x"&gt; = T</button>
+            <button class="opt">type D&lt;T, U = T&gt; = [T, U]</button>
+          </div>
+          <div class="explain">Type parameters with defaults must come <b>after</b> the required ones, just like function parameters. D is fine: a default may use an earlier parameter.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>const</code> do in <code>function routes&lt;const T extends readonly string[]&gt;(p: T): T</code>?</p>
+          <div class="opts">
+            <button class="opt">It makes T impossible to change at runtime</button>
+            <button class="opt">It means T can only be used once</button>
+            <button class="opt" data-correct>It infers the argument as if it had <code>as const</code>: <code>routes(["a"])</code> gives <code>readonly ["a"]</code></button>
+            <button class="opt">It forbids passing variables</button>
+          </div>
+          <div class="explain">A <code>const</code> type parameter asks for the narrowest inference: literal types and readonly tuples. It has no runtime effect.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You have <code>function convert&lt;From, To&gt;(…)</code>. What happens with <code>convert&lt;number&gt;(5, fn)</code>?</p>
+          <div class="opts">
+            <button class="opt">From = number, To is inferred</button>
+            <button class="opt" data-correct>Error: expected 2 type arguments</button>
+            <button class="opt">To = number, From is inferred</button>
+            <button class="opt">Both become number</button>
+          </div>
+          <div class="explain">Explicit type arguments are <b>all-or-nothing</b> (only parameters with defaults may be skipped). Give both, or give none and let TypeScript infer.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is wrong with <code>function parse&lt;T&gt;(json: string): T { return JSON.parse(json) }</code>?</p>
+          <div class="opts">
+            <button class="opt">It doesn't compile</button>
+            <button class="opt" data-correct>Nothing checks the data, so T is just a hidden type assertion</button>
+            <button class="opt">JSON.parse can't return a generic</button>
+            <button class="opt">Nothing, it's the best way to parse JSON</button>
+          </div>
+          <div class="explain">T appears only in the return type, so it connects nothing. The caller picks T and TypeScript believes it. For outside data, return <code>unknown</code> and validate it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>interface Array&lt;T&gt; { map&lt;U&gt;(fn: (value: T) =&gt; U): U[] }</code>, where does <code>U</code> come from?</p>
+          <div class="opts">
+            <button class="opt">From the array's items</button>
+            <button class="opt" data-correct>From the return type of the callback you pass</button>
+            <button class="opt">It is always unknown</button>
+            <button class="opt">You must write it every time</button>
+          </div>
+          <div class="explain"><code>T</code> comes from the array. <code>U</code> is inferred from what your callback <b>returns</b>: <code>[1, 2].map(n =&gt; `#${n}`)</code> gives <code>U = string</code>, so the result is <code>string[]</code>.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">13</span> Exercise 1: Typed map, filter and groupBy</h2>
+
+      <p>Arrays already have <code>.map</code> and <code>.filter</code>, but writing your own is the best way to learn generics. You'll write three standalone functions, with <b>no <code>any</code></b> and no <code>as</code>. It practises sections 2, 5, 6 and 9.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><code>map(items, fn)</code>: returns a new array. If <code>items</code> are <code>T</code> and <code>fn</code> returns <code>U</code>, the result is <code>U[]</code>. The callback also gets the index.</li>
+          <li><code>filter(items, predicate)</code>: returns the items that pass. Give it <b>two overloads</b>: if the predicate is a type guard (<code>item is S</code>), return <code>S[]</code>; otherwise return <code>T[]</code>.</li>
+          <li><code>groupBy(items, keyFn)</code>: returns an object whose keys are what <code>keyFn</code> returns, and whose values are arrays of items. The key type must be a <code>string</code> or <code>number</code> (use a constraint), and must be <b>kept exact</b>: grouping by <code>"admin" | "user"</code> gives an object with only those keys.</li>
+          <li><b>Bonus:</b> <code>groupByKey(items, "role")</code>: the same, but with a property name instead of a function. Use <code>K extends keyof T</code>.</li>
+          <li>Check the tests at the bottom: every line without ❌ must compile, and the ❌ lines must fail.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="exercise-1-starter.ts"><code>// TODO: add type parameters and types. No any, no as.
+function map(items: unknown[], fn: (item: unknown, index: number) =&gt; unknown): unknown[] {
+  const out = [];
+  for (let i = 0; i &lt; items.length; i++) out.push(fn(items[i], i));
+  return out;
+}
+
+function filter(items: unknown[], predicate: (item: unknown) =&gt; boolean): unknown[] {
+  const out = [];
+  for (const item of items) if (predicate(item)) out.push(item);
+  return out;
+}
+
+function groupBy(items: unknown[], keyFn: (item: unknown) =&gt; string): Record&lt;string, unknown[]&gt; {
+  const out: Record&lt;string, unknown[]&gt; = {};
+  for (const item of items) {
+    const key = keyFn(item);
+    (out[key] ??= []).push(item);
+  }
+  return out;
+}
+
+// ---- tests (they will only type-check after your changes) ----
+interface User { name: string; role: "admin" | "user"; age: number }
+const users: User[] = [
+  { name: "Asha", role: "admin", age: 31 },
+  { name: "Ravi", role: "user", age: 28 },
+  { name: "Meera", role: "user", age: 22 },
+];
+
+const names = map(users, (u) =&gt; u.name); // ❌ until map is generic, u is unknown
+console.log(names);
+const byRole = groupBy(users, (u) =&gt; u.role); // ❌ until groupBy is generic
+console.log(byRole);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-1-solution.ts"><code>function map&lt;T, U&gt;(items: readonly T[], fn: (item: T, index: number) =&gt; U): U[] {
+  const out: U[] = [];
+  for (let i = 0; i &lt; items.length; i++) out.push(fn(items[i], i));
+  return out;
+}
+
+// overloads: a type guard narrows, a normal predicate doesn't
+function filter&lt;T, S extends T&gt;(items: readonly T[], predicate: (item: T) =&gt; item is S): S[];
+function filter&lt;T&gt;(items: readonly T[], predicate: (item: T) =&gt; boolean): T[];
+function filter&lt;T&gt;(items: readonly T[], predicate: (item: T) =&gt; boolean): T[] {
+  const out: T[] = [];
+  for (const item of items) if (predicate(item)) out.push(item);
+  return out;
+}
+
+function groupBy&lt;T, K extends string | number&gt;(
+  items: readonly T[],
+  keyFn: (item: T) =&gt; K,
+): Partial&lt;Record&lt;K, T[]&gt;&gt; {
+  const out: Partial&lt;Record&lt;K, T[]&gt;&gt; = {};
+  for (const item of items) {
+    const key = keyFn(item);
+    (out[key] ??= []).push(item);
+  }
+  return out;
+}
+
+// bonus: group by a property name
+function groupByKey&lt;T, K extends keyof T&gt;(items: readonly T[], key: K) {
+  return groupBy(items, (item) =&gt; String(item[key]));
+}
+
+// ---- tests ----
+interface User { name: string; role: "admin" | "user"; age: number }
+const users: User[] = [
+  { name: "Asha", role: "admin", age: 31 },
+  { name: "Ravi", role: "user", age: 28 },
+  { name: "Meera", role: "user", age: 22 },
+];
+
+const names = map(users, (u) =&gt; u.name);               // string[]
+const labels = map(users, (u, i) =&gt; `${i + 1}. ${u.name}`);
+const adults = filter(users, (u) =&gt; u.age &gt;= 25);      // User[]
+const mixed = [1, "two", 3, "four"];
+const onlyNumbers = filter(mixed, (x): x is number =&gt; typeof x === "number"); // number[]
+
+const byRole = groupBy(users, (u) =&gt; u.role);          // Partial&lt;Record&lt;"admin" | "user", User[]&gt;&gt;
+const byDecade = groupBy(users, (u) =&gt; Math.floor(u.age / 10) * 10); // keys are numbers
+
+console.log(names, labels);
+console.log(adults.map((u) =&gt; u.name), onlyNumbers.map((n) =&gt; n * 10));
+console.log(byRole.admin?.length, byRole.user?.map((u) =&gt; u.name));
+console.log(byDecade);
+console.log(groupByKey(users, "role"));
+
+// these must fail:
+byRole.guest;                         // ❌ "guest" is not a role
+groupBy(users, (u) =&gt; u.name.length &gt; 3); // ❌ a boolean can't be a key
+groupByKey(users, "email");           // ❌ User has no email
+map(users, (u) =&gt; u.nmae);            // ❌ typo caught</code></pre>
+          <p><b>Why each choice:</b></p>
+          <ol>
+            <li><code>map&lt;T, U&gt;</code>: two type parameters, because input and output types can differ. <code>U</code> is inferred from your callback's <b>return</b>.</li>
+            <li><code>readonly T[]</code> for inputs: the functions never change the array, and now callers can also pass readonly arrays.</li>
+            <li><code>filter</code> overloads: the first one uses <code>S extends T</code> plus a type predicate, the same trick as the real <code>Array.prototype.filter</code> (section 10).</li>
+            <li><code>K extends string | number</code>: keeps the key <b>exact</b> (<code>"admin" | "user"</code>), but forbids booleans and objects as keys.</li>
+            <li><code>Partial&lt;Record&lt;K, T[]&gt;&gt;</code>: not every key is guaranteed to appear (maybe nobody is an admin), so each group may be <code>undefined</code>. That's honest, and it's why we write <code>byRole.admin?.length</code>.</li>
+          </ol>
+          <div class="callout note"><span class="callout-title">The built-in version</span>Modern JavaScript has <code>Object.groupBy(items, keyFn)</code> (ES2024). Its type in TypeScript is almost exactly ours: <code>groupBy&lt;K extends PropertyKey, T&gt;(items: Iterable&lt;T&gt;, keySelector: (item: T, index: number) =&gt; K): Partial&lt;Record&lt;K, T[]&gt;&gt;</code>. You can now read it!</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">14</span> Exercise 2: ApiResponse&lt;T&gt; and a Typed EventEmitter</h2>
+
+      <p>Two small pieces of a real app. Part A wraps API calls in one generic type. Part B is an event emitter where <b>event names and payloads are checked</b>. It practises sections 3, 4, 6 and 7.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <p><b>Part A: ApiResponse&lt;T&gt; and fetchJson&lt;T&gt;()</b></p>
+        <ol>
+          <li>Write <code>type ApiResponse&lt;T&gt;</code>: either <code>{ ok: true; status: number; data: T }</code> or <code>{ ok: false; status: number; error: string }</code>.</li>
+          <li>Write <code>fetchJson&lt;T&gt;(url, isT)</code>. It fetches, parses JSON, and checks the data with <code>isT</code>, a type guard <code>(data: unknown) =&gt; data is T</code>. It <b>never throws</b>: network errors, bad status codes and wrong data all become <code>{ ok: false }</code>.</li>
+          <li>Why the guard? Without it, <code>T</code> would only appear in the return type (a hidden <code>as</code>, section 2). With it, <code>T</code> is inferred from the guard <b>and</b> really checked.</li>
+        </ol>
+        <p><b>Part B: EventEmitter&lt;Events&gt;</b></p>
+        <ol start="4">
+          <li><code>class EventEmitter&lt;Events extends Record&lt;string, unknown&gt;&gt;</code>, where <code>Events</code> maps each event name to its payload type.</li>
+          <li><code>on(name, handler)</code>: the handler's parameter must be that event's payload type. Return a function that removes the handler.</li>
+          <li><code>emit(name, payload)</code>: the payload must match the event.</li>
+          <li>Unknown event names, wrong payloads, and handlers that use the wrong fields must all be compile errors.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="exercise-2-starter.ts"><code>// Part A
+type ApiResponse = unknown; // TODO: make it generic
+
+async function fetchJson(url: string, isT: (data: unknown) =&gt; boolean): Promise&lt;unknown&gt; {
+  // TODO: fetch, check res.ok, parse JSON, check with isT, never throw
+  return undefined;
+}
+
+// Part B
+class EventEmitter {
+  // TODO: store handlers per event name
+  on(name: string, handler: (payload: unknown) =&gt; void): () =&gt; void {
+    return () =&gt; {};
+  }
+  emit(name: string, payload: unknown): void {}
+}
+
+console.log("Fill in the TODOs, then compare with the solution.");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-2a-solution.ts"><code>// ---------- Part A ----------
+type ApiResponse&lt;T&gt; =
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; error: string };
+
+async function fetchJson&lt;T&gt;(
+  url: string,
+  isT: (data: unknown) =&gt; data is T,
+  fetcher: (url: string) =&gt; Promise&lt;Response&gt; = fetch,
+): Promise&lt;ApiResponse&lt;T&gt;&gt; {
+  try {
+    const res = await fetcher(url);
+    if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}` };
+    const data: unknown = await res.json();
+    if (!isT(data)) return { ok: false, status: res.status, error: "Unexpected data shape" };
+    return { ok: true, status: res.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// a type guard for our data
+interface Todo { id: number; title: string; done: boolean }
+function isTodo(x: unknown): x is Todo {
+  return typeof x === "object" &amp;&amp; x !== null
+    &amp;&amp; typeof (x as Record&lt;string, unknown&gt;).id === "number"
+    &amp;&amp; typeof (x as Record&lt;string, unknown&gt;).title === "string"
+    &amp;&amp; typeof (x as Record&lt;string, unknown&gt;).done === "boolean";
+}
+function isTodoList(x: unknown): x is Todo[] {
+  return Array.isArray(x) &amp;&amp; x.every(isTodo);
+}
+
+// a fake server, so this box runs without the internet
+async function fakeFetch(url: string): Promise&lt;Response&gt; {
+  const routes: Record&lt;string, unknown&gt; = {
+    "/todos": [{ id: 1, title: "Learn generics", done: true }, { id: 2, title: "Exercise 2", done: false }],
+    "/broken": [{ id: "one" }],
+  };
+  if (!(url in routes)) return new Response("not found", { status: 404 });
+  return new Response(JSON.stringify(routes[url]), { status: 200 });
+}
+
+for (const url of ["/todos", "/broken", "/missing"]) {
+  const res = await fetchJson(url, isTodoList, fakeFetch); // T = Todo[] (from the guard)
+  if (res.ok) {
+    console.log(url, "→", res.data.map((t) =&gt; `${t.done ? "✓" : "·"} ${t.title}`));
+  } else {
+    console.log(url, "→ failed:", res.status, res.error);
+  }
+}</code></pre>
+
+<pre data-run data-title="exercise-2b-solution.ts"><code>// ---------- Part B ----------
+type Handler&lt;P&gt; = (payload: P) =&gt; void;
+
+class EventEmitter&lt;Events extends Record&lt;string, unknown&gt;&gt; {
+  // one Set of handlers per event name; each Set knows its payload type
+  private handlers: { [K in keyof Events]?: Set&lt;Handler&lt;Events[K]&gt;&gt; } = {};
+
+  on&lt;K extends keyof Events&gt;(name: K, handler: Handler&lt;Events[K]&gt;): () =&gt; void {
+    const set = (this.handlers[name] ??= new Set&lt;Handler&lt;Events[K]&gt;&gt;());
+    set.add(handler);
+    return () =&gt; { set.delete(handler); };
+  }
+
+  emit&lt;K extends keyof Events&gt;(name: K, payload: Events[K]): void {
+    this.handlers[name]?.forEach((handler) =&gt; handler(payload));
+  }
+}
+
+// the app describes its events once
+interface ShopEvents {
+  "cart:add": { sku: string; qty: number };
+  "cart:clear": undefined;
+  "order:placed": { orderId: string; total: number };
+  [key: string]: unknown; // lets this interface fit Record&lt;string, unknown&gt;
+}
+
+const bus = new EventEmitter&lt;ShopEvents&gt;();
+
+const stop = bus.on("cart:add", (item) =&gt; {       // item: { sku: string; qty: number }
+  console.log(`added ${item.qty} × ${item.sku}`);
+});
+bus.on("order:placed", (o) =&gt; console.log(`order ${o.orderId}: ₹${o.total}`));
+bus.on("cart:clear", () =&gt; console.log("cart cleared"));
+
+bus.emit("cart:add", { sku: "PEN-1", qty: 2 });
+bus.emit("order:placed", { orderId: "A-17", total: 690 });
+bus.emit("cart:clear", undefined);
+stop();
+bus.emit("cart:add", { sku: "PEN-1", qty: 1 }); // nobody listens any more
+
+// these must fail:
+bus.emit("cart:add", { sku: "PEN-1" });               // ❌ qty is missing
+bus.emit("order:placed", { orderId: 17, total: 690 }); // ❌ orderId must be a string
+bus.on("cart:add", (item) =&gt; console.log(item.price)); // ❌ no price on a cart item</code></pre>
+          <p><b>What to notice:</b></p>
+          <ol>
+            <li><code>fetchJson</code> never mentions <code>Todo</code>. <code>T</code> is inferred from the type guard you pass, and the guard <b>really checks</b> the data. The <code>/broken</code> route proves it: wrong data becomes <code>{ ok: false }</code> instead of a crash later.</li>
+            <li>The <code>fetcher</code> parameter with a default of <code>fetch</code> makes the function easy to test (a tiny bit of dependency injection, <a href="13-architecture-di.html">Chapter 13</a>).</li>
+            <li>In the emitter, <code>K extends keyof Events</code> + <code>Events[K]</code> is the exact <code>getProp</code> pattern from section 6, used twice.</li>
+            <li><code>{ [K in keyof Events]?: … }</code> is a <b>mapped type</b>: "for every event name, an optional Set of handlers". You'll learn it fully in <a href="14-type-level.html">Chapter 14</a>.</li>
+            <li>Why the <code>[key: string]: unknown</code> line? An <code>interface</code> doesn't automatically fit <code>Record&lt;string, unknown&gt;</code> (only <code>type</code> aliases do, because interfaces can be extended later, <a href="04-objects-interfaces.html">Chapter 4</a>). The index signature fixes it. Another way: declare <code>ShopEvents</code> with <code>type ShopEvents = { … }</code>, or loosen the constraint to <code>Events extends object</code>.</li>
+          </ol>
+          <div class="callout warn"><span class="callout-title">The index signature has a cost</span>With <code>[key: string]: unknown</code>, <code>bus.emit("typo", 1)</code> is <b>allowed</b> (payload <code>unknown</code>). If you want unknown names rejected too, write <code>ShopEvents</code> as a <code>type</code> alias without the index signature. Try it: change <code>interface ShopEvents {</code> to <code>type ShopEvents = {</code>, delete the index line, and add <code>bus.emit("typo", 1)</code>.</div>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 7 – Modules, Configuration &amp; Tooling</b> you'll leave single files behind: ES modules and <code>import type</code>, <code>tsconfig.json</code> in depth, <code>.d.ts</code> declaration files and <code>@types</code> packages (full of the generics you can now read), linting, building, and the new native TypeScript 7 compiler.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

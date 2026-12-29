@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11 · Loaders in depth — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="11">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 11 · Part 3 — Loading data</p>
+      <h1>Loaders in depth</h1>
+      <p class="lead">A loader fetches what a route needs <em>before</em> the route shows. In this chapter you learn every argument a loader gets, how to make it react to search params, how the router's built-in cache works, how to show loading states, how to let slow data arrive later, and how to refresh after a change.</p>
+      <div class="meta">
+        <span class="chip">⏱ 45 min</span>
+        <span class="chip">TaskBoard: project and task pages load data</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Why load before render?</h2>
+    <p>The "classic" React way is: render the component, then fetch in <code>useEffect</code>, show a spinner meanwhile. In a nested app this creates a <strong>waterfall</strong>:</p>
+    <div class="tree"><span class="c">Fetch-in-component (useEffect)</span>
+ProjectLayout renders  → fetch project ▓▓▓▓▓▓
+                                             TasksPage renders → fetch tasks ▓▓▓▓▓▓
+                                                                                 TaskRow → fetch user ▓▓▓▓
+<span class="c">user sees: spinner → half page + spinner → more page + spinner → done   (slow, jumpy)</span>
+
+<span class="c">Loaders</span>
+loader $projectId  ▓▓▓▓▓▓
+loader tasks       ▓▓▓▓▓▓▓▓   <span class="c">started together, the moment the URL is known</span>
+render                    ▓  <span class="c">one complete page</span></div>
+    <p>The child can't start fetching until the parent has rendered, because the child doesn't exist yet. Loaders break that chain: the router knows <em>from the URL alone</em> every route that will show, so it starts all their loaders at once.</p>
+    <div class="grid">
+      <div class="card"><h4>No waterfalls</h4><p>Nested loaders run in parallel.</p></div>
+      <div class="card"><h4>No spinner soup</h4><p>The page appears complete, or one pending screen shows. Not five spinners.</p></div>
+      <div class="card"><h4>Preloadable</h4><p>Since data is tied to the route, hovering a link can load it ahead of time.</p></div>
+      <div class="card"><h4>Simpler components</h4><p>No <code>if (isLoading)</code>, no <code>data?.</code>. Data is just there.</p></div>
+    </div>
+
+    <h2>Your first loader</h2>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+      import { api } from '@/lib/fake-api';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: ({ params }) => api.getProject(Number(params.projectId)),
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const project = Route.useLoaderData(); // Project — fully typed from the loader's return
+        return (
+          <section>
+            <h1>{project.name}</h1>
+            <ProjectTabs projectId={String(project.id)} />
+            <Outlet />
+          </section>
+        );
+      }
+    </script>
+    <p>That's it. The loader returns a promise; the router waits for it; the component reads the result with <code>useLoaderData</code>. The type comes straight from what the loader returns.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks')({
+        loader: ({ params }) => api.listTasks(Number(params.projectId)),
+        component: TasksPage,
+      });
+
+      function TasksPage() {
+        const tasks = Route.useLoaderData();
+        return (
+          <ul>
+            {tasks.map((t) => (
+              <li key={t.id}>
+                <Link to="/projects/$projectId/tasks/$taskId" params={{ projectId: String(t.projectId), taskId: String(t.id) }}>
+                  {t.done ? '✅' : '⬜'} {t.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        );
+      }
+    </script>
+    <p>Open <code>/projects/3/tasks</code> and look at the network/devtools timing: the project and the tasks are fetched at the same time.</p>
+
+    <h3>Returning several things</h3>
+    <p>A loader can return any value. To load two things for one route, run them in parallel yourself with <code>Promise.all</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      export const Route = createFileRoute('/_app/dashboard')({
+        loader: async () => {
+          const [projects, users] = await Promise.all([
+            api.listProjects({ status: 'active', pageSize: 5 }),
+            api.listUsers(),
+          ]);
+          return { projects, users };
+        },
+        component: Dashboard,
+      });
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">Common mistake: awaiting one by one</span>
+      <p><code>const a = await x(); const b = await y();</code> makes a mini-waterfall inside one loader. If <code>y</code> doesn't need <code>a</code>, use <code>Promise.all</code>.</p>
+    </div>
+
+    <h2>Every loader argument</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Argument</th><th>What it is</th><th>Example use</th></tr>
+      <tr><td><code>params</code></td><td>Parsed path params (this route's and its parents')</td><td><code>api.getProject(params.projectId)</code></td></tr>
+      <tr><td><code>deps</code></td><td>What <code>loaderDeps</code> returned (search values)</td><td><code>api.listProjects(deps)</code></td></tr>
+      <tr><td><code>context</code></td><td>Router context + <code>beforeLoad</code> returns</td><td><code>context.queryClient</code>, <code>context.user</code></td></tr>
+      <tr><td><code>abortController</code></td><td>Aborted if the navigation is cancelled</td><td><code>fetch(url, { signal: abortController.signal })</code></td></tr>
+      <tr><td><code>cause</code></td><td><code>'enter' | 'stay' | 'preload'</code></td><td>Different behaviour on first entry</td></tr>
+      <tr><td><code>preload</code></td><td><code>true</code> when loading ahead on hover</td><td>Skip analytics during preload</td></tr>
+      <tr><td><code>location</code></td><td>The location being loaded</td><td>Rare: logging, building links</td></tr>
+    </table></div>
+    <div class="callout warn">
+      <span class="callout-title">There is no <code>search</code> argument</span>
+      <p>This surprises everyone. A loader can't read search params directly. You must declare them with <code>loaderDeps</code>. The next section explains why.</p>
+    </div>
+
+    <h2>loaderDeps: loaders that depend on search params</h2>
+    <p>The projects list has <code>?status=active&amp;q=web&amp;page=2</code>. The loader needs those values. Here's how:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { z } from 'zod';
+      import { api } from '@/lib/fake-api';
+
+      const projectsSearchSchema = z.object({
+        status: z.enum(['active', 'archived']).optional().catch(undefined),
+        q: z.string().default('').catch(''),
+        page: z.number().int().min(1).default(1).catch(1),
+      });
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        // pick the search values the loader uses
+        loaderDeps: ({ search }) => ({ status: search.status, q: search.q, page: search.page }),
+        // ...and receive them as `deps`
+        loader: ({ deps }) => api.listProjects(deps),
+        component: ProjectsPage,
+      });
+
+      function ProjectsPage() {
+        const { items, total } = Route.useLoaderData();
+        const { page } = Route.useSearch();
+        return (
+          <>
+            <p>{total} projects · page {page}</p>
+            <ul>{items.map((p) => <li key={p.id}>{p.name}</li>)}</ul>
+          </>
+        );
+      }
+    </script>
+    <h3>Why the extra step?</h3>
+    <p>The router caches loader results. To cache, it needs a <strong>key</strong>: "which result belongs to which input?". The key is the route's path <em>plus</em> the deps:</p>
+    <div class="tree">/projects/   deps {status: undefined, q: '', page: 1}   → result A
+/projects/   deps {status: 'active', q: '', page: 1}   → result B
+/projects/   deps {status: 'active', q: '', page: 2}   → result C</div>
+    <p>If loaders could read <em>all</em> search params, the router would have to treat any change as a new key: adding <code>?view=grid</code> (a pure UI setting) would refetch the list. With <code>loaderDeps</code>, you say exactly which values matter. Changing only <code>view</code> doesn't reload.</p>
+    <div class="callout danger">
+      <span class="callout-title">Don't return the whole search object</span>
+      <p><code>loaderDeps: ({ search }) =&gt; search</code> works, but every search change (tab, view, an open dialog id) now refetches. Pick only what the loader really uses.</p>
+    </div>
+
+    <h2>Nested loaders run in parallel</h2>
+    <p>Each route has its own loader, and the router starts them all together. In TaskBoard, opening a task runs three loaders at once:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.$taskId.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks/$taskId')({
+        loader: ({ params }) => api.getTask(Number(params.projectId), Number(params.taskId)),
+        component: TaskPage,
+      });
+    </script>
+    <div class="tree">/projects/42/tasks/4201
+  $projectId loader   getProject(42)       ▓▓▓▓▓▓
+  tasks loader        listTasks(42)        ▓▓▓▓▓▓▓      <span class="c">tasks.$taskId.tsx is a child of tasks.tsx (dot = nesting)</span>
+  tasks.$taskId       getTask(42, 4201)    ▓▓▓▓▓        <span class="c">so the list shows with the task open beside it</span>
+                                                  ▲ page renders when the slowest is done</div>
+    <p>Because <code>tasks.$taskId.tsx</code> is nested under <code>tasks.tsx</code>, the tasks page renders an <code>&lt;Outlet /&gt;</code> next to its list, and the open task appears there, like a mail app with a reading pane. All three loaders still start together.</p>
+    <div class="callout info">
+      <span class="callout-title">Can a child loader use the parent's data?</span>
+      <p>Not directly: they run at the same time, so the parent's result doesn't exist yet. If a child really needs it, get it from a shared cache (with TanStack Query, both call <code>ensureQueryData(projectQuery(id))</code> and only one request happens). Or put data the children need in <code>beforeLoad</code> context, accepting that it's serial.</p>
+    </div>
+
+    <h2>The built-in cache (stale-while-revalidate)</h2>
+    <p>The router has a small cache for loader results, so going back to a page you just saw doesn't always refetch. It follows the <strong>stale-while-revalidate</strong> idea:</p>
+    <ul>
+      <li><strong>Fresh</strong> data is used as-is. No fetch.</li>
+      <li><strong>Stale</strong> data is shown immediately, and a fresh copy is fetched in the background. When it arrives, the page updates.</li>
+      <li>Data nobody has used for a while is <strong>garbage-collected</strong> (removed).</li>
+    </ul>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Router default</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td><code>staleTime</code></td><td><code>defaultStaleTime</code></td><td><code>0</code></td><td>How long data is fresh after loading. 0 = always stale, so it's refetched in the background on every visit.</td></tr>
+      <tr><td><code>preloadStaleTime</code></td><td><code>defaultPreloadStaleTime</code></td><td>30 s</td><td>How long preloaded data stays fresh. Stops hover-hover-hover from refetching.</td></tr>
+      <tr><td><code>gcTime</code></td><td><code>defaultGcTime</code></td><td>30 min</td><td>How long unused data is kept before removal.</td></tr>
+      <tr><td><code>shouldReload</code></td><td>—</td><td>—</td><td><code>boolean</code> or <code>(args) =&gt; boolean</code>: override when to reload.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx">
+      // The user list rarely changes: keep it fresh for 5 minutes
+      export const Route = createFileRoute('/_app/admin/users')({
+        loader: () => api.listUsers(),
+        staleTime: 5 * 60_000,
+        component: UsersPage,
+      });
+
+      // Only load when entering the route, not when its children or search change
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: ({ params }) => api.getProject(Number(params.projectId)),
+        shouldReload: ({ cause }) => cause === 'enter',
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">What the default (staleTime 0) really means</span>
+      <p>Coming back to <code>/projects</code>, you see the old list <strong>instantly</strong> (no spinner), and it quietly refreshes. That's usually great. The cost is a background request on every visit. Raise <code>staleTime</code> for data that changes rarely.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">The built-in cache's limits</span>
+      <p>It caches per route + deps. It can't share data between two different routes, doesn't refetch on window focus, has no mutations or optimistic updates. For anything bigger than a small app, that's what TanStack Query is for (chapter 12).</p>
+    </div>
+
+    <h2>Loading states: pendingComponent</h2>
+    <p>While loaders run, the <em>old</em> page stays on screen. That's on purpose: for a fast load, flashing a spinner for 80 ms looks worse than just waiting. If the load is slow, the router shows a pending component:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td><code>pendingComponent</code></td><td>none (or <code>defaultPendingComponent</code>)</td><td>What to show while this route loads.</td></tr>
+      <tr><td><code>pendingMs</code></td><td>1000</td><td>Wait this long before showing it. Faster loads never show it.</td></tr>
+      <tr><td><code>pendingMinMs</code></td><td>500</td><td>Once shown, keep it at least this long, so it doesn't flicker on and off.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx">
+      // one default for the whole app
+      createRouter({
+        routeTree,
+        context,
+        defaultPendingComponent: () => <div className="page-spinner">Loading…</div>,
+        defaultPendingMs: 150,
+        defaultPendingMinMs: 400,
+      });
+
+      // a nicer skeleton for one route
+      export const Route = createFileRoute('/_app/projects/')({
+        loaderDeps: ({ search }) => ({ status: search.status, q: search.q, page: search.page }),
+        loader: ({ deps }) => api.listProjects(deps),
+        pendingComponent: ProjectListSkeleton,
+        component: ProjectsPage,
+      });
+    </script>
+    <p>The pending component shows <strong>in place of that route</strong>, inside its parent's <code>&lt;Outlet /&gt;</code>. So the app shell and the project header stay; only the part that loads is replaced. Nested layouts pay off again.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/router.ts</code> sets <code>defaultPendingComponent: PendingState</code> with <code>defaultPendingMs: 150</code> (from <code>components/shared/state-panels.tsx</code>), and <code>defaultErrorComponent: RouteError</code>, <code>defaultNotFoundComponent: NotFoundPage</code>. One look, everywhere, and no route needs its own unless it wants a special skeleton.</p>
+    </div>
+
+    <h2>Deferred data: don't wait for the slow part</h2>
+    <p>The project overview shows the project (fast, important) and an "activity" feed (slow, nice to have). You don't want the whole page to wait for the feed. Return the slow promise <strong>without awaiting it</strong>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/index.tsx">
+      import { Await, createFileRoute } from '@tanstack/react-router';
+      import { Suspense } from 'react';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/')({
+        loader: async ({ params }) => {
+          const id = Number(params.projectId);
+          const tasksPromise = api.listTasks(id);         // NOT awaited: slow, can come later
+          const project = await api.getProject(id);        // awaited: page needs it now
+          return { project, tasks: tasksPromise };
+        },
+        component: Overview,
+      });
+
+      function Overview() {
+        const { project, tasks } = Route.useLoaderData();
+        return (
+          <>
+            <h2>{project.name}</h2>
+            <Suspense fallback={<p>Loading tasks…</p>}>
+              <Await promise={tasks}>
+                {(list) => <p>{list.filter((t) => !t.done).length} open tasks</p>}
+              </Await>
+            </Suspense>
+          </>
+        );
+      }
+    </script>
+    <p>Start the slow request <em>first</em> (before awaiting the fast one), so both run at the same time. The page renders as soon as <code>project</code> is ready; the tasks part shows its fallback until its promise resolves. You can also pass <code>fallback</code> directly to <code>&lt;Await&gt;</code>.</p>
+    <div class="callout tip">
+      <span class="callout-title">With TanStack Query this gets simpler</span>
+      <p>In chapter 12 the same idea is: <code>ensureQueryData</code> (await) for critical data, <code>prefetchQuery</code> (don't await) for the rest, and the component uses <code>useSuspenseQuery</code> inside a <code>Suspense</code>. No promises in loader data.</p>
+    </div>
+
+    <h2>Refreshing after a change: router.invalidate()</h2>
+    <p>The user ticks a task as done. The server changed, but the cached loader data didn't. Tell the router:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.tsx">
+      import { useRouter } from '@tanstack/react-router';
+
+      function TaskToggle({ taskId, done }: { taskId: number; done: boolean }) {
+        const router = useRouter();
+        return (
+          <input
+            type="checkbox"
+            checked={done}
+            onChange={async () => {
+              await api.toggleTask(taskId);
+              await router.invalidate(); // mark all loader data stale and reload the matched routes
+            }}
+          />
+        );
+      }
+    </script>
+    <p><code>router.invalidate()</code> marks every cached loader result as stale and re-runs the loaders of the routes on screen. While they reload, the current data stays visible (no pending flash). You can limit it: <code>router.invalidate({ filter: (match) =&gt; match.routeId === '/_app/projects/$projectId/tasks' })</code>.</p>
+    <div class="callout info">
+      <span class="callout-title">Also after login / logout</span>
+      <p>Context changed? <code>router.invalidate()</code> re-runs <code>beforeLoad</code>s and loaders, so guards see the new user (chapter 13).</p>
+    </div>
+
+    <h2>Cancelling: abortController</h2>
+    <p>The user clicks "Project 3", then quickly "Project 4". The first request is useless now. Pass the signal to <code>fetch</code> and the browser cancels it:</p>
+    <script type="text/code" data-lang="tsx">
+      loader: ({ params, abortController }) =>
+        fetch(`/api/projects/${params.projectId}`, { signal: abortController.signal }).then((r) => r.json()),
+    </script>
+    <p>Saves bandwidth on slow mobile networks and avoids wasted server work. (TanStack Query passes its own <code>signal</code> to your <code>queryFn</code> for the same reason.)</p>
+
+    <h2>Loaders run on preload too</h2>
+    <p>With <code>defaultPreload: 'intent'</code>, hovering the "Project 42" link runs <code>getProject(42)</code> right away. When the click comes, the data is often ready, and the page appears instantly. Preloaded data stays fresh for <code>preloadStaleTime</code> (30 s by default).</p>
+    <p>Consequences:</p>
+    <ul>
+      <li>Loaders must be <strong>safe to run anytime</strong>: only read, never change data. No "mark as read" in a loader.</li>
+      <li>If you need to know, check the <code>preload</code> argument.</li>
+      <li>On huge tables, turn preload off per link (<code>preload={false}</code>) so hovering rows doesn't fire many requests.</li>
+    </ul>
+
+    <h2>When a loader fails</h2>
+    <p>Two cases, both covered fully in chapter 14:</p>
+    <script type="text/code" data-lang="tsx">
+      import { notFound } from '@tanstack/react-router';
+      import { NotFoundError } from '@/lib/fake-api';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: async ({ params }) => {
+          try {
+            return await api.getProject(Number(params.projectId));
+          } catch (error) {
+            if (error instanceof NotFoundError) throw notFound(); // → notFoundComponent
+            throw error;                                          // → errorComponent
+          }
+        },
+        notFoundComponent: () => <p>This project doesn't exist (or was deleted).</p>,
+        errorComponent: ({ error, reset }) => (
+          <div>
+            <p>Couldn't load the project.</p>
+            <button onClick={reset}>Try again</button>
+          </div>
+        ),
+      });
+    </script>
+    <p>Again, only <em>this</em> route's area shows the error. The shell and the sidebar stay usable.</p>
+
+    <h2>Built-in cache or TanStack Query?</h2>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>Router loader cache</th><th>TanStack Query</th></tr>
+      <tr><td>Setup</td><td>Nothing</td><td>A <code>QueryClient</code> in context</td></tr>
+      <tr><td>Cache key</td><td>Route + deps</td><td>Your query key, shared by any route or component</td></tr>
+      <tr><td>Same data on two routes</td><td>Fetched twice</td><td>Fetched once</td></tr>
+      <tr><td>Mutations, optimistic updates</td><td>Manual + <code>invalidate()</code></td><td>Built in (<code>useMutation</code>, <code>invalidateQueries</code>)</td></tr>
+      <tr><td>Refetch on focus / interval / reconnect</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Data used outside routes (widgets, dialogs)</td><td>Awkward</td><td>Natural (<code>useQuery</code> anywhere)</td></tr>
+      <tr><td>Good for</td><td>Small apps, prototypes, rarely changing data</td><td>Any real app with lots of server data</td></tr>
+    </table></div>
+    <p>TanStack's own recommendation for apps of any size: let the <strong>router decide when</strong> to load (loaders, preloading) and let <strong>Query own the cache</strong>. That's the next chapter, where our loaders become one-liners like <code>context.queryClient.ensureQueryData(projectQuery(id))</code>.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia does exactly this. <code>router.ts</code> sets <code>defaultPreloadStaleTime: 0</code> (comment: "TanStack Query owns caching"), and loaders are like <code>routes/_link/jobs.$token.tsx</code>: <code>loader: ({ context, params }) =&gt; context.queryClient.ensureQueryData(providerJobQuery(params.token))</code>.</p>
+    </div>
+
+    <h2>Recap</h2>
+    <ul>
+      <li>Loaders fetch before render, in parallel across nested routes: no waterfalls.</li>
+      <li>Arguments: <code>params</code>, <code>deps</code>, <code>context</code>, <code>abortController</code>, <code>cause</code>, <code>preload</code>, <code>location</code>. Search params only through <code>loaderDeps</code>.</li>
+      <li>Built-in SWR cache: <code>staleTime</code> (0), <code>preloadStaleTime</code> (30 s), <code>gcTime</code> (30 min), <code>shouldReload</code>.</li>
+      <li>Pending UI: <code>pendingComponent</code>, <code>pendingMs</code> (1000), <code>pendingMinMs</code> (500).</li>
+      <li>Defer slow data by returning an un-awaited promise + <code>&lt;Await&gt;</code>.</li>
+      <li><code>router.invalidate()</code> after changes. Loaders must be read-only because they run on preload.</li>
+    </ul>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add loaders to <code>$projectId/route.tsx</code> and <code>$projectId/tasks.tsx</code>. In devtools, confirm both run at the same time.</li>
+        <li>Add <code>loaderDeps</code> and a loader to the projects list. Add a <code>?view=grid|list</code> search param that is <em>not</em> in deps. Check that switching view doesn't refetch, but switching page does.</li>
+        <li>Set <code>defaultPendingMs: 0</code> and click around. Then set it back to 150 and compare how it feels.</li>
+        <li>Make the overview defer the task count with <code>&lt;Await&gt;</code>. Bump the fake API's <code>listTasks</code> delay to 2000 ms and watch the project name appear first.</li>
+        <li>Wire the task checkbox to <code>api.toggleTask</code> + <code>router.invalidate()</code>.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

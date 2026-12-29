@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Learn GitHub Actions in simple English, with step-by-step lessons, real app examples, and practice tasks."><title>Lesson 07: Check a TanStack Start app · Actions Lab</title><link rel="stylesheet" href="../assets/styles.css"><script defer src="../assets/app.js"></script></head>
+<body data-lesson="7"><div class="shell"><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="15" y="15" width="6" height="6" rx="2"/><path d="M6 9v7a2 2 0 0 0 2 2h7M9 6h7a2 2 0 0 1 2 2v7"/></svg></span><span>Actions<small> / </small>Lab</span></a><span class="header-note">A small guide. A useful new skill.</span><a class="header-link" href="../index.html#curriculum">All lessons ↗</a></header><div class="lesson-layout"><aside class="lesson-sidebar" aria-label="Lesson navigation"><a class="back-link" href="../index.html#curriculum">← All lessons</a><span class="eyebrow">Your learning path</span><nav aria-label="All 12 lessons"><ol class="lesson-nav"><li><a href="01-why-github-actions.html"><span class="nav-number">01</span><span>Why do we use GitHub Actions?</span></a></li><li><a href="02-read-a-workflow.html"><span class="nav-number">02</span><span>Read your first workflow</span></a></li><li><a href="03-run-your-first-action.html"><span class="nav-number">03</span><span>Push code. See your first run.</span></a></li><li><a href="04-choose-your-triggers.html"><span class="nav-number">04</span><span>Choose when checks run</span></a></li><li><a href="05-build-your-ci-checklist.html"><span class="nav-number">05</span><span>Turn app commands into CI</span></a></li><li><a href="06-nextjs-ci.html"><span class="nav-number">06</span><span>Check a Next.js app</span></a></li><li><a href="07-tanstack-start-ci.html" aria-current="page"><span class="nav-number">07</span><span>Check a TanStack Start app</span></a></li><li><a href="08-read-and-fix-failures.html"><span class="nav-number">08</span><span>A red check is useful feedback</span></a></li><li><a href="09-pull-requests-and-safe-checks.html"><span class="nav-number">09</span><span>Use checks before merging</span></a></li><li><a href="10-environment-and-secrets.html"><span class="nav-number">10</span><span>Give the runner the values it needs</span></a></li><li><a href="11-faster-and-clearer-workflows.html"><span class="nav-number">11</span><span>Make the workflow faster and clearer</span></a></li><li><a href="12-your-first-ci-project.html"><span class="nav-number">12</span><span>Put it all together</span></a></li></ol></nav><div class="side-card"><div class="progress-label"><span>Your progress</span><strong data-progress-label aria-live="polite">0 of 12 completed</strong></div><div class="progress-track" role="progressbar" aria-label="Lessons completed" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" data-progress-track><div class="progress-fill" data-progress-fill></div></div><p class="progress-note" data-storage-note>Saved in this browser when storage is available.</p></div></aside><main id="main" class="lesson-article"><span class="eyebrow">Lesson 07 / Check a real app</span><h1>Check a TanStack Start app</h1><p class="lesson-lead">Now imagine the same shop uses TanStack Start. Most of the workflow stays the same because GitHub runs commands from your app.</p><div class="lesson-meta"><span>About 15 minutes + practice</span><span>Lesson 7 of 12</span></div><div class="objective"><strong>By the end:</strong> Use the same CI pattern with a TanStack Start project.</div><h2>The framework changes. The checklist still helps.</h2>
+<p>The workflow gets the files, chooses Node.js, installs packages, and calls <code>npm run build</code>. Your <code>package.json</code> decides what that last command means.</p>
+<p>The current React TanStack Start build-from-scratch guide uses Vite and shows this build script. Your existing starter may use a different command. Keep the working script from your app rather than changing it just to match the example.</p>
+<div class="code-block"><div class="code-head"><span>package.json · scripts entry for a Vite setup</span><button class="copy-button" type="button" data-copy aria-label="Copy package.json · scripts entry for a Vite setup">Copy</button></div><pre><code>&quot;build&quot;: &quot;vite build&quot;</code></pre></div>
+<h2>Add this file in your TanStack app</h2>
+<p>This version assumes an npm project at the repository root, a committed <code>package-lock.json</code>, and a Node.js version compatible with the app. Change <code>'24'</code> if your project needs another supported version.</p>
+<p>Copy <a href="../examples/tanstack-start-ci.yml.example">the TanStack Start template</a> to your app’s <code>.github/workflows/ci.yml</code>, or paste this complete file:</p>
+<div class="code-block"><div class="code-head"><span>.github/workflows/ci.yml · TanStack Start</span><button class="copy-button" type="button" data-copy aria-label="Copy .github/workflows/ci.yml · TanStack Start">Copy</button></div><pre><code>name: TanStack Start CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build TanStack Start app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the project files
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the app
+        run: npm run build</code></pre></div>
+<h2>What changed from Next.js?</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Part</th><th scope="col">Next.js example</th><th scope="col">TanStack Start example</th></tr></thead><tbody><tr><td>Install command</td><td><code>npm ci</code></td><td><code>npm ci</code></td></tr><tr><td>Workflow build command</td><td><code>npm run build</code></td><td><code>npm run build</code></td></tr><tr><td>Example script behind it</td><td><code>next build</code></td><td><code>vite build</code></td></tr><tr><td>PR checks and logs</td><td>Same GitHub features</td><td>Same GitHub features</td></tr></tbody></table></div>
+<p>This is the main idea: CI automates your project’s checklist. It does not need a special GitHub workflow language for each framework.</p>
+<h2>Types and generated routes</h2>
+<p>A successful Vite build alone is not a promise that all TypeScript types were checked. If your project has a type-check script, run it as its own step. Some TanStack projects use generated route files. Follow your starter’s generation process so those files exist before a type check needs them.</p>
+<p>Try the exact command order locally first. Avoid adding a generic <code>tsc</code> step and assuming it fits every starter.</p>
+<aside class="notice"><strong>Choose the template for your app.</strong> Lessons 6 and 7 are alternatives. You do not need both workflow files for one app. Both examples build and check; neither publishes the app.</aside>
+<section class="exercise"><span class="eyebrow">Your turn</span><h2>Try it yourself</h2><ol><li>Find your TanStack app’s actual build script in package.json.</li><li>Run it locally and confirm the command finishes successfully.</li><li>Copy the TanStack CI template into that app and open a PR into main.</li><li>Find the build output in the PR’s Actions logs.</li></ol><div class="expected"><strong>What you should see:</strong> The same CI flow you learned with Next.js, now running your TanStack app’s command.</div></section>
+<details class="check-answer"><summary>Quick check: Why can two different frameworks use npm run build?</summary><p>npm reads each project’s build script. The workflow uses a common command name while the project controls the actual build tool.</p></details><section class="sources" aria-label="Official references"><p><strong>Go a little deeper</strong> · Official references</p><ul><li><a href="https://tanstack.com/start/latest/docs/framework/react/build-from-scratch">Build a TanStack Start app ↗</a></li><li><a href="https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs">Build and test Node.js projects ↗</a></li><li><a href="https://github.com/actions/setup-node">The setup-node action ↗</a></li></ul><p class="source-note">Examples checked on 7 December 2026. Match commands and Node.js versions to your own project.</p></section><div class="complete-row"><button class="button complete-button" type="button" data-complete-lesson="7" aria-pressed="false">Mark lesson complete ✓</button><p data-storage-note>Tick this when you have tried the task. Progress is saved in this browser when available.</p></div><nav class="lesson-pagination" aria-label="Previous and next lesson"><a href="06-nextjs-ci.html" rel="prev">← Check a Next.js app</a><a href="08-read-and-fix-failures.html" rel="next">A red check is useful feedback →</a></nav></main></div><footer class="site-footer"><span>Made for learning, one small step at a time.</span><span>GitHub Actions · Simple English · <a href="https://docs.github.com/en/actions">Official docs ↗</a></span></footer></div></body></html>

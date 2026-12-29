@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>09 · Router hooks — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="09">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 09 · Part 2 — Data in the URL</p>
+      <h1>Every router hook, explained</h1>
+      <p class="lead">The router knows a lot: the URL, the matched routes, their params, search, loaded data, context, and whether something is loading. Hooks are how your components ask for a piece of that. This chapter goes through every one, says when to reach for it, and shows how to read data without slowing your app down.</p>
+      <div class="meta">
+        <span class="chip">⏱ 40 min</span>
+        <span class="chip">Reference chapter: come back often</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Three ways to reach a route's data</h2>
+    <p>Most hooks are about one route: "give me the params of <em>this</em> route". There are three ways to say which route you mean. They return the same thing; they differ in <em>where</em> your code lives.</p>
+
+    <h3>1. Route.useX() — inside the route file</h3>
+    <p>Every route object has the hooks built in. In the file that creates the route, this is the shortest form:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: ({ params }) => api.getProject(Number(params.projectId)),
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const { projectId } = Route.useParams();  // typed: { projectId: string }
+        const project = Route.useLoaderData();    // typed: Project
+        return <h1>{project.name} (#{projectId})</h1>;
+      }
+    </script>
+
+    <h3>2. getRouteApi('/id') — in another file</h3>
+    <p>In a real app the page component lives in its own file (a feature module), not in the route file. Importing <code>Route</code> from the route file into the page would be a mistake (see below). Instead, ask for a route "handle" by its id:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/pages/project-layout.page.tsx">
+      import { getRouteApi } from '@tanstack/react-router';
+
+      const route = getRouteApi('/_app/projects/$projectId'); // the route ID, autocompleted
+
+      export function ProjectLayoutPage() {
+        const { projectId } = route.useParams();
+        const project = route.useLoaderData();
+        return <h1>{project.name} (#{projectId})</h1>;
+      }
+    </script>
+    <p><code>getRouteApi</code> gives you <code>useParams</code>, <code>useSearch</code>, <code>useLoaderData</code>, <code>useLoaderDeps</code>, <code>useRouteContext</code>, <code>useMatch</code> and <code>useNavigate</code>, all fully typed, <strong>without importing the route file</strong>.</p>
+    <div class="callout info">
+      <span class="callout-title">Route ID vs path</span>
+      <p>The id includes pathless parts like <code>_app</code>: <code>'/_app/projects/$projectId'</code>. The URL path doesn't: <code>/projects/42</code>. Index routes end with a slash: <code>'/_app/projects/'</code>. Your editor autocompletes ids, so you never guess.</p>
+    </div>
+
+    <h3>3. useX({ from }) — the plain hooks</h3>
+    <p>Every hook is also exported on its own. Pass <code>from</code> to say which route:</p>
+    <script type="text/code" data-lang="tsx">
+      import { useParams } from '@tanstack/react-router';
+
+      const { projectId } = useParams({ from: '/_app/projects/$projectId' });
+    </script>
+    <p>This is the same as <code>getRouteApi</code>, just more typing at each call. Use it when a component reads from more than one route.</p>
+
+    <h3>Why not import Route into the page?</h3>
+    <div class="callout danger">
+      <span class="callout-title">Don't import route files from components</span>
+      <ul>
+        <li><strong>Circular imports.</strong> The route file imports the page (<code>component: ProjectPage</code>), the page imports the route file: a cycle. It may even work in dev, and break in tests or the build.</li>
+        <li><strong>Code splitting breaks.</strong> With <code>autoCodeSplitting</code>, the route file is split into a small "critical" part and a lazy component part. Importing it from elsewhere pulls things into the wrong chunk.</li>
+        <li><strong>Wrong direction.</strong> Routes are the "wiring" layer. Features shouldn't depend on wiring.</li>
+      </ul>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>This is a written rule in <code>apps/web/AGENTS.md</code>: "Modules never import from <code>src/routes/</code>; a page reads its route with <code>getRouteApi()</code>." See <code>modules/provider/pages/provider-job.page.tsx</code> (<code>getRouteApi('/_link/jobs/$token')</code> → <code>route.useParams()</code>) and <code>modules/dashboard/pages/hom-overview.page.tsx</code> (<code>getRouteApi('/_app/hom/')</code> → <code>route.useSearch()</code>, <code>route.useNavigate()</code>).</p>
+    </div>
+
+    <h2>The three options every hook shares: from, strict, select</h2>
+    <h3>from</h3>
+    <p>Which route to read. It gives you exact types and makes the hook throw if that route isn't matched (so you find mistakes fast).</p>
+    <h3>strict: false</h3>
+    <p>For <strong>shared components</strong> that appear on many routes (a sidebar, a top bar). You don't know which route you're on, so you can't give <code>from</code>. With <code>strict: false</code>, you get a loose, merged type of all routes, and every field may be <code>undefined</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/topbar.tsx">
+      // Works on any page. projectId is string | undefined.
+      const { projectId } = useParams({ strict: false });
+      const { q } = useSearch({ strict: false });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>components/layout/use-domain-choice.ts</code> reads the <code>?domain=</code> switch with <code>useSearch({ strict: false })</code>, because the sidebar lives above every admin page.</p>
+    </div>
+
+    <h3>select: read only what you need</h3>
+    <p>Without <code>select</code>, a component re-renders whenever <em>anything</em> in that hook's value changes. With <code>select</code>, it re-renders only when your <em>selected</em> value changes:</p>
+    <script type="text/code" data-lang="tsx">
+      // Re-renders when ANY search param changes (q, status, page ...)
+      const search = Route.useSearch();
+
+      // Re-renders only when page changes
+      const page = Route.useSearch({ select: (s) => s.page });
+
+      // Derive a value: re-renders only when the count changes
+      const taskCount = Route.useLoaderData({ select: (tasks) => tasks.length });
+    </script>
+    <p>On small pages it doesn't matter. On a big page where you type into a search box (changing <code>?q=</code> on every key), a header that only shows the page number stops re-rendering on every key press.</p>
+    <div class="callout tip">
+      <span class="callout-title">structuralSharing</span>
+      <p>When <code>select</code> returns a new object each time (<code>select: (s) =&gt; ({ a: s.a, b: s.b })</code>), it looks "changed" every time. Turn on <code>structuralSharing: true</code> on the hook (or <code>defaultStructuralSharing: true</code> on the router) and the router keeps the old object if the contents are the same. Only works for JSON-like values.</p>
+    </div>
+
+    <h2>useParams</h2>
+    <p><strong>Returns:</strong> the path params of a route, as strings (or whatever <code>params.parse</code> made them, chapter 6).</p>
+    <p><strong>Use when:</strong> a page needs "which thing": the project id, the task id.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.$taskId.tsx">
+      function TaskPage() {
+        // Both params: the child sees its parents' params too
+        const { projectId, taskId } = Route.useParams();
+        return <p>Task {taskId} in project {projectId}</p>;
+      }
+    </script>
+    <p>A child route always sees the params of its parents. <code>tasks.$taskId</code> gets <code>projectId</code> for free.</p>
+
+    <h2>useSearch</h2>
+    <p><strong>Returns:</strong> the <em>validated</em> search params of a route (after <code>validateSearch</code>, so typed and with defaults).</p>
+    <p><strong>Use when:</strong> filters, page number, tabs, sort order.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      function ProjectsPage() {
+        const { status, q, page } = Route.useSearch();
+        // status: 'active' | 'archived' | undefined, q: string, page: number
+        return <p>Page {page} of {status ?? 'all'} projects matching "{q}"</p>;
+      }
+    </script>
+    <p>Child routes see the search params of their parents too: a search param declared on <code>/_app/projects</code> is readable in every page under it.</p>
+
+    <h2>useLoaderData</h2>
+    <p><strong>Returns:</strong> whatever the route's <code>loader</code> returned.</p>
+    <p><strong>Use when:</strong> rendering data the route loaded before it showed.</p>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks')({
+        loader: ({ params }) => api.listTasks(Number(params.projectId)),
+        component: TasksPage,
+      });
+
+      function TasksPage() {
+        const tasks = Route.useLoaderData(); // Task[] — never undefined, the loader already finished
+        return <ul>{tasks.map((t) => <li key={t.id}>{t.title}</li>)}</ul>;
+      }
+    </script>
+    <p>The best part: no <code>if (loading)</code>, no <code>data?.</code>. The component only renders when the data is there.</p>
+    <div class="callout info">
+      <span class="callout-title">With TanStack Query</span>
+      <p>When you use Query (chapter 12), the loader just fills the Query cache and the page reads it with <code>useSuspenseQuery</code>. Then <code>useLoaderData</code> is used less, but it is still handy for small values.</p>
+    </div>
+
+    <h2>useLoaderDeps</h2>
+    <p><strong>Returns:</strong> the object your route's <code>loaderDeps</code> function returned (chapter 11).</p>
+    <p><strong>Use when:</strong> rarely. Mostly to see exactly which search values the loader used, e.g. to build a matching query key.</p>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        loaderDeps: ({ search }) => ({ status: search.status, page: search.page }),
+        loader: ({ deps }) => api.listProjects(deps),
+        component: () => {
+          const deps = Route.useLoaderDeps(); // { status, page }
+          return <small>Loaded page {deps.page}</small>;
+        },
+      });
+    </script>
+
+    <h2>useRouteContext</h2>
+    <p><strong>Returns:</strong> the route's context: the router context plus everything parent <code>beforeLoad</code>s added (chapter 10).</p>
+    <p><strong>Use when:</strong> a component needs something put in context, like the current user returned by the <code>_app</code> guard.</p>
+    <script type="text/code" data-lang="tsx">
+      // _app/route.tsx: beforeLoad returns { user } → it joins the context of every child
+      function Greeting() {
+        const user = useRouteContext({ from: '/_app', select: (ctx) => ctx.user });
+        return <span>Hi, {user.name}</span>;
+      }
+    </script>
+
+    <h2>useMatch</h2>
+    <p><strong>Returns:</strong> the full <em>match</em> object of one route: <code>params</code>, <code>search</code>, <code>loaderData</code>, <code>context</code>, <code>status</code> (<code>'pending' | 'success' | 'error' | ...</code>), <code>isFetching</code>, <code>error</code>, <code>staticData</code>, <code>pathname</code>, <code>id</code> and more.</p>
+    <p><strong>Use when:</strong> you need several of these at once, or something no other hook gives you (like <code>isFetching</code>).</p>
+    <script type="text/code" data-lang="tsx">
+      // Is the tasks route reloading in the background?
+      const isFetching = useMatch({
+        from: '/_app/projects/$projectId/tasks',
+        select: (m) => m.isFetching,
+      });
+
+      // "Am I under a project?" — without throwing when I'm not
+      const projectMatch = useMatch({ from: '/_app/projects/$projectId', shouldThrow: false });
+      if (projectMatch) { /* show project name in the top bar */ }
+    </script>
+    <p><code>shouldThrow: false</code> makes <code>useMatch</code> return <code>undefined</code> when that route isn't on screen, instead of throwing.</p>
+
+    <h2>useMatches, useParentMatches, useChildMatches</h2>
+    <p><strong>Returns:</strong> an array of matches. <code>useMatches</code> gives all of them, root first. <code>useParentMatches</code> gives those above the current component's route, <code>useChildMatches</code> those below.</p>
+    <p><strong>Use when:</strong> something depends on the <em>whole chain</em>: breadcrumbs, the page title, "which menu item is active".</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/breadcrumbs.tsx">
+      import { Link, useMatches } from '@tanstack/react-router';
+
+      export function Breadcrumbs() {
+        // Only routes that declared a crumb in staticData (chapter 16)
+        const crumbs = useMatches({
+          select: (matches) =>
+            matches
+              .filter((m) => m.staticData.crumb)
+              .map((m) => ({ id: m.id, label: m.staticData.crumb!, pathname: m.pathname })),
+        });
+        return (
+          <nav aria-label="Breadcrumb">
+            {crumbs.map((c) => (
+              <Link key={c.id} to={c.pathname}>{c.label}</Link>
+            ))}
+          </nav>
+        );
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>components/shared/document-title.tsx</code> uses <code>useMatches({ select })</code> to find the <em>deepest</em> match that has <code>staticData.titleKey</code> and sets <code>document.title</code>. <code>useActiveNavKey</code> in <code>components/layout/use-current-area.ts</code> does the same with <code>staticData.nav</code> to highlight the sidebar. Note the <code>select</code>: they re-render only when that one key changes.</p>
+    </div>
+
+    <h2>useMatchRoute and &lt;MatchRoute&gt;</h2>
+    <p><strong>Returns:</strong> a function that asks "does this route match the current URL (or the one we're navigating to)?". It returns the params if yes, <code>false</code> if no.</p>
+    <p><strong>Use when:</strong> you need "is X active?" for something that isn't a Link, or want to show a spinner next to a link while <em>its</em> route is loading.</p>
+    <script type="text/code" data-lang="tsx">
+      import { MatchRoute, useMatchRoute } from '@tanstack/react-router';
+
+      function ProjectRow({ id }: { id: string }) {
+        const matchRoute = useMatchRoute();
+        // pending: true → "are we navigating TO this route right now?"
+        const isOpening = matchRoute({ to: '/projects/$projectId', params: { projectId: id }, pending: true });
+
+        return (
+          <li>
+            <Link to="/projects/$projectId" params={{ projectId: id }}>Project {id}</Link>
+            {isOpening && <Spinner />}
+          </li>
+        );
+      }
+
+      // The same as a component:
+      <MatchRoute to="/projects/$projectId" params={{ projectId: id }} pending>
+        {(match) => (match ? <Spinner /> : null)}
+      </MatchRoute>
+    </script>
+    <p>Options: <code>to</code>, <code>params</code>, <code>search</code>, <code>fuzzy</code> (also match child routes), <code>includeSearch</code>, <code>pending</code>.</p>
+
+    <h2>useRouterState</h2>
+    <p><strong>Returns:</strong> the router's whole state: <code>location</code>, <code>status</code> (<code>'idle' | 'pending'</code>), <code>isLoading</code>, <code>matches</code>, <code>pendingMatches</code>, <code>resolvedLocation</code> and more.</p>
+    <p><strong>Use when:</strong> you need a global fact: the current pathname, "is anything loading?". <strong>Always use <code>select</code></strong>, because this state changes a lot.</p>
+    <script type="text/code" data-lang="tsx">
+      const pathname = useRouterState({ select: (s) => s.location.pathname });
+      const isNavigating = useRouterState({ select: (s) => s.status === 'pending' });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>use-current-area.ts</code> reads <code>useRouterState({ select: (state) =&gt; state.location.pathname })</code> to know which role area is in the URL, and <code>components/shared/page-header.tsx</code> does the same.</p>
+    </div>
+
+    <h2>useLocation</h2>
+    <p><strong>Returns:</strong> the current parsed location: <code>pathname</code>, <code>search</code> (parsed object), <code>searchStr</code>, <code>hash</code>, <code>href</code>, <code>state</code>.</p>
+    <p><strong>Use when:</strong> a shortcut for <code>useRouterState({ select: s =&gt; s.location })</code>. Supports <code>select</code> too.</p>
+    <script type="text/code" data-lang="tsx">
+      const href = useLocation({ select: (l) => l.href });
+      // e.g. to build a "copy link" button or a login link that comes back here
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Don't parse the URL yourself</span>
+      <p>If you need a route's params or search, use <code>useParams</code> / <code>useSearch</code>: they are validated and typed. <code>useLocation().search</code> is raw and untyped. Reach for <code>useLocation</code> for the URL as a whole.</p>
+    </div>
+
+    <h2>useNavigate</h2>
+    <p><strong>Returns:</strong> a <code>navigate(options)</code> function (chapter 8). Pass <code>{ from }</code> (or use <code>Route.useNavigate()</code> / <code>route.useNavigate()</code>) for relative navigation and typed search updaters.</p>
+    <script type="text/code" data-lang="tsx">
+      const navigate = route.useNavigate();
+      navigate({ search: (prev) => ({ ...prev, page: 1 }) });
+    </script>
+
+    <h2>useRouter</h2>
+    <p><strong>Returns:</strong> the router instance itself.</p>
+    <p><strong>Use when:</strong> you need a method: <code>router.invalidate()</code> (re-run loaders), <code>router.preloadRoute(...)</code>, <code>router.history.back()</code>, <code>router.buildLocation(...)</code>.</p>
+    <script type="text/code" data-lang="tsx">
+      function RefreshButton() {
+        const router = useRouter();
+        return <button onClick={() => router.invalidate()}>Refresh</button>;
+      }
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">useRouter does not re-render</span>
+      <p><code>useRouter()</code> returns a stable object. Reading <code>router.state</code> inside render gives a value that won't update the component. For reactive values use <code>useRouterState</code>.</p>
+    </div>
+
+    <h2>useBlocker</h2>
+    <p><strong>Does:</strong> stops navigation away from the page while something is true, like an unsaved form.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects_.$projectId.edit.tsx">
+      import { useBlocker } from '@tanstack/react-router';
+
+      function EditProject() {
+        const [dirty, setDirty] = useState(false);
+
+        const { proceed, reset, status } = useBlocker({
+          shouldBlockFn: () => dirty,   // block only with unsaved changes
+          withResolver: true,           // let me show my own dialog
+          enableBeforeUnload: () => dirty, // also warn on tab close / refresh
+        });
+
+        return (
+          <>
+            {/* ...the form... */}
+            {status === 'blocked' && (
+              <dialog open>
+                <p>You have unsaved changes. Leave anyway?</p>
+                <button onClick={proceed}>Leave</button>
+                <button onClick={reset}>Stay</button>
+              </dialog>
+            )}
+          </>
+        );
+      }
+    </script>
+    <p>Without <code>withResolver</code>, <code>shouldBlockFn</code> can itself ask: <code>shouldBlockFn: () =&gt; dirty &amp;&amp; !window.confirm('Leave?')</code>. It also gets <code>{ current, next }</code> locations, so you can allow some moves (e.g. switching tabs inside the same form). More in chapter 16.</p>
+
+    <h2>useCanGoBack</h2>
+    <p><strong>Returns:</strong> <code>true</code> if there is an earlier entry <em>in this app</em> to go back to. Use it before <code>router.history.back()</code> (chapter 8).</p>
+
+    <h2>useElementScrollRestoration</h2>
+    <p><strong>Does:</strong> remembers the scroll position of a scrolling <em>element</em> (not the window), such as a long task list in a side panel or a virtualized list. Give the element an id and read back its saved position:</p>
+    <script type="text/code" data-lang="tsx">
+      const scrollEntry = useElementScrollRestoration({ id: 'task-list' });
+
+      // e.g. with a virtualizer: start at the saved position
+      const virtualizer = useVirtualizer({
+        count: tasks.length,
+        getScrollElement: () => listRef.current,
+        estimateSize: () => 48,
+        initialOffset: scrollEntry?.scrollY,
+      });
+
+      return <div ref={listRef} data-scroll-restoration-id="task-list">...</div>;
+    </script>
+    <p>Needs <code>scrollRestoration: true</code> on the router. Plain scrolling elements with <code>data-scroll-restoration-id</code> are restored automatically.</p>
+
+    <h2>useLinkProps</h2>
+    <p><strong>Returns:</strong> the props <code>Link</code> would put on an <code>&lt;a&gt;</code> (<code>href</code>, <code>onClick</code>, <code>onMouseEnter</code> for preload, active <code>data-status</code>...). Use it for very custom link elements. In most cases <code>createLink</code> (chapter 8) is the nicer tool.</p>
+
+    <h2>Performance: picking hooks that don't over-render</h2>
+    <div class="grid">
+      <div class="card"><h4>Narrow the source</h4><p><code>useParams</code> beats <code>useMatch</code> beats <code>useRouterState</code>. The narrower hook changes less often.</p></div>
+      <div class="card"><h4>Always select on global state</h4><p><code>useRouterState()</code> with no <code>select</code> re-renders on <em>every</em> router change, including hovers that preload. Never use it bare.</p></div>
+      <div class="card"><h4>Select primitives</h4><p>Return a string, number or boolean from <code>select</code> when you can. Objects need <code>structuralSharing</code>.</p></div>
+      <div class="card"><h4>Read low in the tree</h4><p>Call the hook in the small component that needs the value, not at the top of the page, so only that small part re-renders.</p></div>
+    </div>
+
+    <h2>Summary table</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Hook</th><th>Gives you</th><th>Typical use</th></tr>
+      <tr><td><code>useParams</code></td><td>Path params</td><td>Which project / task</td></tr>
+      <tr><td><code>useSearch</code></td><td>Validated search params</td><td>Filters, page, tab</td></tr>
+      <tr><td><code>useLoaderData</code></td><td>Loader result</td><td>Render loaded data</td></tr>
+      <tr><td><code>useLoaderDeps</code></td><td><code>loaderDeps</code> result</td><td>Rare; debug, query keys</td></tr>
+      <tr><td><code>useRouteContext</code></td><td>Route context</td><td>Current user, queryClient</td></tr>
+      <tr><td><code>useMatch</code></td><td>One full match</td><td><code>isFetching</code>, status, "am I under X?"</td></tr>
+      <tr><td><code>useMatches</code> (+ parent/child)</td><td>All matches</td><td>Breadcrumbs, title, active nav</td></tr>
+      <tr><td><code>useMatchRoute</code> / <code>MatchRoute</code></td><td>"Does X match?"</td><td>Spinner on the link being opened</td></tr>
+      <tr><td><code>useRouterState</code></td><td>Whole router state</td><td>Pathname, global loading bar</td></tr>
+      <tr><td><code>useLocation</code></td><td>Current location</td><td>Full href for share / redirect</td></tr>
+      <tr><td><code>useNavigate</code></td><td><code>navigate()</code></td><td>Move after an action</td></tr>
+      <tr><td><code>useRouter</code></td><td>Router instance</td><td><code>invalidate</code>, <code>preloadRoute</code>, <code>history</code></td></tr>
+      <tr><td><code>useBlocker</code></td><td>Block navigation</td><td>Unsaved changes</td></tr>
+      <tr><td><code>useCanGoBack</code></td><td>boolean</td><td>Safe back button</td></tr>
+      <tr><td><code>useElementScrollRestoration</code></td><td>Saved scroll of an element</td><td>Long or virtual lists</td></tr>
+      <tr><td><code>useLinkProps</code></td><td>Anchor props</td><td>Hand-made link elements</td></tr>
+      <tr><td><code>getRouteApi(id)</code></td><td>All route hooks for one id</td><td>Pages in feature modules</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Move the project layout component out of <code>route.tsx</code> into <code>src/modules/projects/pages/project-layout.page.tsx</code> and switch it to <code>getRouteApi</code>.</li>
+        <li>Build a <code>Breadcrumbs</code> component with <code>useMatches</code> that shows "Projects › Project 42 › Tasks".</li>
+        <li>Add <code>console.log('render')</code> to a header that calls <code>Route.useSearch()</code>. Type in the search box and count renders. Switch to <code>select: (s) =&gt; s.page</code> and count again.</li>
+        <li>In the project list, show a small spinner next to the project being opened using <code>useMatchRoute({ ..., pending: true })</code>.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

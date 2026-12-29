@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>18 · Folder structure for a large app — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="18">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 18 · Part 5 — Production</p>
+      <h1>Folder structure for a large app</h1>
+      <p class="lead">With five routes, any structure works. With a hundred routes and ten developers, structure decides whether people find things in seconds or argue in every review. This chapter gives you a layout that scales, explains the reason behind each rule, and walks through norevia as a real case study.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: the production layout</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Two principles</h2>
+    <div class="grid">
+      <div class="card">
+        <h4>1 · <code>routes/</code> is the map</h4>
+        <p>Looking at <code>src/routes/</code> should tell you every URL in the app, who may open it, and what it shows, at a glance. So route files stay <strong>thin</strong>: a path, a guard, a search schema, a loader, metadata, and which page to render. No JSX trees, no business logic.</p>
+      </div>
+      <div class="card">
+        <h4>2 · <code>modules/</code> is the territory</h4>
+        <p>The real screens, their pieces, their queries and their form rules live in <strong>feature folders</strong>: <code>modules/projects/</code>, <code>modules/auth/</code>. A developer working on "projects" works in one folder.</p>
+      </div>
+    </div>
+    <p>Why split them? Because they change for different reasons. The <em>map</em> changes when you add a URL or a role. A <em>feature</em> changes when the product changes. Mixing them means every route file becomes a 400-line page, and the route tree turns into a jungle of helper files.</p>
+
+    <h2>The full TaskBoard layout</h2>
+    <div class="tree">src/
+├── main.tsx                         <span class="c">createRoot + providers + &lt;RouterProvider&gt;</span>
+├── router.tsx                       <span class="c">createAppRouter(), defaults, Register, StaticDataRouteOption</span>
+├── routeTree.gen.ts                 <span class="c">GENERATED, committed, checked in CI</span>
+│
+├── <span class="hl">routes/</span>                          <span class="c">THE MAP — thin files only</span>
+│   ├── __root.tsx
+│   ├── index.tsx                    <span class="c">/ → redirect</span>
+│   ├── (marketing)/about.tsx
+│   ├── (marketing)/pricing.tsx
+│   ├── _public/route.tsx            <span class="c">layout for guests</span>
+│   ├── _public/login.tsx
+│   ├── _public/register.tsx
+│   ├── _app/route.tsx               <span class="c">guard + AppShell</span>
+│   ├── _app/dashboard.tsx
+│   ├── _app/projects/route.tsx
+│   ├── _app/projects/index.tsx
+│   ├── _app/projects/new.tsx
+│   ├── _app/projects/$projectId/route.tsx
+│   ├── _app/projects/$projectId/index.tsx
+│   ├── _app/projects/$projectId/tasks.tsx
+│   ├── _app/projects/$projectId/tasks.$taskId.tsx
+│   ├── _app/projects_.$projectId.edit.tsx
+│   ├── _app/admin/route.tsx         <span class="c">role guard</span>
+│   ├── _app/admin/users.tsx
+│   ├── _link/route.tsx
+│   ├── _link/share.$token.tsx
+│   └── docs/$.tsx
+│
+├── <span class="hl">modules/</span>                         <span class="c">THE TERRITORY — one folder per feature</span>
+│   ├── projects/
+│   │   ├── pages/                   <span class="c">projects-list.page.tsx, project-layout.page.tsx, tasks.page.tsx…</span>
+│   │   ├── components/              <span class="c">project-card.tsx, task-row.tsx, status-filter.tsx</span>
+│   │   ├── api/                     <span class="c">projects.queries.ts, projects.mutations.ts</span>
+│   │   ├── validation/              <span class="c">projects.search.ts, project-form.schema.ts</span>
+│   │   ├── hooks/                   <span class="c">hooks only this module uses</span>
+│   │   └── tests/
+│   ├── auth/                        <span class="c">login.page.tsx, register.page.tsx, use-logout.ts</span>
+│   ├── dashboard/
+│   ├── admin/
+│   └── share/
+│
+├── components/
+│   ├── layout/                      <span class="c">app-shell, sidebar, topbar, breadcrumbs, document-title</span>
+│   ├── shared/                      <span class="c">page-header, empty-state, route-error, not-found-page</span>
+│   └── ui/                          <span class="c">button, input, dialog (design system)</span>
+├── middleware/
+│   └── auth.middleware.ts               <span class="c">requireLogin, requireLoggedOut, requireRole</span>
+├── providers/                       <span class="c">React providers: query client, theme</span>
+├── hooks/                           <span class="c">hooks used by 2+ modules</span>
+├── lib/                             <span class="c">auth.ts, api.ts, safe-redirect.ts, fake-api.ts</span>
+├── config/                          <span class="c">env-checked settings, navigation items, roles</span>
+└── test/helpers/                    <span class="c">render.tsx (renderScreen, renderRoute)</span></div>
+
+    <h2>What goes in a route file, and what goes in the page</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Route file (<code>routes/…</code>)</th><th>Page / module (<code>modules/…</code>)</th></tr>
+      <tr><td>The path (the file location)</td><td>The JSX of the screen</td></tr>
+      <tr><td><code>beforeLoad</code>: which guard</td><td>Forms, form validation schemas</td></tr>
+      <tr><td><code>validateSearch</code>: which schema (imported from the module)</td><td>The search schema itself</td></tr>
+      <tr><td><code>params</code> parse/stringify</td><td>Query options and mutations</td></tr>
+      <tr><td><code>loader</code>: which queries to ensure</td><td>Components, hooks, helpers of the feature</td></tr>
+      <tr><td><code>staticData</code>, <code>head</code></td><td>Tests of the feature</td></tr>
+      <tr><td><code>component</code>, <code>pendingComponent</code>, <code>errorComponent</code>: which ones</td><td>Reading params/search with <code>getRouteApi()</code></td></tr>
+    </table></div>
+    <p>A typical route file is 10–15 lines:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { projectsListQuery } from '@/modules/projects/api/projects.queries';
+      import { ProjectsListPage } from '@/modules/projects/pages/projects-list.page';
+      import { projectsSearchSchema } from '@/modules/projects/validation/projects.search';
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: projectsSearchSchema,
+        loaderDeps: ({ search }) => search,
+        loader: ({ context, deps }) => context.queryClient.ensureQueryData(projectsListQuery(deps)),
+        staticData: { title: 'Projects', nav: 'projects', crumb: 'Projects' },
+        component: ProjectsListPage,
+      });
+    </script>
+    <p>Reading this, you know everything about <code>/projects</code> without opening the page.</p>
+
+    <h2>The getRouteApi rule</h2>
+    <p>The page needs its search params. The obvious way is <code>import { Route } from '@/routes/_app/projects/index'</code> and <code>Route.useSearch()</code>. Don't. The route file imports the page, so the page importing the route file creates a <strong>circular import</strong>. And because of <code>autoCodeSplitting</code>, the plugin moves the <code>component</code> into a separate chunk; importing the route module from inside the page mixes the "critical" and "lazy" parts back together.</p>
+    <p><code>getRouteApi(id)</code> gives you the same typed hooks <em>by route id</em>, with no import of the route file:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/pages/projects-list.page.tsx">
+      import { useSuspenseQuery } from '@tanstack/react-query';
+      import { getRouteApi } from '@tanstack/react-router';
+      import { projectsListQuery } from '../api/projects.queries';
+
+      const route = getRouteApi('/_app/projects/');   // typed by the generated tree
+
+      export function ProjectsListPage() {
+        const search = route.useSearch();             // { status?, q?, page }
+        const navigate = route.useNavigate();
+        const { data } = useSuspenseQuery(projectsListQuery(search));
+        // ...
+      }
+    </script>
+    <div class="table-wrap"><table>
+      <tr><th>Code lives in…</th><th>Reads the route with…</th></tr>
+      <tr><td>The route file itself (inline component)</td><td><code>Route.useSearch()</code>, <code>Route.useParams()</code></td></tr>
+      <tr><td>A page in <code>modules/</code></td><td><code>getRouteApi('/_app/projects/').useSearch()</code></td></tr>
+      <tr><td>A shared component (<code>components/shared</code>)</td><td>Nothing: it takes props and callbacks. The page passes values down.</td></tr>
+      <tr><td>A layout hook that must work on many routes</td><td><code>useSearch({ strict: false })</code>, <code>useMatches</code>, <code>useRouterState</code></td></tr>
+    </table></div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>The web <code>AGENTS.md</code> states it as a rule: <em>"Modules never import from <code>src/routes/</code>; a page reads its route with <code>getRouteApi()</code>."</em> Example: <code>modules/dashboard/pages/hom-overview.page.tsx</code> has <code>const route = getRouteApi('/_app/hom/')</code> and reads <code>route.useSearch()</code> for the tab. Shared pieces "take values and callbacks as props and never read a particular route"; the one layout exception is <code>use-domain-choice.ts</code>, which uses <code>useSearch({ strict: false })</code> because the sidebar sits above every area.</p>
+    </div>
+
+    <h2>Naming conventions</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Thing</th><th>Name</th><th>Why</th></tr>
+      <tr><td>Files and folders</td><td><code>kebab-case</code>: <code>project-card.tsx</code></td><td>Same on every OS (Windows is case-insensitive, Linux isn't).</td></tr>
+      <tr><td>Pages</td><td><code>*.page.tsx</code>: <code>projects-list.page.tsx</code></td><td>"Is this a whole screen?" answered by the name.</td></tr>
+      <tr><td>Layout pages</td><td><code>project-layout.page.tsx</code></td><td>Contains an <code>&lt;Outlet /&gt;</code>.</td></tr>
+      <tr><td>Queries / mutations</td><td><code>projects.queries.ts</code>, <code>projects.mutations.ts</code></td><td>One place for keys and fetchers per feature.</td></tr>
+      <tr><td>Search schemas</td><td><code>projects.search.ts</code> in <code>validation/</code></td><td>Imported by the route, testable alone.</td></tr>
+      <tr><td>Query options</td><td><code>projectQuery(id)</code>, <code>projectsListQuery(search)</code></td><td>Reads like what it returns.</td></tr>
+      <tr><td>Query keys</td><td>a factory: <code>projectKeys.detail(id)</code></td><td>Invalidate a whole feature with <code>projectKeys.all</code>.</td></tr>
+      <tr><td>Guards</td><td>verbs: <code>requireLogin</code>, <code>requireRole('admin')</code></td><td>Read like a sentence in <code>beforeLoad</code>.</td></tr>
+      <tr><td>Route params</td><td><code>$projectId</code>, not <code>$id</code></td><td>In <code>/projects/$projectId/tasks/$taskId</code>, two <code>$id</code>s would clash and confuse.</td></tr>
+    </table></div>
+
+    <h2>Organising a big route tree</h2>
+    <h3>One pathless layout per audience</h3>
+    <p>Group routes by <em>who</em> sees them, because that's what decides the shell and the guard:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Folder</th><th>Audience</th><th>Has</th></tr>
+      <tr><td><code>_public/</code></td><td>Guests</td><td>Auth layout (logo, centered card); <code>requireLoggedOut</code> on login/register</td></tr>
+      <tr><td><code>_app/</code></td><td>Logged-in users</td><td><code>requireLogin</code>, AppShell</td></tr>
+      <tr><td><code>_link/</code></td><td>Anyone with a token link</td><td>No guard, no shell, token validation</td></tr>
+      <tr><td><code>(marketing)/</code></td><td>Everyone</td><td>Just a folder for tidiness, no layout of its own</td></tr>
+    </table></div>
+    <h3>Inside the app: one folder per area or role</h3>
+    <p>When different roles get different home pages and menus, give each role an area folder with its own layout route (a guard and maybe a search param). It keeps "what can an admin see?" answerable by opening one folder.</p>
+    <h3>Use <code>route.tsx</code> inside folders</h3>
+    <p>For any folder that needs a layout, guard or loader, put it in <code>folder/route.tsx</code> rather than a sibling <code>folder.tsx</code>. Everything about <code>/projects</code> then sits inside <code>projects/</code>. (Both work; consistency matters more than which one. Norevia uses both: <code>_app/route.tsx</code> and <code>_app/admin.tsx</code>.)</p>
+    <h3>Flat files for small leaves</h3>
+    <p><code>tasks.$taskId.tsx</code> is fine instead of <code>tasks/$taskId.tsx</code> when there's nothing else in that folder. Make a folder once a second file appears.</p>
+
+    <h2>Colocating with <code>-components</code> vs modules</h2>
+    <p>File-based routing ignores names that start with <code>-</code>, so you <em>can</em> keep helpers next to routes:</p>
+    <div class="tree">routes/_app/projects/
+├── -components/project-card.tsx    <span class="c">ignored by the generator</span>
+├── -api.ts                         <span class="c">ignored</span>
+└── index.tsx</div>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>Colocate in routes (<code>-folders</code>)</th><th>Feature modules</th></tr>
+      <tr><td>Small apps</td><td>✅ simple, few folders</td><td>Feels heavy</td></tr>
+      <tr><td>A feature used by several routes / roles</td><td>❌ which route folder owns it?</td><td>✅ one home</td></tr>
+      <tr><td>Reading the URL map</td><td>Noisy</td><td>✅ clean</td></tr>
+      <tr><td>Moving a URL</td><td>Moves code too</td><td>✅ only the thin file moves</td></tr>
+      <tr><td>Lint import boundaries</td><td>Hard</td><td>✅ easy rules per folder</td></tr>
+    </table></div>
+    <p><strong>Recommendation for large apps: modules.</strong> In norevia, the operator, maintainer and admin areas all show assets and tickets: the screens live once in a module, and each area has a thin route file pointing at them.</p>
+
+    <h2>Router defaults in one file</h2>
+    <p>Decide app-wide behaviour once in <code>router.tsx</code> so individual routes stay short. Export a <strong>factory</strong> so tests can build a fresh router with their own context:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import type { QueryClient } from '@tanstack/react-query';
+      import { createRouter } from '@tanstack/react-router';
+      import { NotFoundPage } from '@/components/shared/not-found-page';
+      import { PendingState } from '@/components/shared/pending-state';
+      import { RouteError } from '@/components/shared/route-error';
+      import { auth, type Auth } from '@/lib/auth';
+      import { queryClient } from '@/providers/query/query.client';
+      import { routeTree } from './routeTree.gen';
+
+      export type RouterContext = { queryClient: QueryClient; auth: Auth };
+
+      export function createAppRouter(context: RouterContext = { queryClient, auth }) {
+        return createRouter({
+          routeTree,
+          context,
+          defaultPreload: 'intent',
+          defaultPreloadStaleTime: 0,        // TanStack Query owns caching
+          defaultPendingComponent: PendingState,
+          defaultPendingMs: 150,
+          defaultErrorComponent: RouteError,
+          defaultNotFoundComponent: NotFoundPage,
+          scrollRestoration: true,
+        });
+      }
+
+      export const router = createAppRouter();
+
+      export type NavKey = 'dashboard' | 'projects' | 'admin';
+
+      declare module '@tanstack/react-router' {
+        interface Register {
+          router: typeof router;
+        }
+        interface StaticDataRouteOption {
+          title?: string;
+          nav?: NavKey;
+          crumb?: string;
+        }
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>src/router.ts</code> is almost exactly this: <code>createAppRouter(context = { queryClient })</code>, <code>defaultPreload: 'intent'</code>, <code>defaultPreloadStaleTime: 0</code>, <code>defaultPendingMs: 150</code>, shared pending/error/not-found components, and <code>StaticDataRouteOption { titleKey, nav }</code>. <code>test/helpers/render.tsx</code> uses the factory to build a router per test.</p>
+    </div>
+
+    <h2>Generator config, the generated tree, and CI</h2>
+    <p>Keep generator options in <code>tsr.config.json</code> and spread them into the Vite plugin, so the plugin (in dev) and the CLI (<code>tsr generate</code>, in CI) produce byte-identical output.</p>
+    <script type="text/code" data-lang="ts" data-file="vite.config.ts">
+      import routerConfig from './tsr.config.json' with { type: 'json' };
+
+      plugins: [tanstackRouter({ ...routerConfig, target: 'react' }), react()]
+    </script>
+    <p>Commit <code>routeTree.gen.ts</code>. Then add a CI step that regenerates it and fails if it changed. That catches "I added a route file but forgot to run the dev server, so the tree in git is stale".</p>
+    <script type="text/code" data-lang="json" data-file="package.json (scripts)">
+      {
+        "routes:generate": "tsr generate",
+        "routes:check": "node scripts/check-route-tree.mjs",
+        "typecheck": "tsc --noEmit"
+      }
+    </script>
+    <script type="text/code" data-lang="ts" data-file="scripts/check-route-tree.mjs (idea)">
+      const before = readFileSync(tree, 'utf8');
+      execFileSync(process.execPath, [cli, 'generate'], { stdio: 'inherit' });
+      const after = readFileSync(tree, 'utf8');
+      if (before !== after) {
+        console.error('routeTree.gen.ts was out of date. It has been regenerated: commit it.');
+        process.exit(1);
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/scripts/check-route-tree.mjs</code> does exactly this with the CLI's own entry file (works on Windows, no shell), and it runs inside <code>pnpm check</code>.</p>
+    </div>
+
+    <h2>Enforce boundaries with lint</h2>
+    <p>Rules in a README get forgotten. Rules in ESLint don't. Useful ones:</p>
+    <ul>
+      <li><code>modules/**</code> may not import from <code>routes/**</code> (forces <code>getRouteApi</code>).</li>
+      <li><code>components/shared/**</code> and <code>components/ui/**</code> may not import from <code>modules/**</code> (shared stays generic).</li>
+      <li>A module may not import another module's internals (only its public files), or not at all — move shared things up.</li>
+      <li>No deep relative imports (<code>../../../</code>); use the <code>@/</code> alias.</li>
+      <li>Ignore <code>routeTree.gen.ts</code> in lint and formatting.</li>
+    </ul>
+    <script type="text/code" data-lang="ts" data-file="eslint.config.mjs (excerpt)">
+      {
+        files: ['src/modules/**'],
+        rules: {
+          'no-restricted-imports': ['error', {
+            patterns: [{ group: ['@/routes/*', '**/routes/**'], message: 'Read the route with getRouteApi() instead.' }],
+          }],
+        },
+      },
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>pnpm lint</code> enforces who may import what (the web app can't import <code>db</code> or server code) and that relative imports go up at most one level; further up uses <code>@/</code>.</p>
+    </div>
+
+    <h2>Scaling to 100+ routes</h2>
+    <ul>
+      <li><strong>Keep routes thin, always.</strong> The moment a route file grows JSX, move it to a page.</li>
+      <li><strong>One placeholder page</strong> for screens that aren't built yet (norevia's <code>ComingSoonPage</code> reads the title from <code>staticData</code>). Add the URL early, build later; links and nav work from day one.</li>
+      <li><strong>Navigation config, not hard-coded menus.</strong> Keep the sidebar items per role in <code>config/navigation/</code> as typed data (<code>to</code>, label, icon, nav key). The active item comes from <code>staticData.nav</code>.</li>
+      <li><strong>Type-check time:</strong> very large trees can slow TypeScript. Prefer <code>getRouteApi</code>/<code>Route.useX</code> over <code>strict: false</code> everywhere; avoid giant union-typed helpers built from all routes.</li>
+      <li><strong><code>autoCodeSplitting</code> on.</strong> Each route's page loads only when needed; the main bundle stays small no matter how many routes you add.</li>
+      <li><strong>Review the tree diff.</strong> In PRs, <code>routeTree.gen.ts</code> changes show exactly which URLs were added or moved.</li>
+    </ul>
+
+    <h2>Case study: norevia's <code>apps/web</code></h2>
+    <p>Here is a trimmed version of the real tree. Read it with what you learned:</p>
+    <div class="tree">src/routes/
+├── __root.tsx                    <span class="c">context type, DocumentTitle, global not found. No shell.</span>
+├── index.tsx                     <span class="c">beforeLoad: redirectFromStart → your area or /login</span>
+├── auth/route.tsx                <span class="c">/auth/* (OIDC callback pages): AuthLayout, no guard</span>
+├── auth/callback.tsx
+├── <span class="hl">_public/</span>route.tsx            <span class="c">AuthLayout. Guards sit on login routes only</span>
+├── _public/login/index.tsx       <span class="c">requireLoggedOut, ?redirect= (max 2000) → safeRedirect</span>
+├── _public/login/second-factor.tsx
+├── _public/forgot-password/index.tsx
+├── _public/invite.tsx
+├── <span class="hl">_link/</span>route.tsx              <span class="c">token links: no login, no shell</span>
+├── _link/jobs.$token.tsx         <span class="c">/jobs/:token, loader ensures providerJobQuery(token)</span>
+└── <span class="hl">_app/</span>route.tsx               <span class="c">beforeLoad: requireLogin + AppShell</span>
+    ├── search.tsx, notifications.tsx, account/index.tsx   <span class="c">shared by all roles</span>
+    ├── admin.tsx                 <span class="c">area layout: validateSearch { domain }</span>
+    ├── admin/index.tsx           <span class="c">loader: ensureQueryData(companyOverviewQuery)</span>
+    ├── admin/assets/index.tsx
+    ├── admin/assets/$assetId.tsx
+    ├── admin/settings/route.tsx  <span class="c">settings frame with its own menu + Outlet</span>
+    ├── admin/settings/users.tsx … 15 more settings pages
+    ├── hom.tsx      + hom/…        <span class="c">head of maintenance area</span>
+    ├── maintainer.tsx + maintainer/…
+    ├── operator.tsx + operator/…   <span class="c">hall tablets</span>
+    └── platform.tsx + platform/…   <span class="c">platform staff: clients/$clientId, clients/new</span></div>
+    <div class="table-wrap"><table>
+      <tr><th>Pattern</th><th>Where you see it</th><th>Chapter</th></tr>
+      <tr><td>Pathless layout per audience</td><td><code>_public</code>, <code>_app</code>, <code>_link</code></td><td>5, 13</td></tr>
+      <tr><td>Area folders per role</td><td><code>_app/admin</code>, <code>hom</code>, <code>maintainer</code>, <code>operator</code>, <code>platform</code></td><td>5, 13</td></tr>
+      <tr><td>Guard functions in one file</td><td><code>middleware/auth.middleware.ts</code></td><td>13</td></tr>
+      <tr><td>Search param on a layout, inherited by children</td><td><code>admin.tsx</code> <code>?domain=plant|fm</code></td><td>7</td></tr>
+      <tr><td>Loader + Query</td><td><code>admin/index.tsx</code>, <code>_link/jobs.$token.tsx</code></td><td>12</td></tr>
+      <tr><td>Thin routes → module pages</td><td>every file imports from <code>@/modules/…/pages</code></td><td>18</td></tr>
+      <tr><td><code>staticData</code> for title + active nav</td><td><code>{ titleKey, nav }</code> on every page</td><td>16</td></tr>
+      <tr><td>Placeholder pages</td><td><code>ComingSoonPage</code> on unbuilt screens</td><td>18</td></tr>
+      <tr><td>Generated tree checked in CI</td><td><code>scripts/check-route-tree.mjs</code></td><td>18</td></tr>
+    </table></div>
+    <p>Notice one interesting choice: <code>__root.tsx</code> renders <strong>no shell</strong>. The shell belongs to <code>_app</code>, the sign-in layout to <code>_public</code>. That's why the login page has no sidebar without any "if logged in" checks in the layout.</p>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Take a route in TaskBoard that still has an inline component and move it to <code>modules/&lt;feature&gt;/pages/</code>, switching <code>Route.useSearch()</code> to <code>getRouteApi()</code>.</li>
+        <li>Add the ESLint rule that forbids <code>modules/**</code> from importing <code>routes/**</code>. Try to break it on purpose.</li>
+        <li>Add a stale-tree check script and wire it into your <code>check</code> command. Add a route file without running dev, and watch it fail.</li>
+        <li>In norevia, pick any one URL (say <code>/maintainer/tickets/123</code>) and trace: route file → guard → page → query. Time yourself. It should take under a minute.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

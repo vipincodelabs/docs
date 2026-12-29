@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1. Getting Started — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t1">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 1 — Getting Started</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 01 · Part A: Foundations</span>
+      <h1 style="border:0;margin-top:8px">Getting Started</h1>
+      <p class="lead">JavaScript lets you put <b>any</b> value in <b>any</b> variable. That freedom is nice for small scripts, but in a big project it lets silly mistakes slip through until a user finds them. <b>TypeScript</b> adds <b>types</b> to JavaScript, so a tool can check your code and point at the mistake <b>while you type</b>. In this chapter you'll learn what TypeScript really is, set it up on your computer, and learn to read its error messages.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2 hrs</span>
+        <span class="pill">📊 Beginner</span>
+        <span class="pill">▶ 25+ runnable examples</span>
+        <span class="pill">🗺️ 10 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What TypeScript is, and the problem it solves</li>
+            <li>Why the types <b>disappear</b> before your code runs</li>
+            <li>Static vs dynamic typing, in plain words</li>
+            <li>How to install TypeScript and compile with <code>tsc</code></li>
+            <li>Your first <code>tsconfig.json</code> and its most important options</li>
+            <li>Running <code>.ts</code> files directly with <code>tsx</code> and <code>node</code></li>
+            <li>How to read TypeScript error messages without fear</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>JavaScript basics: variables, functions, arrays, objects (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+            <li>How to open a terminal and run <code>node</code> and <code>npm</code></li>
+            <li>Classes and modules help later, but not in this chapter (<a href="../../02-oops/index.html">OOP docs</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">You need <b>Node.js 22.18 or newer</b> (Node 24 is best) for the setup sections. Check with <code>node -v</code>.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. WHAT IS TYPESCRIPT
+           ====================================================== -->
+      <h2 id="what-is-ts"><span class="sec-num">01</span> What TypeScript Is and Why It Exists</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>TypeScript</b> is <b>JavaScript plus types</b>. A <b>type</b> is a label that says what kind of value something is: a number, a string, a list of users… You write these labels in your code. A program called the <b>TypeScript compiler</b> (<code>tsc</code>) reads them and warns you when the code doesn't match them. Then it removes the labels and gives you normal JavaScript.</p>
+      </div>
+
+      <p>Let's start with a bug. Here is a small shop function in <b>plain JavaScript</b>. Run it:</p>
+
+<pre data-run data-title="cart.js"><code data-lang="js">function cartTotal(items) {
+  let total = 0;
+  for (const item of items) {
+    total = total + item.price * item.qty;
+  }
+  return total;
+}
+
+// the price of the first item came from a form, so it is a STRING
+const items = [
+  { name: "Notebook", price: "45", qty: 2 },
+  { name: "Pen", price: 12, qty: 5 },
+];
+
+const total = cartTotal(items);
+console.log("Total:", total);
+console.log("With ₹40 delivery:", total + 40);</code></pre>
+
+      <p>Look closely. <code>"45" * 2</code> happens to work (JavaScript turns the string into a number for <code>*</code>), so the total looks fine. Now imagine the code changes one day to <code>total + item.price</code>: the <code>+</code> with a string <b>glues text together</b> instead of adding. JavaScript does not complain. The bug sits quietly in your code until a customer sees a wrong bill.</p>
+
+      <p>Now the same code in <b>TypeScript</b>. We add one small type, <code>Item</code>, that describes what an item looks like. Click <b>▶ Run</b>:</p>
+
+<pre data-run data-title="cart.ts"><code>type Item = { name: string; price: number; qty: number };
+
+function cartTotal(items: Item[]): number {
+  let total = 0;
+  for (const item of items) {
+    total = total + item.price * item.qty;
+  }
+  return total;
+}
+
+const items: Item[] = [
+  { name: "Notebook", price: "45", qty: 2 }, // ❌ price must be a number
+  { name: "Pen", price: 12, qty: 5 },
+];
+
+console.log("Total:", cartTotal(items));</code></pre>
+
+      <p>The checker points at the exact line: <i>Type 'string' is not assignable to type 'number'</i>. You find the bug <b>before</b> the code runs, before you even save the file (your editor shows it as a red underline). That is the whole idea of TypeScript.</p>
+
+      <h3>When do you find a bug?</h3>
+      <p>The later you find a bug, the more it costs: more time to find, more people affected, more data to repair. TypeScript moves many bugs to the cheapest moment: <b>while you type</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Bugs found while typing are cheap; bugs found by users are expensive">
+          <path class="d-line" d="M40,220 L720,220"/>
+          <!-- steps -->
+          <g class="c-green"><rect class="d-tint" x="40" y="150" width="140" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="110" y="180">✍️ Typing</text>
+          <text class="d-muted d-center" x="110" y="202">editor shows it</text>
+          <g class="c-blue"><rect class="d-tint" x="210" y="120" width="140" height="100" rx="10"/></g>
+          <text class="d-strong d-center" x="280" y="160">🔧 Compiling</text>
+          <text class="d-muted d-center" x="280" y="182">tsc reports it</text>
+          <g class="c-yellow"><rect class="d-tint" x="380" y="85" width="140" height="135" rx="10"/></g>
+          <text class="d-strong d-center" x="450" y="135">🧪 Testing</text>
+          <text class="d-muted d-center" x="450" y="157">a test fails</text>
+          <g class="c-red"><rect class="d-tint" x="550" y="30" width="170" height="190" rx="10"/></g>
+          <text class="d-strong d-center" x="635" y="100">😱 Users</text>
+          <text class="d-muted d-center" x="635" y="122">wrong bill, crash,</text>
+          <text class="d-muted d-center" x="635" y="140">angry customer</text>
+          <!-- brace for TS -->
+          <path class="d-line d-dash" d="M40,245 L350,245"/>
+          <text class="d-text d-center" x="195" y="263">TypeScript catches bugs here</text>
+          <path class="d-line d-dash" d="M380,245 L720,245"/>
+          <text class="d-text d-center" x="550" y="263">plain JavaScript often finds them here</text>
+          <text class="d-muted" x="40" y="20">cost of fixing a bug ↑</text>
+        </svg>
+        <figcaption>The <b>height</b> of each box is the cost of fixing the bug at that moment. TypeScript moves bugs to the left.</figcaption>
+      </figure>
+
+      <h3>What TypeScript gives you</h3>
+      <div class="grid three">
+        <div class="card accent-top"><h4>🐞 Fewer bugs</h4><p>Typos (<code>user.nmae</code>), missing arguments, wrong types, and forgotten <code>null</code> checks are caught before the code runs.</p></div>
+        <div class="card accent-top"><h4>💡 A smart editor</h4><p>Because the editor knows the types, it can <b>suggest</b> properties, show docs on hover, and rename a variable in every file at once.</p></div>
+        <div class="card accent-top"><h4>📖 Code that explains itself</h4><p><code>function send(to: Email, body: string): Promise&lt;void&gt;</code> tells you how to use it. The types are documentation that can never go out of date.</p></div>
+      </div>
+
+      <h3>What TypeScript is NOT</h3>
+      <div class="table-wrap"><table>
+        <tr><th>People think…</th><th>The truth</th></tr>
+        <tr><td>"TypeScript is a different language."</td><td>It is a <b>superset</b> of JavaScript: every JavaScript program is also a TypeScript program. You only <b>add</b> types.</td></tr>
+        <tr><td>"TypeScript makes my code faster."</td><td>No. The types are removed, so the code that runs is plain JavaScript and runs at the same speed.</td></tr>
+        <tr><td>"TypeScript checks my data while the app runs."</td><td>No. It checks <b>your code</b> before it runs. Data from users or the network is <b>not</b> checked. You'll learn how to check it in Chapter 15.</td></tr>
+        <tr><td>"The browser runs TypeScript."</td><td>No browser runs TypeScript directly. It is always turned into JavaScript first (the next section shows how).</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Who uses it?</span>TypeScript was made by Microsoft in 2012 (its lead designer, Anders Hejlsberg, also designed C#). Today most big JavaScript projects use it: VS Code, Angular, NestJS, Prisma, Vue, Deno, and the type files of almost every npm package. If you work on a JavaScript team, you will almost surely work with TypeScript.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript = JavaScript + <b>types</b>. Every JS program is already a valid TS program.</li>
+          <li>The compiler <code>tsc</code> checks the types and points at mistakes <b>before</b> the code runs.</li>
+          <li>It makes your editor smart and your code self-documenting.</li>
+          <li>It does <b>not</b> make code faster and does <b>not</b> check data at runtime.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. TYPE ERASURE
+           ====================================================== -->
+      <h2 id="type-erasure"><span class="sec-num">02</span> Types Disappear: Type Erasure</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Type erasure</b> means: when TypeScript turns your code into JavaScript, it <b>deletes all the types</b>. They are only there to help <b>you</b> and your editor. The browser and Node.js never see them.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="hello.ts goes into tsc, which checks it and writes hello.js without types, which runs in the browser or Node">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="220" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">hello.ts</text>
+          <text class="d-mono" x="36" y="100">let age: number = 25;</text>
+          <text class="d-mono" x="36" y="124">function hi(n: string)</text>
+          <text class="d-mono" x="36" y="146">  : string {…}</text>
+          <text class="d-muted" x="36" y="190">what YOU write</text>
+
+          <path class="d-line d-arrow" d="M245,125 L300,125"/>
+          <g class="c-yellow"><rect class="d-solid" x="305" y="80" width="150" height="90" rx="12"/></g>
+          <text class="d-center" x="380" y="115" style="font:800 18px var(--mono);fill:#111">tsc</text>
+          <text class="d-center" x="380" y="138" style="font:600 12.5px var(--font);fill:#111">1. check types</text>
+          <text class="d-center" x="380" y="156" style="font:600 12.5px var(--font);fill:#111">2. remove types</text>
+          <path class="d-line d-arrow" d="M460,125 L515,125"/>
+
+          <g class="c-green"><rect class="d-tint" x="520" y="40" width="220" height="170" rx="12"/></g>
+          <text class="d-strong" x="536" y="68">hello.js</text>
+          <text class="d-mono" x="536" y="100">let age = 25;</text>
+          <text class="d-mono" x="536" y="124">function hi(n) {…}</text>
+          <text class="d-muted" x="536" y="190">what the browser / Node runs</text>
+
+          <g class="c-red"><text class="d-ink" x="380" y="205" text-anchor="middle" style="font:600 12.5px var(--font)">errors are reported here,</text>
+          <text class="d-ink" x="380" y="222" text-anchor="middle" style="font:600 12.5px var(--font)">they never reach the browser</text></g>
+        </svg>
+        <figcaption>TypeScript does <b>two jobs</b>: it <b>checks</b> your types, and it <b>writes</b> JavaScript with the types removed.</figcaption>
+      </figure>
+
+      <p>See it for yourself. Run this box, then click <b>⇄ JS</b> to see what TypeScript makes from it:</p>
+
+<pre data-run data-title="erasure.ts"><code>type User = { name: string; age: number };
+
+function describe(user: User): string {
+  return `${user.name} is ${user.age} years old`;
+}
+
+const asha: User = { name: "Asha", age: 31 };
+let count: number = 0;
+count += 1;
+
+console.log(describe(asha), "· count =", count);</code></pre>
+
+      <p>In the JavaScript output, the <code>type User = …</code> line is gone completely, and every <code>: string</code>, <code>: number</code> and <code>: User</code> is gone too. What is left is the JavaScript you would have written by hand.</p>
+
+      <h3>What erasure means for you</h3>
+      <div class="grid two">
+        <div class="card"><h4>✅ Good news</h4><ul>
+          <li>Types cost <b>nothing</b> at runtime: no extra code, no slowdown.</li>
+          <li>TypeScript errors <b>never reach the browser</b>. A user can't see a type error, because types don't exist there.</li>
+          <li>You can use TypeScript with any JavaScript library or runtime.</li>
+        </ul></div>
+        <div class="card"><h4>⚠️ Things to remember</h4><ul>
+          <li>You can't ask "is this a <code>User</code>?" while the code runs. <code>User</code> does not exist anymore.</li>
+          <li>Data from outside (forms, <code>fetch</code>, <code>JSON.parse</code>) is <b>not checked</b>. If the server sends a string, it's a string, whatever your type says.</li>
+          <li>By default <code>tsc</code> still writes the <code>.js</code> file even if there are type errors (the next box shows why that matters).</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="types-are-gone.ts"><code>type User = { name: string; age: number };
+
+// Pretend this text came from a server. TypeScript can't see inside it.
+const json = '{ "name": "Ravi", "age": "thirty" }';
+const user: User = JSON.parse(json); // JSON.parse returns "any": no check!
+
+console.log(typeof user.age);   // "string", even though the type says number
+console.log(user.age + 1);      // "thirty1": the type was only a promise
+
+// At runtime there is no "User" to test against:
+// if (user instanceof User) …   ← impossible, User is only a type</code></pre>
+
+      <div class="callout warn"><span class="callout-title">A type is a promise, not a guard</span>When you write <code>const user: User = JSON.parse(json)</code>, you <b>promise</b> TypeScript that the data has that shape. TypeScript believes you. If the promise is wrong, the program still breaks at runtime. In Chapter 2 you'll learn the type <code>unknown</code>, which forces you to check outside data first, and in Chapter 15 you'll use a library (Zod) that checks it for you.</div>
+
+      <h3>Errors don't stop the output (unless you ask)</h3>
+      <p>You saw it in the playground: there were type errors, but the code still ran. <code>tsc</code> works the same way: it reports the errors <b>and</b> writes the <code>.js</code> file. This helps when you move a big JavaScript project to TypeScript step by step. If you want "no JavaScript while there are errors", turn on <code>"noEmitOnError": true</code> in your config (you'll meet the config file in section 5).</p>
+
+      <div class="callout note"><span class="callout-title">A few features are not erased</span>Almost all TypeScript syntax is "only types" and disappears. A few old features <b>create</b> JavaScript code: <code>enum</code>, <code>namespace</code> and <b>parameter properties</b> (<code>constructor(private x: number)</code>). Modern projects often avoid them, so that any tool can simply delete the types. You'll meet each one later, and the flag <code>erasableSyntaxOnly</code> that forbids them, in section 6.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Types are <b>erased</b>: the JavaScript that runs has no types in it.</li>
+          <li>So types are free at runtime, and type errors can never reach users.</li>
+          <li>But types can't check data that arrives while the program runs.</li>
+          <li><code>tsc</code> writes JavaScript even when there are errors, unless <code>noEmitOnError</code> is on.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. STATIC VS DYNAMIC
+           ====================================================== -->
+      <h2 id="static-vs-dynamic"><span class="sec-num">03</span> Static vs Dynamic Typing</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Every value has a type. The question is <b>when the types get checked</b>. <b>Dynamic typing</b>: checked <b>while the program runs</b>, one line at a time (JavaScript, Python). <b>Static typing</b>: checked <b>before</b> the program runs, by reading the code (TypeScript, Java, C#, Go).</p>
+      </div>
+
+      <p>An everyday picture: a <b>spell checker</b>. A static checker is like the spell checker in your word processor. It underlines mistakes <b>while you write</b>, before anyone reads the letter. Dynamic checking is like finding out about the spelling mistake when the reader calls you to ask what you meant.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Dynamic typing finds the error only when that line runs; static typing finds it before running">
+          <text class="d-title" x="20" y="30">Dynamic (JavaScript)</text>
+          <g class="c-orange"><rect class="d-tint" x="20" y="45" width="340" height="215" rx="12"/></g>
+          <text class="d-mono" x="40" y="80">1  const user = getUser();</text>
+          <text class="d-mono" x="40" y="105">2  if (isWeekend()) {</text>
+          <g class="c-red"><text class="d-ink" x="40" y="130" style="font:600 13px var(--mono)">3    user.nmae.trim(); // typo</text></g>
+          <text class="d-mono" x="40" y="155">4  }</text>
+          <text class="d-text" x="40" y="195">Works fine all week…</text>
+          <text class="d-text" x="40" y="217">💥 crashes on Saturday, when</text>
+          <text class="d-text" x="40" y="239">line 3 finally runs.</text>
+
+          <text class="d-title" x="400" y="30">Static (TypeScript)</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="45" width="340" height="215" rx="12"/></g>
+          <text class="d-mono" x="420" y="80">1  const user = getUser();</text>
+          <text class="d-mono" x="420" y="105">2  if (isWeekend()) {</text>
+          <text class="d-mono" x="420" y="130">3    user.nmae.trim();</text>
+          <path d="M470,136 q4,4 8,0 t8,0 t8,0 t8,0 t8,0 t8,0 t8,0" style="stroke:var(--red);fill:none;stroke-width:1.6"/>
+          <text class="d-mono" x="420" y="155">4  }</text>
+          <text class="d-text" x="420" y="195">Red line on Monday, the moment</text>
+          <text class="d-text" x="420" y="217">you type it: "Property 'nmae' does</text>
+          <text class="d-text" x="420" y="239">not exist. Did you mean 'name'?"</text>
+        </svg>
+        <figcaption>A dynamic language only finds a mistake when <b>that exact line runs</b>. A static checker reads <b>every line</b>, even the ones that run rarely.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Dynamic typing</th><th>Static typing</th></tr>
+        <tr><td><b>When are types checked?</b></td><td>While the program runs</td><td>Before it runs (compile time)</td></tr>
+        <tr><td><b>Which lines are checked?</b></td><td>Only the lines that actually run</td><td>All lines, even rare ones</td></tr>
+        <tr><td><b>Do you write types?</b></td><td>No</td><td>Some (TypeScript guesses many for you)</td></tr>
+        <tr><td><b>Good for</b></td><td>Tiny scripts, quick experiments</td><td>Projects that grow, teams, code you keep for years</td></tr>
+        <tr><td><b>Examples</b></td><td>JavaScript, Python, Ruby</td><td>TypeScript, Java, C#, Go, Rust</td></tr>
+      </table></div>
+
+      <h3>Type inference: you don't have to write every type</h3>
+      <p>Static typing does not mean "types everywhere". TypeScript <b>infers</b> (works out) most types by itself. Hover over a variable in your editor and it tells you the type it worked out. Run this box: there is not one type label in it, but it is fully checked:</p>
+
+<pre data-run data-title="inference.ts"><code>let city = "Pune";        // TypeScript infers: string
+let population = 7_400_000; // infers: number
+
+city = "Mumbai";          // ✅ still a string
+population = "many";      // ❌ a string is not a number
+
+const shout = city.toUpperCase(); // infers: string
+console.log(shout, population);</code></pre>
+
+      <p>TypeScript saw <code>"Pune"</code>, decided <code>city</code> is a <code>string</code>, and from then on it holds you to that. You'll learn exactly when to write types and when to let TypeScript infer them in Chapter 2.</p>
+
+      <div class="callout note"><span class="callout-title">Strong vs weak is a different question</span>People also say "strongly typed" and "weakly typed". That is about how much a language <b>converts</b> types for you. JavaScript is <b>weak</b>: <code>"5" * 2</code> quietly becomes <code>10</code>. TypeScript keeps JavaScript's runtime behavior, but its checker <b>refuses</b> most of these silent conversions at compile time (<code>"5" * 2</code> is an error in TypeScript).</div>
+
+      <h3>Gradual typing</h3>
+      <p>TypeScript is <b>gradual</b>: you can add types a little at a time. A <code>.js</code> file can sit next to <code>.ts</code> files, and you can switch files one by one. That is why so many big JavaScript projects could move to TypeScript without stopping work. You'll do such a migration in Chapter 15.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Static</b> = checked before running (every line). <b>Dynamic</b> = checked while running (only lines that run).</li>
+          <li>TypeScript adds static checking on top of dynamic JavaScript.</li>
+          <li>TypeScript <b>infers</b> many types, so you write fewer labels than you might fear.</li>
+          <li>You can adopt TypeScript gradually, file by file.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. INSTALL
+           ====================================================== -->
+      <h2 id="install"><span class="sec-num">04</span> Installing TypeScript and Running tsc</h2>
+
+      <p>TypeScript is an <b>npm package</b>. You install it <b>per project</b>, as a "dev dependency" (a tool you need while building, not when the app runs). Then every person on the team uses the same version.</p>
+
+      <ol class="steps">
+        <li><strong>Check Node.js</strong>Open a terminal and run <code>node -v</code>. You want <b>v22.18 or newer</b> (v24 is best).</li>
+        <li><strong>Make a project folder</strong>Create a folder and a <code>package.json</code> in it.</li>
+        <li><strong>Install TypeScript</strong><code>npm install --save-dev typescript</code> (short form: <code>npm i -D typescript</code>).</li>
+        <li><strong>Check it works</strong><code>npx tsc --version</code> prints the version. <code>npx</code> runs the <code>tsc</code> inside this project's <code>node_modules</code>.</li>
+      </ol>
+
+<pre data-title="terminal"><code data-lang="bash">$ node -v
+v24.15.0
+$ mkdir hello-ts
+$ cd hello-ts
+$ npm init -y
+$ npm i -D typescript
+$ npx tsc --version
+Version 7.0.2</code></pre>
+
+      <div class="callout note"><span class="callout-title">TypeScript 7 is the new, fast compiler</span>Since TypeScript 7, <code>tsc</code> is a <b>native program written in Go</b> (older versions were written in JavaScript). It checks the same way, but it is about <b>10 times faster</b>. You install it the same way, with <code>npm i -D typescript</code>. Chapter 7 tells you more.</div>
+
+      <h3>Your first compile</h3>
+      <p>Create a file <code>hello.ts</code>:</p>
+
+<pre data-run data-title="hello.ts"><code>function greet(name: string): string {
+  return `Hello, ${name}!`;
+}
+
+const message: string = greet("TypeScript");
+console.log(message);</code></pre>
+
+      <p>Now compile it. <code>tsc</code> reads <code>hello.ts</code>, checks it, and writes <code>hello.js</code> next to it. Then run the JavaScript with Node:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ npx tsc hello.ts
+$ ls
+hello.js  hello.ts  node_modules  package.json  package-lock.json
+$ node hello.js
+Hello, TypeScript!</code></pre>
+
+      <p>Open <code>hello.js</code>. It's the same code, with <code>: string</code> removed. Now make a mistake on purpose: change <code>greet("TypeScript")</code> to <code>greet(42)</code> and compile again:</p>
+
+      <div class="tsc-out">$ npx tsc hello.ts
+<span class="loc">hello.ts:5:31</span> - <span class="err">error TS2345</span>: Argument of type 'number' is not assignable to parameter of type 'string'.
+
+5 const message: string = greet(42);
+                                ~~
+
+Found 1 error in hello.ts<span class="loc">:5</span></div>
+
+      <h3>Watch mode</h3>
+      <p>Typing <code>npx tsc</code> after every change gets boring. <b>Watch mode</b> keeps <code>tsc</code> running and re-checks every time you save:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ npx tsc hello.ts --watch
+# [10:42:01] Starting compilation in watch mode...
+# [10:42:02] Found 0 errors. Watching for file changes.</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't install TypeScript globally</span>You can run <code>npm i -g typescript</code>, but then every project uses the same global version, and your teammates may have a different one. Install it in each project and use <code>npx tsc</code> (or an npm script, see below). Your editor (VS Code) has its own copy for the red underlines, so you don't need a global one.</div>
+
+      <h3>npm scripts</h3>
+      <p>Most projects put the commands in <code>package.json</code>, so nobody has to remember them:</p>
+
+<pre data-title="package.json"><code data-lang="json">{
+  "name": "hello-ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}</code></pre>
+
+      <p>Now <code>npm run build</code> compiles, and <code>npm run check</code> only <b>checks</b> types without writing any files (<code>--noEmit</code> means "don't emit", don't write output). These plain <code>tsc</code> commands use a config file, which is the next section.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Install per project: <code>npm i -D typescript</code>. Run it with <code>npx tsc</code>.</li>
+          <li><code>npx tsc file.ts</code> checks the file and writes <code>file.js</code>.</li>
+          <li><code>--watch</code> re-checks on every save; <code>--noEmit</code> checks without writing files.</li>
+          <li>Put the commands in <code>package.json</code> scripts.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. TSCONFIG
+           ====================================================== -->
+      <h2 id="tsconfig"><span class="sec-num">05</span> Your First tsconfig.json</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>tsconfig.json</code> is the <b>settings file</b> of a TypeScript project. It tells <code>tsc</code> <b>which files</b> to check, <b>how strict</b> to be, and <b>what kind of JavaScript</b> to write. When a folder has one, you just run <code>npx tsc</code> with no file names.</p>
+      </div>
+
+      <p>Create one with <code>tsc --init</code>. TypeScript 7 writes a modern, strict starting point:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ npx tsc --init
+Created a new tsconfig.json</code></pre>
+
+<pre data-title="tsconfig.json (the important parts)"><code data-lang="json">{
+  "compilerOptions": {
+    // File Layout
+    "rootDir": "./src",
+    "outDir": "./dist",
+
+    // Environment Settings
+    "module": "nodenext",
+    "target": "esnext",
+    "types": [],
+
+    // Stricter Typechecking Options
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Recommended Options
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true
+  }
+}</code></pre>
+
+      <p>A tsconfig file is JSON, but comments (<code>//</code>) are allowed in it. <code>tsc --init</code> writes <code>rootDir</code> and <code>outDir</code> as comments; remove the <code>//</code> in front of them to turn them on. Let's look at the options that matter most on day one.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="tsc reads .ts files from rootDir src and writes .js files to outDir dist">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="220" height="200" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">📁 src/   ← rootDir</text>
+          <text class="d-mono" x="50" y="95">index.ts</text>
+          <text class="d-mono" x="50" y="120">cart.ts</text>
+          <text class="d-mono" x="50" y="145">utils/</text>
+          <text class="d-mono" x="70" y="168">money.ts</text>
+          <text class="d-muted" x="38" y="210">your source code</text>
+
+          <path class="d-line d-arrow" d="M245,130 L300,130"/>
+          <g class="c-yellow"><rect class="d-solid" x="305" y="70" width="150" height="120" rx="12"/></g>
+          <text class="d-center" x="380" y="104" style="font:800 16px var(--mono);fill:#111">npx tsc</text>
+          <text class="d-center" x="380" y="128" style="font:600 12px var(--font);fill:#111">reads tsconfig.json</text>
+          <text class="d-center" x="380" y="146" style="font:600 12px var(--font);fill:#111">strict? target?</text>
+          <text class="d-center" x="380" y="164" style="font:600 12px var(--font);fill:#111">module?</text>
+          <path class="d-line d-arrow" d="M460,130 L515,130"/>
+
+          <g class="c-green"><rect class="d-tint" x="520" y="30" width="220" height="200" rx="12"/></g>
+          <text class="d-strong" x="538" y="58">📁 dist/  ← outDir</text>
+          <text class="d-mono" x="550" y="95">index.js</text>
+          <text class="d-mono" x="550" y="120">cart.js</text>
+          <text class="d-mono" x="550" y="145">utils/</text>
+          <text class="d-mono" x="570" y="168">money.js</text>
+          <text class="d-muted" x="538" y="210">what you run or ship</text>
+        </svg>
+        <figcaption><code>rootDir</code> is where your <code>.ts</code> files live; <code>outDir</code> is where the <code>.js</code> files go. The folder structure is copied.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Option</th><th>What it means</th><th>Good value to start</th></tr>
+        <tr><td><code>strict</code></td><td>Turns on <b>all</b> the strong checks at once (no hidden <code>any</code>, careful <code>null</code> checks, and more). The single most important option.</td><td><code>true</code>, always</td></tr>
+        <tr><td><code>target</code></td><td>Which JavaScript version to <b>write</b>. Newer syntax is copied as it is; older targets turn new syntax into older code.</td><td><code>"es2022"</code> or <code>"esnext"</code></td></tr>
+        <tr><td><code>module</code></td><td>Which <b>module system</b> the output uses, and how imports are looked up. For Node.js use <code>"nodenext"</code>; for code that goes through a bundler (Vite), <code>"preserve"</code> or <code>"esnext"</code>.</td><td><code>"nodenext"</code></td></tr>
+        <tr><td><code>rootDir</code></td><td>The folder with your source <code>.ts</code> files.</td><td><code>"./src"</code></td></tr>
+        <tr><td><code>outDir</code></td><td>The folder where the <code>.js</code> output goes. Keeps output away from your sources.</td><td><code>"./dist"</code></td></tr>
+        <tr><td><code>noEmitOnError</code></td><td>Don't write any <code>.js</code> if there are type errors.</td><td>Your choice</td></tr>
+        <tr><td><code>skipLibCheck</code></td><td>Don't check the type files of your <b>libraries</b> (faster; their bugs are not yours).</td><td><code>true</code></td></tr>
+      </table></div>
+
+      <p>The other options from <code>tsc --init</code> (<code>noUncheckedIndexedAccess</code>, <code>verbatimModuleSyntax</code>, <code>types</code>…) are explained in Chapter 7. For now, keep what <code>--init</code> gives you.</p>
+
+      <h3>What does strict actually change?</h3>
+      <p>The best way to understand <code>strict</code> is to see the same code with it <b>off</b> and <b>on</b>. This first box runs with <code>"strict": false</code>. TypeScript finds nothing wrong:</p>
+
+<pre data-run data-title="strict-off.ts  ·  strict: false" data-ts='{"strict": false}'><code>function double(x) {          // x has no type: silently "any"
+  return x * 2;
+}
+
+function firstLetter(name: string | null) {
+  return name.toUpperCase()[0]; // name might be null!
+}
+
+console.log(double("ten"));     // NaN, and no warning
+console.log(firstLetter("asha"));</code></pre>
+
+      <p>Same code, <code>"strict": true</code> (the playground's default):</p>
+
+<pre data-run data-title="strict-on.ts  ·  strict: true"><code>function double(x) {          // ❌ x implicitly has an 'any' type
+  return x * 2;
+}
+
+function firstLetter(name: string | null) {
+  return name.toUpperCase()[0]; // ❌ 'name' is possibly 'null'
+}
+
+console.log(double("ten"));
+console.log(firstLetter("asha"));</code></pre>
+
+      <p>With strict on, TypeScript finds both problems: <code>x</code> has no type (so nothing is checked), and <code>name</code> can be <code>null</code>, which would crash. Fixing them is easy:</p>
+
+<pre data-run data-title="strict-fixed.ts"><code>function double(x: number) {
+  return x * 2;
+}
+
+function firstLetter(name: string | null) {
+  if (name === null) return "?";    // handle the null case first
+  return name.toUpperCase()[0];
+}
+
+console.log(double(10));
+console.log(firstLetter("asha"), firstLetter(null));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Always start with "strict": true</span>Since TypeScript 6, <code>strict</code> is <b>on by default</b>, even with no config. Keep it on. Turning it on later in a big project means fixing hundreds of errors at once. With strict off, TypeScript misses many of the bugs you are using it to find.</div>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: tsc with a file name ignores tsconfig.json</span>When you type <code>npx tsc hello.ts</code>, tsc does <b>not</b> read <code>tsconfig.json</code>. TypeScript 7 warns you about this with <code>error TS5112: tsconfig.json is present but will not be loaded if files are specified on commandline</code>. Once you have a config, run plain <code>npx tsc</code> (or <code>npx tsc -p tsconfig.json</code>).</div>
+
+      <h3>A complete first project</h3>
+      <div class="files" data-title="hello-ts project (view only)">
+<pre data-file="tsconfig.json"><code>{
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "module": "nodenext",
+    "target": "esnext",
+    "types": ["node"],
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}</code></pre>
+<pre data-file="package.json"><code>{
+  "name": "hello-ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}</code></pre>
+<pre data-file="src/index.ts" data-lang="ts"><code>import { greet } from "./greet.js"; // yes, ".js": see Chapter 7
+
+console.log(greet("TypeScript"));</code></pre>
+<pre data-file="src/greet.ts" data-lang="ts"><code>export function greet(name: string): string {
+  return `Hello, ${name}!`;
+}</code></pre>
+      </div>
+
+      <p>Three details in this project are worth knowing now, and fully explained in Chapter 7:</p>
+      <ul>
+        <li><code>"include": ["src"]</code> says which files belong to the project.</li>
+        <li><code>"types": ["node"]</code> plus the <code>@types/node</code> package teaches TypeScript about Node.js things like <code>process</code> and <code>fs</code>.</li>
+        <li>The import says <code>"./greet.js"</code> even though the file is <code>greet.ts</code>. You write the name of the file that will <b>exist after compiling</b>. TypeScript understands it.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>npx tsc --init</code> creates <code>tsconfig.json</code>; then run plain <code>npx tsc</code>.</li>
+          <li>Day-one options: <code>strict</code>, <code>target</code>, <code>module</code>, <code>rootDir</code>, <code>outDir</code>.</li>
+          <li><code>"strict": true</code> turns on the checks that find real bugs. Keep it on.</li>
+          <li><code>tsc file.ts</code> ignores the config; <code>tsc</code> alone uses it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. RUNNING TS DIRECTLY
+           ====================================================== -->
+      <h2 id="running-ts"><span class="sec-num">06</span> Running .ts Files Directly: tsx and node</h2>
+
+      <p>Compiling to a <code>dist</code> folder is right for production. But while you learn and build, you often just want to <b>run</b> a <code>.ts</code> file. Two tools do that by <b>stripping</b> the types and running what is left, with no <code>.js</code> file on disk.</p>
+
+      <h3>Option 1: Node.js itself</h3>
+      <p>Since Node.js 22.18 (and in Node 23.6+ and 24), Node can run TypeScript files <b>directly</b>. It replaces the types with spaces and runs the JavaScript:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ node hello.ts
+Hello, TypeScript!</code></pre>
+
+      <h3>Option 2: tsx</h3>
+      <p><code>tsx</code> is a popular npm tool that does the same thing, and also supports the few TypeScript features that Node can't strip (like <code>enum</code>). It has a handy watch mode that re-runs the file when you save:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ npm i -D tsx
+$ npx tsx hello.ts
+Hello, TypeScript!
+$ npx tsx watch hello.ts
+# re-runs on every save</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="tsc checks and writes JS; node and tsx strip types and run without checking">
+          <text class="d-strong" x="20" y="30">hello.ts</text>
+          <path class="d-line d-arrow" d="M90,40 L150,75"/>
+          <path class="d-line d-arrow" d="M90,40 L150,160"/>
+          <path class="d-line d-arrow" d="M90,40 L150,245"/>
+
+          <g class="c-blue"><rect class="d-tint" x="155" y="50" width="590" height="60" rx="10"/></g>
+          <text class="d-strong" x="172" y="76">npx tsc</text>
+          <text class="d-text" x="290" y="76">✅ checks types   ✅ writes .js files</text>
+          <text class="d-muted" x="290" y="96">for: building for production, CI, "is my code correct?"</text>
+
+          <g class="c-green"><rect class="d-tint" x="155" y="135" width="590" height="60" rx="10"/></g>
+          <text class="d-strong" x="172" y="161">node file.ts</text>
+          <text class="d-text" x="290" y="161">❌ no type check   ▶ strips types and runs</text>
+          <text class="d-muted" x="290" y="181">for: scripts and learning. Only "erasable" syntax (no enum).</text>
+
+          <g class="c-purple"><rect class="d-tint" x="155" y="220" width="590" height="60" rx="10"/></g>
+          <text class="d-strong" x="172" y="246">npx tsx file.ts</text>
+          <text class="d-text" x="290" y="246">❌ no type check   ▶ converts and runs</text>
+          <text class="d-muted" x="290" y="266">for: development, watch mode, all TypeScript syntax</text>
+        </svg>
+        <figcaption>Only <code>tsc</code> <b>checks</b> types. <code>node</code> and <code>tsx</code> only <b>remove</b> them and run the code. Use both: run with <code>tsx</code>/<code>node</code>, check with <code>tsc --noEmit</code>.</figcaption>
+      </figure>
+
+      <div class="callout danger"><span class="callout-title">Running is not checking</span>This surprises many people: <code>node</code> and <code>tsx</code> happily run a file that is <b>full of type errors</b>. <code>const x: number = "a"; console.log(x)</code> prints <code>a</code> with no warning. Types are only checked by <code>tsc</code> (and by your editor). Run <code>npx tsc --noEmit</code> before you commit, or let your editor show you the errors.</div>
+
+      <h3>What Node can't strip</h3>
+      <p>Node's type stripping is simple and fast: it only deletes types. Syntax that must be <b>turned into code</b> fails:</p>
+
+      <div class="tsc-out">$ node colors.ts
+<span class="dim">enum Color { Red, Green }
+^^^^^^^^^^^^^^^^^^^^^^^^^</span>
+<span class="err">SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]</span>: TypeScript enum is not supported in strip-only mode</div>
+
+      <p>The same happens with <code>namespace</code> and parameter properties. Two more rules for Node: imports need the <b>real file extension</b> (<code>import { greet } from "./greet.ts"</code>), and type-only imports need the <code>type</code> keyword (<code>import type { User } from "./user.ts"</code>). If you plan to run your code with Node directly, turn on <code>"erasableSyntaxOnly": true</code> in tsconfig: then <code>tsc</code> reports any syntax that Node can't strip. You'll see these flags again in Chapter 7.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Tool</th><th>Checks types?</th><th>Writes .js?</th><th>All TS syntax?</th><th>Use it for</th></tr>
+        <tr><td><code>tsc</code></td><td>✅ yes</td><td>✅ yes (or <code>--noEmit</code>)</td><td>✅</td><td>Type checking, production builds</td></tr>
+        <tr><td><code>node file.ts</code></td><td>❌ no</td><td>❌ no</td><td>Only erasable syntax</td><td>Scripts, quick runs, learning</td></tr>
+        <tr><td><code>tsx</code></td><td>❌ no</td><td>❌ no</td><td>✅</td><td>Development with watch mode</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>node file.ts</code> (Node 22.18+) and <code>npx tsx file.ts</code> run TypeScript without a build step.</li>
+          <li>They <b>do not check types</b>. Only <code>tsc</code> and your editor do.</li>
+          <li>Node only strips types: no <code>enum</code>, <code>namespace</code> or parameter properties; use real <code>.ts</code> extensions and <code>import type</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. PLAYGROUND
+           ====================================================== -->
+      <h2 id="playground"><span class="sec-num">07</span> The TypeScript Playground (and the One in These Docs)</h2>
+
+      <p>The <b>TypeScript Playground</b> at <a href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">typescriptlang.org/play</a> is a website where you type TypeScript on the left and see the result on the right. No install. It is the best place to try an idea, and the easiest way to <b>share</b> a question: the whole code is saved in the link.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The TypeScript playground: code on the left, JS output, errors and d.ts tabs on the right">
+          <rect class="d-box-plain" x="20" y="20" width="720" height="230" rx="12"/>
+          <rect class="d-box" x="20" y="20" width="720" height="40" rx="12"/>
+          <text class="d-strong" x="40" y="46">Playground</text>
+          <g class="c-blue"><rect class="d-tint" x="160" y="30" width="110" height="22" rx="6"/></g><text class="d-muted d-center" x="215" y="46">v7.0.2 ▾</text>
+          <g class="c-blue"><rect class="d-tint" x="280" y="30" width="80" height="22" rx="6"/></g><text class="d-muted d-center" x="320" y="46">Run ▶</text>
+          <g class="c-blue"><rect class="d-tint" x="370" y="30" width="80" height="22" rx="6"/></g><text class="d-muted d-center" x="410" y="46">Share</text>
+          <g class="c-blue"><rect class="d-tint" x="460" y="30" width="90" height="22" rx="6"/></g><text class="d-muted d-center" x="505" y="46">TS Config</text>
+
+          <text class="d-mono" x="40" y="90">1 type User = { name: string };</text>
+          <text class="d-mono" x="40" y="114">2 const u: User = { name: 42 };</text>
+          <path d="M225,120 q4,4 8,0 t8,0 t8,0 t8,0" style="stroke:var(--red);fill:none;stroke-width:1.6"/>
+          <text class="d-mono" x="40" y="138">3 console.log(u.name);</text>
+          <text class="d-muted" x="40" y="230">your TypeScript</text>
+
+          <path class="d-line" d="M390,60 L390,250"/>
+          <g class="c-green"><rect class="d-tint" x="405" y="72" width="60" height="22" rx="6"/></g><text class="d-muted d-center" x="435" y="88">.JS</text>
+          <rect class="d-box" x="470" y="72" width="60" height="22" rx="6"/><text class="d-muted d-center" x="500" y="88">.D.TS</text>
+          <rect class="d-box" x="535" y="72" width="70" height="22" rx="6"/><text class="d-muted d-center" x="570" y="88">Errors</text>
+          <rect class="d-box" x="610" y="72" width="60" height="22" rx="6"/><text class="d-muted d-center" x="640" y="88">Logs</text>
+          <text class="d-mono" x="410" y="130">"use strict";</text>
+          <text class="d-mono" x="410" y="154">const u = { name: 42 };</text>
+          <text class="d-mono" x="410" y="178">console.log(u.name);</text>
+          <text class="d-muted" x="410" y="230">the JavaScript it makes</text>
+        </svg>
+        <figcaption>The playground: choose the TypeScript version, change the settings (TS Config), see the <b>.JS</b> output, the <b>.D.TS</b> (types only, Chapter 7), the <b>Errors</b> and the <b>Logs</b> after you run.</figcaption>
+      </figure>
+
+      <h3>What to use the official playground for</h3>
+      <ul>
+        <li><b>Try an idea quickly</b>, without a project.</li>
+        <li><b>Hover</b> over any name to see its type, exactly like in VS Code.</li>
+        <li><b>Compare versions</b>: pick an older TypeScript version from the menu to see when a feature arrived.</li>
+        <li><b>Share</b>: the URL contains your code. Paste it in a question on Stack Overflow or in team chat.</li>
+        <li><b>Try settings</b>: click <i>TS Config</i> and turn options like <code>strict</code> on and off.</li>
+      </ul>
+
+      <h3>The playground in these docs</h3>
+      <p>Every box with a <b>▶ Run</b> button in this course is a small playground of its own. It uses the real TypeScript compiler with <code>"strict": true</code> and the latest JavaScript and browser types. Try all three buttons on this box:</p>
+
+<pre data-run data-title="try-the-buttons.ts"><code>// 1. Click ▶ Run: one type error, but the code still runs.
+// 2. Click ⇄ JS: see the JavaScript (no types left).
+// 3. Click ✎ Edit, fix the error, and run again.
+
+type Point = { x: number; y: number };
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+const home: Point = { x: 0, y: 0 };
+const shop: Point = { x: 3, y: "4" }; // ❌ y must be a number
+
+console.log(distance(home, shop));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why did it print 5 even with an error?</span>The JavaScript still runs, and <code>3 - 0</code> and <code>"4" - 0</code> happen to work, because <code>-</code> turns <code>"4"</code> into a number. That's lucky, not correct. Change <code>-</code> to <code>+</code> somewhere and the "lucky" result breaks. Fix the type error and you never depend on luck.</div>
+
+      <!-- ======================================================
+           8. EDITOR
+           ====================================================== -->
+      <h2 id="editor"><span class="sec-num">08</span> Editor Support in VS Code</h2>
+
+      <p>Half the value of TypeScript is what it does <b>inside your editor</b>. VS Code has TypeScript support built in. Open any <code>.ts</code> file and the editor runs a TypeScript "language service" in the background that checks your code as you type.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="VS Code shows hover types, red squiggles, auto-complete and quick fixes">
+          <rect class="d-box-plain" x="20" y="20" width="460" height="260" rx="12"/>
+          <rect class="d-box" x="20" y="20" width="460" height="34" rx="12"/>
+          <text class="d-muted" x="40" y="42">cart.ts — VS Code</text>
+          <text class="d-mono" x="40" y="84">const cart = getCart();</text>
+          <text class="d-mono" x="40" y="110">cart.it</text>
+          <!-- autocomplete -->
+          <rect class="d-box" x="90" y="118" width="190" height="72" rx="6"/>
+          <g class="c-blue"><rect class="d-tint" x="94" y="122" width="182" height="22" rx="4"/></g>
+          <text class="d-mono" x="102" y="138">🔧 items</text>
+          <text class="d-mono" x="102" y="160">🔧 itemCount</text>
+          <text class="d-mono" x="102" y="182">🔧 isEmpty()</text>
+          <text class="d-mono" x="40" y="222">cart.totl;</text>
+          <path d="M80,228 q4,4 8,0 t8,0 t8,0 t8,0 t8,0" style="stroke:var(--red);fill:none;stroke-width:1.6"/>
+          <!-- hover -->
+          <rect class="d-box" x="150" y="232" width="310" height="40" rx="6"/>
+          <text class="d-mono" x="160" y="257" style="font-size:12px">Property 'totl' does not exist… 'total'?</text>
+
+          <!-- legend -->
+          <g class="c-blue"><circle class="d-solid" cx="520" cy="80" r="9"/></g>
+          <text class="d-strong" x="540" y="85">Auto-complete</text>
+          <text class="d-muted" x="540" y="104">type <tspan font-family="monospace">.</tspan> and see what exists</text>
+          <g class="c-red"><circle class="d-solid" cx="520" cy="150" r="9"/></g>
+          <text class="d-strong" x="540" y="155">Red squiggles</text>
+          <text class="d-muted" x="540" y="174">errors while you type</text>
+          <g class="c-purple"><circle class="d-solid" cx="520" cy="220" r="9"/></g>
+          <text class="d-strong" x="540" y="225">Hover</text>
+          <text class="d-muted" x="540" y="244">types, docs, error text</text>
+        </svg>
+        <figcaption>The editor knows the type of <code>cart</code>, so it can list what exists on it, and complain about what doesn't.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Feature</th><th>How</th><th>What it does</th></tr>
+        <tr><td><b>Hover</b></td><td>Move the mouse over a name</td><td>Shows the type TypeScript inferred, plus any doc comment</td></tr>
+        <tr><td><b>Auto-complete</b></td><td>Type <code>.</code> or press <kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Lists the properties and methods that really exist</td></tr>
+        <tr><td><b>Errors</b></td><td>Red squiggles; <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> opens the Problems panel</td><td>Every type error in your open files</td></tr>
+        <tr><td><b>Quick fix</b></td><td>Click the 💡 or press <kbd>Ctrl</kbd> + <kbd>.</kbd></td><td>Adds a missing import, fixes a typo, adds a missing property…</td></tr>
+        <tr><td><b>Go to definition</b></td><td><kbd>F12</kbd> or <kbd>Ctrl</kbd> + click</td><td>Jumps to where a function or type is defined</td></tr>
+        <tr><td><b>Find all references</b></td><td><kbd>Shift</kbd> + <kbd>F12</kbd></td><td>Every place that uses this name</td></tr>
+        <tr><td><b>Rename</b></td><td><kbd>F2</kbd></td><td>Renames a variable, function or property <b>everywhere</b>, safely: it understands code, not just text</td></tr>
+      </table></div>
+
+      <p>Doc comments that start with <code>/**</code> appear in the hover popup. Write them on functions that other people will call:</p>
+
+<pre data-run data-title="doc-comments.ts"><code>/**
+ * Splits a bill between friends.
+ * @param total the full bill in rupees
+ * @param people how many people pay (at least 1)
+ * @returns what each person pays, rounded up to the next rupee
+ */
+function splitBill(total: number, people: number): number {
+  return Math.ceil(total / people);
+}
+
+console.log(splitBill(1000, 3)); // hover "splitBill" in VS Code to see the docs</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Use the project's TypeScript version</span>VS Code comes with its own TypeScript. To make the editor use the version in your project (the same one <code>tsc</code> uses), open a <code>.ts</code> file, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>, run <b>"TypeScript: Select TypeScript Version"</b> and choose <b>"Use Workspace Version"</b>. Then your editor and your build never disagree.</div>
+
+      <!-- ======================================================
+           9. READING ERRORS
+           ====================================================== -->
+      <h2 id="reading-errors"><span class="sec-num">09</span> Reading TypeScript Error Messages</h2>
+
+      <p>TypeScript errors look scary at first. They are actually very precise, once you know how to read them. Every error has the same parts:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Parts of an error: file, line, column, code, message">
+          <rect class="d-box-plain" x="20" y="60" width="720" height="50" rx="10"/>
+          <text class="d-mono" x="36" y="91" style="font-size:14px">cart.ts</text>
+          <text class="d-mono" x="98" y="91" style="font-size:14px">:</text>
+          <text class="d-mono" x="108" y="91" style="font-size:14px">12:7</text>
+          <text class="d-mono" x="156" y="91" style="font-size:14px">- error</text>
+          <text class="d-mono" x="226" y="91" style="font-size:14px">TS2322:</text>
+          <text class="d-mono" x="298" y="91" style="font-size:14px">Type 'string' is not assignable to 'number'.</text>
+          <!-- braces -->
+          <g class="c-blue"><path class="d-stroke" d="M34,52 L34,44 L96,44 L96,52"/><text class="d-ink" x="65" y="36" text-anchor="middle" style="font:600 12.5px var(--font)">file</text></g>
+          <g class="c-green"><path class="d-stroke" d="M106,52 L106,44 L146,44 L146,52"/><text class="d-ink" x="126" y="36" text-anchor="middle" style="font:600 12.5px var(--font)">line:col</text></g>
+          <g class="c-purple"><path class="d-stroke" d="M224,52 L224,44 L286,44 L286,52"/><text class="d-ink" x="255" y="36" text-anchor="middle" style="font:600 12.5px var(--font)">error code</text></g>
+          <g class="c-orange"><path class="d-stroke" d="M296,118 L296,126 L725,126 L725,118"/><text class="d-ink" x="510" y="145" text-anchor="middle" style="font:600 12.5px var(--font)">the message: what is wrong, in words</text></g>
+          <text class="d-muted" x="36" y="180">Tip: search the web for the code (TS2322) to find explanations and fixes.</text>
+        </svg>
+        <figcaption>File, position, a code you can search for, and a sentence.</figcaption>
+      </figure>
+
+      <h3>"Is not assignable to": the most common sentence</h3>
+      <p>Most errors say <b>"Type A is not assignable to type B"</b>. Read it as: <i>"You gave me an <b>A</b>, but this place needs a <b>B</b>."</i> The first type is what you <b>have</b>; the second is what is <b>expected</b>.</p>
+
+      <h3>Long errors: read from the bottom up</h3>
+      <p>When types are nested, TypeScript explains <b>step by step</b>, from the big picture to the exact problem. The <b>last</b> line is usually the real cause. Run this box and read the error from the bottom:</p>
+
+<pre data-run data-title="nested-error.ts"><code>type Address = { city: string; zip: string };
+type User = { name: string; address: Address };
+
+const data = { name: "Asha", address: { city: "Pune", zip: 411001 } };
+
+const user: User = data; // ❌ read the message bottom-up
+
+console.log(user.address.zip);</code></pre>
+
+      <div class="tsc-out"><span class="err">error TS2322</span>: Type '{ name: string; address: { city: string; zip: number; }; }' is not assignable to type 'User'.   <span class="dim">← 3. the big picture</span>
+  The types of 'address.zip' are incompatible between these types.                       <span class="dim">← 2. where</span>
+    Type 'number' is not assignable to type 'string'.                                    <span class="dim">← 1. START HERE: the cause</span></div>
+
+      <p>Bottom line: <code>zip</code> is a <b>number</b>, but <code>Address</code> wants a <b>string</b>. The middle line says <b>where</b> (<code>address.zip</code>). The top line only says "these two big types don't match", which you knew already.</p>
+
+      <h3>The errors you will see most</h3>
+      <p>Each line in this box causes one of the most common errors. Run it and match each red message to its line:</p>
+
+<pre data-run data-title="common-errors.ts"><code>// 7 type errors. (When the JavaScript runs, it crashes at sayHello(): it doesn't exist.)
+function greet(name: string) {
+  return "Hi " + name;
+}
+const city = "Pune";
+
+let age: number = "31";       // ❌ TS2322 wrong type
+greet(42);                    // ❌ TS2345 wrong argument
+greet();                      // ❌ TS2554 missing argument
+city.lenght;                  // ❌ TS2551 typo (did you mean?)
+sayHello();                   // ❌ TS2304 unknown name
+function double(x) {          // ❌ TS7006 implicit any
+  return x * 2;
+}
+const el = document.querySelector("h1");
+el.textContent = "Hello";     // ❌ TS18047 possibly null</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Code</th><th>Message (short)</th><th>What it means</th><th>Usual fix</th></tr>
+        <tr><td><code>TS2322</code></td><td>Type 'X' is not assignable to type 'Y'</td><td>The value doesn't fit the type of the variable or property</td><td>Fix the value, or the type if the type is wrong</td></tr>
+        <tr><td><code>TS2345</code></td><td>Argument of type 'X' is not assignable to parameter of type 'Y'</td><td>Same thing, but for a function argument</td><td>Pass the right type; convert it first (<code>Number(x)</code>)</td></tr>
+        <tr><td><code>TS2554</code></td><td>Expected 1 arguments, but got 0</td><td>Wrong number of arguments</td><td>Pass all arguments, or make a parameter optional (Chapter 3)</td></tr>
+        <tr><td><code>TS2339</code> / <code>TS2551</code></td><td>Property 'x' does not exist on type 'Y'</td><td>A typo, or the property really isn't there</td><td>Fix the name; 2551 even suggests one</td></tr>
+        <tr><td><code>TS2304</code></td><td>Cannot find name 'x'</td><td>A name that was never declared or imported</td><td>Declare it, import it, or fix the typo</td></tr>
+        <tr><td><code>TS7006</code></td><td>Parameter 'x' implicitly has an 'any' type</td><td>A parameter with no type; TypeScript can't check it</td><td>Add a type: <code>(x: number)</code></td></tr>
+        <tr><td><code>TS18047</code> / <code>TS18048</code></td><td>'x' is possibly 'null' / 'undefined'</td><td>The value might be missing, and your code would crash</td><td>Check first: <code>if (x) …</code> or <code>x?.y</code> (Chapter 5)</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Five habits for reading errors</span>
+        <ol style="margin:6px 0 0">
+          <li>Look at the <b>first</b> error first. Later errors are often caused by it.</li>
+          <li>In a long error, start at the <b>last</b> indented line.</li>
+          <li>Translate "A is not assignable to B" into "I have A, it wants B".</li>
+          <li>Hover the names in the editor to see the types TypeScript sees.</li>
+          <li>Never "fix" an error by adding <code>any</code> or <code>as</code> to make it go quiet. Find out why it's there. (Chapter 2 explains why these are dangerous.)</li>
+        </ol>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An error has a file, a position, a searchable code (<code>TS2322</code>) and a sentence.</li>
+          <li>"A is not assignable to B" = "you gave A, it needs B".</li>
+          <li>For long errors, the <b>last</b> line is the cause. Read bottom-up.</li>
+          <li>Learn the common codes: 2322, 2345, 2554, 2339, 2304, 7006, 18047.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">10</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧠 The big idea</h4><ul>
+          <li>TypeScript = JavaScript + types</li>
+          <li><code>tsc</code> <b>checks</b> types, then <b>removes</b> them</li>
+          <li>Types cost nothing at runtime, and can't check runtime data</li>
+          <li>Static = checked before running, every line</li>
+        </ul></div>
+        <div class="card"><h4>📦 Setup</h4>
+<pre><code data-lang="bash">$ npm init -y
+$ npm i -D typescript
+$ npx tsc --version
+$ npx tsc --init</code></pre></div>
+        <div class="card"><h4>🔧 tsc commands</h4>
+<pre><code data-lang="bash">$ npx tsc              # use tsconfig.json
+$ npx tsc --noEmit     # only check
+$ npx tsc --watch      # re-check on save
+$ npx tsc file.ts      # one file, NO config</code></pre></div>
+        <div class="card"><h4>▶ Running .ts</h4>
+<pre><code data-lang="bash">$ node file.ts         # Node 22.18+
+$ npx tsx file.ts      # any TS syntax
+$ npx tsx watch file.ts
+# neither checks types!</code></pre></div>
+        <div class="card"><h4>⚙️ tsconfig day one</h4>
+<pre><code data-lang="json">{
+  "compilerOptions": {
+    "strict": true,
+    "target": "esnext",
+    "module": "nodenext",
+    "rootDir": "./src",
+    "outDir": "./dist"
+  }
+}</code></pre></div>
+        <div class="card"><h4>🚨 Reading errors</h4><ul>
+          <li>"A is not assignable to B" → I have A, it wants B</li>
+          <li>Long error → read the <b>last</b> line first</li>
+          <li>Fix the <b>first</b> error first</li>
+          <li>2322 type · 2345 argument · 2554 count · 2339 property · 2304 name · 7006 any · 18047 null</li>
+        </ul></div>
+        <div class="card"><h4>⌨️ VS Code</h4><ul>
+          <li>Hover = see the type</li>
+          <li><kbd>Ctrl</kbd>+<kbd>.</kbd> quick fix · <kbd>F2</kbd> rename</li>
+          <li><kbd>F12</kbd> go to definition</li>
+          <li>"Select TypeScript Version" → workspace</li>
+        </ul></div>
+        <div class="card"><h4>✍️ First types</h4>
+<pre><code>let age: number = 25;
+let name = "Asha"; // inferred: string
+function greet(n: string): string {
+  return `Hi ${n}`;
+}
+type Item = { name: string; price: number };</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">11</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What happens to your types when TypeScript compiles your code?</p>
+          <div class="opts">
+            <button class="opt">They are turned into runtime checks</button>
+            <button class="opt" data-correct>They are checked, then removed</button>
+            <button class="opt">They are kept, and the browser reads them</button>
+            <button class="opt">They make the code run faster</button>
+          </div>
+          <div class="explain">This is <b>type erasure</b>. <code>tsc</code> checks the types, then writes plain JavaScript without them. The browser and Node never see a type.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A user fills a form and your code gets <code>"thirty"</code> where your type says <code>number</code>. What does TypeScript do?</p>
+          <div class="opts">
+            <button class="opt">It throws an error in the browser</button>
+            <button class="opt">It converts the value to a number</button>
+            <button class="opt" data-correct>Nothing: types don't exist while the code runs</button>
+            <button class="opt">It refuses to compile</button>
+          </div>
+          <div class="explain">TypeScript checks your <b>code</b>, not runtime <b>data</b>. Data from outside must be checked by your own code (<code>unknown</code> in Chapter 2, Zod in Chapter 15).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the main difference between static and dynamic typing?</p>
+          <div class="opts">
+            <button class="opt">Static languages have no types</button>
+            <button class="opt" data-correct>Static checks types before running, so even rarely-run lines are checked</button>
+            <button class="opt">Dynamic typing is always slower</button>
+            <button class="opt">Static typing means you must write a type on every variable</button>
+          </div>
+          <div class="explain">Static checking reads all the code before it runs. Dynamic checking only finds a problem when that exact line runs, maybe weeks later. And no, you don't write every type: TypeScript <b>infers</b> many.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which command installs TypeScript the recommended way?</p>
+          <div class="opts">
+            <button class="opt">npm install -g typescript</button>
+            <button class="opt" data-correct>npm install --save-dev typescript</button>
+            <button class="opt">npm install typescript-runtime</button>
+            <button class="opt">node --install-typescript</button>
+          </div>
+          <div class="explain">Install it <b>per project</b> as a dev dependency, so everyone on the team uses the same version, and run it with <code>npx tsc</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You run <code>npx tsx app.ts</code> and the file has a type error. What happens?</p>
+          <div class="opts">
+            <button class="opt">tsx stops and prints the error</button>
+            <button class="opt" data-correct>The code runs anyway: tsx removes types but doesn't check them</button>
+            <button class="opt">tsx fixes the error</button>
+            <button class="opt">The file is skipped</button>
+          </div>
+          <div class="explain"><code>tsx</code> and <code>node file.ts</code> only <b>strip</b> types. Only <code>tsc</code> (and your editor) check them. Use <code>tsc --noEmit</code> to check.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>"strict": true</code> do?</p>
+          <div class="opts">
+            <button class="opt">Makes the JavaScript output use "use strict" only</button>
+            <button class="opt">Stops tsc from writing files</button>
+            <button class="opt" data-correct>Turns on a whole family of strong checks (no hidden any, null checks, and more)</button>
+            <button class="opt">Forbids using JavaScript libraries</button>
+          </div>
+          <div class="explain"><code>strict</code> is a switch for many checks at once, like <code>noImplicitAny</code> and <code>strictNullChecks</code>. It's on by default since TypeScript 6. Keep it on.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your folder has a <code>tsconfig.json</code>. You run <code>npx tsc src/index.ts</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">It compiles with the settings in tsconfig.json</button>
+            <button class="opt" data-correct>It refuses (TS5112): with a file name, tsconfig.json is not loaded</button>
+            <button class="opt">It compiles every file in the project</button>
+            <button class="opt">It deletes tsconfig.json</button>
+          </div>
+          <div class="explain">Giving file names means "ignore the config". TypeScript 7 warns you with TS5112. When you have a config, run plain <code>npx tsc</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which syntax can't Node's built-in type stripping (<code>node file.ts</code>) handle?</p>
+          <div class="opts">
+            <button class="opt"><code>let x: number = 1</code></button>
+            <button class="opt"><code>type User = { name: string }</code></button>
+            <button class="opt" data-correct><code>enum Color { Red, Green }</code></button>
+            <button class="opt"><code>function f(a: string): void {}</code></button>
+          </div>
+          <div class="explain">An <code>enum</code> must be <b>turned into</b> JavaScript code (an object), it can't just be deleted. Node only deletes types, so it throws <code>ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX</code>. <code>tsx</code> or <code>tsc</code> can handle it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A long error has three indented lines. Where do you usually find the real cause?</p>
+          <div class="opts">
+            <button class="opt">In the first line</button>
+            <button class="opt" data-correct>In the last (most indented) line</button>
+            <button class="opt">In the error code only</button>
+            <button class="opt">Long errors are always wrong</button>
+          </div>
+          <div class="explain">TypeScript explains from the big picture down to the detail. The last line names the exact types that don't match.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>Argument of type 'number' is not assignable to parameter of type 'string'</code>. What does it mean?</p>
+          <div class="opts">
+            <button class="opt">The function returns a number instead of a string</button>
+            <button class="opt" data-correct>You passed a number, but the function wants a string</button>
+            <button class="opt">You need to import a type</button>
+            <button class="opt">The variable is possibly null</button>
+          </div>
+          <div class="explain">"A is not assignable to B" = "you gave A, it needs B". Here it's about an <b>argument</b> (TS2345), so look at the function call.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>tsc</code> still write the <code>.js</code> file when there are type errors?</p>
+          <div class="opts">
+            <button class="opt">It's a bug in TypeScript</button>
+            <button class="opt" data-correct>Types don't change what the JavaScript does; you can turn on <code>noEmitOnError</code> to stop it</button>
+            <button class="opt">Because the errors are fixed automatically</button>
+            <button class="opt">It doesn't; it never writes output with errors</button>
+          </div>
+          <div class="explain">Removing types gives the same JavaScript with or without errors. That helps when you migrate step by step. If you want "no output on errors", set <code>"noEmitOnError": true</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In VS Code, how do you rename a function safely in every file that uses it?</p>
+          <div class="opts">
+            <button class="opt">Search and replace the text</button>
+            <button class="opt" data-correct>Put the cursor on it and press F2</button>
+            <button class="opt">Delete it and write it again</button>
+            <button class="opt">It's not possible</button>
+          </div>
+          <div class="explain"><kbd>F2</kbd> (Rename Symbol) uses the types: it changes the real uses of that function, and not other things that just have the same text.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">12</span> Exercise 1: Find the Bugs with Types</h2>
+
+      <p>A teammate wrote this small library-fine calculator in JavaScript. It "works", but it has <b>three hidden bugs</b>. Your job: don't hunt for them by reading. Add types and let TypeScript find them for you.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Add a type <code>Loan</code> that says a loan has a <code>title</code> (string), <code>daysLate</code> (number) and <code>member</code> (string).</li>
+          <li>Give the <code>loans</code> array the type <code>Loan[]</code>.</li>
+          <li>Add parameter and return types to both functions.</li>
+          <li>Click <b>▶ Run</b>. Read each error (bottom-up!) and fix the <b>code</b>, not the types.</li>
+          <li>Expected output after the fixes: <code>Asha owes ₹30</code>, <code>Ravi owes ₹0</code>, <code>Meera owes ₹50</code>, <code>Total fines: ₹80</code>.</li>
+        </ol>
+        <p style="color:var(--muted);font-size:14px">Rules: ₹5 per day late, the first 2 days are free, and a fine is never more than ₹50.</p>
+      </div>
+
+<pre data-run data-no-check data-title="fines-starter.ts" data-ts='{"strict": false}'><code>// TODO: add a Loan type here
+
+const loans = [
+  { title: "Dune", daysLate: 8, member: "Asha" },
+  { title: "Emma", daysLate: 1, member: "Ravi" },
+  { title: "Ulysses", daysLate: "20", member: "Meera" },
+];
+
+function fineFor(loan) {
+  const chargedDays = Math.max(0, loan.daysLate - 2);
+  return Math.min(50, chargedDays * 5);
+}
+
+function report(allLoans) {
+  let total = 0;
+  for (const loan of allLoans) {
+    const fine = fineFor(loan);
+    console.log(`${loan.membr} owes ₹${fine}`);
+    total = total + fine;
+  }
+  console.log(`Total fines: ₹${total.toFixed()}`);
+  return totl;
+}
+
+report(loans);</code></pre>
+
+      <p style="color:var(--muted);font-size:14px">This starter box runs with <code>strict</code> off, like loose JavaScript. Even so, TypeScript already spots one bug (a name that doesn't exist). The other two stay hidden until you add types. Run it first and look at the output: one of the bugs is visible there too.</p>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="fines-solution.ts"><code>type Loan = { title: string; daysLate: number; member: string };
+
+const loans: Loan[] = [
+  { title: "Dune", daysLate: 8, member: "Asha" },
+  { title: "Emma", daysLate: 1, member: "Ravi" },
+  { title: "Ulysses", daysLate: 20, member: "Meera" }, // bug 1: was "20" (a string)
+];
+
+function fineFor(loan: Loan): number {
+  const chargedDays = Math.max(0, loan.daysLate - 2);
+  return Math.min(50, chargedDays * 5);
+}
+
+function report(allLoans: Loan[]): number {
+  let total = 0;
+  for (const loan of allLoans) {
+    const fine = fineFor(loan);
+    console.log(`${loan.member} owes ₹${fine}`); // bug 2: was loan.membr
+    total = total + fine;
+  }
+  console.log(`Total fines: ₹${total.toFixed()}`);
+  return total;                                 // bug 3: was totl
+}
+
+report(loans);</code></pre>
+          <p><b>What TypeScript found:</b></p>
+          <ol>
+            <li><code>daysLate: "20"</code>: <i>Type 'string' is not assignable to type 'number'</i>. In JavaScript, <code>"20" - 2</code> happened to work (<code>-</code> converts strings), so this bug was invisible. The day someone writes <code>loan.daysLate + 1</code>, it would become <code>"201"</code>.</li>
+            <li><code>loan.membr</code>: <i>Property 'membr' does not exist on type 'Loan'. Did you mean 'member'?</i> JavaScript printed <code>undefined owes ₹30</code>.</li>
+            <li><code>return totl</code>: <i>Cannot find name 'totl'</i>. JavaScript only crashes when that line runs. In the starter it crashes at the very end, after printing everything, so it's easy to miss.</li>
+          </ol>
+          <p><b>What you practised:</b> writing a <code>type</code>, typing an array, parameters and return types, and reading error messages. You found three bugs without reading the logic once.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">13</span> Exercise 2: Set Up a Project from Scratch</h2>
+
+      <p>This one happens on <b>your computer</b>, in a terminal. Build a tiny TypeScript project with no help, the way you will start every real project. It practises sections 4, 5 and 6.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Make a folder <code>temperature</code>, create <code>package.json</code> with <code>"type": "module"</code>, and install <code>typescript</code> and <code>@types/node</code> as dev dependencies.</li>
+          <li>Create <code>tsconfig.json</code> with <code>tsc --init</code>. Turn on <code>rootDir: "./src"</code> and <code>outDir: "./dist"</code>, and set <code>"types": ["node"]</code>.</li>
+          <li>Write <code>src/convert.ts</code> with two functions: <code>toFahrenheit(c: number): number</code> and <code>toCelsius(f: number): number</code>.</li>
+          <li>Write <code>src/index.ts</code> that imports them and prints a small table for 0, 25, 37 and 100 °C.</li>
+          <li>Add the scripts <code>build</code>, <code>check</code> and <code>start</code>. Run <code>npm run build</code>, look inside <code>dist/</code>, then <code>npm start</code>.</li>
+          <li>Run <code>node src/index.ts</code> too. Does it work? (Hint: look at the import path.)</li>
+          <li><b>Strict experiment:</b> remove the type from one parameter, run <code>npm run check</code>, read the error. Set <code>"strict": false</code>, check again. Then put it back to <code>true</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="convert.ts — try your functions here first"><code>export function toFahrenheit(c: number): number {
+  // TODO: F = C × 9/5 + 32
+  return 0;
+}
+
+export function toCelsius(f: number): number {
+  // TODO: C = (F − 32) × 5/9
+  return 0;
+}
+
+for (const c of [0, 25, 37, 100]) {
+  console.log(`${c} °C = ${toFahrenheit(c)} °F`);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-title="terminal"><code data-lang="bash">$ mkdir temperature
+$ cd temperature
+$ npm init -y
+$ npm pkg set type=module
+$ npm i -D typescript @types/node
+$ npx tsc --init
+Created a new tsconfig.json
+# edit tsconfig.json (see below), then write the two files in src/
+$ npm run build
+$ ls dist
+convert.d.ts  convert.d.ts.map  convert.js  convert.js.map  index.d.ts  index.d.ts.map  index.js  index.js.map
+$ npm start</code></pre>
+
+      <div class="files" data-run-files="esm" data-entry="index.ts" data-title="temperature project · runs src/index.ts">
+<pre data-file="index.ts"><code>import { toCelsius, toFahrenheit } from "./convert.js";
+
+console.log("  °C  |   °F");
+console.log("------+-------");
+for (const c of [0, 25, 37, 100]) {
+  const f = toFahrenheit(c);
+  console.log(`${String(c).padStart(5)} | ${f.toFixed(1).padStart(6)}`);
+}
+console.log("98.6 °F is", toCelsius(98.6).toFixed(1), "°C");</code></pre>
+<pre data-file="convert.ts"><code>export function toFahrenheit(c: number): number {
+  return (c * 9) / 5 + 32;
+}
+
+export function toCelsius(f: number): number {
+  return ((f - 32) * 5) / 9;
+}</code></pre>
+      </div>
+
+<pre data-title="tsconfig.json (changed lines)"><code data-lang="json">{
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "module": "nodenext",
+    "target": "esnext",
+    "types": ["node"],
+    "strict": true
+    // … the rest as tsc --init wrote it
+  }
+}</code></pre>
+
+<pre data-title="package.json (scripts)"><code data-lang="json">{
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "start": "node dist/index.js"
+  }
+}</code></pre>
+
+          <p><b>About step 6:</b> <code>node src/index.ts</code> fails with <i>Cannot find module '…/src/convert.js'</i>. Node strips types but does <b>not</b> rename files, and there is no <code>convert.js</code> in <code>src/</code>. Two fixes: run the built code (<code>npm start</code>), or import <code>"./convert.ts"</code> and add <code>"rewriteRelativeImportExtensions": true</code> to tsconfig. Then <code>node src/index.ts</code> works, and <code>tsc</code> rewrites the import to <code>"./convert.js"</code> in the output. Chapter 7 covers this properly.</p>
+          <p><b>About step 7:</b> with strict on, a parameter without a type gives <code>TS7006: Parameter 'c' implicitly has an 'any' type</code>. With strict off, the error disappears and <code>c</code> silently becomes <code>any</code>: nothing about it is checked anymore.</p>
+          <p><b>Why so many files in dist?</b> <code>tsc --init</code> turns on <code>declaration</code> (<code>.d.ts</code> files, types for other projects; Chapter 7) and <code>sourceMap</code> (<code>.js.map</code>, so the debugger can show your <code>.ts</code> lines). For a small app you can turn them off.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 2 – Basic Types</b> you'll learn every basic type in detail: when to write a type and when to let TypeScript infer it, arrays and tuples, the difference between <code>any</code>, <code>unknown</code> and <code>never</code>, literal types and enums.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

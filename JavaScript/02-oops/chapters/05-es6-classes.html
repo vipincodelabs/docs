@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5. ES6+ Classes — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch5">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--orange)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 5 — ES6+ Classes</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 05</span>
+      <h1 style="border:0;margin-top:8px">ES6+ Classes</h1>
+      <p class="lead">In Chapters 2–4 you built objects, prototypes and inheritance <b>by hand</b>. Now you get the modern tool: the <code>class</code> keyword. It does the same work in a short, clean block, and it adds things the old way never had, like <b>truly private</b> <code>#fields</code>, <code>static</code> blocks and <code>super</code>. Because you already know what happens underneath, nothing here will be magic.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 38 runnable examples</span>
+        <span class="pill">🗺️ 14 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to write a <b>class</b>, and what it turns into (a function + a prototype)</li>
+            <li>Why classes are <b>hoisted</b> but can't be used early (the <b>TDZ</b>)</li>
+            <li>How <code>this</code> gets lost in classes, and 3 ways to fix it</li>
+            <li><b>Fields</b>, <b>getters/setters</b> and <b>static</b> members</li>
+            <li>Four ways to hide data, ending with real <code>#private</code> fields</li>
+            <li><code>extends</code>, <code>super</code>, overriding, abstract classes, and custom <code>Error</code> / <code>Array</code> types</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapters 2–4</h4>
+          <ul>
+            <li>Constructor functions, <code>new</code> and <code>this</code> (Ch 2)</li>
+            <li>Getters, setters and closures for privacy (Ch 2)</li>
+            <li><code>X.prototype</code>, the prototype chain, descriptors (Ch 3)</li>
+            <li>The 4-step inheritance recipe, overriding, mixins (Ch 4)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Earlier chapters made some promises: <code>super()</code>, class mixins, <code>#private</code> fields, <code>static</code> members, a <code>clone()</code> method and <code>class extends Array</code>. All of them are kept here. 🙂</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 300" role="img" aria-label="One class block turns into three things: the constructor function, the prototype with shared methods, and each instance with its own data">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="30" width="300" height="240" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">class Circle {</text>
+          <text class="d-mono d-small" x="54" y="88">radius = 1;          ← field</text>
+          <text class="d-mono d-small" x="54" y="114">constructor(r) {…}   ← setup</text>
+          <text class="d-mono d-small" x="54" y="140">draw() {…}           ← method</text>
+          <text class="d-mono d-small" x="54" y="166">get area() {…}       ← getter</text>
+          <text class="d-mono d-small" x="54" y="192">static unit() {…}    ← static</text>
+          <text class="d-mono d-small" x="54" y="218">#secret = 0;         ← private</text>
+          <text class="d-strong" x="38" y="250">}</text>
+
+          <g class="c-orange"><rect class="d-tint" x="470" y="20" width="390" height="64" rx="12"/></g>
+          <text class="d-strong" x="486" y="46">Circle  (a function)</text>
+          <text class="d-mono d-small" x="486" y="70">runs constructor(r) · holds unit()</text>
+
+          <g class="c-purple"><rect class="d-tint" x="470" y="112" width="390" height="64" rx="12"/></g>
+          <text class="d-strong" x="486" y="138">Circle.prototype  (shared)</text>
+          <text class="d-mono d-small" x="486" y="162">draw()   get area()</text>
+
+          <g class="c-blue"><rect class="d-tint" x="470" y="204" width="390" height="64" rx="12"/></g>
+          <text class="d-strong" x="486" y="230">each instance  (own data)</text>
+          <text class="d-mono d-small" x="486" y="254">radius: 1   [#secret: locked 🔒]</text>
+
+          <path d="M322,110 L466,52" style="stroke:var(--orange);stroke-width:2;fill:none;marker-end:url(#arrow-orange)"/>
+          <path d="M322,150 L466,144" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path d="M322,200 L466,236" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-muted d-center" x="395" y="290">one block of code → the same three pieces you built by hand in Chapters 2–4</text>
+        </svg>
+        <figcaption><b>The big idea of this chapter.</b> A class is not a new kind of object. It is a short way to create a <b>constructor function</b>, a <b>prototype</b> full of shared methods, and the <b>instances</b> that link to it.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. ES6 CLASSES
+           ====================================================== -->
+      <h2 id="classes"><span class="sec-num">01</span> ES6 Classes</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>class</b> is a <b>blueprint</b> for making objects. You write the blueprint once (what data each object has, and what it can do), then make as many objects from it as you like with <code>new</code>. The word "ES6" means the 2015 version of JavaScript, when <code>class</code> was added.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a cookie cutter</span>The <b>class</b> is the cookie cutter. Each <b>instance</b> is a cookie. All cookies have the same shape (same methods), but each one can have its own toppings (its own data). You never eat the cutter; you use it to make cookies.</div>
+
+      <p>Here is the same <code>Circle</code> written the Chapter 4 way and the class way. Read them side by side:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Old way (Chapters 2–4)</span>
+<pre data-title="circle-function.js"><code>function Circle(radius) {
+  this.radius = radius;
+}
+
+Circle.prototype.draw = function () {
+  return `drawing r=${this.radius}`;
+};
+
+const c = new Circle(2);</code></pre>
+        </div>
+        <div class="good"><span class="label">Class way (ES6+)</span>
+<pre data-title="circle-class.js"><code>class Circle {
+  constructor(radius) {
+    this.radius = radius;
+  }
+
+  draw() {
+    return `drawing r=${this.radius}`;
+  }
+}
+
+const c = new Circle(2);</code></pre>
+        </div>
+      </div>
+
+      <p>Three things to notice in the class:</p>
+      <ul>
+        <li>The <code>constructor</code> is the body of the old function. It runs once for every <code>new Circle(…)</code>.</li>
+        <li><code>draw() { … }</code> has <b>no</b> <code>function</code> keyword and <b>no commas</b> between methods.</li>
+        <li>You don't write <code>Circle.prototype.draw</code>. Methods go on the prototype <b>automatically</b>.</li>
+      </ul>
+
+      <p>Let's prove that the class really is "a function plus a prototype":</p>
+
+<pre data-run data-title="class-is-a-function.js"><code>class Circle {
+  constructor(radius) {
+    this.radius = radius;
+  }
+  draw() {
+    return `drawing r=${this.radius}`;
+  }
+}
+
+const c = new Circle(2);
+console.log(typeof Circle);                         // "function" 🤯
+console.log(Object.getOwnPropertyNames(Circle.prototype)); // [ 'constructor', 'draw' ]
+console.log(Object.keys(c));                        // [ 'radius' ]: only data on the instance
+console.log(Object.getPrototypeOf(c) === Circle.prototype); // true
+console.log(c.draw === new Circle(5).draw);         // true: ONE shared draw()
+console.log(c.constructor === Circle);              // true: no reset needed</code></pre>
+
+      <div class="callout note"><span class="callout-title">"Syntax sugar"... mostly</span>People often call classes <b>syntax sugar</b>: a sweeter way to write something that already existed. That is <b>mostly</b> true for the basic parts. But classes also add features the old way can't do at all: <code>#private</code> fields, <code>super</code>, <code>static</code> blocks, and proper subclassing of <code>Array</code> and <code>Error</code>. You'll see all of these in this chapter.</div>
+
+      <h3 id="class-differences">Not only sugar: 5 ways a class is stricter</h3>
+      <p>A class is a function, but a <b>careful</b> one. It protects you from mistakes that the old constructor functions allowed:</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>#</th><th>Rule</th><th>Old constructor function</th><th>Class</th></tr>
+          <tr><td>1</td><td>Calling without <code>new</code></td><td>Runs, <code>this</code> is wrong (bug)</td><td>❌ <code>TypeError</code> right away</td></tr>
+          <tr><td>2</td><td>Strict mode</td><td>Only if you write <code>"use strict"</code></td><td>✅ Always on inside the class body</td></tr>
+          <tr><td>3</td><td>Methods in <code>for...in</code></td><td>Shown (enumerable)</td><td>✅ Hidden (non-enumerable)</td></tr>
+          <tr><td>4</td><td>Use before the line it's written on</td><td>Works (hoisted)</td><td>❌ <code>ReferenceError</code> (Section 02)</td></tr>
+          <tr><td>5</td><td><code>new obj.method()</code></td><td>Works (any function can be a constructor)</td><td>❌ <code>TypeError</code>: methods are not constructors</td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="class-is-strict.js"><code>class Circle {
+  constructor(radius) { this.radius = radius; }
+  draw() { return "⚪"; }
+}
+
+// 1. You MUST use new
+try {
+  Circle(1);
+} catch (e) {
+  console.log("1.", e.name + ":", e.message);
+}
+
+// 3. Methods are hidden from for...in (you don't need defineProperty any more)
+const c = new Circle(1);
+for (const key in c) console.log("3. for...in sees:", key); // only radius
+
+// 5. A method can't be used as a constructor
+try {
+  new c.draw();
+} catch (e) {
+  console.log("5.", e.name + ":", e.message);
+}
+
+// Compare: the old way lets the mistake through
+function OldCircle(radius) { this.radius = radius; }
+const oops = OldCircle(1);            // no error...
+console.log("old way returned:", oops); // undefined, and radius leaked to globalThis
+delete globalThis.radius;</code></pre>
+
+      <h3 id="class-expressions">Classes are values</h3>
+      <p>Like functions, a class can be written as an <b>expression</b> and stored in a variable, passed to a function, or returned from one. This is not used every day, but Section 11 uses it to build <b>class mixins</b>.</p>
+
+<pre data-run data-title="class-expression.js"><code>// A class expression stored in a variable
+const Animal = class {
+  constructor(name) { this.name = name; }
+  speak() { return `${this.name} makes a sound`; }
+};
+
+// A function that RECEIVES a class and makes objects from it
+function makeTwo(SomeClass, a, b) {
+  return [new SomeClass(a), new SomeClass(b)];
+}
+
+const [cat, dog] = makeTwo(Animal, "Tom", "Rex");
+console.log(cat.speak(), "|", dog.speak());
+console.log(Animal.name); // "Animal": the variable name is used as the class name</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A class = a <b>constructor function</b> + a <b>prototype</b> with shared methods, written in one block.</li>
+          <li>Methods go on the prototype automatically, and the <code>constructor</code> property is always correct.</li>
+          <li>Classes are <b>stricter</b>: must use <code>new</code>, always strict mode, methods hidden from <code>for...in</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. HOISTING & TDZ
+           ====================================================== -->
+      <h2 id="hoisting"><span class="sec-num">02</span> Hoisting &amp; the Temporal Dead Zone</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Hoisting</b> means JavaScript "knows about" a name before it reaches the line where you wrote it. The <b>Temporal Dead Zone (TDZ)</b> is the time between the start of the block and that line. During the TDZ the name exists, but it is <b>locked</b>: touching it throws a <code>ReferenceError</code>.</p>
+      </div>
+
+      <p>Function <b>declarations</b> are fully hoisted: you can call them before the line they are written on. Class declarations behave like <code>let</code> and <code>const</code> instead:</p>
+
+<pre data-run data-title="hoisting.js"><code>// ✅ Function declaration: works before its line
+console.log(makeCircle(1).radius); // 1
+
+function makeCircle(radius) {
+  return { radius };
+}
+
+// ❌ Class declaration: locked until its line runs
+try {
+  const c = new Circle(1);
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}
+
+class Circle {
+  constructor(radius) { this.radius = radius; }
+}
+
+console.log(new Circle(2).radius); // ✅ 2: after the line, it works</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="Timeline: from the start of the block until the class line is the temporal dead zone; after the line the class can be used">
+          <path class="d-line" d="M40,80 L820,80"/>
+          <g class="c-red"><rect class="d-tint" x="40" y="56" width="420" height="48" rx="8"/></g>
+          <text class="d-strong d-center" x="250" y="86">TDZ: Circle exists but is LOCKED 🔒</text>
+          <g class="c-green"><rect class="d-tint" x="480" y="56" width="340" height="48" rx="8"/></g>
+          <text class="d-strong d-center" x="650" y="86">Circle is ready ✓</text>
+
+          <text class="d-mono d-small" x="40" y="36">start of the block / file</text>
+          <text class="d-mono d-small d-center" x="470" y="36">class Circle { … }  ← this line runs</text>
+          <path d="M470,42 L470,120" style="stroke:var(--accent-ink);stroke-width:2.4;stroke-dasharray:6 5"/>
+
+          <text class="d-mono d-small" x="60" y="140">new Circle(1)</text>
+          <text class="d-mono d-small" x="60" y="160" style="fill:var(--red)">→ ReferenceError</text>
+          <text class="d-mono d-small" x="260" y="140">typeof Circle</text>
+          <text class="d-mono d-small" x="260" y="160" style="fill:var(--red)">→ ReferenceError too!</text>
+          <text class="d-mono d-small" x="520" y="140">new Circle(1)</text>
+          <text class="d-mono d-small" x="520" y="160" style="fill:var(--green)">→ works</text>
+          <text class="d-muted d-small" x="40" y="200">"Temporal" means it's about TIME (when the code runs), not about where the code is on the page.</text>
+        </svg>
+        <figcaption><b>The TDZ in one picture.</b> The name <code>Circle</code> is reserved from the start of the block, but you may only use it after its line has run.</figcaption>
+      </figure>
+
+      <p>"It's about time, not place" is the key. Code written <b>above</b> the class is fine if it <b>runs</b> later:</p>
+
+<pre data-run data-title="tdz-is-about-time.js"><code>function createCircle() {
+  return new Circle(3);   // written ABOVE the class...
+}
+
+class Circle {
+  constructor(radius) { this.radius = radius; }
+}
+
+console.log(createCircle().radius); // 3 ✅ ...but CALLED after it</code></pre>
+
+      <h3 id="why-tdz">Why don't classes hoist fully?</h3>
+      <p>Because of <code>extends</code>. A class can extend <b>any expression</b>, and that expression must be worked out in order, top to bottom. If classes were fully hoisted, a child could be built before its parent exists. The TDZ turns that hidden bug into a clear error:</p>
+
+<pre data-run data-title="parent-first.js"><code>try {
+  class Circle extends Shape {}   // ❌ Shape is still in its TDZ
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}
+
+class Shape {}
+class Square extends Shape {}     // ✅ parent first, then child
+console.log(Object.getPrototypeOf(Square) === Shape); // true</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The simple rule</span><b>Declare a class before the code that runs it.</b> Put parent classes before child classes. When you use modules (Chapter 6), each class usually lives in its own file, and <code>import</code> takes care of the order for you.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: is <code>class</code> hoisted?</span>Yes, <b>but</b> it is not <b>initialized</b>. The engine reserves the name when it enters the block, and fills it in only when it reaches the line. Until then you are in the TDZ. Same answer for <code>let</code> and <code>const</code>. A <code>var</code> is hoisted <b>and</b> set to <code>undefined</code>; a function declaration is hoisted <b>with its body</b>.</div>
+
+      <!-- ======================================================
+           3. THIS IN CLASSES
+           ====================================================== -->
+      <h2 id="this-in-classes"><span class="sec-num">03</span> The this Keyword in Classes</h2>
+
+      <p>Nothing new about the rule from Chapter 2: inside a method, <code>this</code> is <b>the object before the dot</b> at the moment of the call. The new part is what happens when there is <b>no dot</b>.</p>
+
+<pre data-run data-title="lost-this.js"><code>class Counter {
+  constructor() { this.count = 0; }
+  increment() {
+    this.count++;
+    return this.count;
+  }
+}
+
+const counter = new Counter();
+console.log(counter.increment()); // 1 ✅ this = counter
+
+const inc = counter.increment;    // take the method OFF the object
+try {
+  inc();                          // ❌ no dot, so no "this"
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Calling counter.increment() sets this to counter; calling inc() with no dot sets this to undefined in a class">
+          <g class="c-green"><rect class="d-tint" x="20" y="20" width="390" height="190" rx="12"/></g>
+          <text class="d-strong" x="38" y="50">✅ counter.increment()</text>
+          <g class="c-blue"><rect class="d-tint" x="40" y="72" width="130" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="105" y="102">counter</text>
+          <text class="d-mono" x="190" y="102">.increment()</text>
+          <path d="M105,124 L105,160" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-mono d-small" x="40" y="182">this = counter (the object before the dot)</text>
+
+          <g class="c-red"><rect class="d-tint" x="450" y="20" width="390" height="190" rx="12"/></g>
+          <text class="d-strong" x="468" y="50">❌ inc()</text>
+          <text class="d-mono" x="470" y="102">(nothing)</text>
+          <text class="d-mono" x="560" y="102">inc()</text>
+          <path d="M505,112 L505,160" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <text class="d-mono d-small" x="470" y="182">this = undefined  (class = strict mode)</text>
+          <text class="d-mono d-small" x="470" y="200" style="fill:var(--red)">this.count → TypeError</text>
+        </svg>
+        <figcaption><b>The method didn't change. The call did.</b> In Chapter 2's non-strict functions, a lost <code>this</code> silently became the global object. In a class it is <code>undefined</code>, so you get a loud, clear error instead of a hidden bug.</figcaption>
+      </figure>
+
+      <p>You rarely write <code>const inc = counter.increment</code> on purpose. But you do it <b>by accident</b> all the time, whenever you pass a method as a <b>callback</b>:</p>
+
+<pre data-run data-title="callback-loses-this.js"><code>class Counter {
+  constructor() { this.count = 0; }
+  increment() { this.count++; }
+}
+
+// A tiny fake button: it stores your handler and calls it later, with no dot
+const button = {
+  handler: null,
+  onClick(fn) { this.handler = fn; },
+  click() { const fn = this.handler; fn(); },
+};
+
+const counter = new Counter();
+button.onClick(counter.increment);   // passes the function only, not the object!
+
+try {
+  button.click();
+} catch (e) {
+  console.log("click failed →", e.message);
+}
+
+// Same problem with array methods and timers:
+// [1, 2, 3].forEach(counter.increment)   ❌
+// setTimeout(counter.increment, 1000)    ❌</code></pre>
+
+      <h3 id="fix-this">Three ways to keep <code>this</code></h3>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Fix</th><th>Code</th><th>Good for</th></tr>
+          <tr><td>1. Arrow wrapper</td><td><code>button.onClick(() =&gt; counter.increment())</code></td><td>A quick, one-time fix at the place you pass the callback</td></tr>
+          <tr><td>2. <code>bind</code> in the constructor</td><td><code>this.increment = this.increment.bind(this)</code></td><td>Older code bases (you'll see it in old React code)</td></tr>
+          <tr><td>3. Arrow-function field</td><td><code>increment = () =&gt; { this.count++; }</code></td><td>Methods that are <b>always</b> used as callbacks (Section 04)</td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="fix-this.js"><code>const button = {
+  handler: null,
+  onClick(fn) { this.handler = fn; },
+  click() { const fn = this.handler; fn(); },
+};
+
+// Fix 1: wrap the call in an arrow function, so the dot is kept
+class A {
+  count = 0;
+  increment() { this.count++; }
+}
+const a = new A();
+button.onClick(() => a.increment());
+button.click();
+console.log("fix 1:", a.count); // 1
+
+// Fix 2: bind once in the constructor (makes an own, bound copy)
+class B {
+  constructor() {
+    this.count = 0;
+    this.increment = this.increment.bind(this);
+  }
+  increment() { this.count++; }
+}
+const b = new B();
+button.onClick(b.increment);
+button.click();
+console.log("fix 2:", b.count); // 1
+
+// Fix 3: an arrow-function field (explained in the next section)
+class C {
+  count = 0;
+  increment = () => { this.count++; };
+}
+const c = new C();
+button.onClick(c.increment);
+button.click();
+console.log("fix 3:", c.count); // 1</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which one should I use?</span>Use <b>normal methods</b> by default. When you pass one as a callback, use <b>fix 1</b> (an arrow wrapper) at that spot. Use <b>fix 3</b> only for methods that are almost always passed around, like event handlers.</div>
+
+      <!-- ======================================================
+           4. CLASS FIELDS & ARROW-FUNCTION METHODS
+           ====================================================== -->
+      <h2 id="class-fields"><span class="sec-num">04</span> Class Fields &amp; Arrow-Function Methods <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>class field</b> is a property you declare at the top of the class, like <code>count = 0;</code>. Every new object gets its <b>own</b> copy of it, set up automatically before your constructor code runs. Fields were added in ES2022.</p>
+      </div>
+
+      <p>Fields make the shape of your objects easy to see. You read the top of the class and you know what data every object has:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Everything in the constructor</span>
+<pre data-title="no-fields.js"><code>class Player {
+  constructor(name) {
+    this.name = name;
+    this.score = 0;
+    this.lives = 3;
+    this.items = [];
+  }
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">With fields</span>
+<pre data-title="with-fields.js"><code>class Player {
+  score = 0;
+  lives = 3;
+  items = [];   // a NEW array per player ✓
+
+  constructor(name) {
+    this.name = name;
+  }
+}</code></pre>
+        </div>
+      </div>
+
+<pre data-run data-title="fields.js"><code>class Player {
+  score = 0;
+  lives = 3;
+  items = [];                          // runs again for EVERY new player
+  label = `player-${Player.created}`;  // a field can use any expression
+  constructor(name) {
+    this.name = name;
+    Player.created++;
+  }
+}
+Player.created = 1;
+
+const ann = new Player("Ann");
+const bob = new Player("Bob");
+ann.items.push("sword");
+
+console.log(ann);                     // Player { score: 0, lives: 3, items: [...], label, name }
+console.log(bob.items);               // [] : NOT shared (unlike Chapter 4's prototype data trap)
+console.log(Object.hasOwn(ann, "score")); // true: fields live on the instance</code></pre>
+
+      <div class="callout note"><span class="callout-title">Fields go on the instance, methods go on the prototype</span>This is the most important difference to remember. <code>score = 0</code> creates an <b>own property</b> on each object. <code>draw() {…}</code> creates <b>one</b> function on the prototype. Remember Chapter 4's bug where an array on the prototype was shared by all circles? Fields can't cause that bug, because each object gets a fresh value.</div>
+
+      <h3 id="arrow-fields">Arrow functions as fields</h3>
+      <p>A field can hold <b>any</b> value, including an arrow function. An arrow function has no <code>this</code> of its own: it uses the <code>this</code> from where it was <b>created</b>. A field is created while the object is being built, so <code>this</code> is that object, <b>forever</b>. That's why fix 3 in Section 03 worked.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="A normal method lives once on the prototype; an arrow field is copied onto every instance">
+          <g class="c-purple"><rect class="d-tint" x="280" y="16" width="300" height="70" rx="12"/></g>
+          <text class="d-strong" x="296" y="42">Counter.prototype</text>
+          <text class="d-mono d-small" x="296" y="68">reset()   ← ONE copy, shared</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="40" y="140" width="330" height="100" rx="12"/>
+            <rect class="d-tint" x="490" y="140" width="330" height="100" rx="12"/>
+          </g>
+          <text class="d-strong" x="56" y="166">counterA</text>
+          <text class="d-mono d-small" x="56" y="192">count: 0</text>
+          <text class="d-mono d-small" x="56" y="214">increment: () =&gt; {…}  ← own copy</text>
+          <text class="d-strong" x="506" y="166">counterB</text>
+          <text class="d-mono d-small" x="506" y="192">count: 0</text>
+          <text class="d-mono d-small" x="506" y="214">increment: () =&gt; {…}  ← own copy</text>
+
+          <path class="d-line d-arrow" d="M205,138 L330,90"/>
+          <path class="d-line d-arrow" d="M655,138 L530,90"/>
+          <text class="d-muted d-small d-center" x="430" y="120">this is always fixed to its own object 🔒</text>
+        </svg>
+        <figcaption><b>The price of a "bound" method.</b> Each arrow field is a separate function on each object. 1,000 counters = 1,000 <code>increment</code> functions, but only one <code>reset</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="arrow-field.js"><code>class Counter {
+  count = 0;
+  increment = () => { this.count++; };   // arrow field: own copy, this is fixed
+  reset() { this.count = 0; }            // normal method: shared on the prototype
+}
+
+const a = new Counter();
+const b = new Counter();
+
+const inc = a.increment;   // take it off the object...
+inc(); inc();              // ...and it still works
+console.log(a.count);      // 2 ✅
+
+console.log("increment shared?", a.increment === b.increment); // false: two copies
+console.log("reset shared?    ", a.reset === b.reset);         // true: one copy
+console.log("on prototype?    ", "increment" in Counter.prototype); // false</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Normal method <code>inc() {…}</code></th><th>Arrow field <code>inc = () =&gt; {…}</code></th></tr>
+          <tr><td>Where it lives</td><td>Prototype (one copy)</td><td>Every instance (many copies)</td></tr>
+          <tr><td><code>this</code> when passed as a callback</td><td>❌ Lost</td><td>✅ Always the object</td></tr>
+          <tr><td>Child class can override it and call <code>super.inc()</code></td><td>✅ Yes</td><td>❌ No (it's not on the prototype)</td></tr>
+          <tr><td>Memory with many objects</td><td>✅ Small</td><td>⚠️ Grows with each object</td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">Fields run before the constructor body</span>In a normal (not child) class, JavaScript first creates all fields <b>in order, top to bottom</b>, and <b>then</b> runs the constructor body. So a field can't use a constructor parameter. Write <code>name;</code> as a field (it starts as <code>undefined</code>) and set it in the constructor with <code>this.name = name</code>. In child classes, fields are created right after <code>super()</code> returns (Section 10).</div>
+
+<pre data-run data-title="field-order.js"><code>class Order {
+  log = [];                                      // 1st
+  id = this.#nextId();                           // 2nd: can call methods (even private ones!)
+  total = 0;                                     // 3rd
+  summary = `order ${this.id}, ${this.log.length} log lines`; // 4th: uses earlier fields
+
+  constructor(total) {                           // LAST: the constructor body
+    this.log.push("constructor ran");
+    this.total = total;
+  }
+
+  #nextId() { return Math.floor(Math.random() * 1000); }
+}
+
+const o = new Order(50);
+console.log(o.summary);      // the log was empty when this field ran
+console.log(o.log, o.total);</code></pre>
+
+      <p>(That <code>#nextId</code> is a private method. Section 09 explains it.)</p>
+
+      <!-- ======================================================
+           5. GETTERS & SETTERS
+           ====================================================== -->
+      <h2 id="getters-setters"><span class="sec-num">05</span> Getters &amp; Setters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>getter</b> is a method that looks like a property when you <b>read</b> it: <code>temp.fahrenheit</code>, no <code>()</code>. A <b>setter</b> is a method that runs when you <b>write</b> to it: <code>temp.fahrenheit = 212</code>. They let you compute values and check input, while the outside code stays simple.</p>
+      </div>
+
+      <p>In Chapter 2 you made these with <code>Object.defineProperty(this, "x", { get() {…} })</code>. In a class you just write <code>get</code> or <code>set</code> in front of a method:</p>
+
+<pre data-run data-title="getters-setters.js"><code>class Temperature {
+  constructor(celsius) {
+    this.celsius = celsius;          // the only REAL data
+  }
+
+  get fahrenheit() {                 // computed when you read it
+    return this.celsius * 9 / 5 + 32;
+  }
+
+  set fahrenheit(value) {            // runs when you assign to it
+    if (typeof value !== "number") throw new TypeError("Temperature must be a number");
+    this.celsius = (value - 32) * 5 / 9;
+  }
+}
+
+const t = new Temperature(25);
+console.log(t.fahrenheit);   // 77: no () needed
+t.fahrenheit = 212;          // calls the setter
+console.log(t.celsius);      // 100
+
+try {
+  t.fahrenheit = "hot";
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}
+
+console.log(Object.keys(t)); // [ 'celsius' ]: the getter is NOT on the instance
+const d = Object.getOwnPropertyDescriptor(Temperature.prototype, "fahrenheit");
+console.log(typeof d.get, typeof d.set); // function function: it's on the prototype</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="Reading t.fahrenheit goes up to the prototype, finds a getter, and calls it with this equal to t">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="200" height="80" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">t</text>
+          <text class="d-mono d-small" x="36" y="96">celsius: 25</text>
+
+          <g class="c-purple"><rect class="d-tint" x="330" y="30" width="320" height="100" rx="12"/></g>
+          <text class="d-strong" x="346" y="58">Temperature.prototype</text>
+          <text class="d-mono d-small" x="346" y="84">fahrenheit: { get ƒ, set ƒ }</text>
+          <text class="d-mono d-small" x="346" y="108">constructor</text>
+
+          <path class="d-line d-arrow" d="M222,80 L326,80"/>
+          <g class="c-green"><rect class="d-tint" x="700" y="50" width="140" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="770" y="86">77</text>
+          <path d="M652,80 L696,80" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <text class="d-mono d-small" x="20" y="170">t.fahrenheit → not on t → found a GETTER on the prototype → call get() with this = t → 25 × 9/5 + 32</text>
+          <text class="d-muted d-small" x="20" y="194">A getter is shared like any method, but it is CALLED for you every time you read the property.</text>
+        </svg>
+        <figcaption><b>A getter is a method in disguise.</b> It lives on the prototype and is called with <code>this</code> = the object you read from.</figcaption>
+      </figure>
+
+      <h3 id="read-only">A getter without a setter = read-only</h3>
+<pre data-run data-title="read-only.js"><code>class Circle {
+  constructor(radius) { this.radius = radius; }
+  get area() { return +(Math.PI * this.radius ** 2).toFixed(2); }
+}
+
+const c = new Circle(2);
+c.area = 999;            // no setter → ignored here (this playground is not strict mode)
+console.log(c.area);     // 12.57: unchanged
+
+// In strict mode (any class body, any ES module) the same line THROWS:
+(function () {
+  "use strict";
+  try { c.area = 999; } catch (e) { console.log(e.name + ":", e.message); }
+})();</code></pre>
+
+      <h3 id="setter-loop">The classic setter bug: calling yourself forever</h3>
+      <p>If a getter or setter uses <b>its own name</b> inside, it calls itself again, and again, until the program crashes:</p>
+
+<pre data-run data-title="setter-loop.js"><code>class User {
+  constructor(name) { this.name = name; }     // calls the setter below
+  get name() { return this.name; }            // ❌ reads itself → getter again
+  set name(value) { this.name = value; }      // ❌ writes itself → setter again
+}
+
+try {
+  new User("Ann");
+} catch (e) {
+  console.log(e.name + ":", e.message);   // the call stack overflowed
+}
+
+// ✅ Fix: keep the real value under a DIFFERENT name (a "backing field")
+class SafeUser {
+  constructor(name) { this.name = name; }
+  get name() { return this._name; }
+  set name(value) {
+    if (!value) throw new Error("Name is required");
+    this._name = value.trim();
+  }
+}
+const u = new SafeUser("  Ann  ");
+console.log(`"${u.name}"`, Object.keys(u)); // "Ann" [ '_name' ]</code></pre>
+
+      <p>That <code>_name</code> works, but anyone can still write <code>u._name = ""</code> and skip your check. Hiding it properly is the job of Sections 07–09.</p>
+
+      <!-- ======================================================
+           6. STATIC MEMBERS
+           ====================================================== -->
+      <h2 id="static"><span class="sec-num">06</span> Static Methods, Static Fields &amp; Static Blocks <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>static</b> member belongs to the <b>class itself</b>, not to the objects it makes. You call it on the class name: <code>Circle.compare(a, b)</code>, never on an instance. Use it for things that are about "circles in general", not about one circle.</p>
+      </div>
+
+      <p>You already use static methods every day: <code>Math.max()</code>, <code>Array.from()</code>, <code>Object.keys()</code>, <code>Number.isInteger()</code>. Nobody writes <code>[1,2].from()</code>, because <code>from</code> is about arrays in general.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="Static members live on the Circle function; instance methods live on Circle.prototype; an instance can only reach the prototype">
+          <g class="c-orange"><rect class="d-tint" x="20" y="20" width="360" height="100" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">Circle  (the class / function)</text>
+          <text class="d-mono d-small" x="36" y="72">static count = 2</text>
+          <text class="d-mono d-small" x="36" y="96">static compare(a, b)   static fromDiameter(d)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="480" y="20" width="360" height="100" rx="12"/></g>
+          <text class="d-strong" x="496" y="46">Circle.prototype</text>
+          <text class="d-mono d-small" x="496" y="72">draw()   get area()</text>
+          <text class="d-mono d-small" x="496" y="96">constructor → Circle</text>
+
+          <path d="M382,70 L476,70" style="stroke:var(--orange);stroke-width:1.6;fill:none;stroke-dasharray:6 5"/>
+          <text class="d-muted d-small d-center" x="430" y="62">.prototype</text>
+
+          <g class="c-blue"><rect class="d-tint" x="560" y="170" width="200" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="660" y="196">c</text>
+          <text class="d-mono d-small d-center" x="660" y="218">radius: 1</text>
+          <path class="d-line d-arrow" d="M660,168 L660,124"/>
+          <text class="d-mono d-small" x="40" y="172" style="fill:var(--green)">Circle.compare(a, b)  ✓</text>
+          <text class="d-mono d-small" x="40" y="196" style="fill:var(--red)">c.compare(…)  ✗  not in c's chain</text>
+          <text class="d-mono d-small" x="40" y="220" style="fill:var(--green)">c.draw()  ✓</text>
+        </svg>
+        <figcaption><b>Two different objects.</b> Static members are properties of the <code>Circle</code> function. Instances link to <code>Circle.prototype</code>, so they can't see static members.</figcaption>
+      </figure>
+
+<pre data-run data-title="static-methods.js"><code>class Circle {
+  static count = 0;                    // static FIELD: one value for the whole class
+
+  constructor(radius) {
+    this.radius = radius;
+    Circle.count++;                    // every new circle updates the class counter
+  }
+
+  // static "factory": another way to create circles
+  static fromDiameter(diameter) {
+    return new Circle(diameter / 2);
+  }
+
+  // static helper: works with TWO circles, so it belongs to neither
+  static compare(a, b) {
+    return a.radius - b.radius;
+  }
+}
+
+const circles = [new Circle(3), Circle.fromDiameter(2), new Circle(2)];
+circles.sort(Circle.compare);
+console.log(circles.map((c) => c.radius)); // [ 1, 2, 3 ]
+console.log("made so far:", Circle.count); // 3
+console.log(typeof circles[0].compare);    // "undefined": instances can't see it</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When to make something static</span>Ask: "Does it need <b>one specific</b> object's data?" If yes, it's a normal method. If no, it's static. Typical static members: <b>factories</b> (<code>fromJSON</code>, <code>fromDiameter</code>), <b>helpers</b> that take objects as arguments (<code>compare</code>), <b>constants</b> (<code>Circle.UNIT</code>), and <b>counters</b> or caches shared by the whole class.</div>
+
+      <h3 id="static-this">Inside a static method, <code>this</code> is the class</h3>
+      <p>Same rule as always: <code>this</code> is the thing before the dot. For <code>Circle.create()</code> that's <code>Circle</code>. This makes static methods work nicely with child classes:</p>
+
+<pre data-run data-title="static-this.js"><code>class Shape {
+  static create(...args) {
+    return new this(...args);   // "this" = the class it was called on
+  }
+  describe() { return `I am a ${this.constructor.name}`; }
+}
+class Circle extends Shape {}
+class Square extends Shape {}
+
+console.log(Shape.create().describe());   // I am a Shape
+console.log(Circle.create().describe());  // I am a Circle  (static members are inherited!)
+console.log(Square.create().describe());  // I am a Square</code></pre>
+
+      <h3 id="static-blocks">Static blocks: setup code that runs once</h3>
+      <p>Sometimes a static field needs more than one line to set up: a loop, an <code>if</code>, a <code>try/catch</code>. A <code>static { … }</code> block (ES2022) runs <b>once</b>, when the class is created:</p>
+
+<pre data-run data-title="static-block.js"><code>class Color {
+  static NAMES = ["red", "green", "blue"];
+  static byName = {};                   // filled in by the block below
+
+  static {
+    console.log("static block runs once, while the class is being created");
+    for (const [i, name] of Color.NAMES.entries()) {
+      this.byName[name] = new Color(name, i);   // "this" = Color here too
+    }
+  }
+
+  constructor(name, code) {
+    this.name = name;
+    this.code = code;
+  }
+}
+
+console.log("class is ready");
+console.log(Color.byName.green);          // Color { name: 'green', code: 1 }
+console.log(Color.byName.blue instanceof Color); // true</code></pre>
+
+      <div class="callout note"><span class="callout-title">Where do static members live?</span>On the constructor function. So <code>static count = 0</code> is like Chapter 4's <code>Circle.count = 0</code>, and <code>class Circle extends Shape</code> links <code>Circle</code> to <code>Shape</code> (the "statics chain" from Chapter 4). That's why <code>Circle.create()</code> above found <code>Shape.create</code>.</div>
+
+      <!-- ======================================================
+           7. PRIVATE WITH SYMBOLS
+           ====================================================== -->
+      <h2 id="private-symbols"><span class="sec-num">07</span> Private Members using Symbols</h2>
+
+      <p>Before we hide anything, let's remember the problem. Chapter 3's Stopwatch kept its data in <code>_running</code> and <code>_duration</code>. The underscore is only a <b>polite sign</b>. Anyone can ignore it:</p>
+
+<pre data-run data-title="underscore-problem.js"><code>class BankAccount {
+  constructor(balance) { this._balance = balance; }
+  get balance() { return this._balance; }
+  withdraw(amount) {
+    if (amount > this._balance) throw new Error("Not enough money");
+    this._balance -= amount;
+  }
+}
+
+const acc = new BankAccount(100);
+acc._balance = 1_000_000;          // 😈 skips every check
+console.log(acc.balance);          // 1000000</code></pre>
+
+      <p>Over the years, JavaScript developers used four ways to hide data. We'll look at each one, from weakest to strongest. You'll meet the first three in older code, so it's worth knowing how they work.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Symbol</b> is a special value that is <b>always unique</b>. <code>Symbol("balance")</code> creates a brand-new key that is different from every other key, even another <code>Symbol("balance")</code>. If you use it as a property key and don't share it, other code can't easily guess it.</p>
+      </div>
+
+<pre data-run data-title="private-symbol.js"><code>// The key lives OUTSIDE the class. Only code that can see this variable can use it.
+const _balance = Symbol("balance");
+
+class BankAccount {
+  constructor(balance) { this[_balance] = balance; }   // [ ] because the key is a variable
+  get balance() { return this[_balance]; }
+  withdraw(amount) {
+    if (amount > this[_balance]) throw new Error("Not enough money");
+    this[_balance] -= amount;
+  }
+}
+
+const acc = new BankAccount(100);
+acc.withdraw(30);
+console.log(acc.balance);                  // 70
+
+console.log(Object.keys(acc));             // [ ]: Symbol keys are skipped
+console.log(JSON.stringify(acc));          // {}: skipped here too
+console.log(acc[Symbol("balance")]);       // undefined: a NEW symbol is a different key
+
+// ...but it's NOT truly private:
+const [key] = Object.getOwnPropertySymbols(acc);
+acc[key] = 1_000_000;                      // 😈 found it anyway
+console.log(acc.balance);                  // 1000000</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="An object with a symbol key: Object.keys and JSON skip it, but getOwnPropertySymbols still finds it">
+          <g class="c-blue"><rect class="d-tint" x="300" y="30" width="260" height="90" rx="12"/></g>
+          <text class="d-strong" x="316" y="58">acc</text>
+          <text class="d-mono d-small" x="316" y="86">[Symbol(balance)]: 70</text>
+          <text class="d-muted d-small" x="316" y="106">a key nobody can type by hand</text>
+
+          <text class="d-mono d-small" x="20" y="50" style="fill:var(--green)">Object.keys(acc)    → [ ]</text>
+          <text class="d-mono d-small" x="20" y="74" style="fill:var(--green)">for...in            → nothing</text>
+          <text class="d-mono d-small" x="20" y="98" style="fill:var(--green)">JSON.stringify(acc) → {}</text>
+
+          <text class="d-mono d-small" x="600" y="62" style="fill:var(--red)">Object.getOwnPropertySymbols(acc)</text>
+          <text class="d-mono d-small" x="600" y="84" style="fill:var(--red)">Reflect.ownKeys(acc)</text>
+          <text class="d-mono d-small" x="600" y="106" style="fill:var(--red)">→ [ Symbol(balance) ] 😈</text>
+          <path d="M596,80 L564,80" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+
+          <text class="d-muted d-center" x="430" y="160">Symbols hide data from NORMAL tools, but not from someone who goes looking.</text>
+          <text class="d-muted d-center" x="430" y="182">Think of it as a hidden drawer, not a locked safe.</text>
+        </svg>
+        <figcaption><b>Hidden, but not locked.</b> Symbol keys are good for avoiding name clashes (Chapter 7 uses them a lot), not for real privacy.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           8. PRIVATE WITH WEAKMAPS
+           ====================================================== -->
+      <h2 id="private-weakmaps"><span class="sec-num">08</span> Private Members using WeakMaps</h2>
+
+      <p>Symbols failed because the data was still <b>on the object</b>. What if we keep the data <b>somewhere else</b>, in a lookup table that only the class can reach?</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>WeakMap</b> is a table of <b>object → value</b> pairs. You look up a value by giving it an object as the key. "Weak" means: when the key object is no longer used anywhere else, the WeakMap lets it (and its value) be <b>deleted from memory</b> automatically.</p>
+      </div>
+
+<pre data-run data-title="private-weakmap.js"><code>// Lives outside the class. If you don't export it, nobody else can reach it.
+const _balance = new WeakMap();
+
+class BankAccount {
+  constructor(balance) {
+    _balance.set(this, balance);            // key = this object, value = its balance
+  }
+  get balance() { return _balance.get(this); }
+  withdraw(amount) {
+    const current = _balance.get(this);
+    if (amount > current) throw new Error("Not enough money");
+    _balance.set(this, current - amount);
+  }
+}
+
+const a = new BankAccount(100);
+const b = new BankAccount(50);
+a.withdraw(30);
+console.log(a.balance, b.balance);           // 70 50: each object has its own row
+
+console.log(Object.keys(a));                 // [ ]
+console.log(Object.getOwnPropertySymbols(a));// [ ]: nothing on the object at all ✓
+console.log(Reflect.ownKeys(a));             // [ ]</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="The account objects hold no data; a WeakMap outside the objects maps each account to its balance">
+          <g class="c-blue">
+            <rect class="d-tint" x="30" y="40" width="160" height="56" rx="12"/>
+            <rect class="d-tint" x="30" y="140" width="160" height="56" rx="12"/>
+          </g>
+          <text class="d-strong d-center" x="110" y="66">a</text>
+          <text class="d-muted d-small d-center" x="110" y="86">(empty)</text>
+          <text class="d-strong d-center" x="110" y="166">b</text>
+          <text class="d-muted d-small d-center" x="110" y="186">(empty)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="340" y="30" width="300" height="180" rx="12"/></g>
+          <text class="d-strong" x="356" y="58">_balance  (a WeakMap)</text>
+          <path class="d-line d-thin" d="M356,72 L624,72"/>
+          <text class="d-mono d-small" x="356" y="96">key (object)</text>
+          <text class="d-mono d-small" x="520" y="96">value</text>
+          <path class="d-line d-thin" d="M356,106 L624,106"/>
+          <text class="d-mono" x="356" y="134">→ a</text>
+          <text class="d-mono" x="520" y="134">70</text>
+          <text class="d-mono" x="356" y="170">→ b</text>
+          <text class="d-mono" x="520" y="170">50</text>
+
+          <path d="M192,68 L352,128" style="stroke:var(--purple);stroke-width:1.6;fill:none;stroke-dasharray:6 5"/>
+          <path d="M192,168 L352,166" style="stroke:var(--purple);stroke-width:1.6;fill:none;stroke-dasharray:6 5"/>
+
+          <g class="c-green"><rect class="d-tint" x="680" y="60" width="160" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="760" y="88">class methods</text>
+          <text class="d-mono d-small d-center" x="760" y="114">can see _balance</text>
+          <text class="d-mono d-small d-center" x="760" y="138" style="fill:var(--red)">outside code</text>
+          <text class="d-mono d-small d-center" x="760" y="158" style="fill:var(--red)">can't 🔒</text>
+          <text class="d-muted d-small" x="30" y="236">If b is thrown away, its row disappears from the WeakMap too. A normal Map would keep b alive forever (a memory leak).</text>
+        </svg>
+        <figcaption><b>The data is not on the object at all.</b> It sits in a table that only the class's module can reach.</figcaption>
+      </figure>
+
+      <p>Having one WeakMap per property gets long. A common trick is <b>one WeakMap</b> that holds an object of all private things, including private methods:</p>
+
+<pre data-run data-title="weakmap-all-private.js"><code>const privates = new WeakMap();
+
+class Stopwatch {
+  constructor() {
+    privates.set(this, {
+      running: false,
+      duration: 0,
+      log: (msg) => `[stopwatch] ${msg}`,   // a "private method"
+    });
+  }
+  start() {
+    const p = privates.get(this);
+    p.running = true;
+    return p.log("started");
+  }
+  get running() { return privates.get(this).running; }
+}
+
+const sw = new Stopwatch();
+console.log(sw.start());   // [stopwatch] started
+console.log(sw.running);   // true
+console.log(sw);           // Stopwatch {}: nothing to see, nothing to change</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Why not a normal <code>Map</code>?</span>A <code>Map</code> holds its keys <b>strongly</b>: as long as the Map exists, every account you ever created stays in memory, even after your code stopped using it. That's a <b>memory leak</b>. A <code>WeakMap</code> doesn't keep keys alive, so it's safe. (A WeakMap also can't be looped over or counted, so nobody can list all the objects in it.)</div>
+
+      <p>WeakMaps give <b>real</b> privacy, but the code is noisy: <code>privates.get(this).running</code> everywhere. That's why JavaScript added a proper syntax for it.</p>
+
+      <!-- ======================================================
+           9. TRUE PRIVATE #FIELDS
+           ====================================================== -->
+      <h2 id="private-fields"><span class="sec-num">09</span> True Private #fields and #methods <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Put a <code>#</code> in front of a field or method name and it becomes <b>private</b>: only code <b>written inside the class body</b> can use it. Outside the class, it's not just hidden; trying to use it is a <b>syntax error</b>. The <code>#</code> is part of the name: <code>#balance</code> and <code>balance</code> are two different things.</p>
+      </div>
+
+<pre data-run data-title="private-fields.js"><code>class BankAccount {
+  #balance = 0;                     // private field (must be declared up here)
+  #history = [];
+
+  constructor(owner, balance) {
+    this.owner = owner;             // public
+    this.#deposit(balance, "opening");
+  }
+
+  get balance() { return this.#balance; }          // public, read-only window
+  get history() { return [...this.#history]; }     // a COPY, so callers can't change ours
+
+  withdraw(amount) {
+    if (amount > this.#balance) throw new Error("Not enough money");
+    this.#balance -= amount;
+    this.#history.push(`-${amount}`);
+  }
+
+  #deposit(amount, note) {          // private method: an internal helper
+    if (amount <= 0) throw new RangeError("Amount must be positive");
+    this.#balance += amount;
+    this.#history.push(`+${amount} (${note})`);
+  }
+}
+
+const acc = new BankAccount("Ann", 100);
+acc.withdraw(30);
+console.log(acc.balance, acc.history); // 70 [ '+100 (opening)', '-30' ]
+
+acc.balance = 1_000_000;               // no setter → ignored
+acc["#balance"] = 1_000_000;           // just a NORMAL property called "#balance"
+console.log(acc.balance);              // 70 ✅ the real one is untouched
+console.log(Object.keys(acc));         // [ 'owner', '#balance' ]: our fake one, not the real one
+
+// Writing acc.#balance out here is not even valid code:
+try {
+  eval("acc.#balance");
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="An instance has a public area anyone can use and a private area that only class methods can open">
+          <g class="c-blue"><rect class="d-tint" x="250" y="20" width="360" height="220" rx="14"/></g>
+          <text class="d-strong" x="268" y="48">acc</text>
+          <rect class="d-box" x="268" y="62" width="324" height="50" rx="8"/>
+          <text class="d-mono d-small" x="282" y="84">public:  owner: "Ann"</text>
+          <text class="d-muted d-small" x="282" y="102">anyone can read and write</text>
+          <g class="c-red"><rect class="d-tint" x="268" y="124" width="324" height="100" rx="8"/></g>
+          <text class="d-mono d-small" x="282" y="148">🔒 private:  #balance: 70</text>
+          <text class="d-mono d-small" x="282" y="170">              #history: [ … ]</text>
+          <text class="d-mono d-small" x="282" y="192">              #deposit()</text>
+          <text class="d-muted d-small" x="282" y="214">no key exists outside the class</text>
+
+          <g class="c-green"><rect class="d-tint" x="660" y="110" width="180" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="750" y="138">class methods</text>
+          <text class="d-mono d-small d-center" x="750" y="162">withdraw()</text>
+          <text class="d-mono d-small d-center" x="750" y="182">get balance()</text>
+          <path d="M658,160 L596,170" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <g class="c-orange"><rect class="d-tint" x="20" y="110" width="180" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="110" y="138">outside code</text>
+          <text class="d-mono d-small d-center" x="110" y="162">acc.owner ✓</text>
+          <text class="d-mono d-small d-center" x="110" y="182" style="fill:var(--red)">acc.#balance ✗</text>
+          <path d="M202,90 L264,88" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M202,170 L240,170" style="stroke:var(--red);stroke-width:2;fill:none"/>
+          <text class="d-strong" x="238" y="176" style="fill:var(--red)">✕</text>
+        </svg>
+        <figcaption><b>A locked room inside the object.</b> Only methods written in the class body have the key. Not <code>Object.keys</code>, not <code>JSON.stringify</code>, not even a child class.</figcaption>
+      </figure>
+
+      <h3 id="private-rules">Five rules of #private</h3>
+      <ol class="steps">
+        <li><strong>Declare before you use</strong>Every <code>#name</code> must be listed in the class body (<code>#balance = 0;</code> or just <code>#balance;</code>). You can't add a new private field later with <code>this.#extra = 1</code> unless it was declared.</li>
+        <li><strong>Private to the class, not to the object</strong>A method can read <code>#balance</code> of <b>another</b> object of the same class. That's how <code>equals(other)</code> and <code>clone()</code> work.</li>
+        <li><strong>Child classes can't see them</strong>A class that <code>extends BankAccount</code> can't write <code>this.#balance</code>. It must use the parent's public methods or getters.</li>
+        <li><strong>Wrong object = TypeError</strong>Calling a method that uses <code>#balance</code> on an object that doesn't have it throws. Use <code>#balance in obj</code> to check first.</li>
+        <li><strong>Static can be private too</strong><code>static #count = 0</code> is a private counter on the class itself.</li>
+      </ol>
+
+<pre data-run data-title="private-rules.js"><code>class Point {
+  #x; #y;                            // declared (they start as undefined)
+  static #created = 0;               // rule 5: private static
+
+  constructor(x, y) {
+    this.#x = x;
+    this.#y = y;
+    Point.#created++;
+  }
+
+  equals(other) {                    // rule 2: we can read ANOTHER point's #x
+    return this.#x === other.#x && this.#y === other.#y;
+  }
+
+  clone() { return new Point(this.#x, this.#y); }
+
+  static isPoint(value) {            // rule 4: the safe "brand check"
+    return #x in value;
+  }
+
+  static get created() { return Point.#created; }
+  toString() { return `(${this.#x}, ${this.#y})`; }
+}
+
+const p = new Point(1, 2);
+const q = p.clone();
+console.log(`${q}`, p.equals(q), p === q);  // (1, 2) true false
+console.log(Point.isPoint(p), Point.isPoint({ x: 1, y: 2 })); // true false
+console.log("points created:", Point.created); // 2
+
+try {
+  p.equals({ x: 1, y: 2 });          // rule 4: a look-alike has no #x
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: <code>#x in obj</code></span>This "ergonomic brand check" (ES2022) answers "was this object really made by my class?". It's stronger than <code>instanceof</code>, which can be fooled with <code>Object.create(Point.prototype)</code>, because private fields can only be added by the real constructor.</div>
+
+      <div class="callout note"><span class="callout-title">Where did my #fields go in the console?</span>The mini console on this page doesn't print private fields. Real browser DevTools <b>do</b> show them when you <code>console.log</code> an object, so you can debug. That is a feature of the debugger only; your code still can't reach them.</div>
+
+      <h3 id="privacy-compare">All the ways to hide data, compared</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Way</th><th>Really private?</th><th>Methods shared on prototype?</th><th>Easy to read?</th></tr>
+          <tr><td><code>_name</code> (Ch 3)</td><td>❌ Just a polite sign</td><td>✅</td><td>✅</td></tr>
+          <tr><td>Closure variables (Ch 2)</td><td>✅</td><td>❌ Each object gets its own methods</td><td>✅</td></tr>
+          <tr><td>Symbol keys</td><td>⚠️ Hidden, can be found</td><td>✅</td><td>🙂</td></tr>
+          <tr><td>WeakMap</td><td>✅</td><td>✅</td><td>❌ Noisy</td></tr>
+          <tr><td><b><code>#private</code></b></td><td>✅ Enforced by the language</td><td>✅</td><td>✅</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Modern default</span>For new code, use <code>#private</code> fields for internal data, and public <b>getters</b> when outside code needs to read it. Chapter 3's Stopwatch problem ("hidden but not private") is finally solved: you'll rebuild it in Exercise 2.</div>
+
+      <!-- ======================================================
+           10. INHERITANCE: EXTENDS & SUPER
+           ====================================================== -->
+      <h2 id="extends-super"><span class="sec-num">10</span> Inheritance: extends &amp; super</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>class Circle extends Shape</code> means "a Circle <b>is a</b> Shape": circles get every Shape method. Inside the child, <code>super</code> means "<b>my parent</b>". <code>super(color)</code> runs the parent's constructor; <code>super.describe()</code> runs the parent's version of a method.</p>
+      </div>
+
+      <p>Remember Chapter 4's 4-step recipe? Here's all of it, in classes:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Chapter 4 (by hand)</span>
+<pre data-title="inherit-by-hand.js"><code>function Shape(color) {
+  this.color = color;
+}
+Shape.prototype.describe = function () {
+  return `a ${this.color} shape`;
+};
+
+function Circle(radius, color) {
+  Shape.call(this, color);          // 1
+  this.radius = radius;
+}
+Circle.prototype =
+  Object.create(Shape.prototype);   // 2
+Circle.prototype.constructor =
+  Circle;                           // 3
+Object.setPrototypeOf(Circle, Shape);
+Circle.prototype.draw =             // 4
+  function () { return "⚪"; };</code></pre>
+        </div>
+        <div class="good"><span class="label">Chapter 5 (class)</span>
+<pre data-title="inherit-class.js"><code>class Shape {
+  constructor(color) {
+    this.color = color;
+  }
+  describe() {
+    return `a ${this.color} shape`;
+  }
+}
+
+class Circle extends Shape {        // 2, 3 + statics
+  constructor(radius, color) {
+    super(color);                   // 1
+    this.radius = radius;
+  }
+  draw() { return "⚪"; }            // 4
+}</code></pre>
+        </div>
+      </div>
+
+<pre data-run data-title="extends-check.js"><code>class Shape {
+  constructor(color) { this.color = color; }
+  describe() { return `a ${this.color} shape`; }
+  static isShape(x) { return x instanceof Shape; }
+}
+
+class Circle extends Shape {
+  constructor(radius, color) {
+    super(color);
+    this.radius = radius;
+  }
+  draw() { return "⚪"; }
+}
+
+const c = new Circle(1, "red");
+console.log(c.describe());                                  // inherited method
+console.log(c);                                             // Circle { color: 'red', radius: 1 }
+console.log(c instanceof Circle, c instanceof Shape);       // true true
+console.log(c.constructor === Circle);                      // true: reset done for you
+console.log(Object.getPrototypeOf(Circle.prototype) === Shape.prototype); // chain 2 ✓
+console.log(Object.getPrototypeOf(Circle) === Shape);       // chain 1 (statics) ✓
+console.log(Circle.isShape(c));                             // true: static inherited</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" role="img" aria-label="extends builds two chains: Circle to Shape for static members, and Circle.prototype to Shape.prototype for methods">
+          <text class="d-strong" x="20" y="28">Chain 1: the classes (static members)</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="20" y="44" width="170" height="50" rx="10"/>
+            <rect class="d-tint" x="260" y="44" width="170" height="50" rx="10"/>
+            <rect class="d-tint" x="500" y="44" width="200" height="50" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="105" y="74">Circle</text>
+          <text class="d-mono d-center" x="345" y="74">Shape</text>
+          <text class="d-mono d-center" x="600" y="74">Function.prototype</text>
+          <path d="M192,69 L256,69" style="stroke:var(--orange);stroke-width:2.4;fill:none;marker-end:url(#arrow-orange)"/>
+          <path class="d-line d-arrow" d="M432,69 L496,69"/>
+          <text class="d-muted d-small" x="200" y="112">Circle.isShape → found on Shape</text>
+
+          <text class="d-strong" x="20" y="152">Chain 2: the prototypes (instance methods)</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="168" width="110" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="75" y="198">c</text>
+          <g class="c-green"><rect class="d-tint" x="170" y="168" width="170" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="255" y="198">Circle.prototype</text>
+          <g class="c-purple"><rect class="d-tint" x="380" y="168" width="170" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="465" y="198">Shape.prototype</text>
+          <g class="c-orange"><rect class="d-tint" x="590" y="168" width="170" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="675" y="198">Object.prototype</text>
+          <path class="d-line d-arrow" d="M132,193 L166,193"/>
+          <path d="M342,193 L376,193" style="stroke:var(--purple);stroke-width:2.4;fill:none;marker-end:url(#arrow-purple)"/>
+          <path class="d-line d-arrow" d="M552,193 L586,193"/>
+          <text class="d-muted d-small" x="170" y="242">c.describe → found on Shape.prototype</text>
+          <text class="d-muted d-small" x="20" y="262">The two thick links are what "extends" creates. You built both by hand in Chapter 4.</text>
+        </svg>
+        <figcaption><b>One keyword, two links.</b> <code>extends</code> links the prototypes (for methods) <b>and</b> the classes themselves (for static members).</figcaption>
+      </figure>
+
+      <h3 id="super-rules">The rules of <code>super()</code></h3>
+
+<pre data-run data-title="super-rules.js"><code>class Shape {
+  constructor(color) { this.color = color; }
+}
+
+// Rule 1: in a child constructor, call super() BEFORE using "this"
+class BadCircle extends Shape {
+  constructor(radius, color) {
+    this.radius = radius;          // ❌ "this" doesn't exist yet
+    super(color);
+  }
+}
+try {
+  new BadCircle(1, "red");
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}
+
+// Rule 2: no constructor? JavaScript writes one for you:
+//         constructor(...args) { super(...args); }
+class Square extends Shape {
+  area() { return "?"; }
+}
+console.log(new Square("blue").color); // blue: all arguments were passed up</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">Why must the parent go first?</span>Think of building a house. The parent class pours the <b>foundation</b> (it creates the object), and the child adds the <b>rooms</b>. You can't hang a picture on a wall that doesn't exist yet. In a child class, <code>super()</code> is the moment the object is created, so <code>this</code> exists only after it.</div>
+
+      <h3 id="build-order">What happens during <code>new Circle()</code>, step by step</h3>
+      <p>With fields in both classes, the order is precise. Run this and follow the numbers:</p>
+
+<pre data-run data-title="build-order.js"><code>const log = (msg) => { console.log(msg); return msg; };
+
+class Shape {
+  shapeField = log("2. Shape's fields are created");
+  constructor() {
+    log("3. Shape's constructor body runs");
+  }
+}
+
+class Circle extends Shape {
+  circleField = log("4. Circle's fields are created (right after super returns)");
+  constructor() {
+    log("1. Circle's constructor starts, then calls super()");
+    super();
+    log("5. Circle's constructor continues after super()");
+  }
+}
+
+new Circle();</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 150" role="img" aria-label="Order of construction: child constructor starts, super runs parent fields then parent body, then child fields, then the rest of the child constructor">
+          <g class="c-green"><rect class="d-tint" x="10" y="30" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="85" y="58">1. Circle()</text>
+          <text class="d-mono d-small d-center" x="85" y="80">calls super()</text>
+          <g class="c-purple"><rect class="d-tint" x="185" y="30" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="260" y="58">2. Shape</text>
+          <text class="d-mono d-small d-center" x="260" y="80">fields</text>
+          <g class="c-purple"><rect class="d-tint" x="360" y="30" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="435" y="58">3. Shape</text>
+          <text class="d-mono d-small d-center" x="435" y="80">constructor body</text>
+          <g class="c-green"><rect class="d-tint" x="535" y="30" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="610" y="58">4. Circle</text>
+          <text class="d-mono d-small d-center" x="610" y="80">fields</text>
+          <g class="c-green"><rect class="d-tint" x="710" y="30" width="140" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="780" y="58">5. Circle</text>
+          <text class="d-mono d-small d-center" x="780" y="80">rest of body</text>
+          <path class="d-line d-arrow" d="M162,65 L181,65"/>
+          <path class="d-line d-arrow" d="M337,65 L356,65"/>
+          <path class="d-line d-arrow" d="M512,65 L531,65"/>
+          <path class="d-line d-arrow" d="M687,65 L706,65"/>
+          <text class="d-muted d-small d-center" x="350" y="128">inside super() →  parent is fully built before the child adds anything  ← after super()</text>
+        </svg>
+        <figcaption><b>Parent first, child second.</b> The child's fields don't exist while the parent constructor is running.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">A real-world trap that follows from this order</span>If a parent constructor calls a method that the child overrides, the child's version runs <b>before the child's fields exist</b>:
+<pre data-run data-title="parent-calls-override.js"><code>class Widget {
+  constructor() {
+    this.html = this.render();           // calls the CHILD's render...
+  }
+  render() { return "&lt;div&gt;&lt;/div&gt;"; }
+}
+
+class Button extends Widget {
+  label = "Save";                        // ...but this field is created at step 4
+  render() { return `&lt;button&gt;${this.label}&lt;/button&gt;`; }
+}
+
+console.log(new Button().html);          // &lt;button&gt;undefined&lt;/button&gt; 😱</code></pre>
+      <b>Rule:</b> don't call overridable methods from a constructor. Call them later (for example, in a separate <code>init()</code> or when the object is first used).</div>
+
+      <!-- ======================================================
+           11. METHOD OVERRIDING
+           ====================================================== -->
+      <h2 id="method-overriding"><span class="sec-num">11</span> Method Overriding</h2>
+
+      <p><b>Overriding</b> works exactly like Chapter 4: a child method with the <b>same name</b> shadows the parent's one, because the lookup finds the child's first. The only new thing is <code>super.method()</code>, a clean way to call the parent's version.</p>
+
+<pre data-run data-title="override-super.js"><code>class Shape {
+  constructor(color) { this.color = color; }
+  describe() { return `a ${this.color} shape`; }
+  area() { return 0; }
+}
+
+class Circle extends Shape {
+  constructor(radius, color) {
+    super(color);
+    this.radius = radius;
+  }
+  // Override: replace completely
+  area() { return +(Math.PI * this.radius ** 2).toFixed(2); }
+
+  // Override AND reuse: extend the parent's version
+  describe() {
+    return `${super.describe()} (a circle, r=${this.radius})`;
+  }
+}
+
+class Square extends Shape {
+  constructor(size, color) { super(color); this.size = size; }
+  area() { return this.size ** 2; }
+}
+
+const shapes = [new Circle(1, "red"), new Square(2, "blue"), new Shape("green")];
+for (const s of shapes) {
+  console.log(s.describe().padEnd(36), "area:", s.area()); // polymorphism in action
+}</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>You want to…</th><th>Chapter 4 (by hand)</th><th>Chapter 5 (class)</th></tr>
+          <tr><td>Run the parent constructor</td><td><code>Shape.call(this, color)</code></td><td><code>super(color)</code></td></tr>
+          <tr><td>Call the parent's method</td><td><code>Shape.prototype.describe.call(this)</code></td><td><code>super.describe()</code></td></tr>
+          <tr><td>Call the parent's static method</td><td><code>Shape.create.call(this)</code></td><td><code>super.create()</code> (inside a static method)</td></tr>
+        </table>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How does <code>super</code> know who the parent is?</span>Each method remembers <b>the object it was defined in</b> (its "home object"). <code>super.describe</code> means "look for <code>describe</code> starting from the <b>parent</b> of my home object", and call it with the current <code>this</code>. That's why <code>super</code> works only inside class methods (and object literal methods), not in normal functions. It's also why an arrow-function <b>field</b> can't be reached with <code>super</code>: it isn't on any prototype.</div>
+
+      <h3 id="override-builtin">Overriding <code>toString</code> and friends</h3>
+<pre data-run data-title="override-tostring.js"><code>class Money {
+  #cents;
+  constructor(cents) { this.#cents = cents; }
+  toString() { return `$${(this.#cents / 100).toFixed(2)}`; }  // used by `${…}` and String()
+  valueOf() { return this.#cents; }                             // used by math and &lt; &gt;
+  toJSON() { return { cents: this.#cents }; }                   // used by JSON.stringify
+}
+
+const price = new Money(1999);
+const tip = new Money(300);
+console.log(`Total: ${price}`);          // Total: $19.99
+console.log(price > tip);                // true: compares valueOf()
+console.log(JSON.stringify({ price }));  // {"price":{"cents":1999}}</code></pre>
+
+      <h3 id="class-mixins">Class mixins: <code>(Base) =&gt; class extends Base</code></h3>
+      <p>Chapter 4 promised another mixin style. A class can only <code>extends</code> <b>one</b> parent. But <code>extends</code> accepts any <b>expression</b>, even a function call that <b>returns a class</b>. So we write small functions that take a class and return a new child of it, with one ability added:</p>
+
+<pre data-run data-title="class-mixins.js"><code>class Animal {
+  constructor(name) { this.name = name; }
+  eat() { return `${this.name} eats 🍞`; }
+}
+
+// Each mixin: a function from a class to a NEW class that extends it
+const CanSwim = (Base) => class extends Base {
+  swim() { return `${this.name} swims 🏊`; }
+};
+const CanFly = (Base) => class extends Base {
+  fly() { return `${this.name} flies 🕊️`; }
+  describe() { return `${super.describe?.() ?? this.name}, can fly`; } // super works!
+};
+
+class Duck extends CanFly(CanSwim(Animal)) {}
+class Penguin extends CanSwim(Animal) {}
+
+const donald = new Duck("Donald");
+const pingu = new Penguin("Pingu");
+console.log(donald.eat(), "|", donald.swim(), "|", donald.fly());
+console.log(typeof pingu.fly);               // "undefined" 🐧 no flying
+console.log(donald instanceof Animal);       // true: a real prototype chain
+console.log(donald.describe());              // Donald, can fly</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 150" role="img" aria-label="Duck links to an anonymous class with fly, which links to an anonymous class with swim, which links to Animal">
+          <g class="c-blue"><rect class="d-tint" x="10" y="40" width="130" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="75" y="68">Duck</text>
+          <text class="d-mono d-small d-center" x="75" y="90">(empty)</text>
+          <g class="c-green"><rect class="d-tint" x="200" y="40" width="180" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="290" y="68">CanFly(…) class</text>
+          <text class="d-mono d-small d-center" x="290" y="90">fly()  describe()</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="40" width="180" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="530" y="68">CanSwim(…) class</text>
+          <text class="d-mono d-small d-center" x="530" y="90">swim()</text>
+          <g class="c-purple"><rect class="d-tint" x="680" y="40" width="170" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="765" y="68">Animal</text>
+          <text class="d-mono d-small d-center" x="765" y="90">eat()</text>
+          <path class="d-line d-arrow" d="M142,72 L196,72"/>
+          <path class="d-line d-arrow" d="M382,72 L436,72"/>
+          <path class="d-line d-arrow" d="M622,72 L676,72"/>
+          <text class="d-muted d-center" x="430" y="136">Not copied like Chapter 4's Object.assign mixins: each ability is a real link in the chain.</text>
+        </svg>
+        <figcaption><b>A chain made from functions.</b> <code>CanFly(CanSwim(Animal))</code> builds the chain from the inside out.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Copy mixins vs class mixins</span><b>Object.assign mixins</b> (Chapter 4) copy methods onto one prototype: simple, flat, but no <code>super</code>. <b>Class mixins</b> build a real chain: you get <code>super</code> and <code>instanceof Animal</code>, but deep chains are harder to debug. Both are tools for "CAN-DO" abilities; keep each mixin small.</div>
+
+      <!-- ======================================================
+           12. ABSTRACT CLASSES & NEW.TARGET
+           ====================================================== -->
+      <h2 id="abstract"><span class="sec-num">12</span> Abstract Classes &amp; new.target <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>abstract class</b> is a parent class that is only meant to be <b>extended</b>, never created directly. "Shape" is a good example: you can draw a circle or a square, but not "a shape". An <b>abstract method</b> is a method the parent <b>names</b> but every child <b>must</b> write itself.</p>
+      </div>
+
+      <p>Some languages (Java, C#, TypeScript) have an <code>abstract</code> keyword. JavaScript doesn't, but we can build the same safety with <code>new.target</code>.</p>
+
+      <div class="define">
+        <span class="term">new.target</span>
+        <p>Inside a constructor, <code>new.target</code> is <b>the class that <code>new</code> was called on</b>. For <code>new Circle()</code>, it's <code>Circle</code>, even while the <b>parent's</b> constructor is running.</p>
+      </div>
+
+<pre data-run data-title="abstract-class.js"><code>class Shape {
+  constructor(name) {
+    console.log(`new.target is ${new.target.name}`);
+    if (new.target === Shape) {
+      throw new TypeError("Shape is abstract: create a Circle or a Square instead");
+    }
+    this.name = name;
+  }
+
+  // "abstract" method: children MUST override it
+  area() {
+    throw new Error(`${this.constructor.name} must implement area()`);
+  }
+
+  // a normal method that USES the abstract one
+  report() { return `${this.name}: area ${this.area()}`; }
+}
+
+class Square extends Shape {
+  constructor(size) { super("square"); this.size = size; }
+  area() { return this.size ** 2; }
+}
+class Triangle extends Shape {
+  constructor() { super("triangle"); }   // forgot area()!
+}
+
+console.log(new Square(3).report());
+
+try { new Shape("blob"); }
+catch (e) { console.log("❌", e.message); }
+
+try { new Triangle().report(); }
+catch (e) { console.log("❌", e.message); }</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="new Square calls Square's constructor, which calls super into Shape's constructor; inside it new.target is still Square">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="150" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="95">new Square(3)</text>
+          <g class="c-green"><rect class="d-tint" x="240" y="50" width="220" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="350" y="78">Square constructor</text>
+          <text class="d-mono d-small d-center" x="350" y="104">new.target = Square</text>
+          <g class="c-purple"><rect class="d-tint" x="530" y="50" width="310" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="685" y="78">Shape constructor (via super)</text>
+          <text class="d-mono d-small d-center" x="685" y="104">new.target = Square  ← still!</text>
+          <path class="d-line d-arrow" d="M172,90 L236,90"/>
+          <path class="d-line d-arrow" d="M462,90 L526,90"/>
+          <text class="d-mono d-small" x="20" y="166">new Shape()   → new.target === Shape → throw ✋</text>
+          <text class="d-mono d-small" x="20" y="188">new Square()  → new.target === Square → allowed ✓</text>
+        </svg>
+        <figcaption><b><code>new.target</code> remembers who you asked for.</b> That's how the parent can tell "someone is making me directly" from "a child is calling super()".</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Fail early</span>The <code>Triangle</code> error above only appears when someone calls <code>area()</code>. To catch a missing method <b>at creation time</b>, check in the constructor: <code>if (this.area === Shape.prototype.area) throw new Error(…)</code>. And if you want these checks done before the code even runs, that's what <b>TypeScript</b>'s <code>abstract</code> keyword gives you (see Chapter 9's "What to learn next").</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: <code>new.target</code> in normal functions</span>In a normal function, <code>new.target</code> is <code>undefined</code> when the function is called <b>without</b> <code>new</code>. Before classes existed, libraries used this to fix the "forgot <code>new</code>" bug: <code>if (!new.target) return new Circle(radius);</code>. Classes don't need it: they throw by themselves.</div>
+
+      <!-- ======================================================
+           13. EXTENDING BUILT-INS
+           ====================================================== -->
+      <h2 id="extending-builtins"><span class="sec-num">13</span> Extending Built-ins: Error &amp; Array <span class="badge new">new</span></h2>
+
+      <p>Chapter 3 said: <b>never add methods to built-in prototypes</b> like <code>Array.prototype</code>. It also promised a safe alternative: make <b>your own</b> child class. Your methods are added only to your class, and every normal array stays untouched.</p>
+
+      <h3 id="custom-errors">Custom errors: the most useful subclass you'll ever write</h3>
+      <p>When something goes wrong, a plain <code>Error</code> only has a message. A custom error class adds a <b>name you can check</b> and <b>extra data</b>:</p>
+
+<pre data-run data-title="custom-errors.js"><code>class AppError extends Error {
+  constructor(message, options) {
+    super(message, options);            // options can hold { cause }
+    this.name = new.target.name;        // "ValidationError", "NotFoundError", …
+  }
+}
+
+class ValidationError extends AppError {
+  constructor(field, message) {
+    super(`${field}: ${message}`);
+    this.field = field;                 // extra data for the caller
+  }
+}
+
+class NotFoundError extends AppError {}
+
+function saveUser(user) {
+  if (!user.email.includes("@")) throw new ValidationError("email", "must contain @");
+  if (user.id === 404) throw new NotFoundError(`No user with id ${user.id}`);
+  return "saved ✓";
+}
+
+for (const user of [{ id: 1, email: "a@b.c" }, { id: 2, email: "nope" }, { id: 404, email: "x@y.z" }]) {
+  try {
+    console.log(saveUser(user));
+  } catch (e) {
+    if (e instanceof ValidationError) console.warn(`Fix the "${e.field}" field →`, e.message);
+    else if (e instanceof NotFoundError) console.warn("404 →", e.message);
+    else throw e;                       // not ours: let it go up
+  }
+}
+
+const e = new ValidationError("age", "too low");
+console.log(e instanceof ValidationError, e instanceof AppError, e instanceof Error); // true true true
+console.log(String(e));                 // ValidationError: age: too low</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Wrap low-level errors with <code>cause</code></span>When you catch an error and throw a nicer one, keep the original: <code>throw new AppError("Could not load the profile", { cause: err })</code>. Later, <code>e.cause</code> holds the first error, so nothing is lost when you debug.</div>
+
+      <h3 id="extend-array">Extending Array</h3>
+<pre data-run data-title="extend-array.js"><code>class List extends Array {
+  get first() { return this[0]; }
+  get last() { return this[this.length - 1]; }
+  sum() { return this.reduce((total, n) => total + n, 0); }
+}
+
+const nums = List.from([4, 8, 15, 16]);  // static methods are inherited too
+console.log(nums.first, nums.last, nums.sum()); // 4 16 43
+console.log(nums.length, Array.isArray(nums));  // 4 true: still a real array
+
+const big = nums.filter((n) => n > 5);   // built-in methods return a List, not an Array!
+console.log(big instanceof List, big.sum()); // true 39
+
+console.log(typeof [1, 2].sum);          // "undefined": normal arrays are untouched ✓
+
+// ⚠️ Same quirk as Array: ONE number means "length", not "an item"
+console.log(new List(3).length, List.of(3).length); // 3 1</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why did <code>filter</code> return a <code>List</code>?</span>Array methods that create a new array (<code>map</code>, <code>filter</code>, <code>slice</code>, …) ask <code>this.constructor</code> which class to use. That check goes through a special key called <code>Symbol.species</code>, which you'll meet in Chapter 7. This is one of the things the old function way could <b>not</b> do properly: <code>class extends Array</code> is real, not just sugar.</div>
+
+      <div class="callout warn"><span class="callout-title">Extend when you ADD, compose when you RESTRICT</span>A <code>List</code> that adds <code>sum()</code> is a fine subclass: it is still a full array. But a <code>Stack</code> that should only allow <code>push</code> and <code>pop</code> should <b>not</b> extend <code>Array</code>, because it would inherit <code>splice</code>, <code>shift</code>, <code>sort</code> and 30 other ways to break the rules. A stack <b>has</b> an array inside (a private one). That's exactly Exercise 1.</div>
+
+      <!-- ======================================================
+           14. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">14</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧱 Class anatomy</h4>
+<pre><code>class Circle extends Shape {
+  static count = 0;       // on the class
+  static #secret = 1;     // private static
+  radius = 1;             // own field
+  #id;                    // private field
+  static { /* runs once */ }
+  constructor(r, color) {
+    super(color);         // before "this"!
+    this.radius = r;
+  }
+  draw() {}               // on the prototype
+  get area() {}           // getter
+  set area(v) {}          // setter
+  #check() {}             // private method
+  static create() {}      // static method
+}</code></pre></div>
+        <div class="card"><h4>📏 Classes are strict</h4><ul>
+          <li>Must call with <code>new</code>, or <code>TypeError</code></li>
+          <li>Class body is always <b>strict mode</b></li>
+          <li>Methods are non-enumerable (hidden from <code>for...in</code>)</li>
+          <li>Hoisted but in the <b>TDZ</b>: declare before use</li>
+          <li>Declare parents before children</li>
+          <li><code>typeof Circle === "function"</code></li>
+        </ul></div>
+        <div class="card"><h4>🎯 Keeping <code>this</code></h4>
+<pre><code>// lost: no dot at call time
+btn.onClick(counter.inc);        // ❌
+// fix 1: arrow wrapper
+btn.onClick(() =&gt; counter.inc()); // ✅
+// fix 2: bind in constructor
+this.inc = this.inc.bind(this);
+// fix 3: arrow field (own copy)
+inc = () =&gt; { this.count++; };</code></pre></div>
+        <div class="card"><h4>📦 Fields vs methods</h4><ul>
+          <li><code>x = 0;</code> → own property, new copy per object</li>
+          <li><code>m() {}</code> → one shared copy on the prototype</li>
+          <li>Base class: fields run before the constructor body</li>
+          <li>Child class: fields run right after <code>super()</code></li>
+          <li>Don't call overridable methods from a constructor</li>
+        </ul></div>
+        <div class="card"><h4>🔒 Hiding data (weak → strong)</h4><ul>
+          <li><code>_name</code>: a polite sign only</li>
+          <li><code>Symbol()</code> key: hidden, found by <code>getOwnPropertySymbols</code></li>
+          <li><code>WeakMap</code>: private, but noisy</li>
+          <li><b><code>#name</code></b>: private, enforced, clean ✅</li>
+          <li><code>#x in obj</code>: "was it made by my class?"</li>
+          <li>Child classes can't see the parent's <code>#fields</code></li>
+        </ul></div>
+        <div class="card"><h4>⚡ Static</h4><ul>
+          <li>Belongs to the class: <code>Circle.compare(a, b)</code></li>
+          <li>For factories, helpers, constants, counters</li>
+          <li>Instances can't see static members</li>
+          <li><code>this</code> in a static method = the class</li>
+          <li>Static members are inherited by child classes</li>
+        </ul></div>
+        <div class="card"><h4>👪 extends &amp; super</h4>
+<pre><code>super(args)        // parent constructor
+super.describe()   // parent's method
+// no constructor written? you get:
+constructor(...a) { super(...a); }
+// class mixin:
+const CanFly = (B) =&gt; class extends B {
+  fly() {}
+};
+class Duck extends CanFly(Animal) {}</code></pre></div>
+        <div class="card"><h4>🧩 Abstract &amp; built-ins</h4>
+<pre><code>constructor() {
+  if (new.target === Shape)
+    throw new TypeError("abstract");
+}
+class AppError extends Error {
+  constructor(msg, opts) {
+    super(msg, opts);   // { cause }
+    this.name = new.target.name;
+  }
+}
+class List extends Array {} // map → List</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           15. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">15</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does <code>typeof Circle</code> print for <code>class Circle {}</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>"class"</code></button>
+            <button class="opt"><code>"object"</code></button>
+            <button class="opt" data-correct><code>"function"</code></button>
+            <button class="opt"><code>"prototype"</code></button>
+          </div>
+          <div class="explain">A class is a special kind of function: the constructor. Its methods live on <code>Circle.prototype</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Where does a method like <code>draw() {…}</code>, written in a class body, end up?</p>
+          <div class="opts">
+            <button class="opt">On every instance, as an own property</button>
+            <button class="opt" data-correct>On <code>Circle.prototype</code>, shared by all instances</button>
+            <button class="opt">On the <code>Circle</code> function itself</button>
+            <button class="opt">In a hidden WeakMap</button>
+          </div>
+          <div class="explain">Normal methods go on the prototype, once. Static methods go on the class; fields go on each instance.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens when this runs? <code>const c = new Circle(1); class Circle { constructor(r) { this.r = r; } }</code></p>
+          <div class="opts">
+            <button class="opt">It works, because classes are hoisted</button>
+            <button class="opt"><code>c</code> is <code>undefined</code></button>
+            <button class="opt" data-correct><code>ReferenceError</code>: Circle is in its temporal dead zone</button>
+            <button class="opt"><code>TypeError</code>: Circle is not a constructor</button>
+          </div>
+          <div class="explain">The name is reserved from the start of the block but only filled in when the class line runs. Using it earlier throws, just like <code>let</code> and <code>const</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In a class, <code>const f = counter.increment; f();</code> fails. Why?</p>
+          <div class="opts">
+            <button class="opt">Class methods can't be stored in variables</button>
+            <button class="opt" data-correct>With no dot, <code>this</code> is <code>undefined</code> (class code is strict mode), so <code>this.count</code> throws</button>
+            <button class="opt"><code>this</code> becomes the global object</button>
+            <button class="opt"><code>increment</code> is private</button>
+          </div>
+          <div class="explain"><code>this</code> is decided at call time by the object before the dot. Fix it with an arrow wrapper, <code>bind</code>, or an arrow-function field.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You write <code>handle = () =&gt; { … }</code> as a class field. Which is true?</p>
+          <div class="opts">
+            <button class="opt">It is stored once on the prototype</button>
+            <button class="opt">A child class can call it with <code>super.handle()</code></button>
+            <button class="opt" data-correct>Each instance gets its own copy, with <code>this</code> fixed to that instance</button>
+            <button class="opt">It can't use <code>this</code> at all</button>
+          </div>
+          <div class="explain">Fields are created per instance. The arrow function takes <code>this</code> from where it was made, the new object, so it never gets lost. The cost: one copy per object, and no <code>super</code> access.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>static compare(a, b)</code> in <code>Circle</code>, what is <code>new Circle(1).compare</code>?</p>
+          <div class="opts">
+            <button class="opt">The compare function</button>
+            <button class="opt" data-correct><code>undefined</code></button>
+            <button class="opt">A <code>SyntaxError</code></button>
+            <button class="opt">A bound copy of compare</button>
+          </div>
+          <div class="explain">Static members live on the <code>Circle</code> function. An instance's chain is instance → <code>Circle.prototype</code> → <code>Object.prototype</code>, which never passes through <code>Circle</code> itself.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which way of hiding data is truly private <b>and</b> enforced by the language itself?</p>
+          <div class="opts">
+            <button class="opt">An underscore: <code>this._balance</code></button>
+            <button class="opt">A Symbol key: <code>this[_balance]</code></button>
+            <button class="opt" data-correct>A private field: <code>this.#balance</code></button>
+            <button class="opt"><code>Object.defineProperty</code> with <code>enumerable: false</code></button>
+          </div>
+          <div class="explain">Underscores and non-enumerable properties can be read by anyone; Symbol keys can be found with <code>Object.getOwnPropertySymbols</code>. Using <code>#balance</code> outside the class is a <code>SyntaxError</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>class Circle extends Shape</code>, the constructor does <code>this.r = r;</code> and then <code>super(color);</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">It works fine</button>
+            <button class="opt"><code>r</code> is set on the Shape instead</button>
+            <button class="opt" data-correct><code>ReferenceError</code>: you must call <code>super()</code> before using <code>this</code></button>
+            <button class="opt">The Shape constructor is skipped</button>
+          </div>
+          <div class="explain">In a child class, the object is created by the parent, inside <code>super()</code>. Before that, <code>this</code> doesn't exist.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Inside <code>Shape</code>'s constructor, what is <code>new.target</code> when you run <code>new Square(2)</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>Shape</code></button>
+            <button class="opt" data-correct><code>Square</code></button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">The new square object</button>
+          </div>
+          <div class="explain"><code>new.target</code> is the class <code>new</code> was called on, even in the parent's constructor. That's how an abstract class can allow <code>new Square()</code> but block <code>new Shape()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">For <code>class List extends Array {}</code>, what does <code>List.from([1, 2, 3]).map(x =&gt; x * 2)</code> return?</p>
+          <div class="opts">
+            <button class="opt">A plain <code>Array</code></button>
+            <button class="opt" data-correct>A <code>List</code></button>
+            <button class="opt">A <code>TypeError</code></button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain">Array methods that make new arrays use the object's own class (through <code>Symbol.species</code>), so you keep your extra methods.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is <code>class Stack extends Array</code> a poor design?</p>
+          <div class="opts">
+            <button class="opt">Arrays can't be extended</button>
+            <button class="opt">It would be slower</button>
+            <button class="opt" data-correct>The stack would inherit <code>splice</code>, <code>shift</code>, <code>sort</code>… which break the "only push/pop" rule</button>
+            <button class="opt"><code>push</code> and <code>pop</code> don't work in subclasses</button>
+          </div>
+          <div class="explain">Extend when you <b>add</b> behavior; compose when you <b>restrict</b> it. A stack should <b>have</b> a private array, not <b>be</b> one.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           16. EXERCISE 1: STACK
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">16</span> Exercise 1: Stack</h2>
+
+      <div class="define">
+        <span class="term">What is a stack?</span>
+        <p>A <b>stack</b> is a list where you can only add or remove items <b>at the top</b>, like a pile of plates. The last plate you put on is the first one you take off ("Last In, First Out", or LIFO). Your browser's Back button and the "undo" feature in editors are stacks.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="A stack of three plates: push adds to the top, pop and peek use the top">
+          <g class="c-blue">
+            <rect class="d-tint" x="330" y="150" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="330" y="106" width="200" height="40" rx="8"/>
+          </g>
+          <g class="c-green"><rect class="d-tint" x="330" y="62" width="200" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="430" y="175">"a"   (bottom)</text>
+          <text class="d-mono d-center" x="430" y="131">"b"</text>
+          <text class="d-mono d-center" x="430" y="87">"c"   (top)</text>
+          <path class="d-line" d="M320,60 L320,194 L540,194 L540,60"/>
+
+          <text class="d-mono" x="110" y="40">push("d")</text>
+          <path d="M180,48 L326,74" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-mono" x="640" y="40">pop() → "c"</text>
+          <path d="M534,74 L640,48" style="stroke:var(--orange);stroke-width:2;fill:none;marker-end:url(#arrow-orange)"/>
+          <text class="d-mono" x="640" y="100">peek() → "c"  (stays)</text>
+          <text class="d-mono" x="640" y="140">size → 3</text>
+          <text class="d-muted d-small" x="20" y="214">#items is private: nobody can reach in and take the middle plate.</text>
+        </svg>
+        <figcaption><b>Only the top is reachable.</b> A private array inside, a small public API outside.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>EmptyStackError</code> extends <code>Error</code>; its <code>name</code> is <code>"EmptyStackError"</code></li>
+          <li><code>Stack</code> keeps items in a <b>private</b> <code>#items</code> array (no <code>extends Array</code>!)</li>
+          <li><code>push(item)</code> adds to the top and returns <code>this</code> (so calls can chain)</li>
+          <li><code>pop()</code> removes and returns the top; <code>peek()</code> returns it without removing</li>
+          <li>Both throw <code>EmptyStackError("Stack is empty")</code> when empty</li>
+          <li>Getters <code>size</code> and <code>isEmpty</code>; <code>toArray()</code> returns a <b>copy</b>, bottom to top</li>
+          <li><code>static from(list)</code> makes a stack from an array</li>
+          <li><code>Object.keys(stack)</code> must be empty</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li><code>#items = [];</code> as a field gives every stack its own array</li>
+          <li>The top of the stack = the <b>end</b> of the array: <code>push</code> / <code>pop</code> / <code>.at(-1)</code></li>
+          <li>Write a private helper <code>#ensureNotEmpty()</code> and use it in <code>pop</code> and <code>peek</code></li>
+          <li>Set the error name with <code>this.name = "EmptyStackError"</code> (or <code>new.target.name</code>)</li>
+          <li>In <code>static from</code>, <code>this</code> is the class: <code>const s = new this();</code></li>
+          <li>Copy an array with <code>[...array]</code></li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="stack-starter.js"><code>// ---------- your code ----------
+class EmptyStackError extends Error {
+  // TODO: set the name
+}
+
+class Stack {
+  // TODO: private #items field
+
+  // TODO: push(item), pop(), peek()
+  // TODO: get size, get isEmpty
+  // TODO: toArray(), static from(list)
+  // TODO (bonus): a private #ensureNotEmpty() helper
+}
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =>
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+const errorOf = (fn) => { try { fn(); return "no error"; } catch (e) { return `${e.name}: ${e.message}`; } };
+try {
+  const s = new Stack();
+  check("starts empty", s.isEmpty, true);
+  s.push("a").push("b").push("c");
+  check("push chains", s.size, 3);
+  check("peek", s.peek(), "c");
+  check("peek keeps it", s.size, 3);
+  check("pop", s.pop(), "c");
+  check("size after pop", s.size, 2);
+  check("toArray", s.toArray().join(","), "a,b");
+  s.toArray().push("hacked");
+  check("toArray is a copy", s.size, 2);
+  check("no public data", Object.keys(s).length, 0);
+  s.size = 99;
+  check("size is read-only", s.size, 2);
+  s.pop(); s.pop();
+  check("pop empty", errorOf(() => s.pop()), "EmptyStackError: Stack is empty");
+  check("peek empty", errorOf(() => s.peek()), "EmptyStackError: Stack is empty");
+  check("error is an Error", errorOf(() => { try { s.pop(); } catch (e) { throw new Error(String(e instanceof Error)); } }), "Error: true");
+  const f = Stack.from([1, 2, 3]);
+  check("static from", `${f.peek()} ${f.size} ${f instanceof Stack}`, "3 3 true");
+  check("separate stacks", new Stack().size, 0);
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="stack-solution.js"><code>// ---------- solution ----------
+class EmptyStackError extends Error {
+  constructor(message = "Stack is empty") {
+    super(message);
+    this.name = new.target.name;          // "EmptyStackError"
+  }
+}
+
+class Stack {
+  #items = [];                            // private: every stack gets its own array
+
+  push(item) {
+    this.#items.push(item);
+    return this;                          // returning this allows s.push(1).push(2)
+  }
+
+  pop() {
+    this.#ensureNotEmpty();
+    return this.#items.pop();
+  }
+
+  peek() {
+    this.#ensureNotEmpty();
+    return this.#items.at(-1);
+  }
+
+  get size() { return this.#items.length; }
+  get isEmpty() { return this.#items.length === 0; }
+
+  toArray() { return [...this.#items]; }  // a copy: callers can't change ours
+
+  static from(list) {
+    const stack = new this();             // "this" = Stack (or a child class)
+    for (const item of list) stack.push(item);
+    return stack;
+  }
+
+  #ensureNotEmpty() {
+    if (this.isEmpty) throw new EmptyStackError();
+  }
+}
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =>
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+const errorOf = (fn) => { try { fn(); return "no error"; } catch (e) { return `${e.name}: ${e.message}`; } };
+try {
+  const s = new Stack();
+  check("starts empty", s.isEmpty, true);
+  s.push("a").push("b").push("c");
+  check("push chains", s.size, 3);
+  check("peek", s.peek(), "c");
+  check("peek keeps it", s.size, 3);
+  check("pop", s.pop(), "c");
+  check("size after pop", s.size, 2);
+  check("toArray", s.toArray().join(","), "a,b");
+  s.toArray().push("hacked");
+  check("toArray is a copy", s.size, 2);
+  check("no public data", Object.keys(s).length, 0);
+  s.size = 99;
+  check("size is read-only", s.size, 2);
+  s.pop(); s.pop();
+  check("pop empty", errorOf(() => s.pop()), "EmptyStackError: Stack is empty");
+  check("peek empty", errorOf(() => s.peek()), "EmptyStackError: Stack is empty");
+  check("error is an Error", errorOf(() => { try { s.pop(); } catch (e) { throw new Error(String(e instanceof Error)); } }), "Error: true");
+  const f = Stack.from([1, 2, 3]);
+  check("static from", `${f.peek()} ${f.size} ${f instanceof Stack}`, "3 3 true");
+  check("separate stacks", new Stack().size, 0);
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Private fields and methods</b> to protect the stack's rules</li>
+            <li><b>Getters</b> for read-only values (<code>size</code>, <code>isEmpty</code>)</li>
+            <li>A <b>static factory</b> that uses <code>this</code>, so it would also work for a child class</li>
+            <li>A <b>custom error</b> class, so callers can tell "empty stack" apart from other errors</li>
+            <li><b>Composition over inheritance</b>: the stack <b>has</b> an array; it is not one</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           17. EXERCISE 2: PRIVATE STOPWATCH
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">17</span> Exercise 2: Private Stopwatch</h2>
+
+      <p>You built a Stopwatch in Chapter 2 (closures: private, but not shared) and in Chapter 3 (prototype: shared, but only "hidden"). Now build the final version with a class: <b>shared methods and real privacy</b>. Then extend it with a <code>LapStopwatch</code>.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>new Stopwatch(clock)</code>: <code>clock</code> is a function that returns the time in ms (default <code>() =&gt; Date.now()</code>). The tests pass a fake clock so the results are always the same.</li>
+          <li>All state is private: <code>#running</code>, <code>#startTime</code>, <code>#duration</code>, <code>#clock</code></li>
+          <li><code>start()</code> / <code>stop()</code> throw the same errors as in Chapter 3; <code>reset()</code> clears everything</li>
+          <li>Read-only getters: <code>running</code>, and <code>duration</code> in <b>seconds</b>, which also counts the current run while running</li>
+          <li><code>static get created</code>: how many stopwatches were made (use a <code>static #created</code> counter)</li>
+          <li><code>LapStopwatch extends Stopwatch</code>: <code>lap()</code> saves the current <code>duration</code>, <code>laps</code> returns a copy, and <code>reset()</code> also clears the laps</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Keep <code>#duration</code> in milliseconds and divide by 1000 only in the getter</li>
+          <li>Live duration: <code>#duration + (running ? clock() - #startTime : 0)</code></li>
+          <li><code>LapStopwatch</code> can't read the parent's <code>#fields</code>: use the public <code>this.running</code> and <code>this.duration</code></li>
+          <li>Override <code>reset()</code> and call <code>super.reset()</code> first</li>
+          <li><code>LapStopwatch</code> has its own private <code>#laps = []</code></li>
+        </ul></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="LapStopwatch extends Stopwatch; each has its own private fields; the child can only use the parent's public getters">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="400" height="210" rx="12"/></g>
+          <text class="d-strong" x="36" y="48">Stopwatch</text>
+          <text class="d-mono d-small" x="36" y="76">static #created   static get created</text>
+          <g class="c-red"><rect class="d-tint" x="36" y="90" width="368" height="44" rx="8"/></g>
+          <text class="d-mono d-small" x="48" y="117">🔒 #clock #running #startTime #duration</text>
+          <text class="d-mono d-small" x="36" y="162">start()  stop()  reset()</text>
+          <text class="d-mono d-small" x="36" y="186">get running   get duration  (seconds)</text>
+          <text class="d-muted d-small" x="36" y="214">public API = the only door in</text>
+
+          <g class="c-green"><rect class="d-tint" x="500" y="60" width="340" height="150" rx="12"/></g>
+          <text class="d-strong" x="516" y="88">LapStopwatch extends Stopwatch</text>
+          <g class="c-red"><rect class="d-tint" x="516" y="102" width="200" height="36" rx="8"/></g>
+          <text class="d-mono d-small" x="528" y="125">🔒 #laps</text>
+          <text class="d-mono d-small" x="516" y="164">lap()   get laps (a copy)</text>
+          <text class="d-mono d-small" x="516" y="188">reset() → super.reset() + clear laps</text>
+
+          <path d="M498,150 L424,150" style="stroke:var(--purple);stroke-width:2.4;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-small d-center" x="460" y="140">extends</text>
+          <text class="d-mono d-small" x="500" y="236" style="fill:var(--red)">this.#duration here → SyntaxError; use this.duration</text>
+        </svg>
+        <figcaption><b>The target design.</b> Each class guards its own private room. The child talks to the parent only through the parent's public methods and getters.</figcaption>
+      </figure>
+
+<pre data-run data-title="private-stopwatch-starter.js"><code>// ---------- your code ----------
+class Stopwatch {
+  // TODO: static #created counter + static get created
+  // TODO: private fields #clock, #running, #startTime, #duration
+
+  constructor(clock = () => Date.now()) {
+    // TODO
+  }
+
+  start() { /* TODO: throw "Stopwatch has already started." if running */ }
+  stop() { /* TODO: throw "Stopwatch is not started." if not running */ }
+  reset() { /* TODO */ }
+
+  // TODO: get running, get duration (seconds, includes the current run)
+}
+
+class LapStopwatch extends Stopwatch {
+  // TODO: #laps, lap(), get laps, reset()
+}
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =>
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+const errorOf = (fn) => { try { fn(); return "no error"; } catch (e) { return e.message; } };
+try {
+  let now = 0;
+  const clock = () => now;               // a fake clock we control
+
+  const sw = new Stopwatch(clock);
+  check("starts at 0", sw.duration, 0);
+  sw.start(); now += 1500;
+  check("live duration", sw.duration, 1.5);
+  check("running", sw.running, true);
+  check("start twice", errorOf(() => sw.start()), "Stopwatch has already started.");
+  sw.stop(); now += 5000;
+  check("frozen when stopped", sw.duration, 1.5);
+  check("stop twice", errorOf(() => sw.stop()), "Stopwatch is not started.");
+  sw.start(); now += 500; sw.stop();
+  check("adds up", sw.duration, 2);
+
+  sw.duration = 999;
+  check("duration read-only", sw.duration, 2);
+  check("no public keys", Object.keys(sw).length, 0);
+  check("no _duration", sw._duration, undefined);
+  check("shared methods", sw.start === new Stopwatch(clock).start, true);
+  sw.reset();
+  check("reset", `${sw.duration} ${sw.running}`, "0 false");
+
+  const lapper = new LapStopwatch(clock);
+  lapper.start(); now += 1000;
+  lapper.lap(); now += 2000;
+  lapper.lap(); lapper.stop();
+  check("laps", lapper.laps.join(","), "1,3");
+  lapper.laps.push(99);
+  check("laps is a copy", lapper.laps.length, 2);
+  check("lap needs running", errorOf(() => lapper.lap()), "Stopwatch is not started.");
+  lapper.reset();
+  check("child reset", `${lapper.laps.length} ${lapper.duration}`, "0 0");
+  check("is a Stopwatch", lapper instanceof Stopwatch, true);
+  check("created", Stopwatch.created, 3);
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="private-stopwatch-solution.js"><code>// ---------- solution ----------
+class Stopwatch {
+  static #created = 0;
+  static get created() { return Stopwatch.#created; }
+
+  #clock;
+  #running = false;
+  #startTime = 0;
+  #duration = 0;                         // milliseconds
+
+  constructor(clock = () => Date.now()) {
+    this.#clock = clock;
+    Stopwatch.#created++;
+  }
+
+  start() {
+    if (this.#running) throw new Error("Stopwatch has already started.");
+    this.#running = true;
+    this.#startTime = this.#clock();
+  }
+
+  stop() {
+    if (!this.#running) throw new Error("Stopwatch is not started.");
+    this.#duration += this.#clock() - this.#startTime;
+    this.#running = false;
+  }
+
+  reset() {
+    this.#running = false;
+    this.#startTime = 0;
+    this.#duration = 0;
+  }
+
+  get running() { return this.#running; }
+
+  get duration() {
+    const current = this.#running ? this.#clock() - this.#startTime : 0;
+    return (this.#duration + current) / 1000;   // seconds
+  }
+}
+
+class LapStopwatch extends Stopwatch {
+  #laps = [];
+
+  lap() {
+    if (!this.running) throw new Error("Stopwatch is not started."); // public getter
+    this.#laps.push(this.duration);
+    return this.duration;
+  }
+
+  get laps() { return [...this.#laps]; }
+
+  reset() {
+    super.reset();                       // let the parent clear ITS private data
+    this.#laps = [];                     // then clear ours
+  }
+}
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =>
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+const errorOf = (fn) => { try { fn(); return "no error"; } catch (e) { return e.message; } };
+try {
+  let now = 0;
+  const clock = () => now;               // a fake clock we control
+
+  const sw = new Stopwatch(clock);
+  check("starts at 0", sw.duration, 0);
+  sw.start(); now += 1500;
+  check("live duration", sw.duration, 1.5);
+  check("running", sw.running, true);
+  check("start twice", errorOf(() => sw.start()), "Stopwatch has already started.");
+  sw.stop(); now += 5000;
+  check("frozen when stopped", sw.duration, 1.5);
+  check("stop twice", errorOf(() => sw.stop()), "Stopwatch is not started.");
+  sw.start(); now += 500; sw.stop();
+  check("adds up", sw.duration, 2);
+
+  sw.duration = 999;
+  check("duration read-only", sw.duration, 2);
+  check("no public keys", Object.keys(sw).length, 0);
+  check("no _duration", sw._duration, undefined);
+  check("shared methods", sw.start === new Stopwatch(clock).start, true);
+  sw.reset();
+  check("reset", `${sw.duration} ${sw.running}`, "0 false");
+
+  const lapper = new LapStopwatch(clock);
+  lapper.start(); now += 1000;
+  lapper.lap(); now += 2000;
+  lapper.lap(); lapper.stop();
+  check("laps", lapper.laps.join(","), "1,3");
+  lapper.laps.push(99);
+  check("laps is a copy", lapper.laps.length, 2);
+  check("lap needs running", errorOf(() => lapper.lap()), "Stopwatch is not started.");
+  lapper.reset();
+  check("child reset", `${lapper.laps.length} ${lapper.duration}`, "0 0");
+  check("is a Stopwatch", lapper instanceof Stopwatch, true);
+  check("created", Stopwatch.created, 3);
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Private fields</b> for all state, and <b>getters</b> as read-only windows</li>
+            <li>A <b>private static</b> counter shared by the whole class</li>
+            <li><b>Inheritance</b> where the child uses only the parent's <b>public</b> API</li>
+            <li><b>Overriding with <code>super.reset()</code></b>: each class cleans up its own private data</li>
+            <li><b>Passing in the clock</b> instead of calling <code>Date.now()</code> directly, so tests are exact. This idea is called <b>dependency injection</b> (Chapter 8)</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">The full Stopwatch story</span>Ch 2: closures → private, but every stopwatch copies every method. Ch 3: prototype → shared methods, but <code>_duration</code> can be changed by anyone. Ch 5: class with <code>#fields</code> → <b>both</b>. Next, in Chapter 6, you'll move classes like this into their own <b>module</b> files.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and both exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Learn GitHub Actions in simple English, with step-by-step lessons, real app examples, and practice tasks."><title>Lesson 06: Check a Next.js app · Actions Lab</title><link rel="stylesheet" href="../assets/styles.css"><script defer src="../assets/app.js"></script></head>
+<body data-lesson="6"><div class="shell"><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="15" y="15" width="6" height="6" rx="2"/><path d="M6 9v7a2 2 0 0 0 2 2h7M9 6h7a2 2 0 0 1 2 2v7"/></svg></span><span>Actions<small> / </small>Lab</span></a><span class="header-note">A small guide. A useful new skill.</span><a class="header-link" href="../index.html#curriculum">All lessons ↗</a></header><div class="lesson-layout"><aside class="lesson-sidebar" aria-label="Lesson navigation"><a class="back-link" href="../index.html#curriculum">← All lessons</a><span class="eyebrow">Your learning path</span><nav aria-label="All 12 lessons"><ol class="lesson-nav"><li><a href="01-why-github-actions.html"><span class="nav-number">01</span><span>Why do we use GitHub Actions?</span></a></li><li><a href="02-read-a-workflow.html"><span class="nav-number">02</span><span>Read your first workflow</span></a></li><li><a href="03-run-your-first-action.html"><span class="nav-number">03</span><span>Push code. See your first run.</span></a></li><li><a href="04-choose-your-triggers.html"><span class="nav-number">04</span><span>Choose when checks run</span></a></li><li><a href="05-build-your-ci-checklist.html"><span class="nav-number">05</span><span>Turn app commands into CI</span></a></li><li><a href="06-nextjs-ci.html" aria-current="page"><span class="nav-number">06</span><span>Check a Next.js app</span></a></li><li><a href="07-tanstack-start-ci.html"><span class="nav-number">07</span><span>Check a TanStack Start app</span></a></li><li><a href="08-read-and-fix-failures.html"><span class="nav-number">08</span><span>A red check is useful feedback</span></a></li><li><a href="09-pull-requests-and-safe-checks.html"><span class="nav-number">09</span><span>Use checks before merging</span></a></li><li><a href="10-environment-and-secrets.html"><span class="nav-number">10</span><span>Give the runner the values it needs</span></a></li><li><a href="11-faster-and-clearer-workflows.html"><span class="nav-number">11</span><span>Make the workflow faster and clearer</span></a></li><li><a href="12-your-first-ci-project.html"><span class="nav-number">12</span><span>Put it all together</span></a></li></ol></nav><div class="side-card"><div class="progress-label"><span>Your progress</span><strong data-progress-label aria-live="polite">0 of 12 completed</strong></div><div class="progress-track" role="progressbar" aria-label="Lessons completed" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" data-progress-track><div class="progress-fill" data-progress-fill></div></div><p class="progress-note" data-storage-note>Saved in this browser when storage is available.</p></div></aside><main id="main" class="lesson-article"><span class="eyebrow">Lesson 06 / Check a real app</span><h1>Check a Next.js app</h1><p class="lesson-lead">Let’s say Little Shop is a Next.js app. You want GitHub to check that a new product page can build before your teammate merges it.</p><div class="lesson-meta"><span>About 15 minutes + practice</span><span>Lesson 6 of 12</span></div><div class="objective"><strong>By the end:</strong> Run a Next.js production build on pull requests and pushes to main.</div><h2>Use your app repository</h2>
+<p>This exercise belongs inside your existing Next.js project. It assumes npm, a committed <code>package-lock.json</code>, and an app at the repository root. Confirm that Node.js 24 is suitable for your app, or change the version in the workflow.</p>
+<p>Your <code>package.json</code> should already have a build script. For a normal Next.js app, it looks like this. Merge this entry into the existing scripts object; do not replace the whole file.</p>
+<div class="code-block"><div class="code-head"><span>package.json · scripts entry</span><button class="copy-button" type="button" data-copy aria-label="Copy package.json · scripts entry">Copy</button></div><pre><code>&quot;build&quot;: &quot;next build&quot;</code></pre></div>
+<h2>Add the workflow</h2>
+<p>Create <code>.github/workflows/ci.yml</code> in your <strong>Next.js repository</strong> and paste the complete file below. You can also copy <a href="../examples/nextjs-ci.yml.example">the Next.js CI template</a> from this course and remove <code>.example</code> from its name.</p>
+<div class="code-block"><div class="code-head"><span>.github/workflows/ci.yml · Next.js</span><button class="copy-button" type="button" data-copy aria-label="Copy .github/workflows/ci.yml · Next.js">Copy</button></div><pre><code>name: Next.js CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Next.js app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the project files
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the app
+        run: npm run build</code></pre></div>
+<p>Push this file to main to get your first run. After that, a PR targeting main gets a build check, and a push to main gets another check. A feature-branch push without a PR does not match this workflow’s push filter.</p>
+<h2>Add lint as a separate check</h2>
+<p>If your app already has ESLint installed and configured, give it a lint script such as <code>"lint": "eslint ."</code>. Add this step after installing packages and before the build:</p>
+<div class="code-block"><div class="code-head"><span>Optional additional step · inside steps</span><button class="copy-button" type="button" data-copy aria-label="Copy Optional additional step · inside steps">Copy</button></div><pre><code>- name: Check lint rules
+        run: npm run lint</code></pre></div>
+<p>Next.js 16 and newer no longer provide <code>next lint</code>, and their build command does not run lint for you. Keeping a named lint step makes the check clear. Use the lint command that matches your project’s setup.</p>
+<aside class="notice"><strong>Build is a starting point.</strong> A build can catch a missing import, but it does not test a buyer clicking “Add to cart.” Add your project’s tests as a separate step when those tests are ready.</aside>
+<h2>What about environment variables?</h2>
+<p>If your build needs an API endpoint or another configuration value, the runner needs that value too. Read lesson 10 before adding it. Never copy a private <code>.env</code> file into Git just to make CI pass.</p>
+<section class="exercise"><span class="eyebrow">Your turn</span><h2>Try it yourself</h2><ol><li>Confirm npm run build succeeds locally in your Next.js app.</li><li>Add the workflow and push it to main.</li><li>Create a small product-page change on a feature branch and open a PR into main.</li><li>Open the PR’s checks and inspect the Build the app step.</li></ol><div class="expected"><strong>What you should see:</strong> A build check attached to the PR. It should pass if the app builds in the runner environment.</div></section>
+<details class="check-answer"><summary>Quick check: Do we run npm run dev in this workflow?</summary><p>No. The development server keeps running and waits for visitors. This check needs a build command that finishes and returns a result.</p></details><section class="sources" aria-label="Official references"><p><strong>Go a little deeper</strong> · Official references</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/installation">Next.js installation and scripts ↗</a></li><li><a href="https://nextjs.org/docs/app/api-reference/config/eslint">Next.js ESLint guide ↗</a></li><li><a href="https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs">Build and test Node.js projects ↗</a></li><li><a href="https://github.com/actions/setup-node">The setup-node action ↗</a></li></ul><p class="source-note">Examples checked on 7 December 2026. Match commands and Node.js versions to your own project.</p></section><div class="complete-row"><button class="button complete-button" type="button" data-complete-lesson="6" aria-pressed="false">Mark lesson complete ✓</button><p data-storage-note>Tick this when you have tried the task. Progress is saved in this browser when available.</p></div><nav class="lesson-pagination" aria-label="Previous and next lesson"><a href="05-build-your-ci-checklist.html" rel="prev">← Turn app commands into CI</a><a href="07-tanstack-start-ci.html" rel="next">Check a TanStack Start app →</a></nav></main></div><footer class="site-footer"><span>Made for learning, one small step at a time.</span><span>GitHub Actions · Simple English · <a href="https://docs.github.com/en/actions">Official docs ↗</a></span></footer></div></body></html>

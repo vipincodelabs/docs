@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>17 · Security — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="17">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 17 · Part 5 — Production</p>
+      <h1>Security</h1>
+      <p class="lead">A router lives in the browser, and the browser belongs to the user. That one fact shapes everything in this chapter: what a route guard can and cannot protect, why every piece of the URL is untrusted input, and how links, tokens and redirects get abused.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: safe redirects, safe share links, logout hygiene</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Rule zero: the browser is not a security boundary</h2>
+    <p>In chapter 13 we wrote <code>beforeLoad: requireRole('admin')</code> on <code>_app/admin/route.tsx</code>. A member who opens <code>/admin/users</code> gets redirected. It <em>feels</em> secure. It isn't, and it's important to understand why.</p>
+    <p>Everything that runs in the browser can be changed by the person using it. They can:</p>
+    <ul>
+      <li>open the devtools and set <code>localStorage['taskboard.user']</code> to <code>{"role":"admin"}</code>,</li>
+      <li>put a breakpoint in your guard and skip it,</li>
+      <li>download the admin page's JavaScript chunk and read it,</li>
+      <li>ignore your app completely and call the API with <code>curl</code>.</li>
+    </ul>
+    <p>So a route guard is <strong>user experience</strong>: it sends honest people to the right page and doesn't show them screens they can't use. The real protection is on the <strong>server</strong>: every API request checks who is calling, what role they have, and which tenant/organisation the data belongs to. Every time. Even if "the UI never sends that request".</p>
+    <div class="flow">
+      <div class="step"><b>Browser (router)</b>Guards, hidden buttons, disabled links. Helpful. Not trusted.</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>API</b>Verifies the token, the role, the tenant on <em>every</em> request. This is the wall.</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Database</b>Ideally a second wall (e.g. row-level security per tenant).</div>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>The first lines of <code>src/middleware/auth.middleware.ts</code> say it plainly: <em>"They only shape the interface: every API route still checks the user, role and tenant."</em> On the server side, the repo rules add that the tenant comes from the verified token, never from the request, and Postgres row-level security isolates tenants. That is the right split.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Common mistake</span>
+      <p>"The admin page is behind a guard, so the <code>DELETE /users/:id</code> endpoint doesn't need a role check." Wrong. Anyone logged in can call it directly. Ask yourself for every endpoint: "what if a normal member calls this by hand?"</p>
+    </div>
+
+    <h2>Everything in the URL is untrusted input</h2>
+    <p>Path params, search params and the hash are typed by the user, pasted from emails, or crafted by attackers. Treat them like form input from a stranger. TanStack Router gives you the tools to check them <em>before</em> any component sees them.</p>
+
+    <h3>Path params: parse and reject</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { notFound } from '@tanstack/react-router';
+      import { z } from 'zod';
+
+      const projectId = z.coerce.number().int().positive();
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: {
+          parse: (raw) => {
+            const parsed = projectId.safeParse(raw.projectId);
+            if (!parsed.success) throw notFound(); // /projects/abc or /projects/-1 → 404, not a crash
+            return { projectId: parsed.data };
+          },
+          stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+        },
+      });
+    </script>
+
+    <h3>Search params: validate, fall back, limit size</h3>
+    <p>Two habits make search params safe and robust:</p>
+    <ol>
+      <li><strong><code>.catch()</code> on every field:</strong> a bad value falls back to a default instead of breaking the page. A hand-edited URL never shows an error screen.</li>
+      <li><strong>Limits:</strong> max length on strings, min/max on numbers, enums for fixed choices. An attacker can put 2 MB of text in <code>?q=</code>; your page and your API shouldn't have to deal with it.</li>
+    </ol>
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/validation/projects.search.ts">
+      import { z } from 'zod';
+
+      export const projectsSearchSchema = z.object({
+        status: z.enum(['active', 'archived']).optional().catch(undefined),
+        q: z.string().trim().max(100).optional().catch(undefined),
+        page: z.number().int().min(1).max(10_000).default(1).catch(1),
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/_public/login/index.tsx</code>: <code>validateSearch: z.object({ redirect: z.string().max(2000).optional().catch(undefined) })</code>. A length limit, a safe fallback, and (next section) the value is still checked by <code>safeRedirect()</code> before use.</p>
+    </div>
+
+    <h2>The open redirect attack</h2>
+    <p>Our login page supports <code>/login?redirect=/projects/42</code>: after login, go back to where you were. Useful. Now an attacker sends this email:</p>
+    <div class="tree">Your TaskBoard session expired. Log in again:
+https://taskboard.app/login?redirect=<span class="hl">https://taskboard-login.evil.com/</span></div>
+    <p>The link really is your domain, so the victim trusts it. They log in on your real page. Then your app happily sends them to <code>evil.com</code>, which shows a fake "wrong password, try again" page and collects their password. Your site did the attacker's work. That's an <strong>open redirect</strong>.</p>
+
+    <h3>The fix: only allow paths on this site</h3>
+    <p>A redirect target must be a path that starts with a single <code>/</code>. Watch out for the tricky ones browsers treat as other hosts:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Input</th><th>What the browser does</th><th>Allowed?</th></tr>
+      <tr><td><code>/projects/42?tab=tasks</code></td><td>Same site</td><td>✅</td></tr>
+      <tr><td><code>https://evil.com</code></td><td>Other site</td><td>❌</td></tr>
+      <tr><td><code>//evil.com</code></td><td>"Protocol-relative": other site!</td><td>❌</td></tr>
+      <tr><td><code>/\evil.com</code></td><td>Some browsers turn <code>\</code> into <code>/</code> → <code>//evil.com</code></td><td>❌</td></tr>
+      <tr><td><code>javascript:alert(1)</code></td><td>Runs code</td><td>❌</td></tr>
+      <tr><td><code>%2F%2Fevil.com</code></td><td>Decodes to <code>//evil.com</code></td><td>❌ (check after decoding)</td></tr>
+    </table></div>
+    <p>The most reliable check: let the browser's own URL parser resolve the value against your origin, then require that the origin didn't change.</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/safe-redirect.ts">
+      /** Returns a same-site path (pathname + search + hash) or null. */
+      export function safePath(target: unknown): string | null {
+        if (typeof target !== 'string' || target.length === 0 || target.length > 2000) return null;
+        // must look like a path: one slash, not two, not a backslash trick
+        if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return null;
+        try {
+          const url = new URL(target, window.location.origin);
+          if (url.origin !== window.location.origin) return null; // resolved to another host
+          return url.pathname + url.search + url.hash;
+        } catch {
+          return null;
+        }
+      }
+
+      /** For the login page: a safe target, or the default home. */
+      export function safeRedirect(target: unknown): string {
+        return safePath(target) ?? '/dashboard';
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_public/login.tsx">
+      export const Route = createFileRoute('/_public/login')({
+        beforeLoad: requireLoggedOut,
+        validateSearch: z.object({ redirect: z.string().max(2000).optional().catch(undefined) }),
+        component: function Page() {
+          const { redirect } = Route.useSearch();
+          return <LoginPage returnTo={safeRedirect(redirect)} />;
+        },
+      });
+    </script>
+    <p>After a successful login, navigate to <code>returnTo</code> with <code>router.history.push(returnTo)</code> (it's a full path string, already checked). Never <code>window.location.href = redirect</code> with the raw value.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Same pattern: <code>safeRedirect()</code> in <code>middleware/auth.middleware.ts</code> wraps <code>safePath()</code> from <code>lib/auth.ts</code> and falls back to <code>"/"</code>. The login route passes <code>safeRedirect(redirect)</code> to the page, so the page never sees an unchecked target.</p>
+    </div>
+
+    <h2>Tokens in URLs (share links)</h2>
+    <p>TaskBoard's <code>/share/$token</code> lets anyone with the link see a project, without logging in. The token <em>is</em> the password. URLs leak in many ways:</p>
+    <ul>
+      <li>browser history and autocomplete (shared computers),</li>
+      <li>the <code>Referer</code> header when the page loads an image or link from another site,</li>
+      <li>server and proxy access logs,</li>
+      <li>analytics and error-tracking tools that record the page URL,</li>
+      <li>screenshots, screen-sharing, chat previews that "unfurl" links.</li>
+    </ul>
+    <p>You can't stop all of that, so design the token to be safe when (not if) it leaks:</p>
+    <div class="grid">
+      <div class="card"><h4>Random and long</h4><p>At least 128 bits from a secure random source, made on the server. Never a project id or anything guessable.</p></div>
+      <div class="card"><h4>Short-lived</h4><p>Expires (days, not years). The API answers "link ended" (e.g. 410) and the page says so, never shows a login prompt as if it were broken.</p></div>
+      <div class="card"><h4>Revocable and narrow</h4><p>The owner can revoke it. It grants only what it was made for: read one project, not "act as the owner".</p></div>
+      <div class="card"><h4>Not stored, not logged</h4><p>Keep it in memory only. Don't write it to localStorage, don't send it to analytics, scrub it from error reports.</p></div>
+    </div>
+    <h3>Concrete steps in the app</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_link/share.$token.tsx">
+      // No login, no shell. The token is a secret: used as a query key (memory only), never logged.
+      export const Route = createFileRoute('/_link/share/$token')({
+        params: {
+          parse: ({ token }) => {
+            if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) throw notFound(); // shape check before any request
+            return { token };
+          },
+          stringify: ({ token }) => ({ token }),
+        },
+        loader: ({ context, params }) => context.queryClient.ensureQueryData(shareQuery(params.token)),
+        component: SharePage,
+      });
+    </script>
+    <p>Don't send the full URL (with the token) to other sites:</p>
+    <script type="text/code" data-lang="html" data-file="index.html">
+      <meta name="referrer" content="same-origin" />
+    </script>
+    <p>Also set the <code>Referrer-Policy</code> header on your server (<code>same-origin</code> or <code>strict-origin-when-cross-origin</code>; <code>no-referrer</code> for token pages). In error tracking, use a "before send" hook that replaces <code>/share/&lt;anything&gt;</code> with <code>/share/:token</code>.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>modules/provider/api/provider-jobs.queries.ts</code> starts with: <em>"The token is a secret: it is a query key here (memory only), never logged."</em> And <code>routes/_link/jobs.$token.tsx</code> shows a "link has ended" page for expired links, never a login prompt.</p>
+    </div>
+
+    <h2>No personal data in URLs</h2>
+    <p>Same leak paths as tokens: history, logs, referrers, analytics. So a URL should carry <strong>ids</strong>, never names, emails, phone numbers or free text about a person.</p>
+    <div class="table-wrap"><table>
+      <tr><th>❌ Leaks</th><th>✅ Instead</th></tr>
+      <tr><td><code>/admin/users?email=max@company.com</code></td><td><code>/admin/users/2</code> (an id), or keep the search box text in component state</td></tr>
+      <tr><td><code>/register?name=Max%20Muster&amp;email=...</code> to prefill a form</td><td>Prefill from the API with an invite token, or from memory</td></tr>
+      <tr><td><code>/reset-password?email=...&amp;token=...</code></td><td>Only the token; the server knows the email</td></tr>
+      <tr><td>A search param <code>?q=</code> on a <em>people</em> search that's sent to analytics</td><td>Keep people-search text out of the URL, or exclude the param from analytics</td></tr>
+    </table></div>
+    <p>Search params are wonderful for filters and pages. Just ask "would I be OK with this value in a log file?" before putting it there. The same goes for <code>document.title</code> (history) and history <code>state</code>.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Repo rule 9: <em>"No personal data in URLs, logs or error tracking."</em> Rule 5: logs and error reports carry ids only, no emails, names, tokens, IPs, query strings or request bodies.</p>
+    </div>
+
+    <h2>XSS: where the URL can sneak into your page</h2>
+    <p>React escapes text by default: <code>&lt;p&gt;{search.q}&lt;/p&gt;</code> is safe even if <code>q</code> is <code>&lt;script&gt;</code>. The danger is in the few places that skip escaping:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Risky</th><th>Why</th><th>Safe version</th></tr>
+      <tr><td><code>&lt;div dangerouslySetInnerHTML={{ __html: search.msg }} /&gt;</code></td><td>Renders HTML from the URL: instant XSS</td><td>Render as text. If you truly need HTML (markdown from the API), sanitize with DOMPurify on content you control.</td></tr>
+      <tr><td><code>&lt;a href={search.next}&gt;</code></td><td><code>?next=javascript:alert(document.cookie)</code> runs on click</td><td>Use <code>&lt;Link to&gt;</code> with typed routes, or pass through <code>safePath()</code></td></tr>
+      <tr><td><code>window.location.href = search.redirect</code></td><td>Open redirect + <code>javascript:</code></td><td><code>safeRedirect()</code> then router navigation</td></tr>
+      <tr><td><code>&lt;iframe src={params.url}&gt;</code>, <code>&lt;img src&gt;</code> from user input</td><td>Loads attacker content, tracking</td><td>Allow-list hosts</td></tr>
+    </table></div>
+    <p>TanStack Router's typed <code>&lt;Link&gt;</code> helps a lot here: <code>to</code> must be one of your routes, so a <code>javascript:</code> URL simply doesn't type-check.</p>
+
+    <h2>Logout hygiene</h2>
+    <p>When a user logs out on a shared tablet, the next person must not see their data. Three things to clear:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/auth/hooks/use-logout.ts">
+      import { useQueryClient } from '@tanstack/react-query';
+      import { useRouter } from '@tanstack/react-router';
+      import { auth } from '@/lib/auth';
+
+      export function useLogout() {
+        const queryClient = useQueryClient();
+        const router = useRouter();
+
+        return async () => {
+          auth.logout();                // 1. forget the session (token, stored user)
+          queryClient.clear();          // 2. drop ALL cached API data (projects, users…)
+          await router.invalidate();    // 3. re-run guards + loaders: _app's beforeLoad now redirects
+          await router.navigate({ to: '/login', replace: true });
+        };
+      }
+    </script>
+    <ul>
+      <li>Forgetting <code>queryClient.clear()</code> is the classic bug: the next user logs in and briefly sees the previous user's dashboard from cache.</li>
+      <li>Also clear anything <em>you</em> stored: drafts in localStorage, IndexedDB offline data.</li>
+      <li>If the API answers 401 (token expired), do the same cleanup centrally in the <code>QueryCache</code>/<code>MutationCache</code> <code>onError</code>, as norevia's <code>query.client.ts</code> does by sending the user to sign in.</li>
+    </ul>
+
+    <h2>Your JavaScript is public (code splitting doesn't hide it)</h2>
+    <p><code>autoCodeSplitting</code> puts the admin pages in their own chunk, and a member's browser never <em>needs</em> to load it. But the file is on your server, and anyone can download <code>/assets/users-a1b2c3.js</code>. So:</p>
+    <ul>
+      <li>Never put secrets in frontend code: no API keys with power, no admin passwords, no "hidden" endpoints that rely on nobody knowing them.</li>
+      <li>Every <code>VITE_*</code> variable is baked into the bundle in plain text. Only public values (API base URL, public client id).</li>
+      <li>Business rules that matter (who may approve, price limits) live on the server. The frontend may <em>show</em> them, but never be the only place they're enforced.</li>
+    </ul>
+
+    <h2>Errors without internal details</h2>
+    <p>A route's <code>errorComponent</code> receives the thrown error. Don't just print <code>error.message</code> or the stack in production: it can reveal SQL, file paths, or internal hostnames if the server leaked them. Map errors to friendly text:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/shared/route-error.tsx">
+      import { type ErrorComponentProps } from '@tanstack/react-router';
+      import { ApiError } from '@/lib/api-error';
+
+      export function RouteError({ error, reset }: ErrorComponentProps) {
+        const message =
+          error instanceof ApiError && error.status === 403
+            ? 'You don’t have access to this.'
+            : 'Something went wrong. Please try again.';
+        if (import.meta.env.DEV) console.error(error); // details only for developers
+        return (
+          <div role="alert">
+            <p>{message}</p>
+            <button onClick={reset}>Try again</button>
+          </div>
+        );
+      }
+    </script>
+
+    <h2>Content Security Policy (CSP) for an SPA</h2>
+    <p>CSP is a response header that tells the browser which scripts, styles and connections are allowed. If an XSS bug slips through, a good CSP stops the injected script from running or sending data away. A solid start for a Vite SPA served from your own domain:</p>
+    <script type="text/code" data-lang="bash" data-file="response header (one line in practice)">
+      Content-Security-Policy:
+        default-src 'self';
+        script-src 'self';
+        style-src 'self' 'unsafe-inline';
+        img-src 'self' data: blob:;
+        connect-src 'self' https://api.taskboard.app;
+        frame-ancestors 'none';
+        base-uri 'self';
+        form-action 'self'
+    </script>
+    <ul>
+      <li><code>script-src 'self'</code>: no inline scripts, no third-party CDNs. Vite's production build works with this.</li>
+      <li><code>frame-ancestors 'none'</code>: nobody can put your app in an iframe (clickjacking).</li>
+      <li>Self-host fonts and libraries so you don't need to allow other hosts.</li>
+      <li>Test with <code>Content-Security-Policy-Report-Only</code> first.</li>
+    </ul>
+
+    <h2>Security checklist for routes</h2>
+    <div class="table-wrap"><table>
+      <tr><th>✔</th><th>Check</th></tr>
+      <tr><td>☐</td><td>Every API endpoint checks auth, role and tenant itself. Guards are UX only.</td></tr>
+      <tr><td>☐</td><td>Path params are parsed/validated; bad ones → <code>notFound()</code>.</td></tr>
+      <tr><td>☐</td><td>Every search param has a schema with <code>.catch()</code> and size limits.</td></tr>
+      <tr><td>☐</td><td>Redirect targets go through <code>safePath()</code>/<code>safeRedirect()</code>.</td></tr>
+      <tr><td>☐</td><td>No <code>dangerouslySetInnerHTML</code> or raw <code>href</code> with URL input.</td></tr>
+      <tr><td>☐</td><td>Tokens in URLs: random, short-lived, revocable, not stored, not logged; Referrer-Policy set.</td></tr>
+      <tr><td>☐</td><td>No personal data in URLs, titles, history state, logs or analytics.</td></tr>
+      <tr><td>☐</td><td>Logout clears the session, the query cache and local data, then <code>router.invalidate()</code>.</td></tr>
+      <tr><td>☐</td><td>No secrets in frontend code or <code>VITE_*</code> variables.</td></tr>
+      <tr><td>☐</td><td>Error screens show friendly text, not internal messages.</td></tr>
+      <tr><td>☐</td><td>CSP, <code>frame-ancestors</code>, Referrer-Policy headers on the server.</td></tr>
+      <tr><td>☐</td><td>Devtools are not shipped to production.</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Write unit tests for <code>safePath()</code> with every row of the open-redirect table. All the ❌ rows must return <code>null</code>.</li>
+        <li>Log in as a member, then edit <code>localStorage</code> to make yourself an admin. Open <code>/admin/users</code>. You get in. Now write down which API checks would stop you from actually changing anything.</li>
+        <li>Log in as admin, open projects, log out, log in as member. Use the Query devtools to confirm the cache was empty after logout.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

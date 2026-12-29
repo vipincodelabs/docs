@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>19 · Testing routes and pages — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="19">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 19 · Part 5 — Production</p>
+      <h1>Testing routes and pages</h1>
+      <p class="lead">Routing bugs are sneaky: a guard that lets the wrong person in, a filter that breaks on a hand-edited URL, a redirect that loses where you came from. This chapter shows how to test each layer, from tiny pure functions up to the real route tree in memory, with Vitest and Testing Library.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">Vitest + Testing Library + jsdom</span>
+        <span class="chip">TaskBoard: test helpers and first tests</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>What to test where</h2>
+    <p>Think of three layers. Most tests should be at the bottom: fast, simple, no rendering. Fewer at the top: slower, but they prove everything is wired together.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Layer</th><th>What</th><th>How</th><th>Speed</th></tr>
+      <tr><td><strong>1 · Pure functions</strong></td><td>Search schemas, param parsers, guards, <code>safePath()</code>, query key factories</td><td>Call them. No React, no router.</td><td>⚡⚡⚡</td></tr>
+      <tr><td><strong>2 · A page alone</strong></td><td>A page or component: what it shows, what clicking does</td><td>Render it, with a tiny test router if it uses router hooks</td><td>⚡⚡</td></tr>
+      <tr><td><strong>3 · The real route tree</strong></td><td>"Open <code>/admin/users</code> as a member → I land on <code>/dashboard</code>"</td><td>Your real <code>routeTree</code> with memory history</td><td>⚡</td></tr>
+    </table></div>
+    <p>Setup we assume (from the Vite template, plus):</p>
+    <script type="text/code" data-lang="bash">
+      npm install -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+    </script>
+    <script type="text/code" data-lang="ts" data-file="vitest.config.ts">
+      import { defineConfig } from 'vitest/config';
+      import react from '@vitejs/plugin-react';
+      import { tanstackRouter } from '@tanstack/router-plugin/vite';
+
+      export default defineConfig({
+        plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react()],
+        resolve: { tsconfigPaths: true },
+        test: {
+          environment: 'jsdom',
+          setupFiles: ['./src/test/helpers/setup.ts'],
+        },
+      });
+    </script>
+    <script type="text/code" data-lang="ts" data-file="src/test/helpers/setup.ts">
+      import '@testing-library/jest-dom/vitest';
+      import { cleanup } from '@testing-library/react';
+      import { afterEach } from 'vitest';
+
+      afterEach(() => {
+        cleanup();
+        localStorage.clear(); // our fake auth lives here: no login leaks between tests
+      });
+    </script>
+
+    <h2>Layer 1: schemas, parsers and guards</h2>
+    <h3>Search schemas</h3>
+    <p>The promise of a search schema is "any URL works". Test that promise directly:</p>
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/tests/projects.search.test.ts">
+      import { describe, expect, it } from 'vitest';
+      import { projectsSearchSchema } from '../validation/projects.search';
+
+      describe('projectsSearchSchema', () => {
+        it('gives defaults for an empty URL', () => {
+          expect(projectsSearchSchema.parse({})).toEqual({ page: 1 });
+        });
+
+        it('keeps valid values', () => {
+          expect(projectsSearchSchema.parse({ status: 'archived', page: 3, q: 'web' }))
+            .toEqual({ status: 'archived', page: 3, q: 'web' });
+        });
+
+        it('falls back instead of failing on hand-edited values', () => {
+          expect(projectsSearchSchema.parse({ status: 'deleted', page: -5, q: 'x'.repeat(500) }))
+            .toEqual({ status: undefined, page: 1, q: undefined });
+        });
+      });
+    </script>
+
+    <h3>Guards</h3>
+    <p>Guards are plain functions that either return or <code>throw redirect(...)</code>. You don't need a router to test them. Catch what they throw and check it with <code>isRedirect</code>:</p>
+    <script type="text/code" data-lang="ts" data-file="src/test/middleware/auth.middleware.test.ts">
+      import { isRedirect } from '@tanstack/react-router';
+      import { describe, expect, it } from 'vitest';
+      import { requireLogin, requireRole } from '@/middleware/auth.middleware';
+      import { auth } from '@/lib/auth';
+
+      // what the router would pass to beforeLoad, just the parts our guard reads
+      const opts = (href: string) => ({
+        context: { auth },
+        location: { href, pathname: href.split('?')[0] },
+      });
+
+      function thrown(fn: () => unknown) {
+        try {
+          fn();
+        } catch (e) {
+          return e;
+        }
+        return undefined;
+      }
+
+      describe('requireLogin', () => {
+        it('sends a guest to /login and remembers where they wanted to go', () => {
+          const result = thrown(() => requireLogin(opts('/projects?page=2') as never));
+          expect(isRedirect(result)).toBe(true);
+          expect((result as any).options).toMatchObject({
+            to: '/login',
+            search: { redirect: '/projects?page=2' },
+          });
+        });
+
+        it('lets a logged-in user through', async () => {
+          await auth.login('member@taskboard.test');
+          expect(() => requireLogin(opts('/projects') as never)).not.toThrow();
+        });
+      });
+
+      describe('requireRole', () => {
+        it('sends a member away from admin pages', async () => {
+          await auth.login('member@taskboard.test');
+          const result = thrown(() => requireRole('admin')(opts('/admin/users') as never));
+          expect(isRedirect(result)).toBe(true);
+          expect((result as any).options.to).toBe('/dashboard');
+        });
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Why the <code>as never</code>?</span>
+      <p>The real <code>beforeLoad</code> argument has many fields. Our guard reads only <code>context</code> and <code>location</code>. A cast keeps the test short. An even nicer option: type your guard's parameter as only what it uses, e.g. <code>{ location: Pick&lt;ParsedLocation, 'href' | 'pathname'&gt; }</code>, like norevia's <code>requireLogin</code> does. Then the test needs no cast.</p>
+    </div>
+
+    <h3>The redirect helper</h3>
+    <script type="text/code" data-lang="ts" data-file="src/test/lib/safe-redirect.test.ts">
+      import { describe, expect, it } from 'vitest';
+      import { safePath } from '@/lib/safe-redirect';
+
+      describe('safePath', () => {
+        it.each(['/projects', '/projects/4?tab=tasks#notes'])('allows %s', (p) => {
+          expect(safePath(p)).toBe(p);
+        });
+
+        it.each(['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:alert(1)', '', 42, undefined])(
+          'rejects %s',
+          (p) => {
+            expect(safePath(p)).toBeNull();
+          },
+        );
+      });
+    </script>
+
+    <h2>Test helpers: one place to build the world</h2>
+    <p>Every rendering test needs the same providers: a fresh <code>QueryClient</code>, maybe a theme, and a router. Put that in one helper file so tests stay short and identical to the real app.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/test/helpers/render.tsx">
+      import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+      import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+      import { render, screen } from '@testing-library/react';
+      import type { ReactElement } from 'react';
+      import { auth } from '@/lib/auth';
+      import { createAppRouter } from '@/router';
+
+      // A new cache per test, and no retries: a failing request fails NOW, not after 3 tries.
+      export const freshQueryClient = () =>
+        new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+      /** One component, no router. For pieces that don't use router hooks. */
+      export function renderScreen(ui: ReactElement) {
+        const queryClient = freshQueryClient();
+        return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+      }
+
+      /** The REAL route tree at a URL, in memory. Guards, loaders, layouts and all. */
+      export async function renderRoute(url: string) {
+        const queryClient = freshQueryClient();
+        const router = createAppRouter({ queryClient, auth });
+        router.update({ ...router.options, history: createMemoryHistory({ initialEntries: [url] }) });
+
+        await router.load(); // run matching, beforeLoad (guards, redirects) and loaders first
+
+        const result = render(
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>,
+        );
+        // Route components are code-split: wait until the page has really drawn.
+        await screen.findByRole('heading', { level: 1 }, { timeout: 10_000 });
+        return { ...result, router, queryClient };
+      }
+    </script>
+    <p>Key ideas:</p>
+    <ul>
+      <li><strong><code>createMemoryHistory</code></strong>: a history that lives in memory, not in the jsdom address bar. Each test starts at its own URL, no leaks.</li>
+      <li><strong>The factory <code>createAppRouter(context)</code></strong> from chapter 18 makes this possible: same route tree and defaults as production, but a test-owned query client.</li>
+      <li><strong><code>await router.load()</code></strong> before rendering: guards and loaders finish (including redirects) so the first render is the final page.</li>
+      <li><strong>Wait for something real</strong> (an <code>h1</code>): with <code>autoCodeSplitting</code>, the page component is a lazy chunk that arrives a moment later.</li>
+    </ul>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/test/helpers/render.tsx</code> has exactly <code>renderScreen(&lt;Page /&gt;)</code> (one component, no router) and <code>renderRoute('/hom')</code> (the real route tree with memory history, <code>router.update(...)</code>, <code>await router.load()</code>, then <code>findByRole('heading', { level: 1 })</code>). A module's tests sit in that module's <code>tests/</code> folder; everything else in <code>src/test/</code>.</p>
+    </div>
+
+    <h2>Layer 3: the real route tree</h2>
+    <h3>Testing redirects</h3>
+    <p>The most valuable route tests: "can the wrong person get in?". After <code>router.load()</code>, read where the router ended up from <code>router.state.location</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/test/routes/guards.test.tsx">
+      import { screen } from '@testing-library/react';
+      import { describe, expect, it } from 'vitest';
+      import { auth } from '@/lib/auth';
+      import { renderRoute } from '../helpers/render';
+
+      describe('route guards', () => {
+        it('sends a guest from /dashboard to /login with ?redirect=', async () => {
+          const { router } = await renderRoute('/dashboard');
+          expect(router.state.location.pathname).toBe('/login');
+          expect(router.state.location.search).toEqual({ redirect: '/dashboard' });
+          expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Log in');
+        });
+
+        it('sends a member away from /admin/users', async () => {
+          await auth.login('member@taskboard.test');
+          const { router } = await renderRoute('/admin/users');
+          expect(router.state.location.pathname).toBe('/dashboard');
+        });
+
+        it('lets an admin open /admin/users', async () => {
+          await auth.login('admin@taskboard.test');
+          const { router } = await renderRoute('/admin/users');
+          expect(router.state.location.pathname).toBe('/admin/users');
+          expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument();
+        });
+
+        it('sends a logged-in user away from /login', async () => {
+          await auth.login('member@taskboard.test');
+          const { router } = await renderRoute('/login');
+          expect(router.state.location.pathname).toBe('/dashboard');
+        });
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">A table of rules</span>
+      <p>For apps with many roles, write the access rules as data and loop: <code>it.each([['member', '/admin/users', '/dashboard'], ['admin', '/admin/users', '/admin/users'], …])</code>. One readable table becomes your "who can open what" spec.</p>
+    </div>
+
+    <h3>Testing search params end to end</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/tests/projects-list.route.test.tsx">
+      it('shows archived projects from the URL and survives a bad page number', async () => {
+        await auth.login('member@taskboard.test');
+        const { router } = await renderRoute('/projects?status=%22archived%22&page=-3');
+
+        // the schema fixed the bad page, kept the status
+        expect(router.state.location.search).toMatchObject({ status: 'archived', page: 1 });
+        expect(await screen.findByText('Project 1')).toBeInTheDocument(); // project 1 is archived
+      });
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Watch the URL format</span>
+      <p>By default the router JSON-encodes string search values, so <code>status=archived</code> is written <code>status=%22archived%22</code>. It also <em>reads</em> plain <code>status=archived</code> fine (it falls back to the raw string when JSON parsing fails). If a test URL looks odd, build it with the router instead: <code>router.buildLocation({ to: '/projects', search: { status: 'archived' } }).href</code>.</p>
+    </div>
+
+    <h3>Testing loaders</h3>
+    <p>Because the loader fills the query cache, you can check that the data is <em>already there</em> on first render: no spinner should flash.</p>
+    <script type="text/code" data-lang="tsx">
+      it('renders the project without a loading state', async () => {
+        await auth.login('member@taskboard.test');
+        const { queryClient } = await renderRoute('/projects/3');
+        expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+        expect(queryClient.getQueryData(projectKeys.detail(3))).toMatchObject({ id: 3 });
+      });
+
+      it('shows the not-found page for a project that does not exist', async () => {
+        await auth.login('member@taskboard.test');
+        await renderRoute('/projects/9999');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Not found');
+      });
+    </script>
+
+    <h2>Layer 2: one page with a light router</h2>
+    <p>A page that calls <code>getRouteApi('/_app/projects/').useSearch()</code> needs a router around it, or it throws. But you may not want the full app (guards, shell, every loader). Build a tiny router with just the root and one route at the <em>same id</em>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/test/helpers/render-page.tsx">
+      import { QueryClientProvider } from '@tanstack/react-query';
+      import {
+        createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
+      } from '@tanstack/react-router';
+      import { render } from '@testing-library/react';
+      import type { ComponentType } from 'react';
+      import { freshQueryClient } from './render';
+
+      /** Render ONE page at a path pattern, e.g. renderPage(ProjectsListPage, '/projects', '/projects?page=2'). */
+      export async function renderPage(Page: ComponentType, path: string, url = path) {
+        const rootRoute = createRootRoute({ component: Outlet });
+        const pageRoute = createRoute({ getParentRoute: () => rootRoute, path, component: Page });
+        const router = createRouter({
+          routeTree: rootRoute.addChildren([pageRoute]),
+          history: createMemoryHistory({ initialEntries: [url] }),
+        });
+        await router.load();
+        const queryClient = freshQueryClient();
+        render(
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router as any} />
+          </QueryClientProvider>,
+        );
+        return { router, queryClient };
+      }
+    </script>
+    <p>Note: in this mini tree there's no <code>_app</code> layout, so ids differ from the real ones. For pages that use <code>getRouteApi</code> with a strict id, the layer-3 <code>renderRoute</code> is usually simpler and more honest. Use the light router for <em>components</em> that only need "some router" (they render <code>&lt;Link&gt;</code> or call <code>useNavigate</code>), and keep pages that read their route on <code>renderRoute</code>.</p>
+    <p>For shared components that take props (no router hooks at all), skip the router: <code>renderScreen(&lt;ProjectCard project={p} onOpen={fn} /&gt;)</code>. That's another reason shared components should take props.</p>
+
+    <h2>Mocking auth and the API</h2>
+    <h3>Auth</h3>
+    <p>Our fake auth uses <code>localStorage</code>, so logging in in a test is just <code>await auth.login(...)</code>. With a real auth library (OIDC, redirects to another site), replace the module:</p>
+    <script type="text/code" data-lang="ts">
+      import { vi } from 'vitest';
+
+      vi.mock('@/lib/auth', () => ({
+        auth: {
+          getUser: vi.fn(() => ({ id: 2, name: 'Test Member', email: 'm@test', role: 'member' })),
+          isAuthenticated: vi.fn(() => true),
+          login: vi.fn(),
+          logout: vi.fn(),
+        },
+      }));
+    </script>
+    <h3>The API</h3>
+    <p>Two good options:</p>
+    <div class="grid">
+      <div class="card">
+        <h4><code>vi.mock</code> the API module</h4>
+        <p>Replace <code>@/lib/api</code> (or the fake API) with functions that return answers in the <strong>real shape</strong>. Simple, fast, no extra library.</p>
+      </div>
+      <div class="card">
+        <h4>MSW (Mock Service Worker)</h4>
+        <p>Intercepts real <code>fetch</code> calls at the network level. Your API client, headers and error handling are tested too. More setup, more realistic.</p>
+      </div>
+    </div>
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/tests/project.route.test.tsx">
+      import { vi } from 'vitest';
+      import { api, NotFoundError } from '@/lib/fake-api';
+
+      it('shows an error panel when the server fails', async () => {
+        vi.spyOn(api, 'getProject').mockRejectedValueOnce(new Error('500'));
+        await auth.login('member@taskboard.test');
+        await renderRoute('/projects/3');
+        expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Tests replace the login with <code>vi.mock('.../lib/auth')</code> and stub API answers in the real response shape from <code>test/helpers/api-answers.ts</code>, so tests break if the contract changes. Test settings come from <code>.env.spec</code>.</p>
+    </div>
+
+    <h2>Testing navigation with clicks</h2>
+    <p>Use <code>user-event</code> to click like a user, then assert on the new screen and URL:</p>
+    <script type="text/code" data-lang="tsx">
+      import userEvent from '@testing-library/user-event';
+
+      it('opens a project from the list and keeps filters when going back', async () => {
+        const user = userEvent.setup();
+        await auth.login('member@taskboard.test');
+        const { router } = await renderRoute('/projects?page=2');
+
+        await user.click(await screen.findByRole('link', { name: 'Project 12' }));
+        expect(await screen.findByRole('heading', { name: 'Project 12' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/projects/12');
+
+        router.history.back();
+        expect(await screen.findByRole('link', { name: 'Project 12' })).toBeInTheDocument();
+        expect(router.state.location.search).toMatchObject({ page: 2 });
+      });
+
+      it('changes the status filter in the URL', async () => {
+        const user = userEvent.setup();
+        await auth.login('member@taskboard.test');
+        const { router } = await renderRoute('/projects');
+
+        await user.click(screen.getByRole('button', { name: 'Archived' }));
+        await vi.waitFor(() => expect(router.state.location.search).toMatchObject({ status: 'archived', page: 1 }));
+      });
+    </script>
+
+    <h2>Common pitfalls</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+      <tr><td>A test passes alone, fails in the suite</td><td>A shared <code>QueryClient</code> (cached data from the previous test), or login left in storage</td><td>Fresh client per test (<code>freshQueryClient()</code>), clear storage in <code>afterEach</code></td></tr>
+      <tr><td>Page is blank / "not found" right after render</td><td>Forgot <code>await router.load()</code>, or asserted before the lazy chunk arrived</td><td><code>await router.load()</code> and use <code>findBy…</code>, not <code>getBy…</code>, for the first assertion</td></tr>
+      <tr><td>Failing tests take 7+ seconds</td><td>Query retries (3 with back-off)</td><td><code>retry: false</code> in the test client</td></tr>
+      <tr><td>"Invariant failed: Could not find an active match"</td><td>A component uses router hooks but was rendered without a router</td><td><code>renderRoute</code> / light router, or make it take props</td></tr>
+      <tr><td>Redirect test sees the old URL</td><td>Asserting before navigation finished after a click</td><td><code>await vi.waitFor(() =&gt; expect(router.state.location…))</code></td></tr>
+      <tr><td>Stale <code>routeTree.gen.ts</code> errors in tests</td><td>New route file, tree not regenerated</td><td>Keep the router plugin in <code>vitest.config.ts</code>, or run <code>tsr generate</code></td></tr>
+      <tr><td>Tests flaky with timers</td><td>Fake API <code>sleep()</code> + fake timers mixed</td><td>Use real timers for route tests, or set the fake API delay to 0 in tests</td></tr>
+    </table></div>
+
+    <h2>What a good route test suite covers</h2>
+    <ul>
+      <li>Every guard: guest, wrong role, right role, logged-in user on guest pages.</li>
+      <li>Every search schema: empty, valid, invalid values.</li>
+      <li>Every param parser: valid id, non-number, negative, unknown id → not found.</li>
+      <li><code>safePath</code>: the full open-redirect table.</li>
+      <li>One "happy path" per important page through the real tree.</li>
+      <li>Login flow: <code>?redirect=</code> brings you back; logout clears data and lands on <code>/login</code>.</li>
+    </ul>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Write the <code>renderRoute</code> helper for TaskBoard and the four guard tests above. Make one fail on purpose by removing the role guard from <code>_app/admin/route.tsx</code>.</li>
+        <li>Turn the access rules into an <code>it.each</code> table covering every area folder.</li>
+        <li>Write a test that logs in from <code>/login?redirect=%2Fprojects%2F3</code> and ends on <code>/projects/3</code>. Then try <code>?redirect=//evil.com</code> and assert you end on <code>/dashboard</code>.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

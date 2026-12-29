@@ -1,0 +1,214 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a complete signup flow with step checks, final checks, and server error routing."><meta name="color-scheme" content="light dark"><title>A multistep form with validation · RHF Handbook</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><script src="../assets/app.js" defer></script></head><body data-chapter="13-validated-wizard"><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" href="../index.html"><span class="brand-icon">{ }</span><span>RHF<span class="brand-light"> Handbook</span></span></a><div class="top-actions"><span class="version">RHF 7 / Zod 4</span><button type="button" id="theme-toggle" aria-label="Switch color theme">Theme</button><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Chapters</button></div></header><aside class="sidebar" id="sidebar"><div class="search-wrap"><label for="chapter-search">Find a chapter</label><input id="chapter-search" type="search" placeholder="Search topics…" autocomplete="off"><p id="search-status" role="status"></p></div><nav aria-label="Learning path"><a class="nav-home " href="../index.html">Overview & learning path</a><div class="nav-group"><p>Start here</p><a href="../chapters/01-fundamentals.html" ><span class="nav-num">01</span><span>Form fundamentals</span></a><a href="../chapters/02-useform.html" ><span class="nav-num">02</span><span>useForm: your first form</span></a><a href="../chapters/03-validation.html" ><span class="nav-num">03</span><span>Zod validation that helps users</span></a></div><div class="nav-group"><p>Core APIs</p><a href="../chapters/04-usecontroller.html" ><span class="nav-num">04</span><span>useController & Controller</span></a><a href="../chapters/05-useformcontext.html" ><span class="nav-num">05</span><span>useFormContext & FormProvider</span></a><a href="../chapters/06-usewatch.html" ><span class="nav-num">06</span><span>useWatch: react to values</span></a><a href="../chapters/07-useformstate.html" ><span class="nav-num">07</span><span>useFormState: react to status</span></a><a href="../chapters/08-usefieldarray.html" ><span class="nav-num">08</span><span>useFieldArray: dynamic rows</span></a></div><div class="nav-group"><p>Build real forms</p><a href="../chapters/09-reusable-components.html" ><span class="nav-num">09</span><span>Reusable fields: basic to advanced</span></a><a href="../chapters/10-shadcn.html" ><span class="nav-num">10</span><span>Reusable shadcn form components</span></a><a href="../chapters/11-file-uploads.html" ><span class="nav-num">11</span><span>Images & multiple file uploads</span></a><a href="../chapters/12-multistep-fundamentals.html" ><span class="nav-num">12</span><span>Multistep form fundamentals</span></a><a href="../chapters/13-validated-wizard.html" aria-current="page" class="active"><span class="nav-num">13</span><span>A multistep form with validation</span></a></div><div class="nav-group"><p>Go further</p><a href="../chapters/14-uselens.html" ><span class="nav-num">14</span><span>useLens: reusable nested sections</span></a><a href="../chapters/15-createformcontrol.html" ><span class="nav-num">15</span><span>createFormControl: outside React</span></a><a href="../chapters/16-editing-server-errors.html" ><span class="nav-num">16</span><span>Editing saved data & server errors</span></a><a href="../chapters/17-transform-conditional.html" ><span class="nav-num">17</span><span>Transform values & conditional fields</span></a><a href="../chapters/18-custom-resolver.html" ><span class="nav-num">18</span><span>Custom resolvers & submit types</span></a><a href="../chapters/19-smart-context-performance.html" ><span class="nav-num">19</span><span>Smart forms, ConnectForm & performance</span></a><a href="../chapters/20-virtualized-opaque.html" ><span class="nav-num">20</span><span>Virtualized lists & opaque types</span></a><a href="../chapters/21-server-actions.html" ><span class="nav-num">21</span><span>React 19 & Next.js Server Actions</span></a><a href="../chapters/22-accessibility-testing.html" ><span class="nav-num">22</span><span>Accessible errors & testing forms</span></a><a href="../chapters/23-reference.html" ><span class="nav-num">23</span><span>Reference, recipes & learning checklist</span></a></div><a href="../chapters/23-reference.html#sources-and-freshness">Sources & freshness</a></nav><div class="sidebar-note">Small steps. Real examples.<br>Learn by building.</div></aside><div class="page-layout"><main id="main" tabindex="-1"><div class="eyebrow">Build real forms <span>/</span> Chapter 13</div><h1>A multistep form with validation</h1><p class="lead">Build a complete signup flow with step checks, final checks, and server error routing.</p><div class="lesson-meta"><span>35 min lesson</span><span>Intermediate</span><button class="mark-complete" type="button" aria-pressed="false">Mark as learned</button></div><div class="learn-box"><span class="label">Your goal</span><p>Prevent invalid navigation, preserve answers, reveal the step with an error, and submit safely.</p></div><section id="the-design-before-the-code"><h2>The design before the code</h2><p>Account, Address, and Review share one schema and one form owner. Next awaits trigger for the current field list. Final submission runs the complete Zod schema. Inactive steps unmount, while shouldUnregister false retains their values.</p><p>The server uses the same schema on unknown request data. It returns typed field errors or a real created account ID. The client checks the response before showing success.</p><div class="code-block"><div class="code-bar"><span>signup-schema.ts</span><div><a href="../examples/signup-schema.ts" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="signup-schema.ts" class="language-ts">import { z } from &quot;zod&quot;;
+import { emailSchema } from &quot;./field-schemas&quot;;
+
+export const signupSchema = z.object({
+  name: z.string().trim().min(2, &quot;Enter at least 2 characters.&quot;).max(100),
+  email: emailSchema,
+  city: z.string().trim().min(1, &quot;Enter your city.&quot;).max(100),
+  // This example accepts several countries. Validate country-specific formats
+  // only when your product explicitly collects a country.
+  postalCode: z.string().trim().min(3, &quot;Enter a postal code (3+ characters).&quot;).max(20),
+  accepted: z.boolean().refine(value =&gt; value, &quot;Accept the terms to continue.&quot;),
+});
+export type SignupInput = z.input&lt;typeof signupSchema&gt;;
+export type SignupValues = z.output&lt;typeof signupSchema&gt;;
+export type SignupName = keyof SignupInput;
+export const signupFields = [&quot;name&quot;, &quot;email&quot;, &quot;city&quot;, &quot;postalCode&quot;, &quot;accepted&quot;] as const;
+export const steps: { title: string; fields: SignupName[] }[] = [
+  { title: &quot;Account&quot;, fields: [&quot;name&quot;, &quot;email&quot;] },
+  { title: &quot;Address&quot;, fields: [&quot;city&quot;, &quot;postalCode&quot;] },
+  { title: &quot;Review&quot;, fields: [&quot;accepted&quot;] },
+];
+export const signupDefaults: SignupInput = { name: &quot;&quot;, email: &quot;&quot;, city: &quot;&quot;, postalCode: &quot;&quot;, accepted: false };
+export const signupResponseSchema = z.discriminatedUnion(&quot;ok&quot;, [
+  z.object({ ok: z.literal(true), accountId: z.string().min(1) }),
+  z.object({ ok: z.literal(false), message: z.string(),
+    fieldErrors: z.object({ name: z.string().optional(), email: z.string().optional(), city: z.string().optional(),
+      postalCode: z.string().optional(), accepted: z.string().optional() }).optional() }),
+]);
+export type SignupResponse = z.output&lt;typeof signupResponseSchema&gt;;</code></pre></div><details class="companion-files"><summary>Companion files (1)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details></section><section id="the-complete-example"><h2>The complete example</h2><div class="code-block"><div class="code-bar"><span>SignupWizard.tsx</span><div><a href="../examples/SignupWizard.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="SignupWizard.tsx" class="language-tsx">import { useEffect, useRef, useState } from &quot;react&quot;;
+import { zodResolver } from &quot;@hookform/resolvers/zod&quot;;
+import { useForm, useWatch, type FieldErrors } from &quot;react-hook-form&quot;;
+import { postSignup } from &quot;./signup-api&quot;;
+import { signupDefaults, signupFields, signupSchema, steps,
+  type SignupInput, type SignupName, type SignupResponse, type SignupValues } from &quot;./signup-schema&quot;;
+
+export default function SignupWizard({ submitSignup = postSignup }: {
+  submitSignup?: (values: SignupValues) =&gt; Promise&lt;SignupResponse&gt;;
+}) {
+  const [step, setStep] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const [accountId, setAccountId] = useState&lt;string | null&gt;(null);
+  const [focusRequest, setFocusRequest] = useState&lt;{ name: SignupName } | null&gt;(null);
+  const busy = useRef(false);
+  const { register, control, trigger, handleSubmit, setFocus, setError, clearErrors, reset,
+    formState: { errors, isSubmitting } } = useForm&lt;SignupInput, unknown, SignupValues&gt;({
+    resolver: zodResolver(signupSchema), defaultValues: signupDefaults,
+    mode: &quot;onBlur&quot;, shouldUnregister: false, shouldFocusError: false,
+  });
+  const preview = useWatch({ control });
+  const lastStep = steps.length - 1;
+  const locked = checking || isSubmitting;
+  useEffect(() =&gt; { if (focusRequest) setFocus(focusRequest.name); }, [focusRequest, setFocus]);
+  function goTo(next: number, name: SignupName = steps[next].fields[0]) {
+    setStep(next); setFocusRequest({ name });
+  }
+  function showFirstError(fieldErrors: FieldErrors&lt;SignupInput&gt;) {
+    for (let index = 0; index &lt; steps.length; index++) {
+      const name = steps[index].fields.find(field =&gt; fieldErrors[field]);
+      if (name) { goTo(index, name); return; }
+    }
+  }
+  async function next() {
+    if (busy.current) return;
+    busy.current = true; setChecking(true); setAccountId(null);
+    try { if (await trigger(steps[step].fields, { shouldFocus: true })) goTo(step + 1); }
+    finally { busy.current = false; setChecking(false); }
+  }
+  async function save(values: SignupValues) {
+    clearErrors(&quot;root.server&quot;); setAccountId(null);
+    try {
+      const result = await submitSignup(values);
+      if (!result.ok) {
+        const mapped: FieldErrors&lt;SignupInput&gt; = {};
+        for (const name of signupFields) {
+          const message = result.fieldErrors?.[name];
+          if (message) { mapped[name] = { type: &quot;server&quot;, message }; setError(name, mapped[name]!); }
+        }
+        setError(&quot;root.server&quot;, { type: &quot;server&quot;, message: result.message });
+        showFirstError(mapped); return;
+      }
+      setAccountId(result.accountId);
+    } catch { setError(&quot;root.server&quot;, { type: &quot;server&quot;, message: &quot;Could not save. Please try again.&quot; }); }
+  }
+  function feedback(name: SignupName) {
+    return errors[name] ? &lt;p id={`${name}-error`} role=&quot;alert&quot;&gt;{errors[name]?.message}&lt;/p&gt; : null;
+  }
+  function a11y(name: SignupName) {
+    return { &quot;aria-invalid&quot;: !!errors[name], &quot;aria-describedby&quot;: errors[name] ? `${name}-error` : undefined };
+  }
+  if (accountId) return &lt;section aria-label=&quot;Signup complete&quot;&gt;
+    &lt;p role=&quot;status&quot;&gt;Account created.&lt;/p&gt;
+    &lt;button type=&quot;button&quot; onClick={() =&gt; { reset(signupDefaults); setAccountId(null); goTo(0); }}&gt;Start again&lt;/button&gt;
+  &lt;/section&gt;;
+  return &lt;form noValidate onSubmit={async event =&gt; {
+    event.preventDefault();
+    if (step !== lastStep) { await next(); return; }
+    if (busy.current) return;
+    busy.current = true;
+    try { await handleSubmit(save, showFirstError)(event); }
+    finally { busy.current = false; }
+  }}&gt;
+    &lt;p role=&quot;status&quot;&gt;Step {step + 1} of {steps.length}: {steps[step].title}&lt;/p&gt;
+    &lt;ol aria-label=&quot;Form progress&quot;&gt;{steps.map((item, index) =&gt; &lt;li key={item.title}
+      aria-current={step === index ? &quot;step&quot; : undefined}&gt;{item.title}&lt;/li&gt;)}&lt;/ol&gt;
+    {step === 0 &amp;&amp; &lt;fieldset&gt;
+      &lt;legend&gt;Account details&lt;/legend&gt;
+      &lt;label htmlFor=&quot;name&quot;&gt;Full name&lt;/label&gt;
+      &lt;input id=&quot;name&quot; autoComplete=&quot;name&quot; readOnly={locked} {...a11y(&quot;name&quot;)} {...register(&quot;name&quot;)} /&gt;
+      {feedback(&quot;name&quot;)}
+      &lt;label htmlFor=&quot;email&quot;&gt;Email&lt;/label&gt;
+      &lt;input id=&quot;email&quot; type=&quot;email&quot; autoComplete=&quot;email&quot; readOnly={locked} {...a11y(&quot;email&quot;)} {...register(&quot;email&quot;)} /&gt;
+      {feedback(&quot;email&quot;)}
+    &lt;/fieldset&gt;}
+    {step === 1 &amp;&amp; &lt;fieldset&gt;
+      &lt;legend&gt;Address&lt;/legend&gt;
+      &lt;label htmlFor=&quot;city&quot;&gt;City&lt;/label&gt;
+      &lt;input id=&quot;city&quot; autoComplete=&quot;address-level2&quot; readOnly={locked} {...a11y(&quot;city&quot;)} {...register(&quot;city&quot;)} /&gt;
+      {feedback(&quot;city&quot;)}
+      &lt;label htmlFor=&quot;postalCode&quot;&gt;Postal code&lt;/label&gt;
+      &lt;input id=&quot;postalCode&quot; autoComplete=&quot;postal-code&quot; readOnly={locked} {...a11y(&quot;postalCode&quot;)} {...register(&quot;postalCode&quot;)} /&gt;
+      {feedback(&quot;postalCode&quot;)}
+    &lt;/fieldset&gt;}
+    {step === 2 &amp;&amp; &lt;fieldset&gt;
+      &lt;legend&gt;Review and agree&lt;/legend&gt;
+      &lt;dl&gt;&lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;{preview.name}&lt;/dd&gt;&lt;dt&gt;Email&lt;/dt&gt;&lt;dd&gt;{preview.email}&lt;/dd&gt;
+        &lt;dt&gt;Address&lt;/dt&gt;&lt;dd&gt;{preview.city}, {preview.postalCode}&lt;/dd&gt;&lt;/dl&gt;
+      &lt;label htmlFor=&quot;accepted&quot;&gt;
+        &lt;input id=&quot;accepted&quot; type=&quot;checkbox&quot; {...a11y(&quot;accepted&quot;)} {...register(&quot;accepted&quot;)}
+          aria-disabled={locked} onClick={event =&gt; { if (locked) event.preventDefault(); }} /&gt;
+        I accept the terms
+      &lt;/label&gt;{feedback(&quot;accepted&quot;)}
+    &lt;/fieldset&gt;}
+    {errors.root?.server &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{errors.root.server.message}&lt;/p&gt;}
+    {step &gt; 0 &amp;&amp; &lt;button type=&quot;button&quot; disabled={locked} onClick={() =&gt; goTo(step - 1)}&gt;Back&lt;/button&gt;}
+    {step &lt; lastStep ? &lt;button type=&quot;button&quot; disabled={locked} onClick={() =&gt; void next()}&gt;
+      {checking ? &quot;Checking…&quot; : &quot;Next&quot;}
+    &lt;/button&gt; : &lt;button type=&quot;submit&quot; disabled={locked}&gt;{isSubmitting ? &quot;Creating account…&quot; : &quot;Create account&quot;}&lt;/button&gt;}
+  &lt;/form&gt;;
+}</code></pre></div><details class="companion-files"><summary>Companion files (3)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/signup-api.ts" download>signup-api.ts</a></li><li><a href="../examples/signup-schema.ts" download>signup-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details></section><section id="why-these-details-matter"><h2>Why these details matter</h2><ul><li><strong>Step gating:</strong> trigger runs the resolver against the form, while named fields scope the errors used for Next.</li><li><strong>Final checking:</strong> handleSubmit checks the whole schema, including retained unmounted values.</li><li><strong>Enter handling:</strong> an early submit advances one valid step.</li><li><strong>Repeated actions:</strong> a ref closes the gap before buttons render disabled. The backend still needs idempotency where duplicate creation matters.</li><li><strong>Focus:</strong> change the step first, then call setFocus in an effect.</li><li><strong>Actual success:</strong> a successful transport must return the documented success object after persistence.</li></ul><p>Do not store passwords or File objects in ordinary browser JSON drafts. Validate restored drafts with a separate draft schema that intentionally allows incomplete answers, then validate the full submit schema at completion.</p></section><section id="connect-it-to-your-backend"><h2>Connect it to your backend</h2><p>postSignup is a real HTTP adapter. It checks the response body with a Zod schema and distinguishes an expected 422 field rejection from transport and server failures.</p><div class="code-block"><div class="code-bar"><span>signup-api.ts</span><div><a href="../examples/signup-api.ts" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="signup-api.ts" class="language-ts">import { signupResponseSchema, type SignupResponse, type SignupValues } from &quot;./signup-schema&quot;;
+
+export async function postSignup(values: SignupValues, signal?: AbortSignal): Promise&lt;SignupResponse&gt; {
+  const response = await fetch(&quot;/api/signup&quot;, {
+    method: &quot;POST&quot;, signal,
+    headers: { &quot;Content-Type&quot;: &quot;application/json&quot;, &quot;Accept&quot;: &quot;application/json&quot; },
+    body: JSON.stringify(values),
+  });
+  const result = signupResponseSchema.safeParse(await response.json().catch(() =&gt; null));
+  if (!result.success) throw new Error(&quot;The server returned an unexpected response. Please try again.&quot;);
+  if (response.ok &amp;&amp; result.data.ok) return result.data;
+  if (response.status === 422 &amp;&amp; !result.data.ok) return result.data;
+  throw new Error(&quot;Could not create the account. Please try again.&quot;);
+}</code></pre></div><details class="companion-files"><summary>Companion files (2)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/signup-schema.ts" download>signup-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details><p>Mount the following handler at /api/signup in your server framework. It limits streamed JSON bytes, parses unknown input, maps known error paths, and calls an injected persistence service. Supply deployment-specific abuse protection and an atomic unique-email operation.</p><div class="code-block"><div class="code-bar"><span>signup-handler.ts</span><div><a href="../examples/signup-handler.ts" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="signup-handler.ts" class="language-ts">import { signupFields, signupSchema, type SignupName, type SignupValues } from &quot;./signup-schema&quot;;
+
+type Dependencies = {
+  // Apply your deployment's rate limiting and abuse/origin policy.
+  allowRequest: (request: Request) =&gt; Promise&lt;boolean&gt;;
+  // Use a unique constraint in storage; a pre-check alone has a race.
+  createAccount: (values: SignupValues) =&gt; Promise&lt;
+    { ok: true; accountId: string } | { ok: false; reason: &quot;email-taken&quot; }
+  &gt;;
+};
+const json = (body: unknown, status: number) =&gt; Response.json(body, {
+  status, headers: { &quot;Cache-Control&quot;: &quot;no-store&quot; },
+});
+export function createSignupHandler({ allowRequest, createAccount }: Dependencies) {
+  return async function POST(request: Request): Promise&lt;Response&gt; {
+    try {
+      if (!await allowRequest(request)) return json({ ok: false, message: &quot;Too many requests. Try again later.&quot; }, 429);
+    } catch { return json({ ok: false, message: &quot;Service unavailable. Please try again.&quot; }, 503); }
+    if (request.headers.get(&quot;content-type&quot;)?.split(&quot;;&quot;)[0].trim().toLowerCase() !== &quot;application/json&quot;) {
+      return json({ ok: false, message: &quot;Send a JSON request.&quot; }, 415);
+    }
+    const reader = request.body?.getReader();
+    if (!reader) return json({ ok: false, message: &quot;Send a request body.&quot; }, 400);
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        size += chunk.value.byteLength;
+        if (size &gt; 16_384) { await reader.cancel(); return json({ ok: false, message: &quot;Request is too large.&quot; }, 413); }
+        chunks.push(chunk.value);
+      }
+    } catch { return json({ ok: false, message: &quot;Could not read the request.&quot; }, 400); }
+    finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    let payload: unknown;
+    try { payload = JSON.parse(new TextDecoder().decode(bytes)); }
+    catch { return json({ ok: false, message: &quot;Invalid JSON.&quot; }, 400); }
+    const parsed = signupSchema.safeParse(payload);
+    if (!parsed.success) {
+      const fieldErrors: Partial&lt;Record&lt;SignupName, string&gt;&gt; = {};
+      for (const issue of parsed.error.issues) {
+        const name = issue.path[0];
+        if (typeof name === &quot;string&quot; &amp;&amp; signupFields.some(field =&gt; field === name)) {
+          fieldErrors[name as SignupName] ??= issue.message;
+        }
+      }
+      return json({ ok: false, message: &quot;Please check your answers.&quot;, fieldErrors }, 422);
+    }
+    try {
+      const result = await createAccount(parsed.data);
+      if (!result.ok) return json({ ok: false, message: &quot;Please check your email.&quot;,
+        fieldErrors: { email: &quot;This email is already used.&quot; } }, 422);
+      return json({ ok: true, accountId: result.accountId }, 201);
+    } catch {
+      // Log a request ID server-side. Never send raw exception details.
+      return json({ ok: false, message: &quot;Could not create the account. Please try again.&quot; }, 500);
+    }
+  };
+}</code></pre></div><details class="companion-files"><summary>Companion files (2)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/signup-schema.ts" download>signup-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details><p>For authenticated edits, also verify identity and ownership at the mutation boundary. For cookie-authenticated endpoints, apply your framework's CSRF/origin protection. A schema does not provide those policies.</p></section><section id="make-the-step-components-reusable"><h2>Make the step components reusable</h2><p>Move each fieldset into a child using useFormContext under FormProvider. Keep the schema, defaults, field lists, navigation, and save in the parent. Use the typed native or shadcn wrappers inside a step without adding validation rules to them.</p><p>The steps may unmount because the complete Zod schema validates retained answers. Keep shouldUnregister false. Cross-step refinements must have explicit prerequisites: an unrelated invalid field should not accidentally suppress a rule needed by the current step. Test the exact step gate whenever you add a relationship.</p></section><section id="test-the-complete-journey"><h2>Test the complete journey</h2><ol><li>Click Next with empty answers and check the first field error and focus.</li><li>Fill Account, visit Address, and return. The earlier answers remain.</li><li>Press Enter on an early step; only that step should advance.</li><li>Submit without consent and see the consent message.</li><li>Inject a service returning an email field rejection; return to Account and focus email.</li><li>Correct the answer and retry; show success only after a real success response.</li><li>Restore a draft with an invalid answer on an unmounted step; final validation must reveal it.</li><li>Test failed requests, malformed responses, and repeated clicks without losing answers.</li></ol><p>The downloadable examples include a transport and handler; test doubles belong in tests. The server must still validate every request independently.</p></section><section id="official-reading"><h2>Official reading</h2><ul><li><a href="https://react-hook-form.com/docs/useform/trigger" target="_blank" rel="noreferrer">trigger</a></li><li><a href="https://react-hook-form.com/docs/useform/handlesubmit" target="_blank" rel="noreferrer">handleSubmit</a></li><li><a href="https://react-hook-form.com/docs/useform/seterror" target="_blank" rel="noreferrer">setError</a></li><li><a href="https://react-hook-form.com/docs/useform" target="_blank" rel="noreferrer">useForm</a></li></ul></section><nav class="chapter-pagination" aria-label="Chapter navigation"><a href="12-multistep-fundamentals.html"><small>Previous chapter</small>Multistep form fundamentals</a><a href="14-uselens.html"><small>Next chapter</small>useLens: reusable nested sections</a></nav><footer class="site-footer">Written in simple English · Checked 9 December 2026<br>Schemas, services, and deployment responsibilities are explained where used.</footer></main><aside class="toc" aria-label="On this page"><p>On this page</p><a href="#the-design-before-the-code">The design before the code</a><a href="#the-complete-example">The complete example</a><a href="#why-these-details-matter">Why these details matter</a><a href="#connect-it-to-your-backend">Connect it to your backend</a><a href="#make-the-step-components-reusable">Make the step components reusable</a><a href="#test-the-complete-journey">Test the complete journey</a><a href="#official-reading">Official reading</a></aside></div><div class="toast" role="status" id="toast"></div></body></html>

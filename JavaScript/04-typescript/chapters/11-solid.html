@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. SOLID Principles in TypeScript — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t11">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <!-- UML: hollow triangle = "implements / extends", diamond = "has (owns)" -->
+      <marker id="uml-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+      <marker id="uml-dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 11 — SOLID Principles in TypeScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 11 · Part C: Object-Oriented TypeScript</span>
+      <h1 style="border:0;margin-top:8px">SOLID Principles in TypeScript</h1>
+      <p class="lead">You now know classes, interfaces, the four pillars and many class features. But knowing the tools is not the same as knowing <b>how to arrange them</b>. Code that works today can become painful next month: every new feature breaks two old ones, and nothing can be tested. <b>SOLID</b> is a set of five rules of thumb that keep code easy to change. In this chapter you'll learn each one the practical way: first the <b>smell</b> (the bad code that tells you there's a problem), then <b>why it hurts</b>, then the <b>TypeScript fix</b>, and finally <b>when not to bother</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 30+ runnable examples</span>
+        <span class="pill">🗺️ 12 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>The five SOLID principles, each with its smell and its TypeScript fix</li>
+            <li>How interfaces, <code>implements</code> and constructor injection make code easy to change and test</li>
+            <li>Why <code>Square extends Rectangle</code> is a trap (Liskov)</li>
+            <li>Composition over inheritance, with real code</li>
+            <li>DRY, KISS, YAGNI, the Law of Demeter and Tell, Don't Ask</li>
+            <li>The most important skill: knowing <b>when SOLID is overkill</b></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Classes, <code>private</code> and parameter properties (<a href="08-classes.html">Chapter 8</a>)</li>
+            <li>Interfaces, abstract classes, inheritance and polymorphism (<a href="09-four-pillars.html">Chapter 9</a>)</li>
+            <li>Discriminated unions (<a href="05-unions-narrowing.html">Chapter 5</a>) and generics (<a href="06-generics.html">Chapter 6</a>)</li>
+            <li>The SOLID chapter of the <a href="../../02-oops/index.html">OOP docs</a> helps, but is not required</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Everything in this chapter runs in the page. No setup needed.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. OVERVIEW
+           ====================================================== -->
+      <h2 id="solid-overview"><span class="sec-num">01</span> SOLID at a Glance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>SOLID</b> is five design rules, named by their first letters. They were collected by Robert C. Martin ("Uncle Bob") around the year 2000. They are not laws of nature. They are <b>advice</b> that helps you write code which is easy to <b>change</b>, easy to <b>test</b>, and easy to <b>understand</b>. Each rule answers one question: "what will hurt when this code has to change?"</p>
+      </div>
+
+      <p>Software is never finished. A shop adds a new payment method, a new discount, a new email provider. Good design is not about making code <b>perfect</b> today. It is about making <b>tomorrow's change</b> small and safe. SOLID gives names to the most common ways code becomes hard to change.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Letter</th><th>Principle</th><th>In simple words</th><th>The smell</th><th>TypeScript tool</th></tr>
+        <tr><td><b>S</b></td><td>Single Responsibility</td><td>One class, one reason to change</td><td><code>UserService</code> hashes passwords, sends emails <b>and</b> writes SQL</td><td>Split into small classes</td></tr>
+        <tr><td><b>O</b></td><td>Open/Closed</td><td>Add features by <b>adding</b> code, not editing old code</td><td>Every new payment type edits a big <code>switch</code></td><td>Interfaces + polymorphism, a <code>Record</code> of handlers</td></tr>
+        <tr><td><b>L</b></td><td>Liskov Substitution</td><td>A child must work everywhere its parent works</td><td>A subclass throws "not supported" or breaks a parent's promise</td><td>Smaller interfaces, composition</td></tr>
+        <tr><td><b>I</b></td><td>Interface Segregation</td><td>Many small interfaces beat one big one</td><td>Classes implement methods with <code>throw new Error("not implemented")</code></td><td>Split interfaces, <code>implements A, B</code></td></tr>
+        <tr><td><b>D</b></td><td>Dependency Inversion</td><td>Depend on interfaces; get dependencies from outside</td><td><code>new PostgresDb()</code> inside a service, so you can't test it</td><td>Constructor injection + interfaces</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Five SOLID blocks, each with its question">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="136" height="180" rx="12"/></g>
+          <text class="d-title d-center" x="88" y="80">S</text>
+          <text class="d-strong d-center" x="88" y="110">Single</text>
+          <text class="d-strong d-center" x="88" y="128">Responsibility</text>
+          <text class="d-muted d-center" x="88" y="160">"Who asks me</text>
+          <text class="d-muted d-center" x="88" y="178">to change?"</text>
+          <g class="c-green"><rect class="d-tint" x="168" y="30" width="136" height="180" rx="12"/></g>
+          <text class="d-title d-center" x="236" y="80">O</text>
+          <text class="d-strong d-center" x="236" y="110">Open /</text>
+          <text class="d-strong d-center" x="236" y="128">Closed</text>
+          <text class="d-muted d-center" x="236" y="160">"Can I add, not</text>
+          <text class="d-muted d-center" x="236" y="178">edit?"</text>
+          <g class="c-yellow"><rect class="d-tint" x="316" y="30" width="136" height="180" rx="12"/></g>
+          <text class="d-title d-center" x="384" y="80">L</text>
+          <text class="d-strong d-center" x="384" y="110">Liskov</text>
+          <text class="d-strong d-center" x="384" y="128">Substitution</text>
+          <text class="d-muted d-center" x="384" y="160">"Can the child</text>
+          <text class="d-muted d-center" x="384" y="178">replace the parent?"</text>
+          <g class="c-purple"><rect class="d-tint" x="464" y="30" width="136" height="180" rx="12"/></g>
+          <text class="d-title d-center" x="532" y="80">I</text>
+          <text class="d-strong d-center" x="532" y="110">Interface</text>
+          <text class="d-strong d-center" x="532" y="128">Segregation</text>
+          <text class="d-muted d-center" x="532" y="160">"Am I forced to</text>
+          <text class="d-muted d-center" x="532" y="178">fake a method?"</text>
+          <g class="c-red"><rect class="d-tint" x="612" y="30" width="136" height="180" rx="12"/></g>
+          <text class="d-title d-center" x="680" y="80">D</text>
+          <text class="d-strong d-center" x="680" y="110">Dependency</text>
+          <text class="d-strong d-center" x="680" y="128">Inversion</text>
+          <text class="d-muted d-center" x="680" y="160">"Who picks my</text>
+          <text class="d-muted d-center" x="680" y="178">helpers?"</text>
+          <text class="d-muted d-center" x="380" y="240">each principle = one question to ask your code</text>
+        </svg>
+        <figcaption>SOLID is five questions. When the answer is "it hurts", the principle shows the way out.</figcaption>
+      </figure>
+
+      <h3>Why TypeScript makes SOLID easier</h3>
+      <p>You can follow SOLID in plain JavaScript, but you have to keep the rules in your head. TypeScript lets you <b>write them down</b> so the compiler checks them:</p>
+      <ul>
+        <li><b>interface</b> = a written contract. "Anything that sends mail has a <code>send(to, text)</code> method."</li>
+        <li><b>implements</b> = the compiler checks that a class really keeps the contract.</li>
+        <li><b>private</b> and <b>readonly</b> = nobody can reach in and break the inside.</li>
+        <li><b>Constructor parameter properties</b> = injecting a helper is one short line: <code>constructor(private mailer: Mailer) {}</code>.</li>
+        <li><b>Discriminated unions + <code>never</code></b> = when you <b>do</b> use a <code>switch</code>, the compiler tells you every place you forgot a case.</li>
+      </ul>
+
+<pre data-run data-title="solid-taste.ts"><code>// a contract: "something that can send a message"
+interface Notifier {
+  send(to: string, text: string): void;
+}
+
+// two classes keep the contract; the compiler checks them
+class EmailNotifier implements Notifier {
+  send(to: string, text: string) { console.log(`📧 to ${to}: ${text}`); }
+}
+class SmsNotifier implements Notifier {
+  send(to: string, text: string) { console.log(`📱 to ${to}: ${text}`); }
+}
+
+// this class only knows the CONTRACT, never a concrete class
+class OrderService {
+  constructor(private readonly notifier: Notifier) {}
+  place(customer: string) {
+    // ... save the order ...
+    this.notifier.send(customer, "Your order is placed!");
+  }
+}
+
+new OrderService(new EmailNotifier()).place("asha@example.com");
+new OrderService(new SmsNotifier()).place("+91 98765 43210");</code></pre>
+
+      <p>That small example already uses three of the five principles (S, O and D). By the end of the chapter you'll see exactly which ones, and why.</p>
+
+      <div class="callout warn"><span class="callout-title">SOLID is a tool, not a goal</span>Beginners sometimes read about SOLID and then split a 30-line script into 12 interfaces. That is <b>worse</b> code, not better. Every principle in this chapter has a "when <b>not</b> to apply it" part. Read those parts as carefully as the rest. The goal is always <b>code that is easy to change</b>, not "code that follows SOLID".</div>
+
+      <div class="callout analogy"><span class="callout-title">Think of a kitchen</span>A good kitchen has a drawer for knives, a shelf for plates, and plugs where you can connect any toaster. You don't weld the toaster to the wall (D). You don't keep forks inside the oven (S). When you buy a new pan, you put it on the shelf; you don't rebuild the shelf (O). A small kitchen in a tiny flat doesn't need all of this, and nobody minds (overkill).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>SOLID = five rules of thumb that make code <b>easy to change</b>.</li>
+          <li>Each rule is a question: who changes this? can I add instead of edit? can the child replace the parent? am I faking methods? who picks my helpers?</li>
+          <li>TypeScript turns the rules into checked code: <code>interface</code>, <code>implements</code>, <code>private</code>, injection.</li>
+          <li>Apply a principle when you feel the pain it removes, not before.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. SRP
+           ====================================================== -->
+      <h2 id="srp"><span class="sec-num">02</span> S: Single Responsibility</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Single Responsibility Principle (SRP):</b> a class (or module, or function) should have <b>only one reason to change</b>. A "reason to change" is usually a <b>person or team</b> who might ask for a change: the security team, the marketing team, the database admin. If three different people can ask you to edit the same class, it has three responsibilities.</p>
+      </div>
+
+      <h3>The smell</h3>
+      <p>Here is a <code>UserService</code> that many real projects have. It works. Run it:</p>
+
+<pre data-run data-title="srp-smell.ts"><code>type User = { id: number; email: string; passwordHash: string };
+
+class UserService {
+  private rows: User[] = [];
+
+  register(email: string, password: string): User {
+    // 1. validation rules (product team)
+    if (!email.includes("@")) throw new Error("bad email");
+    if (password.length &lt; 8) throw new Error("password too short");
+
+    // 2. password hashing (security team)
+    const passwordHash = [...password].reverse().join("") + "#salt"; // pretend hash
+
+    // 3. storage, "SQL" (database team)
+    const user = { id: this.rows.length + 1, email, passwordHash };
+    this.rows.push(user);
+    console.log(`INSERT INTO users VALUES (${user.id}, '${email}', '${passwordHash}')`);
+
+    // 4. email text and sending (marketing team)
+    console.log(`📧 To: ${email} | Subject: Welcome! | Hi, thanks for joining ShopKart 🎉`);
+    return user;
+  }
+}
+
+new UserService().register("asha@example.com", "secret123");</code></pre>
+
+      <p>Count the reasons this one class might change:</p>
+      <ol>
+        <li>The <b>product team</b> wants passwords of at least 10 characters.</li>
+        <li>The <b>security team</b> wants a stronger hash (bcrypt → argon2).</li>
+        <li>The <b>database team</b> moves from SQL to MongoDB.</li>
+        <li>The <b>marketing team</b> wants a new welcome text, or to use a mail service.</li>
+      </ol>
+      <p>Four reasons, one class. That is the smell.</p>
+
+      <h3>Why it hurts</h3>
+      <ul>
+        <li><b>Risky edits.</b> Changing the email text means editing the same method that hashes passwords. One typo, and nobody can log in.</li>
+        <li><b>Hard to test.</b> To test "password too short", you must also run the database code and the email code.</li>
+        <li><b>Merge conflicts.</b> Four teams edit one file at the same time.</li>
+        <li><b>No reuse.</b> The "reset password" feature also needs hashing, but the hashing is buried inside <code>register</code>.</li>
+      </ul>
+
+      <h3>The TypeScript fix: split by reason to change</h3>
+      <p>Give each responsibility its own small class, with an interface for the ones that might be swapped. <code>UserService</code> becomes a <b>coordinator</b>: it calls the others in the right order, but doesn't do their jobs.</p>
+
+<pre data-run data-title="srp-fixed.ts"><code>type User = { id: number; email: string; passwordHash: string };
+
+// security team owns this
+class PasswordHasher {
+  hash(password: string): string {
+    return [...password].reverse().join("") + "#salt"; // pretend hash
+  }
+}
+
+// database team owns this
+interface UserRepository {
+  save(email: string, passwordHash: string): User;
+}
+class InMemoryUserRepository implements UserRepository {
+  private rows: User[] = [];
+  save(email: string, passwordHash: string): User {
+    const user = { id: this.rows.length + 1, email, passwordHash };
+    this.rows.push(user);
+    return user;
+  }
+}
+
+// marketing team owns this
+class WelcomeMailer {
+  send(user: User) {
+    console.log(`📧 To: ${user.email} | Welcome! Thanks for joining ShopKart 🎉`);
+  }
+}
+
+// product team owns the rules
+function validateSignup(email: string, password: string): void {
+  if (!email.includes("@")) throw new Error("bad email");
+  if (password.length &lt; 8) throw new Error("password too short");
+}
+
+// the coordinator: only the ORDER of the steps lives here
+class UserService {
+  constructor(
+    private readonly hasher: PasswordHasher,
+    private readonly repo: UserRepository,
+    private readonly mailer: WelcomeMailer,
+  ) {}
+
+  register(email: string, password: string): User {
+    validateSignup(email, password);
+    const user = this.repo.save(email, this.hasher.hash(password));
+    this.mailer.send(user);
+    return user;
+  }
+}
+
+const service = new UserService(new PasswordHasher(), new InMemoryUserRepository(), new WelcomeMailer());
+console.log(service.register("asha@example.com", "secret123"));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Before: one big UserService with four jobs. After: UserService uses PasswordHasher, UserRepository and WelcomeMailer">
+          <text class="d-strong" x="20" y="24">Before: one class, four reasons to change</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="40" width="250" height="230" rx="10"/></g>
+          <text class="d-strong d-center" x="145" y="66">UserService</text>
+          <path class="d-line" d="M20,78 L270,78"/>
+          <text class="d-text" x="36" y="108">✔ validate (product)</text>
+          <text class="d-text" x="36" y="140">🔐 hash (security)</text>
+          <text class="d-text" x="36" y="172">🗄 SQL (database)</text>
+          <text class="d-text" x="36" y="204">📧 email (marketing)</text>
+          <text class="d-muted" x="36" y="248">4 teams edit 1 file</text>
+
+          <text class="d-strong" x="320" y="24">After: one job each</text>
+          <g class="c-green"><rect class="d-tint" x="320" y="120" width="170" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="405" y="146">UserService</text>
+          <text class="d-muted d-center" x="405" y="168">coordinates</text>
+          <g class="c-blue"><rect class="d-tint" x="560" y="40" width="180" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="650" y="70">PasswordHasher 🔐</text>
+          <g class="c-blue"><rect class="d-tint" x="560" y="127" width="180" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="650" y="150">«interface»</text>
+          <text class="d-text d-center" x="650" y="168">UserRepository 🗄</text>
+          <g class="c-blue"><rect class="d-tint" x="560" y="214" width="180" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="650" y="244">WelcomeMailer 📧</text>
+          <path class="d-line d-arrow" d="M490,140 L556,72" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M490,152 L556,152" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M490,166 L556,232" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="405" y="230">validateSignup()</text>
+          <text class="d-muted d-center" x="405" y="248">is a plain function</text>
+        </svg>
+        <figcaption>SRP splits a class along the lines of <b>who asks for changes</b>. The coordinator only knows the order of the steps.</figcaption>
+      </figure>
+
+      <p>Now the security team edits <code>PasswordHasher</code> and nothing else. The mail text can change without anyone touching the hashing. And each piece can be tested alone:</p>
+
+<pre data-run data-title="srp-test.ts"><code>class PasswordHasher {
+  hash(password: string): string {
+    return [...password].reverse().join("") + "#salt";
+  }
+}
+
+// a tiny "test": no database, no email needed
+const hasher = new PasswordHasher();
+const result = hasher.hash("abc");
+console.log(result === "cba#salt" ? "✅ hash test passed" : `❌ got ${result}`);</code></pre>
+
+      <h3>SRP also applies to functions and modules</h3>
+      <p>"Responsibility" is not only about classes. A 200-line function that reads a file, parses it, computes totals and prints a report has four responsibilities. Split it into <code>readFile</code>, <code>parse</code>, <code>summarize</code> and <code>print</code>. In TypeScript a <b>plain function</b> is often the best "small class": <code>validateSignup</code> above has no state, so it doesn't need to be a class at all.</p>
+
+      <div class="callout tip"><span class="callout-title">A quick test: describe it in one sentence</span>Try to describe the class without the word <b>"and"</b>. "PasswordHasher turns a password into a hash." Good. "UserService validates the user <b>and</b> hashes the password <b>and</b> saves it <b>and</b> sends an email." Too many jobs. The word "and" (or "Manager", "Helper", "Utils" in the name) is a warning sign.</div>
+
+      <h3>When NOT to split</h3>
+      <ul>
+        <li><b>Things that always change together</b> belong together. A <code>Money</code> class with <code>add</code>, <code>subtract</code> and <code>format</code> has one reason to change: "how money works". Don't make a <code>MoneyAdder</code>.</li>
+        <li><b>Tiny scripts.</b> A 40-line script that runs once does not need four classes.</li>
+        <li><b>Too-small pieces.</b> If every class has one method and you need to open 10 files to follow one feature, you split too much. The cure for a god class is not "dust": it's a handful of classes with clear jobs.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>SRP = one reason to change. A reason to change is usually a <b>person or team</b>.</li>
+          <li>Smell: a class with many unrelated jobs, names like <code>Manager</code> or <code>Utils</code>, "and" in its description.</li>
+          <li>Fix: small classes (or plain functions) + a coordinator that only knows the order of the steps.</li>
+          <li>Keep together what changes together. Don't split into dust.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. OCP
+           ====================================================== -->
+      <h2 id="ocp"><span class="sec-num">03</span> O: Open/Closed</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Open/Closed Principle (OCP):</b> code should be <b>open for extension</b> but <b>closed for modification</b>. In plain words: when you add a new feature, you should mostly <b>add new code</b>, not <b>edit old code</b> that already works and is already tested.</p>
+      </div>
+
+      <h3>The smell</h3>
+      <p>A checkout that supports card and UPI payments. Every new payment method means editing this function:</p>
+
+<pre data-run data-title="ocp-smell.ts"><code>type PaymentMethod = "card" | "upi" | "wallet";
+
+function pay(method: PaymentMethod, amount: number): string {
+  switch (method) {
+    case "card":
+      return `💳 Charged ₹${amount} to card (fee ₹${(amount * 0.02).toFixed(2)})`;
+    case "upi":
+      return `📲 Sent ₹${amount} by UPI (no fee)`;
+    case "wallet":
+      return `👛 Took ₹${amount} from wallet`;
+  }
+}
+
+console.log(pay("card", 500));
+console.log(pay("upi", 500));
+// next month: PayPal. Then: crypto. Then: gift cards.
+// Every time, someone edits pay(), refund(), fee(), receipt()…</code></pre>
+
+      <h3>Why it hurts</h3>
+      <p>In a real app this <code>switch</code> is not alone. There is one in <code>pay</code>, one in <code>refund</code>, one in <code>fee</code>, one in <code>receiptText</code>… Adding PayPal means finding and editing <b>all</b> of them. Each edit can break card or UPI, which worked fine before. And the team that writes the PayPal code must touch files owned by everyone else.</p>
+
+      <h3>The TypeScript fix: an interface and one class per case</h3>
+      <p>Describe what every payment method can do with an <code>interface</code>. Each method becomes its own class. Checkout only talks to the interface. Adding PayPal = adding <b>one new class</b>, and maybe one line where the list is built.</p>
+
+<pre data-run data-title="ocp-fixed.ts"><code>interface PaymentGateway {
+  readonly name: string;
+  fee(amount: number): number;
+  charge(amount: number): string;
+}
+
+class CardGateway implements PaymentGateway {
+  readonly name = "card";
+  fee(amount: number) { return amount * 0.02; }
+  charge(amount: number) { return `💳 Charged ₹${amount} to card`; }
+}
+
+class UpiGateway implements PaymentGateway {
+  readonly name = "upi";
+  fee() { return 0; }
+  charge(amount: number) { return `📲 Sent ₹${amount} by UPI`; }
+}
+
+// Checkout is CLOSED: it never changes when a new gateway arrives
+class Checkout {
+  constructor(private readonly gateways: readonly PaymentGateway[]) {}
+
+  pay(method: string, amount: number): string {
+    const gateway = this.gateways.find((g) =&gt; g.name === method);
+    if (!gateway) throw new Error(`Unknown payment method: ${method}`);
+    const total = amount + gateway.fee(amount);
+    return `${gateway.charge(total)} (total with fee: ₹${total.toFixed(2)})`;
+  }
+}
+
+// ---- next month: PayPal arrives. We only ADD code. ----
+class PayPalGateway implements PaymentGateway {
+  readonly name = "paypal";
+  fee(amount: number) { return 5 + amount * 0.03; }
+  charge(amount: number) { return `🅿️ Charged ₹${amount.toFixed(2)} via PayPal`; }
+}
+
+const checkout = new Checkout([new CardGateway(), new UpiGateway(), new PayPalGateway()]);
+console.log(checkout.pay("card", 500));
+console.log(checkout.pay("upi", 500));
+console.log(checkout.pay("paypal", 500));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Checkout depends on the PaymentGateway interface; Card, UPI and a new PayPal class implement it">
+          <g class="c-green"><rect class="d-tint" x="30" y="40" width="180" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="70">Checkout</text>
+          <text class="d-muted d-center" x="120" y="92">closed: never edited</text>
+          <g class="c-blue"><rect class="d-tint" x="290" y="30" width="230" height="96" rx="10"/></g>
+          <text class="d-muted d-center" x="405" y="52">«interface»</text>
+          <text class="d-strong d-center" x="405" y="72">PaymentGateway</text>
+          <text class="d-mono d-center" x="405" y="96">fee() · charge()</text>
+          <path class="d-line d-arrow" d="M210,75 L286,75" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="248" y="66">uses</text>
+          <g class="c-purple"><rect class="d-tint" x="190" y="190" width="150" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="265" y="220">CardGateway</text>
+          <g class="c-purple"><rect class="d-tint" x="360" y="190" width="150" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="435" y="220">UpiGateway</text>
+          <g class="c-green"><rect class="d-tint" x="530" y="190" width="200" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="630" y="220">PayPalGateway ✨ new</text>
+          <path class="d-line" d="M265,190 L380,128" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M435,190 L410,128" marker-end="url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M630,190 L440,128" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="560" y="262">open: add a class, edit nothing</text>
+        </svg>
+        <figcaption>Open for extension (new classes plug in below the interface), closed for modification (Checkout never changes).</figcaption>
+      </figure>
+
+      <h3>Lighter fix: a Record of handlers</h3>
+      <p>You don't always need classes. If each case is just one function, a typed <b>object of functions</b> gives the same "add, don't edit" benefit. <code>Record&lt;Method, Handler&gt;</code> even makes the compiler insist that <b>every</b> method has a handler:</p>
+
+<pre data-run data-title="ocp-record.ts"><code>type Method = "card" | "upi" | "paypal";
+type Handler = (amount: number) =&gt; string;
+
+const handlers: Record&lt;Method, Handler&gt; = {
+  card: (a) =&gt; `💳 card ₹${a}`,
+  upi: (a) =&gt; `📲 upi ₹${a}`,
+  paypal: (a) =&gt; `🅿️ paypal ₹${a}`,
+};
+
+function pay(method: Method, amount: number) {
+  return handlers[method](amount); // never changes
+}
+console.log(pay("paypal", 300));
+
+// add "crypto" to Method and forget the handler? The compiler catches it:
+type Method2 = "card" | "crypto";
+const handlers2: Record&lt;Method2, Handler&gt; = { // ❌ property 'crypto' is missing
+  card: (a) =&gt; `💳 card ₹${a}`,
+};</code></pre>
+
+      <h3>But my switch was fine! (unions and exhaustiveness)</h3>
+      <p>OCP is not "never write a <code>switch</code>". In TypeScript, a <code>switch</code> over a <b>discriminated union</b> with a <code>never</code> check (<a href="05-unions-narrowing.html">Chapter 5</a>) is safe: when you add a case to the union, the compiler points at <b>every</b> switch you must update. That is a good choice when:</p>
+      <ul>
+        <li>the list of cases is <b>closed</b> and owned by you (shapes, order states, HTTP methods), and</li>
+        <li>you add <b>operations</b> more often than <b>cases</b>.</li>
+      </ul>
+
+<pre data-run data-title="ocp-union.ts"><code>type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "square"; side: number }
+  | { kind: "triangle"; base: number; height: number }; // ← just added
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.r ** 2;
+    case "square": return s.side ** 2;
+    case "triangle": return (s.base * s.height) / 2;
+    default: {
+      const missing: never = s; // compile error here if a case is forgotten
+      return missing;
+    }
+  }
+}
+
+function name(s: Shape): string {
+  switch (s.kind) {
+    case "circle": return "circle";
+    case "square": return "square";
+    default: {
+      const missing: never = s; // ❌ forgot "triangle": TypeScript tells us
+      return missing;
+    }
+  }
+}
+
+console.log(area({ kind: "triangle", base: 4, height: 3 }));</code></pre>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th></tr>
+        <tr><td>Interface + classes</td><td>New <b>cases</b> appear often (payment methods, file formats, plugins); other teams add cases</td><td>New case = new file, old code untouched</td><td>Cases are few and fixed; you add operations more than cases</td></tr>
+        <tr><td><code>Record&lt;K, Fn&gt;</code></td><td>Each case is one small function</td><td>Very light; the compiler checks every key has a handler</td><td>Each case needs state or several methods</td></tr>
+        <tr><td>Union + <code>switch</code> + <code>never</code></td><td>A closed list you own; many operations over it</td><td>All logic for one operation in one place; compiler finds every switch</td><td>Plugins or other teams must add cases without editing your code</td></tr>
+      </table></div>
+
+      <div class="callout note"><span class="callout-title">Closed against what?</span>No code is closed against <b>every</b> change. OCP means: guess which <b>kind</b> of change is likely (new payment methods), and make <b>that</b> kind easy. If you guessed wrong, refactor when the real change comes. This is also the idea behind the <b>Strategy</b> pattern you'll meet in <a href="12-design-patterns.html">Chapter 12</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>OCP = add features by <b>adding</b> code, not editing tested code.</li>
+          <li>Smell: the same <code>switch</code>/<code>if</code> chain repeated in many places, edited for every new case.</li>
+          <li>Fix: an <code>interface</code> + one class per case, or a typed <code>Record</code> of handlers.</li>
+          <li>A union + <code>switch</code> + <code>never</code> is fine for closed lists you own: the compiler finds every place to update.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. LSP
+           ====================================================== -->
+      <h2 id="lsp"><span class="sec-num">04</span> L: Liskov Substitution</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Liskov Substitution Principle (LSP):</b> if <code>B</code> is a kind of <code>A</code>, you must be able to use a <code>B</code> <b>anywhere</b> an <code>A</code> is expected, and the program still works correctly. A child class must keep <b>every promise</b> its parent makes. It was named after Barbara Liskov, who described it in 1987.</p>
+      </div>
+
+      <p>TypeScript checks part of this for you: a child's methods must have <b>compatible types</b>. But types are only half of a promise. The other half is <b>behavior</b>: "after <code>setWidth(5)</code>, the width is 5", "<code>save()</code> really saves". The compiler cannot check behavior. That's why LSP bugs are sneaky: the code compiles, then does the wrong thing.</p>
+
+      <h3>Smell 1: the famous Square and Rectangle</h3>
+      <p>In math, a square <b>is a</b> rectangle. So <code>Square extends Rectangle</code> sounds right. Run it:</p>
+
+<pre data-run data-title="lsp-square.ts"><code>class Rectangle {
+  constructor(protected width: number, protected height: number) {}
+  setWidth(w: number) { this.width = w; }
+  setHeight(h: number) { this.height = h; }
+  area() { return this.width * this.height; }
+}
+
+class Square extends Rectangle {
+  constructor(side: number) { super(side, side); }
+  // a square must keep both sides equal…
+  override setWidth(w: number) { this.width = w; this.height = w; }
+  override setHeight(h: number) { this.width = h; this.height = h; }
+}
+
+// code written for Rectangle, with a fair expectation:
+function stretch(r: Rectangle) {
+  r.setWidth(5);
+  r.setHeight(4);
+  const ok = r.area() === 20;
+  console.log(`${r.constructor.name}: area ${r.area()} ${ok ? "✅" : "❌ expected 20"}`);
+}
+
+stretch(new Rectangle(1, 1));
+stretch(new Square(1)); // compiles fine… and breaks the promise</code></pre>
+
+      <p>No type error, but <code>stretch</code> gets 16 instead of 20. The parent promised: "<code>setWidth</code> changes only the width". The child broke that promise. Any code that trusts <code>Rectangle</code> is now wrong when it gets a <code>Square</code>.</p>
+
+      <h3>Smell 2: "not supported"</h3>
+      <p>The other common smell is a child that <b>throws</b> for a method it inherited, or silently does nothing:</p>
+
+<pre data-run data-title="lsp-not-supported.ts"><code>class FileStore {
+  protected data = new Map&lt;string, string&gt;();
+  read(key: string) { return this.data.get(key); }
+  write(key: string, value: string) { this.data.set(key, value); }
+}
+
+class ReadOnlyFileStore extends FileStore {
+  override write(key: string, value: string): void {
+    throw new Error("Not supported: this store is read-only");
+  }
+}
+
+function backup(store: FileStore) {
+  store.write("backup-time", new Date().toISOString()); // fair: FileStore can write
+  console.log("backup done");
+}
+
+backup(new FileStore());
+try {
+  backup(new ReadOnlyFileStore()); // 💥 a FileStore that isn't one
+} catch (e) {
+  console.log("crash:", (e as Error).message);
+}</code></pre>
+
+      <h3>Why it hurts</h3>
+      <p>The whole point of a parent type is: "write code once for <code>Rectangle</code> (or <code>FileStore</code>), and it works for every child". If some children break the promise, that point is gone. Every caller must now ask "which child is this really?" with <code>instanceof</code> checks, and you're back to a big <code>if</code> chain (which also breaks Open/Closed).</p>
+
+      <h3>The TypeScript fix: don't promise what you can't keep</h3>
+      <p>The fix is almost never "a cleverer override". It's a <b>better type design</b>: only put a method in the shared type if <b>every</b> implementation can really do it.</p>
+
+<pre data-run data-title="lsp-fixed-store.ts"><code>// small promises that every implementation can keep
+interface Readable { read(key: string): string | undefined; }
+interface Writable { write(key: string, value: string): void; }
+
+class MemoryStore implements Readable, Writable {
+  private data = new Map&lt;string, string&gt;();
+  read(key: string) { return this.data.get(key); }
+  write(key: string, value: string) { this.data.set(key, value); }
+}
+
+class ConfigFile implements Readable {          // honest: it can only read
+  private data = new Map([["theme", "dark"]]);
+  read(key: string) { return this.data.get(key); }
+}
+
+function backup(store: Writable) {              // asks only for what it needs
+  store.write("backup-time", "2026-12-17");
+  console.log("backup done");
+}
+
+backup(new MemoryStore());
+console.log(new ConfigFile().read("theme"));
+backup(new ConfigFile()); // ❌ ConfigFile has no write(): caught at compile time</code></pre>
+
+      <p>The runtime crash became a <b>compile error</b>. That's the TypeScript way to fix LSP: when a type can't keep a promise, make it <b>not have</b> that promise, and let the compiler stop wrong uses.</p>
+
+      <p>For the shapes, the same idea: don't make <code>Square</code> a child of a <b>mutable</b> <code>Rectangle</code>. Make both <b>shapes</b> with the promise they can both keep (an area), and make them immutable:</p>
+
+<pre data-run data-title="lsp-fixed-shapes.ts"><code>interface Shape { area(): number; }
+
+class Rectangle implements Shape {
+  constructor(readonly width: number, readonly height: number) {}
+  area() { return this.width * this.height; }
+  withWidth(w: number) { return new Rectangle(w, this.height); } // returns a NEW rectangle
+}
+
+class Square implements Shape {
+  constructor(readonly side: number) {}
+  area() { return this.side ** 2; }
+  withSide(s: number) { return new Square(s); }
+}
+
+const shapes: Shape[] = [new Rectangle(5, 4), new Square(4)];
+for (const s of shapes) console.log(s.constructor.name, s.area());</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Before: Square extends Rectangle and breaks setWidth. After: Rectangle and Square both implement Shape">
+          <text class="d-strong" x="20" y="24">Before: is-a in math ≠ is-a in code</text>
+          <g class="c-blue"><rect class="d-tint" x="40" y="44" width="220" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="150" y="70">Rectangle</text>
+          <text class="d-mono d-center" x="150" y="94">setWidth() · setHeight()</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="170" width="220" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="150" y="196">Square</text>
+          <text class="d-muted d-center" x="150" y="218">setWidth also changes height ✖</text>
+          <path class="d-line" d="M150,170 L150,116" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="160" y="146">extends</text>
+
+          <text class="d-strong" x="400" y="24">After: share only the promise both keep</text>
+          <g class="c-blue"><rect class="d-tint" x="480" y="44" width="200" height="70" rx="10"/></g>
+          <text class="d-muted d-center" x="580" y="66">«interface»</text>
+          <text class="d-strong d-center" x="580" y="86">Shape</text>
+          <text class="d-mono d-center" x="580" y="106">area()</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="170" width="160" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="480" y="198">Rectangle</text>
+          <text class="d-muted d-center" x="480" y="218">immutable</text>
+          <g class="c-green"><rect class="d-tint" x="590" y="170" width="160" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="670" y="198">Square</text>
+          <text class="d-muted d-center" x="670" y="218">immutable</text>
+          <path class="d-line" d="M480,170 L560,116" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M670,170 L600,116" marker-end="url(#uml-tri)"/>
+        </svg>
+        <figcaption>Liskov: a child type must keep every promise of the parent type. If it can't, it shouldn't be a child.</figcaption>
+      </figure>
+
+      <h3>The rules for a good substitute</h3>
+      <p>A child (or an implementation of an interface) can be <b>more generous</b>, never <b>more demanding</b>:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Rule</th><th>In simple words</th><th>Does TypeScript check it?</th></tr>
+        <tr><td>Accept at least as much</td><td>A child may accept <b>more</b> inputs (<code>string | number</code> where the parent took <code>string</code>), never fewer</td><td>Yes, for function properties (with <code>strictFunctionTypes</code>). Methods are checked more loosely (<a href="10-advanced-classes.html">Chapter 10</a>, method variance)</td></tr>
+        <tr><td>Return at most as much</td><td>A child may return something <b>more specific</b> (<code>Dog</code> where the parent returns <code>Animal</code>), never something wider</td><td>Yes</td></tr>
+        <tr><td>Don't throw new kinds of errors</td><td>If the parent never throws "not supported", the child must not</td><td>No</td></tr>
+        <tr><td>Keep the rules (invariants)</td><td>"Balance is never negative" must stay true in every child</td><td>No</td></tr>
+        <tr><td>Keep the side effects</td><td>If the parent's <code>save()</code> saves, the child's must save too</td><td>No</td></tr>
+      </table></div>
+
+<pre data-run data-title="lsp-types.ts"><code>interface Formatter {
+  format: (value: string) =&gt; string; // a function PROPERTY: checked strictly
+}
+
+// ✅ more generous input: accepts string OR number
+const loose: Formatter = { format: (v: string | number) =&gt; `[${v}]` };
+
+// ✗ more demanding input: only accepts "a" | "b"
+const strict: Formatter = { format: (v: "a" | "b") =&gt; v }; // ❌ parameter is narrower than the parent's
+
+console.log(loose.format("hi"));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The LSP test question</span>Before you write <code>class B extends A</code>, ask: "could I hand a <code>B</code> to <b>every</b> function that takes an <code>A</code>, without that function noticing?" If you have to answer "yes, except…", don't use <code>extends</code>. Use a smaller interface or composition (section 7).</div>
+
+      <h3>When NOT to worry about it</h3>
+      <p>LSP only matters where something is <b>substituted</b>: a parent type or interface used by code that doesn't know the concrete class. A class nobody extends, or an interface with one implementation used in one place, can't break LSP. And a separate type is not a broken one: <code>ReadonlyArray</code> doesn't "break" <code>Array</code>, because it never claimed to be one. The real rule is "don't surprise the caller".</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>LSP = a child must work <b>everywhere</b> the parent works, keeping every promise.</li>
+          <li>Smells: <code>throw new Error("not supported")</code> in an override, overrides that do nothing, callers using <code>instanceof</code> to avoid a child.</li>
+          <li>TypeScript checks the <b>types</b> of overrides; you must check the <b>behavior</b>.</li>
+          <li>Fix: share only promises that every child can keep (small interfaces), prefer immutable objects, prefer composition.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. ISP
+           ====================================================== -->
+      <h2 id="isp"><span class="sec-num">05</span> I: Interface Segregation</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Interface Segregation Principle (ISP):</b> no code should be forced to depend on methods it does not use. "Segregation" means "keeping apart". Instead of one <b>fat</b> interface with 10 methods, make several <b>small</b> interfaces, and let each class implement only the ones that fit it.</p>
+      </div>
+
+      <h3>The smell</h3>
+      <p>An office has many machines. Someone writes one interface for all of them:</p>
+
+<pre data-run data-title="isp-smell.ts"><code>interface Machine {
+  print(doc: string): void;
+  scan(): string;
+  fax(to: string, doc: string): void;
+  staple(): void;
+}
+
+class SuperPrinter implements Machine {
+  print(doc: string) { console.log("🖨️ printing", doc); }
+  scan() { return "scanned page"; }
+  fax(to: string, doc: string) { console.log("📠 fax to", to); }
+  staple() { console.log("📎 stapled"); }
+}
+
+// a cheap printer can ONLY print… but must "implement" everything
+class CheapPrinter implements Machine {
+  print(doc: string) { console.log("🖨️ printing", doc); }
+  scan(): string { throw new Error("not implemented"); }
+  fax(): void { throw new Error("not implemented"); }
+  staple(): void { /* silently does nothing 🤫 */ }
+}
+
+const m: Machine = new CheapPrinter();
+m.print("report.pdf");
+try { m.scan(); } catch (e) { console.log("💥", (e as Error).message); }</code></pre>
+
+      <h3>Why it hurts</h3>
+      <ul>
+        <li><b>Fake methods.</b> <code>CheapPrinter</code> lies: its type says "I can scan", but it can't. That's an LSP break waiting to happen.</li>
+        <li><b>Needless changes.</b> If someone changes <code>fax</code>'s parameters, <b>every</b> machine class must be edited, even those that never fax.</li>
+        <li><b>Hard tests.</b> A test for "print a report" needs a fake <code>Machine</code> with four methods, three of them unused.</li>
+      </ul>
+
+      <h3>The TypeScript fix: small interfaces, <code>implements A, B</code></h3>
+
+<pre data-run data-title="isp-fixed.ts"><code>interface Printer { print(doc: string): void; }
+interface Scanner { scan(): string; }
+interface Fax { fax(to: string, doc: string): void; }
+
+class CheapPrinter implements Printer {
+  print(doc: string) { console.log("🖨️ printing", doc); }
+}
+
+class SuperPrinter implements Printer, Scanner, Fax {
+  print(doc: string) { console.log("🖨️ printing", doc); }
+  scan() { return "scanned page"; }
+  fax(to: string, doc: string) { console.log(`📠 fax "${doc}" to ${to}`); }
+}
+
+// each function asks for the SMALLEST thing it needs
+function printReport(p: Printer) { p.print("report.pdf"); }
+function copy(machine: Printer &amp; Scanner) { machine.print(machine.scan()); }
+
+printReport(new CheapPrinter());  // ✅ a cheap printer is enough
+printReport(new SuperPrinter());
+copy(new SuperPrinter());
+copy(new CheapPrinter()); // ❌ CheapPrinter can't scan: caught at compile time</code></pre>
+
+      <p>Notice <code>Printer &amp; Scanner</code>: an <b>intersection</b> (<a href="04-objects-interfaces.html">Chapter 4</a>) lets a function ask for "something that can print <b>and</b> scan" without inventing a new interface name. Small interfaces combine easily; big ones can't be taken apart.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Before: one fat Machine interface. After: Printer, Scanner, Fax; CheapPrinter implements Printer, SuperPrinter implements all three">
+          <text class="d-strong" x="20" y="24">Before: one fat interface</text>
+          <g class="c-red"><rect class="d-tint" x="30" y="40" width="200" height="130" rx="10"/></g>
+          <text class="d-muted d-center" x="130" y="62">«interface»</text>
+          <text class="d-strong d-center" x="130" y="82">Machine</text>
+          <text class="d-mono" x="50" y="108">print()</text>
+          <text class="d-mono" x="50" y="128">scan()   ← fake</text>
+          <text class="d-mono" x="50" y="148">fax()    ← fake</text>
+          <text class="d-muted" x="30" y="200">CheapPrinter must</text>
+          <text class="d-muted" x="30" y="218">throw "not implemented"</text>
+
+          <text class="d-strong" x="300" y="24">After: small interfaces</text>
+          <g class="c-blue"><rect class="d-tint" x="300" y="40" width="130" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="365" y="65">Printer</text>
+          <text class="d-mono d-center" x="365" y="85">print()</text>
+          <g class="c-blue"><rect class="d-tint" x="450" y="40" width="130" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="515" y="65">Scanner</text>
+          <text class="d-mono d-center" x="515" y="85">scan()</text>
+          <g class="c-blue"><rect class="d-tint" x="600" y="40" width="130" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="665" y="65">Fax</text>
+          <text class="d-mono d-center" x="665" y="85">fax()</text>
+          <g class="c-green"><rect class="d-tint" x="300" y="190" width="150" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="375" y="220">CheapPrinter</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="190" width="170" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="625" y="220">SuperPrinter</text>
+          <path class="d-line" d="M370,190 L366,98" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M580,190 L380,98" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M610,190 L520,98" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M650,190 L665,98" marker-end="url(#uml-tri)"/>
+        </svg>
+        <figcaption>Each class implements only what it can really do. No fake methods, no "not implemented".</figcaption>
+      </figure>
+
+      <h3>ISP in everyday TypeScript: ask for less</h3>
+      <p>ISP isn't only about classes you write. It's also about <b>parameters</b>. If a function needs only a user's email, don't ask for the whole <code>User</code>. Thanks to <b>structural typing</b>, any object with the right properties fits:</p>
+
+<pre data-run data-title="isp-params.ts"><code>interface User { id: number; name: string; email: string; passwordHash: string; createdAt: Date }
+
+// fat: needs a full User, even to send one email
+function sendWelcomeFat(user: User) { console.log("📧 to", user.email); }
+
+// lean: asks only for what it uses
+function sendWelcome(to: { email: string }) { console.log("📧 to", to.email); }
+
+// Pick&lt;&gt; builds the small type from the big one
+function greet(user: Pick&lt;User, "name" | "email"&gt;) {
+  console.log(`Hi ${user.name} &lt;${user.email}&gt;`);
+}
+
+sendWelcome({ email: "ravi@example.com" });           // easy to call, easy to test
+greet({ name: "Ravi", email: "ravi@example.com" });
+sendWelcomeFat({ email: "ravi@example.com" }); // ❌ the fat version wants id, name, passwordHash…</code></pre>
+
+      <p>The same idea is why <code>Iterable&lt;T&gt;</code> and <code>ReadonlyArray&lt;T&gt;</code> are so useful as parameter types: "I only need to <b>loop</b> over it" accepts arrays, Sets, Map values and generators alike.</p>
+
+      <div class="callout note"><span class="callout-title">Where you'll see it</span>The DOM is full of small interfaces mixed together: an <code>HTMLElement</code> is also an <code>EventTarget</code>, a <code>Node</code>, an <code>ElementCSSInlineStyle</code>… Node.js streams split <code>Readable</code> and <code>Writable</code>. TypeScript's own library has <code>Iterable</code>, <code>PromiseLike</code>, <code>Disposable</code>: each with one or two methods.</div>
+
+      <h3>When NOT to split</h3>
+      <p>Don't make a one-method interface for every method "just in case". If every user of an interface uses all of its methods, it's already segregated. Split when you see the smell: <b>fake methods</b>, or callers that use only a small part of a big type. Also, an interface with 15 methods may simply mean the class behind it does too much (SRP).</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>ISP = many small interfaces beat one fat one. Nobody should depend on methods they don't use.</li>
+          <li>Smell: <code>throw new Error("not implemented")</code>, empty methods, mocks full of unused methods.</li>
+          <li>Fix: split interfaces, <code>implements A, B</code>, ask for <code>A &amp; B</code> when you need both.</li>
+          <li>For parameters: ask for the smallest shape (<code>{ email: string }</code>, <code>Pick&lt;User, …&gt;</code>, <code>Iterable&lt;T&gt;</code>).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. DIP
+           ====================================================== -->
+      <h2 id="dip"><span class="sec-num">06</span> D: Dependency Inversion</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Dependency Inversion Principle (DIP):</b> important business code should <b>not</b> depend on small technical details (a database, an email provider, the clock). Both should depend on an <b>interface</b>. And the business code should <b>get</b> its helpers from outside, instead of creating them with <code>new</code>. A <b>dependency</b> is any object your code needs to do its job.</p>
+      </div>
+
+      <h3>The smell</h3>
+
+<pre data-run data-title="dip-smell.ts"><code>class PostgresDb {
+  query(sql: string) {
+    console.log("🐘 connecting to the real database…", sql);
+    return [{ id: 1, total: 900 }];
+  }
+}
+
+class ReportService {
+  private db = new PostgresDb(); // ← the service picks its own database
+
+  monthlyTotal(): number {
+    const rows = this.db.query("SELECT total FROM orders");
+    const now = new Date();       // ← and its own clock
+    console.log(`report for month ${now.getMonth() + 1}`);
+    return rows.reduce((sum, r) =&gt; sum + r.total, 0);
+  }
+}
+
+console.log(new ReportService().monthlyTotal());</code></pre>
+
+      <h3>Why it hurts</h3>
+      <ul>
+        <li><b>You can't test it</b> without a real Postgres database running. A test would be slow, flaky and need setup.</li>
+        <li><b>You can't test month-end logic</b>: the clock is hard-coded to "now".</li>
+        <li><b>You can't swap</b>: moving to MySQL, or reading from a cache, means editing <code>ReportService</code>, the most important class.</li>
+        <li>The arrows point the <b>wrong way</b>: your business rules (valuable, stable) depend on a technical detail (cheap, changes often).</li>
+      </ul>
+
+      <h3>The TypeScript fix: an interface + constructor injection</h3>
+      <p>Two steps. <b>1.</b> The service says what it needs with an interface it <b>owns</b> (<code>OrderSource</code>, <code>Clock</code>). <b>2.</b> It receives the real objects in its <b>constructor</b>. This is called <b>constructor injection</b>, the simplest form of <b>dependency injection (DI)</b>.</p>
+
+<pre data-run data-title="dip-fixed.ts"><code>// the service OWNS these small interfaces: "this is what I need"
+interface OrderSource { totals(): Promise&lt;number[]&gt;; }
+interface Clock { now(): Date; }
+
+class ReportService {
+  constructor(
+    private readonly orders: OrderSource,
+    private readonly clock: Clock,
+  ) {}
+
+  async monthlyTotal(): Promise&lt;string&gt; {
+    const totals = await this.orders.totals();
+    const sum = totals.reduce((a, b) =&gt; a + b, 0);
+    return `Month ${this.clock.now().getMonth() + 1}: ₹${sum}`;
+  }
+}
+
+// ---- details live at the edge, and depend on the interface ----
+class PostgresOrderSource implements OrderSource {
+  async totals() {
+    console.log("🐘 SELECT total FROM orders");
+    return [900, 450];
+  }
+}
+const systemClock: Clock = { now: () =&gt; new Date() };
+
+// ---- the "composition root": the ONE place that picks real classes ----
+const service = new ReportService(new PostgresOrderSource(), systemClock);
+console.log(await service.monthlyTotal());
+
+// ---- in a test: fake helpers, no database, a fixed date ----
+const fakeOrders: OrderSource = { totals: async () =&gt; [100, 200, 300] };
+const fixedClock: Clock = { now: () =&gt; new Date(2026, 11, 31) }; // 31 Dec 2026
+const result = await new ReportService(fakeOrders, fixedClock).monthlyTotal();
+console.log(result === "Month 12: ₹600" ? "✅ test passed:" : "❌ test failed:", result);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Before: ReportService points down to PostgresDb. After: both ReportService and PostgresOrderSource point to the OrderSource interface">
+          <text class="d-strong" x="20" y="24">Before: high level → low level</text>
+          <g class="c-green"><rect class="d-tint" x="50" y="50" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="150" y="78">ReportService</text>
+          <text class="d-muted d-center" x="150" y="98">business rules</text>
+          <g class="c-red"><rect class="d-tint" x="50" y="190" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="150" y="218">PostgresDb</text>
+          <text class="d-muted d-center" x="150" y="238">technical detail</text>
+          <path class="d-line d-arrow" d="M150,110 L150,186" marker-end="url(#arrow-red)"/>
+          <text class="d-mono" x="160" y="152">new PostgresDb()</text>
+
+          <text class="d-strong" x="380" y="24">After: both depend on the interface</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="40" width="200" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="500" y="66">ReportService</text>
+          <text class="d-muted d-center" x="500" y="84">owns the interface ↓</text>
+          <g class="c-blue"><rect class="d-tint" x="400" y="122" width="200" height="56" rx="10"/></g>
+          <text class="d-muted d-center" x="500" y="144">«interface»</text>
+          <text class="d-strong d-center" x="500" y="164">OrderSource</text>
+          <g class="c-purple"><rect class="d-tint" x="390" y="214" width="160" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="470" y="244">PostgresOrderSource</text>
+          <g class="c-yellow"><rect class="d-tint" x="570" y="214" width="170" height="50" rx="10"/></g>
+          <text class="d-text d-center" x="655" y="244">FakeOrders (tests)</text>
+          <path class="d-line d-arrow" d="M500,96 L500,118" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M470,214 L490,180" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M655,214 L530,180" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="615" y="150">the detail's arrow</text>
+          <text class="d-muted" x="615" y="168">now points UP ↑</text>
+        </svg>
+        <figcaption>"Inversion": the arrow from the database now points <b>up</b>, to an interface owned by the business code.</figcaption>
+      </figure>
+
+      <h3>What exactly is "inverted"?</h3>
+      <p>Before, the dependency arrow went from the important code <b>down</b> to the detail. After, the detail depends on an interface that the important code <b>owns</b>. The arrow from the detail points <b>up</b>. The business code no longer knows that Postgres exists. That's the inversion.</p>
+
+      <div class="callout tip"><span class="callout-title">Let the consumer own the interface</span>Name the interface after what the <b>service needs</b> (<code>OrderSource</code>, <code>Clock</code>, <code>Mailer</code>), not after the technology (<code>PostgresAdapter</code>). Keep it as small as the service needs (that's ISP again). Put it next to the service, not next to the database code.</div>
+
+      <h3>DI vs DIP vs IoC containers</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td><b>Dependency Inversion (DIP)</b></td><td>The <b>principle</b>: depend on abstractions (interfaces), not on details.</td></tr>
+        <tr><td><b>Dependency Injection (DI)</b></td><td>A <b>technique</b>: pass helpers in (usually through the constructor) instead of creating them inside.</td></tr>
+        <tr><td><b>IoC container</b></td><td>A <b>library</b> that builds and injects objects for you (tsyringe, InversifyJS, NestJS). Optional. In small and medium apps, wiring by hand in one file is clearer. <a href="13-architecture-di.html">Chapter 13</a> covers both.</td></tr>
+      </table></div>
+
+      <h3>Not only classes: inject functions too</h3>
+      <p>In TypeScript you can inject a plain function. A function type is like an interface with one method:</p>
+
+<pre data-run data-title="dip-functions.ts"><code>type Now = () =&gt; Date;
+type SendSms = (to: string, text: string) =&gt; void;
+
+function makeReminder(now: Now, sendSms: SendSms) {
+  return (phone: string, dueDate: Date) =&gt; {
+    const days = Math.ceil((dueDate.getTime() - now().getTime()) / 86_400_000);
+    if (days &lt;= 2) sendSms(phone, `Your book is due in ${days} day(s)`);
+  };
+}
+
+// production
+const remind = makeReminder(() =&gt; new Date(), (to, text) =&gt; console.log(`📱 ${to}: ${text}`));
+remind("+91 90000 00000", new Date(Date.now() + 86_400_000));
+
+// test: a fixed clock and a fake SMS that just records calls
+const sent: string[] = [];
+const remindTest = makeReminder(() =&gt; new Date("2026-01-01"), (_to, text) =&gt; sent.push(text));
+remindTest("x", new Date("2026-01-02"));
+console.log(sent); // [ 'Your book is due in 1 day(s)' ]</code></pre>
+
+      <h3>When NOT to invert</h3>
+      <ul>
+        <li><b>Stable things</b> don't need an interface: <code>Math</code>, <code>Array</code>, <code>JSON</code>, your own <code>Money</code> class. Nobody will swap them, and tests don't suffer.</li>
+        <li><b>One implementation forever, and easy to test?</b> A plain import is fine. Add the interface on the day you need a second implementation or a fake.</li>
+        <li><b>Do</b> inject things that are <b>slow, random or outside your program</b>: database, network, file system, clock, random numbers, email/SMS. Those are what make tests hard.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DIP = business code depends on interfaces it owns; details implement them.</li>
+          <li>Smell: <code>new PostgresDb()</code>, <code>new Date()</code>, <code>fetch</code> buried inside a service; "can't test without a database".</li>
+          <li>Fix: constructor injection: <code>constructor(private readonly repo: UserRepository) {}</code>. Wire real classes in one place (the composition root).</li>
+          <li>Inject what is slow, random or external. Don't wrap <code>Math</code> in an interface.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. COMPOSITION
+           ====================================================== -->
+      <h2 id="composition"><span class="sec-num">07</span> Composition over Inheritance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Inheritance</b> means "<b>is-a</b>": a <code>Dog</code> <b>is an</b> <code>Animal</code> (<code>extends</code>). <b>Composition</b> means "<b>has-a</b>": a <code>Car</code> <b>has an</b> <code>Engine</code> (a property that holds another object). "Composition over inheritance" says: when both could work, prefer <b>has-a</b>. Build objects from small parts, like LEGO, instead of from a tall family tree.</p>
+      </div>
+
+      <h3>The smell: the class explosion</h3>
+      <p>A game has characters. Some fly, some swim, some shoot. With inheritance you start a tree… and it keeps growing:</p>
+
+<pre data-run data-title="inheritance-explosion.ts"><code>class Character {
+  constructor(readonly name: string) {}
+  describe() { return `${this.name}`; }
+}
+class FlyingCharacter extends Character {
+  fly() { return `${this.name} flies 🕊️`; }
+}
+class SwimmingCharacter extends Character {
+  swim() { return `${this.name} swims 🐟`; }
+}
+// a duck flies AND swims… which parent? TypeScript allows only ONE extends.
+class Duck extends FlyingCharacter {
+  swim() { return `${this.name} swims 🐟`; } // copy-pasted from SwimmingCharacter 😕
+}
+// and a flying, swimming, SHOOTING duck? FlyingSwimmingShootingCharacter? 🤯
+
+console.log(new Duck("Donald").fly(), "|", new Duck("Donald").swim());</code></pre>
+
+      <h3>Why it hurts</h3>
+      <ul>
+        <li><b>One parent only.</b> TypeScript (like JavaScript) has <b>single inheritance</b>. Features that mix freely (fly + swim + shoot) don't fit a tree.</li>
+        <li><b>Class explosion.</b> 3 abilities → up to 7 combination classes. 5 abilities → 31.</li>
+        <li><b>Tight coupling.</b> A child depends on every detail of every ancestor. Change the parent, and children far away break (the <b>fragile base class</b> problem from <a href="09-four-pillars.html">Chapter 9</a>).</li>
+        <li><b>Fixed at compile time.</b> A character can't <b>learn</b> to fly during the game: its class is set forever.</li>
+      </ul>
+
+      <h3>The TypeScript fix: give the object parts</h3>
+
+<pre data-run data-title="composition.ts"><code>// each ability is a small interface + small classes
+interface Ability {
+  readonly name: string;
+  use(who: string): string;
+}
+
+class Fly implements Ability {
+  readonly name = "fly";
+  use(who: string) { return `${who} flies 🕊️`; }
+}
+class Swim implements Ability {
+  readonly name = "swim";
+  use(who: string) { return `${who} swims 🐟`; }
+}
+class Shoot implements Ability {
+  constructor(private ammo: number) {}
+  readonly name = "shoot";
+  use(who: string) {
+    if (this.ammo === 0) return `${who}: *click* (no ammo)`;
+    this.ammo--;
+    return `${who} shoots 🎯 (${this.ammo} left)`;
+  }
+}
+
+// ONE character class: it HAS abilities
+class Character {
+  private abilities = new Map&lt;string, Ability&gt;();
+
+  constructor(readonly name: string, abilities: Ability[] = []) {
+    for (const a of abilities) this.learn(a);
+  }
+  learn(ability: Ability) { this.abilities.set(ability.name, ability); } // can change at runtime!
+  act(abilityName: string): string {
+    const a = this.abilities.get(abilityName);
+    return a ? a.use(this.name) : `${this.name} can't ${abilityName}`;
+  }
+}
+
+const duck = new Character("Donald", [new Fly(), new Swim()]);
+console.log(duck.act("fly"), "|", duck.act("swim"), "|", duck.act("shoot"));
+
+duck.learn(new Shoot(2)); // a new combination, with NO new class
+console.log(duck.act("shoot"), "|", duck.act("shoot"), "|", duck.act("shoot"));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 280" role="img" aria-label="Inheritance tree with many combination classes compared to one Character that has a list of abilities">
+          <text class="d-strong" x="20" y="24">Inheritance: is-a (a tree)</text>
+          <g class="c-blue"><rect class="d-tint" x="110" y="40" width="120" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="170" y="65">Character</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="120" width="120" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="80" y="145">Flying…</text>
+          <g class="c-blue"><rect class="d-tint" x="200" y="120" width="120" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="260" y="145">Swimming…</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="200" width="140" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="90" y="225">FlySwim…</text>
+          <g class="c-red"><rect class="d-tint" x="180" y="200" width="160" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="260" y="225">FlySwimShoot… 🤯</text>
+          <path class="d-line" d="M80,120 L150,82" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M260,120 L190,82" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M90,200 L80,162" marker-end="url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M260,200 L260,162" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="20" y="266">a new combination = a new class</text>
+
+          <text class="d-strong" x="420" y="24">Composition: has-a (parts)</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="50" width="170" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="515" y="78">Character</text>
+          <text class="d-mono d-center" x="515" y="102">abilities: Ability[]</text>
+          <g class="c-purple"><rect class="d-tint" x="640" y="50" width="100" height="70" rx="10"/></g>
+          <text class="d-muted d-center" x="690" y="78">«interface»</text>
+          <text class="d-strong d-center" x="690" y="100">Ability</text>
+          <path class="d-line" d="M636,85 L604,85" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M604,85 L636,85" marker-end="url(#arrow)"/>
+          <g class="c-yellow"><rect class="d-tint" x="470" y="190" width="80" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="510" y="215">Fly</text>
+          <g class="c-yellow"><rect class="d-tint" x="570" y="190" width="80" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="610" y="215">Swim</text>
+          <g class="c-yellow"><rect class="d-tint" x="670" y="190" width="80" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="710" y="215">Shoot</text>
+          <path class="d-line" d="M510,190 L670,122" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M610,190 L680,122" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M710,190 L695,122" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="430" y="266">a new combination = a new list, no new class</text>
+        </svg>
+        <figcaption>With composition, abilities are <b>parts</b>. Mix them freely, even while the program runs.</figcaption>
+      </figure>
+
+      <h3>Composition with delegation</h3>
+      <p>A very common form of composition: a class <b>wraps</b> another object and passes calls on to it (it <b>delegates</b>), adding its own little bit. You get "reuse" without inheriting everything the other class has:</p>
+
+<pre data-run data-title="delegation.ts"><code>// ✗ inheritance: our Stack would inherit ALL of Array's methods (splice, shift, sort…)
+// class Stack&lt;T&gt; extends Array&lt;T&gt; {}  → anyone could call stack.shift() and break it
+
+// ✓ composition: Stack HAS an array, and shows only the methods it wants
+class Stack&lt;T&gt; {
+  private items: T[] = [];
+  push(item: T) { this.items.push(item); return this; }
+  pop(): T | undefined { return this.items.pop(); }
+  peek(): T | undefined { return this.items.at(-1); }
+  get size() { return this.items.length; }
+}
+
+const s = new Stack&lt;string&gt;().push("a").push("b");
+console.log(s.pop(), s.size);
+s.shift(); // ❌ not part of Stack's API: nobody can break the stack</code></pre>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th></tr>
+        <tr><td>Inheritance (<code>extends</code>)</td><td>A true, stable <b>is-a</b>, the child keeps all parent promises (LSP), the tree is shallow (1–2 levels). <code>class NotFoundError extends HttpError</code></td><td>Reuse + a shared type with very little code</td><td>You only want to reuse <b>some</b> code; features combine freely; the parent changes often</td></tr>
+        <tr><td>Composition (has-a)</td><td>Features mix and match; behavior may change at runtime; you want to hide most of the helper's API</td><td>Small parts, loose coupling, easy to test each part</td><td>A tiny case where one <code>extends</code> is clearly simpler</td></tr>
+      </table></div>
+
+      <div class="callout note"><span class="callout-title">Where you'll see it</span>React moved from class inheritance to <b>components composed of hooks</b>. Game engines (Unity, Bevy) use "entity-component" systems: entities <b>have</b> components. Express apps <b>compose</b> middleware. Most good TypeScript code has very shallow inheritance and lots of composition.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Inheritance = is-a; composition = has-a. Prefer has-a when both fit.</li>
+          <li>Smells: class names that combine features (<code>FlyingSwimmingDuck</code>), copy-paste between sibling classes, deep trees, children that override to "turn off" parent features.</li>
+          <li>Fix: small parts behind an interface, held in properties; delegate calls to them.</li>
+          <li>Keep inheritance for true, shallow is-a relationships (like error classes).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. DRY
+           ====================================================== -->
+      <h2 id="dry"><span class="sec-num">08</span> DRY, and When Not to Merge</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>DRY</b> = "<b>Don't Repeat Yourself</b>". Every piece of <b>knowledge</b> (a rule, a number, a formula) should live in <b>one</b> place. If the GST rate is written in five files, one day someone will change four of them. Important: DRY is about repeated <b>knowledge</b>, not about code that only <b>looks</b> the same.</p>
+      </div>
+
+      <h3>The smell: the same rule in many places</h3>
+
+<pre data-run data-title="dry-smell.ts"><code>function cartTotal(prices: number[]) {
+  const sum = prices.reduce((a, b) =&gt; a + b, 0);
+  return sum + sum * 0.18;               // GST 18%
+}
+function invoiceLine(price: number) {
+  return `₹${price} + GST ₹${price * 0.18}`; // GST again
+}
+function refund(amount: number) {
+  return amount * 1.18;                   // GST again, written differently!
+}
+// the rate changes to 12%… how many places will you find?
+console.log(cartTotal([100, 200]), invoiceLine(100), refund(100));</code></pre>
+
+      <h3>The fix: one home for each piece of knowledge</h3>
+      <p>TypeScript helps a lot here: one constant, one function, one <b>type</b>. Types themselves are knowledge: derive them instead of repeating them.</p>
+
+<pre data-run data-title="dry-fixed.ts"><code>// one home for the rule
+const GST_RATE = 0.18;
+const withGst = (amount: number) =&gt; amount * (1 + GST_RATE);
+const gstOn = (amount: number) =&gt; amount * GST_RATE;
+
+function cartTotal(prices: number[]) { return withGst(prices.reduce((a, b) =&gt; a + b, 0)); }
+function invoiceLine(price: number) { return `₹${price} + GST ₹${gstOn(price)}`; }
+function refund(amount: number) { return withGst(amount); }
+console.log(cartTotal([100, 200]), invoiceLine(100), refund(100));
+
+// DRY for types: one source list, everything else is derived
+const ROLES = ["admin", "editor", "viewer"] as const;
+type Role = (typeof ROLES)[number];            // "admin" | "editor" | "viewer"
+const isRole = (x: string): x is Role =&gt; (ROLES as readonly string[]).includes(x);
+console.log(isRole("editor"), isRole("hacker"));
+
+const role: Role = "owner"; // ❌ not in ROLES: the list and the type can never disagree</code></pre>
+
+      <h3>When NOT to merge: accidental duplication</h3>
+      <p>Two pieces of code can look the same today but mean <b>different things</b>. They will change for <b>different reasons</b>. If you merge them, the next change to one breaks the other, and the shared function grows flags like <code>if (isAdmin) … else …</code>.</p>
+
+<pre data-run data-title="dry-wrong-merge.ts"><code>// Two rules that LOOK the same today:
+//   - a username: 3 to 20 characters
+//   - a product code: 3 to 20 characters
+// Someone "DRYs" them into one function…
+function validateName(value: string, kind: "user" | "product", allowSpaces = false, upper = false) {
+  if (value.length &lt; 3 || value.length &gt; 20) return false;
+  if (!allowSpaces &amp;&amp; value.includes(" ")) return false;
+  if (upper &amp;&amp; value !== value.toUpperCase()) return false;
+  if (kind === "product" &amp;&amp; !value.startsWith("SKU")) return false; // flags pile up…
+  return true;
+}
+// …three months later, each caller needs a different mix of flags. Hard to read, easy to break.
+console.log(validateName("asha_k", "user"), validateName("SKU-12", "product", false, true));
+
+// ✅ better: two small functions that are free to change separately
+const isValidUsername = (v: string) =&gt; v.length &gt;= 3 &amp;&amp; v.length &lt;= 20 &amp;&amp; !v.includes(" ");
+const isValidProductCode = (v: string) =&gt; /^SKU-\d{2,16}$/.test(v);
+console.log(isValidUsername("asha_k"), isValidProductCode("SKU-12"));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The Rule of Three</span>A practical habit: the <b>first</b> time, just write it. The <b>second</b> time, notice the copy, but it's OK to leave it. The <b>third</b> time, you now see what is really shared, so extract it. Before that, you're guessing. As people say: <b>duplication is cheaper than the wrong abstraction</b>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DRY = each piece of <b>knowledge</b> lives in one place (constants, functions, types derived with <code>typeof</code>, <code>as const</code>).</li>
+          <li>Don't merge code that only <b>looks</b> alike but changes for different reasons.</li>
+          <li>Smell of a wrong merge: a shared function full of boolean flags and <code>kind</code> checks.</li>
+          <li>Rule of Three: extract on the third copy, when you can see what is truly shared.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. KISS & YAGNI
+           ====================================================== -->
+      <h2 id="kiss-yagni"><span class="sec-num">09</span> KISS and YAGNI</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>KISS</b> = "<b>Keep It Simple</b>" (originally "Keep It Simple, Stupid"). Choose the simplest code that solves today's problem. <b>YAGNI</b> = "<b>You Aren't Gonna Need It</b>". Don't build features, options or layers for a future that may never come. Both are the <b>brakes</b> for SOLID: they stop you from over-designing.</p>
+      </div>
+
+      <h3>The smell: built for an imaginary future</h3>
+      <p>The task was: "show a greeting in English". Someone "prepared for the future":</p>
+
+<pre data-run data-title="yagni-smell.ts"><code>interface GreetingStrategy { greet(name: string): string; }
+interface GreetingStrategyFactory { create(locale: string): GreetingStrategy; }
+
+class EnglishGreetingStrategy implements GreetingStrategy {
+  greet(name: string) { return `Hello, ${name}!`; }
+}
+class DefaultGreetingStrategyFactory implements GreetingStrategyFactory {
+  create(locale: string): GreetingStrategy {
+    switch (locale) {
+      default: return new EnglishGreetingStrategy(); // the ONLY language, ever
+    }
+  }
+}
+class GreetingService {
+  constructor(private readonly factory: GreetingStrategyFactory, private readonly locale = "en") {}
+  greet(name: string) { return this.factory.create(this.locale).greet(name); }
+}
+
+console.log(new GreetingService(new DefaultGreetingStrategyFactory()).greet("Asha"));
+// 4 types, 20 lines… to print one sentence</code></pre>
+
+<pre data-run data-title="kiss.ts"><code>// KISS: what the task actually asked for
+function greet(name: string) {
+  return `Hello, ${name}!`;
+}
+console.log(greet("Asha"));
+
+// The day a second language REALLY arrives, grow it, one small step:
+type Locale = "en" | "hi";
+const greetings: Record&lt;Locale, (name: string) =&gt; string&gt; = {
+  en: (n) =&gt; `Hello, ${n}!`,
+  hi: (n) =&gt; `नमस्ते, ${n}!`,
+};
+console.log(greetings.hi("Asha"));</code></pre>
+
+      <h3>Why over-design hurts</h3>
+      <ul>
+        <li>Every extra layer must be <b>read</b>, <b>tested</b> and <b>maintained</b>, today, even if the future never comes.</li>
+        <li>You usually guess the future <b>wrong</b>. When the real change arrives, it doesn't fit the layers you built, and now you must remove them first.</li>
+        <li>Simple code is easier to change. Ironically, the simple version is <b>better prepared</b> for the unknown future.</li>
+      </ul>
+
+      <h3>KISS for types, too</h3>
+      <p>TypeScript has a special trap: <b>clever types</b>. A 15-line conditional type that nobody on the team can read is not "safe", it's a puzzle. Prefer a plain interface, even if it's a bit less precise. You'll meet this again in <a href="14-type-level.html">Chapter 14</a> ("When a type is too clever").</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Clever</span>
+<pre data-title="clever.ts"><code>type DeepPartialExceptIds&lt;T&gt; = {
+  [K in keyof T]?: K extends `${string}Id`
+    ? T[K]
+    : T[K] extends object
+      ? DeepPartialExceptIds&lt;T[K]&gt;
+      : T[K];
+};</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Simple</span>
+<pre data-title="simple.ts"><code>interface UserPatch {
+  name?: string;
+  email?: string;
+  address?: { city?: string };
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">YAGNI is about features, not quality</span>YAGNI does <b>not</b> mean "skip tests", "skip types" or "skip error handling". Those make <b>today's</b> code correct. YAGNI means: don't add <b>speculative</b> features, options, plugins and layers that nobody asked for.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>KISS: the simplest code that solves today's problem. YAGNI: no features "just in case".</li>
+          <li>Smell: interfaces with one implementation and no tests needing a fake, factories that make one thing, options nobody uses.</li>
+          <li>Add the abstraction <b>when the second case arrives</b>. Simple code is easy to grow.</li>
+          <li>Keep types simple too: readable beats clever.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. DEMETER
+           ====================================================== -->
+      <h2 id="demeter"><span class="sec-num">10</span> The Law of Demeter</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>Law of Demeter</b> (also called "the principle of least knowledge") says: <b>only talk to your immediate friends</b>. A method should call methods on: itself, its own properties, its parameters, and objects it creates. It should <b>not</b> reach through one object to grab another, then another: <code>order.customer.address.city.name</code>. A simple test: count the dots.</p>
+      </div>
+
+      <h3>The smell: a train wreck</h3>
+      <p>A long chain of dots is called a <b>train wreck</b> (each dot is a carriage):</p>
+
+<pre data-run data-title="demeter-smell.ts"><code>interface City { name: string; deliveryZone: number }
+interface Address { street: string; city: City }
+interface Customer { name: string; address: Address | null }
+interface Order { id: number; customer: Customer }
+
+function shippingCost(order: Order): number {
+  // this function KNOWS the whole shape of Order → Customer → Address → City
+  const zone = order.customer.address?.city.deliveryZone ?? 1;
+  return zone * 40;
+}
+
+const order: Order = {
+  id: 7,
+  customer: { name: "Asha", address: { street: "MG Road", city: { name: "Pune", deliveryZone: 2 } } },
+};
+console.log(shippingCost(order));</code></pre>
+
+      <h3>Why it hurts</h3>
+      <p><code>shippingCost</code> depends on <b>four</b> types and their exact nesting. If the team moves <code>address</code> to <code>order.shippingAddress</code> (very common: people ship gifts to other addresses), every train wreck in the code breaks. The knowledge "where does an order ship to?" is spread over dozens of call sites.</p>
+
+      <h3>The fix: ask your neighbor, let it ask its neighbor</h3>
+
+<pre data-run data-title="demeter-fixed.ts"><code>class City {
+  constructor(readonly name: string, readonly deliveryZone: number) {}
+}
+class Address {
+  constructor(readonly street: string, readonly city: City) {}
+  get deliveryZone() { return this.city.deliveryZone; }
+}
+class Customer {
+  constructor(readonly name: string, readonly address: Address | null) {}
+}
+class Order {
+  constructor(readonly id: number, private readonly customer: Customer, private readonly giftAddress?: Address) {}
+
+  // the ONE place that knows where an order ships to
+  get deliveryZone(): number {
+    const address = this.giftAddress ?? this.customer.address;
+    return address?.deliveryZone ?? 1;
+  }
+}
+
+function shippingCost(order: Order): number {
+  return order.deliveryZone * 40;   // one dot: talk to your friend only
+}
+
+const pune = new Address("MG Road", new City("Pune", 2));
+const goa = new Address("Beach Rd", new City("Goa", 4));
+console.log(shippingCost(new Order(7, new Customer("Asha", pune))));
+console.log(shippingCost(new Order(8, new Customer("Asha", pune), goa))); // gift: callers didn't change</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Train wreck: shippingCost reaches through Order, Customer and Address to City. Fixed: shippingCost only asks Order">
+          <text class="d-strong" x="20" y="24">Train wreck: one function knows the whole chain</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="40" width="120" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="80" y="67">shippingCost</text>
+          <g class="c-blue"><rect class="d-tint" x="190" y="40" width="100" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="240" y="67">Order</text>
+          <g class="c-blue"><rect class="d-tint" x="330" y="40" width="110" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="385" y="67">Customer</text>
+          <g class="c-blue"><rect class="d-tint" x="480" y="40" width="110" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="535" y="67">Address</text>
+          <g class="c-blue"><rect class="d-tint" x="630" y="40" width="100" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="680" y="67">City</text>
+          <path class="d-line d-arrow" d="M140,56 L186,56" marker-end="url(#arrow-red)"/>
+          <path class="d-line d-arrow d-dash" d="M140,74 C250,110 500,110 628,78" marker-end="url(#arrow-red)"/>
+          <text class="d-muted d-center" x="385" y="116">reaches 3 steps deep</text>
+
+          <text class="d-strong" x="20" y="150">Demeter: each object talks only to its neighbor</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="164" width="120" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="80" y="191">shippingCost</text>
+          <g class="c-green"><rect class="d-tint" x="190" y="164" width="100" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="240" y="191">Order</text>
+          <g class="c-green"><rect class="d-tint" x="330" y="164" width="110" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="385" y="191">Address</text>
+          <g class="c-green"><rect class="d-tint" x="480" y="164" width="110" height="44" rx="8"/></g>
+          <text class="d-text d-center" x="535" y="191">City</text>
+          <path class="d-line d-arrow" d="M140,186 L186,186" marker-end="url(#arrow-green)"/>
+          <path class="d-line d-arrow" d="M290,186 L326,186" marker-end="url(#arrow-green)"/>
+          <path class="d-line d-arrow" d="M440,186 L476,186" marker-end="url(#arrow-green)"/>
+          <text class="d-muted" x="610" y="191">one hop each</text>
+        </svg>
+        <figcaption>Each object knows only its neighbor. Moving the address changes one getter, not every caller.</figcaption>
+      </figure>
+
+      <h3>When NOT to apply it</h3>
+      <ul>
+        <li><b>Plain data</b> (DTOs, JSON from an API, config objects) has no behavior to hide. <code>config.db.host</code> is fine: it's just reading a nested value.</li>
+        <li><b>Fluent APIs</b> return the same kind of object each time: <code>query.where(…).orderBy(…).limit(10)</code> or <code>arr.map(…).filter(…)</code>. Many dots, but you only ever talk to one "friend".</li>
+        <li>Don't write 20 "forwarding" getters just to avoid every dot. Demeter matters most at the borders between <b>modules</b> and for objects with <b>behavior</b>.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Demeter = talk to your immediate friends; don't reach through objects.</li>
+          <li>Smell: train wrecks like <code>a.b.c.d.e</code> on objects with behavior; the same chain repeated in many places.</li>
+          <li>Fix: give the nearest object a method or getter that answers the real question (<code>order.deliveryZone</code>).</li>
+          <li>Plain data and fluent chains are fine.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. TELL, DON'T ASK
+           ====================================================== -->
+      <h2 id="tell-dont-ask"><span class="sec-num">11</span> Tell, Don't Ask (Again, with SOLID)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Tell, Don't Ask</b>: instead of <b>asking</b> an object for its data and then making a decision about it <b>outside</b>, <b>tell</b> the object what you want and let it decide <b>inside</b>. You met this in <a href="09-four-pillars.html">Chapter 9</a> as part of encapsulation. Here we see how it connects to SOLID and Demeter.</p>
+      </div>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Ask, then decide outside</span>
+<pre data-run data-title="ask.ts"><code>class Account {
+  balance = 500;
+  frozen = false;
+}
+
+function withdraw(acc: Account, amount: number) {
+  // the RULES live outside the class…
+  if (acc.frozen) throw new Error("frozen");
+  if (acc.balance &lt; amount) throw new Error("no money");
+  acc.balance -= amount;
+}
+const acc = new Account();
+withdraw(acc, 200);
+acc.balance = -1_000_000; // …and anyone can skip them
+console.log(acc.balance);</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Tell, the object decides</span>
+<pre data-run data-title="tell.ts"><code>class Account {
+  #balance = 500;
+  #frozen = false;
+
+  withdraw(amount: number) {
+    if (this.#frozen) throw new Error("frozen");
+    if (amount &gt; this.#balance) throw new Error("no money");
+    this.#balance -= amount;
+  }
+  freeze() { this.#frozen = true; }
+  get balance() { return this.#balance; }
+}
+const acc = new Account();
+acc.withdraw(200);
+console.log(acc.balance);
+acc.balance = -1; // ❌ read-only: the rules can't be skipped</code></pre>
+        </div>
+      </div>
+
+      <h3>How it connects to the other principles</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Principle</th><th>How Tell, Don't Ask helps</th></tr>
+        <tr><td><b>S</b> Single Responsibility</td><td>The account's rules live in <b>one</b> class, not spread over every caller.</td></tr>
+        <tr><td><b>O</b> Open/Closed</td><td>Telling (<code>shape.area()</code>) instead of asking (<code>if (shape.kind === …)</code>) lets new classes bring their own behavior. That's polymorphism.</td></tr>
+        <tr><td><b>Demeter</b></td><td>When you tell, you don't need to dig into the object's insides, so no train wrecks.</td></tr>
+        <tr><td><b>Encapsulation</b></td><td><code>#private</code> data + methods = the rules can't be skipped.</td></tr>
+      </table></div>
+
+      <h3>Polymorphism is "tell" at scale</h3>
+
+<pre data-run data-title="tell-polymorphism.ts"><code>interface Notification { send(): string; }
+
+class Email implements Notification {
+  constructor(private to: string) {}
+  send() { return `📧 email to ${this.to}`; }
+}
+class Push implements Notification {
+  constructor(private deviceId: string, private quietHours: boolean) {}
+  send() { return this.quietHours ? `🔕 push to ${this.deviceId} delayed` : `🔔 push to ${this.deviceId}`; }
+}
+
+// we TELL each one "send yourself"; no if/switch on the type, no peeking at quietHours
+const queue: Notification[] = [new Email("a@x.com"), new Push("dev-1", true), new Push("dev-2", false)];
+for (const n of queue) console.log(n.send());</code></pre>
+
+      <div class="callout note"><span class="callout-title">Asking is fine for showing data</span>Reading values to <b>display</b> them (a getter for <code>balance</code>, a <code>toJSON()</code>) is fine. The smell is asking for data in order to make a <b>decision that belongs to the object</b>: "is it frozen? is there enough money? then I'll change the balance".</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Tell the object what to do; don't pull its data out and decide outside.</li>
+          <li>It supports SRP (rules in one place), OCP (polymorphism), Demeter (no digging) and encapsulation.</li>
+          <li>Smell: <code>if (obj.x &amp;&amp; obj.y &gt; …) obj.z = …</code> written outside the class, in many places.</li>
+          <li>Reading data for display is fine.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. OVERKILL
+           ====================================================== -->
+      <h2 id="overkill"><span class="sec-num">12</span> When SOLID Is Overkill</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Overkill</b> means "much more than needed". Every interface, class and injection point has a <b>cost</b>: more files, more names, more jumping around to follow one feature. SOLID pays off when code is <b>big</b>, <b>long-lived</b> and <b>changed by many people</b>. When it's small, short-lived or written by one person, the cost can be bigger than the benefit.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="A chart: for small code simple wins, for big long-lived code SOLID wins">
+          <path class="d-line d-arrow" d="M70,230 L720,230" marker-end="url(#arrow)"/>
+          <path class="d-line d-arrow" d="M70,230 L70,30" marker-end="url(#arrow)"/>
+          <text class="d-muted" x="560" y="256">size × lifetime of the code →</text>
+          <text class="d-muted" x="80" y="40">cost of a change ↑</text>
+          <g class="c-red"><path class="d-stroke" d="M80,210 C300,190 450,120 700,40" fill="none" stroke-width="3"/></g>
+          <g class="c-green"><path class="d-stroke" d="M80,150 C300,145 450,140 700,125" fill="none" stroke-width="3"/></g>
+          <text class="d-strong" x="600" y="60" style="fill:var(--red)">no design</text>
+          <text class="d-strong" x="600" y="118" style="fill:var(--green)">SOLID design</text>
+          <path class="d-line d-dash" d="M300,40 L300,230"/>
+          <text class="d-text d-center" x="185" y="80">keep it simple here</text>
+          <text class="d-muted d-center" x="185" y="100">(scripts, prototypes)</text>
+          <text class="d-text d-center" x="470" y="200">SOLID pays off here</text>
+          <text class="d-muted d-center" x="470" y="218">(apps, libraries, teams)</text>
+        </svg>
+        <figcaption>SOLID has a fixed starting cost (the green line starts higher) but grows slowly. Simple code starts cheap and gets expensive as it grows.</figcaption>
+      </figure>
+
+      <h3>Usually overkill</h3>
+      <ul>
+        <li><b>Small scripts</b>: a file that renames photos, a one-time data migration.</li>
+        <li><b>Prototypes and spikes</b>: code meant to answer "can this work?" and then be thrown away.</li>
+        <li><b>One-off tools</b> used by you alone.</li>
+        <li><b>Glue code</b> at the very edge: the <code>main.ts</code> that wires everything together can be plain and direct.</li>
+      </ul>
+
+      <h3>Usually worth it</h3>
+      <ul>
+        <li>Code that will live for <b>years</b> and that <b>many people</b> change.</li>
+        <li>The <b>core business logic</b>: pricing, payments, permissions.</li>
+        <li>Code that talks to things you want to <b>fake in tests</b> (database, network, clock).</li>
+        <li>Places where you <b>already felt the pain</b>: a file everyone edits, a switch that grows every month.</li>
+      </ul>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Principle</th><th>Use it when</th><th>Why</th><th>Avoid when</th></tr>
+        <tr><td>S – Single Responsibility</td><td>A class has jobs owned by different people; tests need unrelated setup</td><td>Small, focused changes; easy tests</td><td>Splitting things that always change together; "dust" classes</td></tr>
+        <tr><td>O – Open/Closed</td><td>New <b>cases</b> arrive often (payment methods, exporters, plugins)</td><td>Add a class, don't edit tested code</td><td>The list of cases is small, fixed and yours (use a union + switch)</td></tr>
+        <tr><td>L – Liskov</td><td>Any time you use <code>extends</code> or share an interface</td><td>Code written for the parent works for every child</td><td>(Always keep it. If you can't, don't inherit.)</td></tr>
+        <tr><td>I – Interface Segregation</td><td>Classes fake methods; callers use a small part of a big type</td><td>No fake methods; tiny test doubles</td><td>Making a one-method interface for everything "just in case"</td></tr>
+        <tr><td>D – Dependency Inversion</td><td>A dependency is slow, random or external (DB, HTTP, clock, email)</td><td>Testable, swappable core</td><td>Stable things (<code>Math</code>, your <code>Money</code> class); tiny scripts</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Refactor towards SOLID, don't start there</span>A good, practical path: write the <b>simple</b> version first. When a smell appears (a growing switch, a test you can't write, a class every team edits), apply the <b>one</b> principle that removes that smell. Then stop. This is exactly what the Refactoring Kata exercise below trains.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview tip</span>When asked "what is SOLID?", don't just list the five names. Give, for one or two principles, the <b>smell</b>, the <b>fix</b>, and when you would <b>not</b> apply it. That last part is what shows real experience.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Every abstraction has a cost. SOLID pays off in big, long-lived, team-owned code.</li>
+          <li>Scripts, prototypes and one-off tools: keep them simple.</li>
+          <li>Start simple; apply a principle when its smell appears; stop when the pain is gone.</li>
+          <li>Liskov is the exception: if you inherit, always keep it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">13</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧱 SOLID in one line each</h4><ul>
+          <li><b>S</b>: one reason to change</li>
+          <li><b>O</b>: add code, don't edit tested code</li>
+          <li><b>L</b>: a child works wherever the parent works</li>
+          <li><b>I</b>: small interfaces, no fake methods</li>
+          <li><b>D</b>: depend on interfaces, inject helpers</li>
+        </ul></div>
+        <div class="card"><h4>👃 Smells → principle</h4><ul>
+          <li>"Manager", "Utils", "and" in the description → <b>S</b></li>
+          <li>Same <code>switch</code> edited for every new case → <b>O</b></li>
+          <li><code>throw "not supported"</code> in an override → <b>L</b></li>
+          <li><code>throw "not implemented"</code> in <code>implements</code> → <b>I</b></li>
+          <li><code>new Db()</code> inside a service, untestable → <b>D</b></li>
+        </ul></div>
+        <div class="card"><h4>🔌 Injection (D)</h4>
+<pre><code>interface Clock { now(): Date }
+class Report {
+  constructor(
+    private readonly clock: Clock,
+  ) {}
+}
+new Report({ now: () =&gt; new Date() });</code></pre></div>
+        <div class="card"><h4>➕ Open/Closed (O)</h4>
+<pre><code>interface Gateway { charge(n: number): string }
+class Card implements Gateway { … }
+class PayPal implements Gateway { … } // new
+// or: Record&lt;Method, Handler&gt;</code></pre></div>
+        <div class="card"><h4>✂️ Segregation (I)</h4>
+<pre><code>interface Printer { print(d: string): void }
+interface Scanner { scan(): string }
+class Super implements Printer, Scanner {}
+function copy(m: Printer &amp; Scanner) {}
+function mail(u: Pick&lt;User, "email"&gt;) {}</code></pre></div>
+        <div class="card"><h4>🧩 Composition</h4><ul>
+          <li>is-a → <code>extends</code> (shallow, true, stable)</li>
+          <li>has-a → a property + delegation</li>
+          <li>features that mix → composition</li>
+          <li><code>class Stack { private items: T[] }</code>, not <code>extends Array</code></li>
+        </ul></div>
+        <div class="card"><h4>🧭 Other principles</h4><ul>
+          <li><b>DRY</b>: one home per piece of <b>knowledge</b></li>
+          <li>Rule of Three: extract on the 3rd copy</li>
+          <li><b>KISS / YAGNI</b>: simplest thing; no "just in case"</li>
+          <li><b>Demeter</b>: one dot to your friends</li>
+          <li><b>Tell, Don't Ask</b>: the object decides</li>
+        </ul></div>
+        <div class="card"><h4>⚖️ When to bother</h4><ul>
+          <li>Big, long-lived, team code → yes</li>
+          <li>Scripts, prototypes, one-off tools → keep simple</li>
+          <li>Apply a principle when its <b>smell</b> appears</li>
+          <li>Liskov: always, if you inherit</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">14</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does "one reason to change" mean in the Single Responsibility Principle?</p>
+          <div class="opts">
+            <button class="opt">A class may have only one method</button>
+            <button class="opt" data-correct>Only one group of people (one kind of need) should cause edits to the class</button>
+            <button class="opt">A class may be changed only once</button>
+            <button class="opt">A class must not have any dependencies</button>
+          </div>
+          <div class="explain">A "reason to change" is usually a person or team: security, marketing, the database admin. A class can have many methods if they all serve one such reason (like a <code>Money</code> class).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Every time a new payment method is added, developers edit the same <code>switch</code> in five files. Which principle is being broken?</p>
+          <div class="opts">
+            <button class="opt">Liskov Substitution</button>
+            <button class="opt">Interface Segregation</button>
+            <button class="opt" data-correct>Open/Closed</button>
+            <button class="opt">Law of Demeter</button>
+          </div>
+          <div class="explain">Adding a feature means <b>editing</b> tested code in many places. The fix is an interface (<code>PaymentGateway</code>) with one class per method, so a new method is a new class.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>Square extends Rectangle</code> (with <code>setWidth</code> and <code>setHeight</code>) break Liskov, even though it compiles?</p>
+          <div class="opts">
+            <button class="opt">Because TypeScript doesn't allow overriding setters</button>
+            <button class="opt" data-correct>Because code that sets width 5 and height 4 expects area 20, and a Square breaks that promise</button>
+            <button class="opt">Because squares have no width</button>
+            <button class="opt">Because Square must be abstract</button>
+          </div>
+          <div class="explain">The types match, but the <b>behavior</b> doesn't. LSP is about promises, and the compiler can only check the type part of a promise.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A class has <code>scan() { throw new Error("not implemented") }</code> only because its interface demands it. What is the best fix?</p>
+          <div class="opts">
+            <button class="opt">Return an empty string instead of throwing</button>
+            <button class="opt">Mark the method <code>private</code></button>
+            <button class="opt" data-correct>Split the interface so the class implements only what it can do</button>
+            <button class="opt">Use <code>any</code> for the interface</button>
+          </div>
+          <div class="explain">That's the Interface Segregation smell. Small interfaces (<code>Printer</code>, <code>Scanner</code>) + <code>implements A, B</code>. A function that needs both asks for <code>Printer &amp; Scanner</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In Dependency Inversion, what is "inverted"?</p>
+          <div class="opts">
+            <button class="opt">The order of the constructor parameters</button>
+            <button class="opt" data-correct>The direction of the dependency: the detail now depends on an interface owned by the business code</button>
+            <button class="opt">The class hierarchy is turned upside down</button>
+            <button class="opt">Private members become public</button>
+          </div>
+          <div class="explain">Before, the service pointed down to <code>PostgresDb</code>. After, <code>PostgresOrderSource</code> points up to the <code>OrderSource</code> interface the service owns.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which of these is <b>most</b> worth injecting through the constructor?</p>
+          <div class="opts">
+            <button class="opt"><code>Math</code></button>
+            <button class="opt">A small <code>Money</code> value class</button>
+            <button class="opt" data-correct>The clock (<code>new Date()</code>) and the email sender</button>
+            <button class="opt"><code>JSON.stringify</code></button>
+          </div>
+          <div class="explain">Inject what is <b>slow, random or external</b>: clock, database, network, email. Those make tests hard. Stable pure tools like <code>Math</code> don't need an interface.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A game needs characters that can fly, swim and shoot in any combination. What design fits best?</p>
+          <div class="opts">
+            <button class="opt">A deep class tree with <code>FlyingSwimmingShootingCharacter</code></button>
+            <button class="opt" data-correct>One <code>Character</code> that <b>has</b> a list of <code>Ability</code> objects</button>
+            <button class="opt">One class with a boolean for each ability and a big switch</button>
+            <button class="opt">Multiple inheritance with <code>extends A, B</code></button>
+          </div>
+          <div class="explain">Features that mix freely call for <b>composition</b>. TypeScript has only single <code>extends</code>, and a tree explodes into combination classes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Two validation functions look identical today, but one is for usernames and one for product codes. Should you merge them (DRY)?</p>
+          <div class="opts">
+            <button class="opt">Yes, DRY says never repeat code</button>
+            <button class="opt" data-correct>Probably not: they are different knowledge and will change for different reasons</button>
+            <button class="opt">Yes, and add a boolean flag for each difference</button>
+            <button class="opt">Delete one of them</button>
+          </div>
+          <div class="explain">DRY is about repeated <b>knowledge</b>, not repeated characters. Merging accidental look-alikes leads to a function full of flags. "Duplication is cheaper than the wrong abstraction."</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which line breaks the Law of Demeter in a way worth fixing?</p>
+          <div class="opts">
+            <button class="opt"><code>[1, 2, 3].map(f).filter(g)</code></button>
+            <button class="opt"><code>config.db.host</code> (plain JSON config)</button>
+            <button class="opt" data-correct><code>order.customer.address.city.deliveryZone</code> repeated in many services</button>
+            <button class="opt"><code>this.repo.save(user)</code></button>
+          </div>
+          <div class="explain">A train wreck through objects with behavior, repeated everywhere. Give <code>Order</code> a <code>deliveryZone</code> getter. Fluent chains and plain data are fine.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">The task is "print a greeting in English". A teammate wrote an interface, a strategy class, a factory interface and a factory. Which principle do they ignore?</p>
+          <div class="opts">
+            <button class="opt">Open/Closed</button>
+            <button class="opt" data-correct>YAGNI (and KISS)</button>
+            <button class="opt">Liskov Substitution</button>
+            <button class="opt">Tell, Don't Ask</button>
+          </div>
+          <div class="explain">Layers built for an imaginary future. Write <code>function greet(name)</code>; add a <code>Record&lt;Locale, …&gt;</code> the day a second language really arrives.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Outside the class, code does <code>if (!acc.frozen &amp;&amp; acc.balance &gt;= x) acc.balance -= x</code>. What's the better design?</p>
+          <div class="opts">
+            <button class="opt">Make <code>balance</code> and <code>frozen</code> public so the check is easy</button>
+            <button class="opt" data-correct>Tell, Don't Ask: <code>acc.withdraw(x)</code>, with the rules and private data inside the class</button>
+            <button class="opt">Copy the check into every caller to be safe</button>
+            <button class="opt">Use a global function <code>canWithdraw</code></button>
+          </div>
+          <div class="explain">The decision belongs to the account. With <code>#balance</code> and a <code>withdraw</code> method, the rules live in one place and nobody can skip them.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When is SOLID most likely overkill?</p>
+          <div class="opts">
+            <button class="opt">In the payment code of a large online shop</button>
+            <button class="opt">In a library used by many teams</button>
+            <button class="opt" data-correct>In a 50-line script that renames photos once</button>
+            <button class="opt">In code that calls a slow external API you want to test</button>
+          </div>
+          <div class="explain">Every abstraction has a cost. Small, short-lived, one-person code rarely pays it back. Big, long-lived, shared code does.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">15</span> Exercise 1: Refactoring Kata (OrderService)</h2>
+
+      <p>A <b>kata</b> is a practice exercise you repeat to build a skill (the word comes from martial arts). Below is a messy <code>OrderService</code>: a <b>god class</b> that validates, prices, applies discounts, "saves to the database" and "sends email", all in one method. It works. Your job is to make it easy to change <b>without changing what it does</b>.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>Tests first.</b> Run the starter. The small <code>check()</code> tests at the bottom must stay green after every step. (In a real project you'd use Vitest; see <a href="15-real-world.html">Chapter 15</a>.)</li>
+          <li><b>S</b>: move validation, pricing, storage and email out of <code>placeOrder</code> into their own small classes or functions.</li>
+          <li><b>O</b>: replace the discount <code>if/else</code> chain with a <code>DiscountRule</code> interface, so a new coupon is a new class.</li>
+          <li><b>D</b>: inject an <code>OrderRepository</code>, a <code>Mailer</code> and a <code>Clock</code> through the constructor. In the tests, use fakes (no <code>console.log</code> "SQL", a fixed date).</li>
+          <li><b>I</b>: make sure each interface has only the methods its user needs.</li>
+          <li>After each step, run the tests. In a real repo you'd <b>commit</b> after each step, and write in the README which smell you removed and which principle fixed it.</li>
+          <li><b>Bonus:</b> add a new coupon <code>"FESTIVE"</code> (15% off on Saturdays and Sundays) by <b>adding</b> one class only.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="order-service-starter.ts"><code>type Item = { sku: string; price: number; qty: number };
+type Order = { id: number; email: string; items: Item[]; total: number; createdAt: Date };
+
+class OrderService {
+  private orders: Order[] = [];
+
+  placeOrder(email: string, items: Item[], coupon?: string): Order {
+    // validation
+    if (!email.includes("@")) throw new Error("Invalid email");
+    if (items.length === 0) throw new Error("Empty cart");
+    for (const i of items) if (i.qty &lt;= 0 || i.price &lt; 0) throw new Error(`Bad item ${i.sku}`);
+
+    // pricing
+    let total = 0;
+    for (const i of items) total += i.price * i.qty;
+
+    // discounts
+    const now = new Date();
+    if (coupon === "SAVE10") {
+      total = total * 0.9;
+    } else if (coupon === "FLAT100") {
+      if (total &gt;= 1000) total = total - 100;
+    } else if (coupon === "MONDAY") {
+      if (now.getDay() === 1) total = total * 0.8;
+    } else if (coupon) {
+      throw new Error(`Unknown coupon ${coupon}`);
+    }
+    total = Math.round(total * 100) / 100;
+
+    // "database"
+    const order = { id: this.orders.length + 1, email, items, total, createdAt: now };
+    this.orders.push(order);
+    console.log(`  SQL: INSERT INTO orders VALUES (${order.id}, '${email}', ${total})`);
+
+    // "email"
+    console.log(`  EMAIL to ${email}: Thanks! Your order #${order.id} total is ₹${total}`);
+    return order;
+  }
+}
+
+// ---- tests: keep these green after every refactoring step ----
+function check(name: string, actual: unknown, expected: unknown) {
+  console.log(actual === expected ? `✅ ${name}` : `❌ ${name}: got ${actual}, expected ${expected}`);
+}
+const svc = new OrderService();
+const cart: Item[] = [{ sku: "pen", price: 50, qty: 4 }, { sku: "book", price: 900, qty: 1 }];
+check("no coupon", svc.placeOrder("a@x.com", cart).total, 1100);
+check("SAVE10", svc.placeOrder("a@x.com", cart, "SAVE10").total, 990);
+check("FLAT100", svc.placeOrder("a@x.com", cart, "FLAT100").total, 1000);
+try { svc.placeOrder("bad-email", cart); check("bad email throws", "no error", "error"); }
+catch { check("bad email throws", "error", "error"); }
+// ⚠ "MONDAY" can't be tested: the clock is hidden inside placeOrder!</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p>Each file below has <b>one</b> job. Click <b>▶ Run</b> to run the tests in <code>main.ts</code>; the Monday coupon is now testable because the clock is injected.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="order kata · refactored · runs main.ts">
+<pre data-file="main.ts"><code>import { OrderService } from "./order-service.ts";
+import { validateOrder } from "./validation.ts";
+import { DiscountEngine, FlatOff, PercentOff, WeekdayPercentOff, WeekendPercentOff } from "./discounts.ts";
+import type { Clock, Mailer, Order, OrderRepository } from "./ports.ts";
+
+// ---- fakes for the tests ----
+class InMemoryOrders implements OrderRepository {
+  readonly saved: Order[] = [];
+  nextId() { return this.saved.length + 1; }
+  save(order: Order) { this.saved.push(order); }
+}
+class FakeMailer implements Mailer {
+  readonly sent: string[] = [];
+  send(to: string, text: string) { this.sent.push(`${to}: ${text}`); }
+}
+const fixedClock = (iso: string): Clock =&gt; ({ now: () =&gt; new Date(iso) });
+
+function makeService(clock: Clock) {
+  const discounts = new DiscountEngine({
+    SAVE10: new PercentOff(10),
+    FLAT100: new FlatOff(100, 1000),
+    MONDAY: new WeekdayPercentOff(1, 20),
+    FESTIVE: new WeekendPercentOff(15), // bonus: ONE new class, nothing else edited
+  });
+  const repo = new InMemoryOrders();
+  const mailer = new FakeMailer();
+  return { svc: new OrderService(validateOrder, discounts, repo, mailer, clock), repo, mailer };
+}
+
+function check(name: string, actual: unknown, expected: unknown) {
+  console.log(actual === expected ? `✅ ${name}` : `❌ ${name}: got ${actual}, expected ${expected}`);
+}
+
+const cart = [{ sku: "pen", price: 50, qty: 4 }, { sku: "book", price: 900, qty: 1 }];
+const tuesday = makeService(fixedClock("2026-12-15T10:00:00"));
+check("no coupon", tuesday.svc.placeOrder("a@x.com", cart).total, 1100);
+check("SAVE10", tuesday.svc.placeOrder("a@x.com", cart, "SAVE10").total, 990);
+check("FLAT100", tuesday.svc.placeOrder("a@x.com", cart, "FLAT100").total, 1000);
+check("MONDAY on a Tuesday", tuesday.svc.placeOrder("a@x.com", cart, "MONDAY").total, 1100);
+try { tuesday.svc.placeOrder("bad-email", cart); check("bad email throws", "no error", "error"); }
+catch { check("bad email throws", "error", "error"); }
+
+const monday = makeService(fixedClock("2026-12-14T10:00:00"));
+check("MONDAY on a Monday", monday.svc.placeOrder("a@x.com", cart, "MONDAY").total, 880);
+const saturday = makeService(fixedClock("2026-12-19T10:00:00"));
+check("FESTIVE on Saturday", saturday.svc.placeOrder("a@x.com", cart, "FESTIVE").total, 935);
+
+check("saved 1 order", monday.repo.saved.length, 1);
+check("sent 1 email", monday.mailer.sent.length, 1);
+console.log(monday.mailer.sent[0]);</code></pre>
+<pre data-file="ports.ts"><code>// the small interfaces the service OWNS (D + I)
+export type Item = { sku: string; price: number; qty: number };
+export type Order = { id: number; email: string; items: Item[]; total: number; createdAt: Date };
+
+export interface OrderRepository {
+  nextId(): number;
+  save(order: Order): void;
+}
+export interface Mailer {
+  send(to: string, text: string): void;
+}
+export interface Clock {
+  now(): Date;
+}
+export type Validator = (email: string, items: Item[]) =&gt; void;</code></pre>
+<pre data-file="validation.ts"><code>import type { Item } from "./ports.ts";
+
+// S: the product team's rules, in one place
+export function validateOrder(email: string, items: Item[]): void {
+  if (!email.includes("@")) throw new Error("Invalid email");
+  if (items.length === 0) throw new Error("Empty cart");
+  for (const i of items) {
+    if (i.qty &lt;= 0 || i.price &lt; 0) throw new Error(`Bad item ${i.sku}`);
+  }
+}</code></pre>
+<pre data-file="discounts.ts"><code>// O: a new coupon is a new class; DiscountEngine never changes
+export interface DiscountRule {
+  apply(total: number, today: Date): number;
+}
+
+export class PercentOff implements DiscountRule {
+  constructor(private readonly percent: number) {}
+  apply(total: number) { return total * (1 - this.percent / 100); }
+}
+export class FlatOff implements DiscountRule {
+  constructor(private readonly amount: number, private readonly minTotal: number) {}
+  apply(total: number) { return total &gt;= this.minTotal ? total - this.amount : total; }
+}
+export class WeekdayPercentOff implements DiscountRule {
+  constructor(private readonly day: number, private readonly percent: number) {}
+  apply(total: number, today: Date) {
+    return today.getDay() === this.day ? total * (1 - this.percent / 100) : total;
+  }
+}
+export class WeekendPercentOff implements DiscountRule {
+  constructor(private readonly percent: number) {}
+  apply(total: number, today: Date) {
+    const day = today.getDay();
+    return day === 0 || day === 6 ? total * (1 - this.percent / 100) : total;
+  }
+}
+
+export class DiscountEngine {
+  constructor(private readonly rules: Readonly&lt;Record&lt;string, DiscountRule&gt;&gt;) {}
+  apply(total: number, coupon: string | undefined, today: Date): number {
+    if (!coupon) return total;
+    const rule = this.rules[coupon];
+    if (!rule) throw new Error(`Unknown coupon ${coupon}`);
+    return rule.apply(total, today);
+  }
+}</code></pre>
+<pre data-file="order-service.ts"><code>import type { Clock, Item, Mailer, Order, OrderRepository, Validator } from "./ports.ts";
+import type { DiscountEngine } from "./discounts.ts";
+
+const subtotal = (items: Item[]) =&gt; items.reduce((sum, i) =&gt; sum + i.price * i.qty, 0);
+const round2 = (n: number) =&gt; Math.round(n * 100) / 100;
+
+// the coordinator: it only knows the ORDER of the steps
+export class OrderService {
+  constructor(
+    private readonly validate: Validator,
+    private readonly discounts: DiscountEngine,
+    private readonly orders: OrderRepository,
+    private readonly mailer: Mailer,
+    private readonly clock: Clock,
+  ) {}
+
+  placeOrder(email: string, items: Item[], coupon?: string): Order {
+    this.validate(email, items);
+    const now = this.clock.now();
+    const total = round2(this.discounts.apply(subtotal(items), coupon, now));
+    const order: Order = { id: this.orders.nextId(), email, items, total, createdAt: now };
+    this.orders.save(order);
+    this.mailer.send(email, `Thanks! Your order #${order.id} total is ₹${total}`);
+    return order;
+  }
+}</code></pre>
+      </div>
+
+          <p><b>What changed, step by step (one commit each):</b></p>
+          <div class="table-wrap"><table>
+            <tr><th>Step</th><th>Smell removed</th><th>Principle</th></tr>
+            <tr><td>1</td><td>One method did validation, pricing, storage and email</td><td><b>S</b>: <code>validateOrder</code>, <code>DiscountEngine</code>, <code>OrderRepository</code>, <code>Mailer</code></td></tr>
+            <tr><td>2</td><td>Every new coupon edited an <code>if/else</code> chain</td><td><b>O</b>: <code>DiscountRule</code> classes in a <code>Record</code></td></tr>
+            <tr><td>3</td><td><code>new Date()</code> and fake SQL inside; "MONDAY" untestable</td><td><b>D</b>: <code>Clock</code>, <code>OrderRepository</code>, <code>Mailer</code> injected</td></tr>
+            <tr><td>4</td><td>(Checked) every interface has 1–2 methods its user needs</td><td><b>I</b></td></tr>
+          </table></div>
+          <p><b>Notice what we did NOT do:</b> no interface for <code>subtotal</code> or <code>round2</code> (pure, stable functions: KISS), no IoC container (one small wiring function is clearer), no class for validation (a function type is enough). That restraint is part of the skill.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">16</span> Exercise 2: Spot the Smell</h2>
+
+      <p>For each snippet: name the <b>smell</b>, the <b>principle</b> that fixes it, and sketch the fix. One of them is <b>fine as it is</b>. Answers are under each snippet; try first!</p>
+
+      <h3>Snippet A</h3>
+<pre data-title="a.ts"><code>class Bird {
+  fly(): string { return "flap flap"; }
+}
+class Penguin extends Bird {
+  override fly(): string { throw new Error("Penguins can't fly"); }
+}</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Liskov.</b> Any code that calls <code>bird.fly()</code> crashes for a penguin. Fix: <code>Bird</code> shouldn't promise flying. Use small interfaces: <code>interface Flyer { fly(): string }</code>, <code>interface Swimmer { swim(): string }</code>; <code>Sparrow implements Flyer</code>, <code>Penguin implements Swimmer</code>. Functions that need flying ask for a <code>Flyer</code>, and the compiler stops you passing a penguin.</p></div>
+      </details>
+
+      <h3>Snippet B</h3>
+<pre data-title="b.ts"><code>class InvoiceManager {
+  calculateTotal(inv: Invoice) { /* tax rules */ }
+  renderPdf(inv: Invoice) { /* layout, fonts */ }
+  saveToDb(inv: Invoice) { /* SQL */ }
+  emailToCustomer(inv: Invoice) { /* SMTP */ }
+}</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Single Responsibility.</b> Four reasons to change (accounting, design, database, email), and the name "Manager" is a hint. Fix: <code>InvoiceCalculator</code>, <code>InvoicePdfRenderer</code>, an <code>InvoiceRepository</code> interface, an <code>InvoiceMailer</code>, and maybe a small coordinator that calls them in order.</p></div>
+      </details>
+
+      <h3>Snippet C</h3>
+<pre data-title="c.ts"><code>class WeatherWidget {
+  async render() {
+    const res = await fetch("https://api.weather.example/today");
+    const data = await res.json();
+    return `${data.temp}°C at ${new Date().toLocaleTimeString()}`;
+  }
+}</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Dependency Inversion.</b> The network and the clock are hard-coded, so you can't test "it shows 31°C at 10:00". Fix: <code>interface WeatherSource { today(): Promise&lt;{ temp: number }&gt; }</code> and a <code>Clock</code>, injected in the constructor: <code>constructor(private weather: WeatherSource, private clock: Clock) {}</code>. (Also: <code>res.json()</code> gives <code>any</code>; validate it, see <a href="15-real-world.html">Chapter 15</a>.)</p></div>
+      </details>
+
+      <h3>Snippet D</h3>
+<pre data-title="d.ts"><code>interface Repository&lt;T&gt; {
+  find(id: string): Promise&lt;T | undefined&gt;;
+  findAll(): Promise&lt;T[]&gt;;
+  save(item: T): Promise&lt;void&gt;;
+  delete(id: string): Promise&lt;void&gt;;
+  bulkImportCsv(path: string): Promise&lt;void&gt;;
+  exportToExcel(): Promise&lt;Buffer&gt;;
+  rebuildSearchIndex(): Promise&lt;void&gt;;
+}
+// the ReportService only ever calls findAll()</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Interface Segregation.</b> Every implementation (and every test fake) must write CSV, Excel and search-index methods, even though most users call one or two. Fix: keep a small <code>Repository&lt;T&gt;</code> (find, findAll, save, delete), and move import/export and indexing to their own interfaces. <code>ReportService</code> can ask for just <code>Pick&lt;Repository&lt;Sale&gt;, "findAll"&gt;</code>.</p></div>
+      </details>
+
+      <h3>Snippet E</h3>
+<pre data-title="e.ts"><code>function exportReport(rows: Row[], format: "csv" | "json" | "xml") {
+  if (format === "csv") { /* 30 lines */ }
+  else if (format === "json") { /* 20 lines */ }
+  else if (format === "xml") { /* 40 lines */ }
+}
+// the team adds a new format every month (pdf, xlsx, parquet…),
+// and the same if-chain exists in previewReport() and fileExtension()</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Open/Closed.</b> New cases arrive often, and three functions must be edited each time. Fix: <code>interface Exporter { readonly extension: string; export(rows: Row[]): string; preview(rows: Row[]): string }</code>, one class per format, and a <code>Record&lt;Format, Exporter&gt;</code> (or a list) to look them up. A new format = a new class.</p></div>
+      </details>
+
+      <h3>Snippet F</h3>
+<pre data-title="f.ts"><code>// scripts/rename-photos.ts: run once to tidy a folder, then deleted
+import { readdirSync, renameSync } from "node:fs";
+
+const dir = process.argv[2] ?? ".";
+readdirSync(dir)
+  .filter((f) =&gt; f.toLowerCase().endsWith(".jpg"))
+  .forEach((f, i) =&gt; renameSync(`${dir}/${f}`, `${dir}/photo-${String(i + 1).padStart(3, "0")}.jpg`));</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Fine as it is.</b> It hard-codes the file system and has no interfaces, but it's a one-off script that runs once. Adding a <code>FileSystem</code> interface, a <code>Renamer</code> class and DI would be <b>overkill</b> (KISS, YAGNI). If it grows into a tool the team uses daily, then refactor.</p></div>
+      </details>
+
+      <h3>Snippet G</h3>
+<pre data-title="g.ts"><code>function canBoard(passenger: Passenger): boolean {
+  return passenger.booking.flight.gate.isOpen &amp;&amp; !passenger.booking.ticket.isUsed;
+}</code></pre>
+      <details class="solution">
+        <summary>Show the answer</summary>
+        <div class="inner"><p><b>Law of Demeter</b> (and Tell, Don't Ask). The function knows the whole shape <code>Passenger → Booking → Flight → Gate</code>. Fix: ask the nearest friend: <code>passenger.booking.canBoard()</code>, or even <code>passenger.canBoard()</code>, and let <code>Booking</code> check its own flight and ticket.</p></div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 12 – Design Patterns in TypeScript</b> you'll meet the named solutions that grow out of these principles: <b>Strategy</b> (Open/Closed, like our discount rules), <b>Adapter</b> and <b>Facade</b> (Dependency Inversion at the edges), <b>Decorator</b> and <b>Composite</b> (composition over inheritance), and many more, each with the problem first and when to avoid it.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

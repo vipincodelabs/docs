@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7. Advanced Object Features — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch7">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--orange)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 7 — Advanced Object Features</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 07</span>
+      <h1 style="border:0;margin-top:8px">Advanced Object Features</h1>
+      <p class="lead">So far you have built objects and classes, and you have split them into modules. This chapter opens the <b>engine room</b>. JavaScript has hidden "hooks" that decide how an object is printed, compared, looped over, read and written. You'll learn to plug your own code into those hooks with <b>Symbols</b>, <b>iterators</b>, <b>generators</b>, <code>Proxy</code> and <code>Reflect</code>, and you'll see how JavaScript frees memory with <b>weak references</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate → Advanced</span>
+        <span class="pill">▶ 55 runnable examples</span>
+        <span class="pill">🗺️ 13 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What a <b>Symbol</b> is, and the <b>well-known Symbols</b> that let your class talk to the language</li>
+            <li>The <b>iteration protocol</b>: what <code>for...of</code> and <code>[...x]</code> really do</li>
+            <li><b>Generators</b>: functions that pause, and the shortest way to make a class iterable</li>
+            <li><b>Async iterators</b> and <code>for await</code> for data that arrives over time</li>
+            <li><code>Proxy</code> to catch every read and write, and <code>Reflect</code> to do the default action</li>
+            <li>How garbage collection works, and when to use <code>WeakMap</code>, <code>WeakRef</code> and <code>FinalizationRegistry</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapters 2–6</h4>
+          <ul>
+            <li>Property descriptors, getters/setters and <code>this</code> (Ch 2–3)</li>
+            <li>The prototype chain and <code>instanceof</code> (Ch 3)</li>
+            <li>Classes, <code>static</code>, <code>#private</code> fields, <code>class extends Array</code> (Ch 5)</li>
+            <li>Private data with Symbols and <code>WeakMap</code>s (Ch 5)</li>
+            <li>Modules, so you can keep the tools in their own files (Ch 6)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Chapter 5 promised <code>Symbol.species</code> and the well-known Symbols. Chapter 6 promised iterators, generators, <code>Proxy</code> and <code>Reflect</code>. They are all here. 🙂</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 300" role="img" aria-label="Your object in the middle, with six tools around it: Symbols, iterators, generators on the left; Proxy, Reflect and weak references on the right">
+          <g class="c-yellow"><rect class="d-tint" x="340" y="100" width="200" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="440" y="134">your object</text>
+          <text class="d-mono d-small d-center" x="440" y="158">{ data + methods }</text>
+
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">🏷️ Symbols</text>
+          <text class="d-mono d-small" x="36" y="70">unique keys &amp; language hooks</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="118" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="36" y="144">🔁 Iterators</text>
+          <text class="d-mono d-small" x="36" y="168">make for...of work</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="216" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="36" y="242">⏸️ Generators</text>
+          <text class="d-mono d-small" x="36" y="266">functions that can pause</text>
+
+          <g class="c-orange"><rect class="d-tint" x="610" y="20" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="626" y="46">🛡️ Proxy</text>
+          <text class="d-mono d-small" x="626" y="70">catch every operation</text>
+          <g class="c-red"><rect class="d-tint" x="610" y="118" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="626" y="144">🪞 Reflect</text>
+          <text class="d-mono d-small" x="626" y="168">do the default action</text>
+          <g class="c-cyan"><rect class="d-tint" x="610" y="216" width="250" height="64" rx="12"/></g>
+          <text class="d-strong" x="626" y="242">🪶 Weak references</text>
+          <text class="d-mono d-small" x="626" y="266">let unused memory go</text>
+
+          <path class="d-line" d="M340,120 L272,60"/>
+          <path class="d-line" d="M340,140 L272,150"/>
+          <path class="d-line" d="M340,160 L272,240"/>
+          <path class="d-line" d="M540,120 L608,60"/>
+          <path class="d-line" d="M540,140 L608,150"/>
+          <path class="d-line" d="M540,160 L608,240"/>
+          <text class="d-muted d-center" x="440" y="222">Six ways to change how</text>
+          <text class="d-muted d-center" x="440" y="240">JavaScript treats your object</text>
+        </svg>
+        <figcaption><b>The map of this chapter.</b> Every tool here plugs into something JavaScript <b>already does</b> (printing, looping, reading a property, freeing memory) and lets your object decide what happens.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. SYMBOLS
+           ====================================================== -->
+      <h2 id="symbols"><span class="sec-num">01</span> Symbols: Unique Property Keys</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Symbol</b> is a special value that is <b>always unique</b>. No two Symbols are ever equal, even if they have the same label. You use a Symbol as a <b>property key</b> (a property name) when you need a key that can <b>never clash</b> with any other key.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: names vs fingerprints</span>Two people can both be called "Sam". That's a <b>string</b> key: anyone can write the same one. But no two people share a <b>fingerprint</b>. A Symbol is a fingerprint. Even if you give two Symbols the same label, they are different values.</div>
+
+      <p>You met Symbols briefly in Chapter 5 (private members with Symbols). Here is a full refresher, because the rest of this chapter is built on them:</p>
+
+<pre data-run data-title="symbol-basics.js"><code>const id1 = Symbol("id");   // "id" is only a label (description) for humans
+const id2 = Symbol("id");
+
+console.log(typeof id1);        // "symbol": a new primitive type
+console.log(id1 === id2);       // false: every Symbol() is unique
+console.log(id1.description);   // "id"
+console.log(id1.toString());    // "Symbol(id)"
+
+// Use a Symbol as a property key with [ ] (computed key)
+const user = {
+  name: "Ann",
+  age: 31,
+  [id1]: 7,
+};
+console.log(user[id1]);         // 7
+console.log(user.id1);          // undefined: .id1 means the STRING "id1"</code></pre>
+
+      <h3 id="symbol-keys-hidden">Symbol keys stay out of the way</h3>
+      <p>Most tools that list keys only look at <b>string</b> keys. Symbol keys are skipped. This is why libraries use Symbols to attach extra information to your objects: it won't show up in your loops or your JSON.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 262" role="img" aria-label="An object with two string keys and two symbol keys. Object.keys, for...in and JSON see only string keys. getOwnPropertySymbols sees only symbol keys. Reflect.ownKeys sees all of them.">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="30" width="310" height="200" rx="12"/></g>
+          <text class="d-strong" x="38" y="60">const user = {</text>
+          <text class="d-mono" x="56" y="94">name: "Ann",</text>
+          <text class="d-mono" x="56" y="122">age: 31,</text>
+          <text class="d-mono" x="56" y="158" style="fill:var(--purple)">[id]: 7,</text>
+          <text class="d-mono" x="56" y="186" style="fill:var(--purple)">[Symbol.for("app")]: 1</text>
+          <text class="d-strong" x="38" y="216">}</text>
+          <text class="d-muted d-small" x="200" y="94">← string keys</text>
+          <text class="d-muted d-small" x="140" y="158">← symbol keys</text>
+
+          <g class="c-green"><rect class="d-tint" x="470" y="20" width="370" height="60" rx="10"/></g>
+          <text class="d-strong" x="486" y="44">Object.keys · for...in · JSON</text>
+          <text class="d-mono d-small" x="486" y="66">sees: name, age</text>
+          <g class="c-purple"><rect class="d-tint" x="470" y="100" width="370" height="60" rx="10"/></g>
+          <text class="d-strong" x="486" y="124">Object.getOwnPropertySymbols</text>
+          <text class="d-mono d-small" x="486" y="146">sees: Symbol(id), Symbol(app)</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="180" width="370" height="60" rx="10"/></g>
+          <text class="d-strong" x="486" y="204">Reflect.ownKeys</text>
+          <text class="d-mono d-small" x="486" y="226">sees: all four keys</text>
+
+          <path d="M332,105 L466,52" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M332,170 L466,130" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path d="M332,140 L466,208" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-muted d-small" x="20" y="254">Symbol keys are hidden from normal listing, but they are NOT private: anyone can still find them.</text>
+        </svg>
+        <figcaption><b>Who sees which keys.</b> Normal tools see only string keys. Two special tools can find Symbol keys.</figcaption>
+      </figure>
+
+<pre data-run data-title="symbol-keys-hidden.js"><code>const id = Symbol("id");
+const user = { name: "Ann", age: 31, [id]: 7 };
+
+console.log(Object.keys(user));                   // [ 'name', 'age' ]
+for (const key in user) console.log("for...in:", key);
+console.log(JSON.stringify(user));                // {"name":"Ann","age":31}
+
+// ...but they are NOT secret:
+console.log(Object.getOwnPropertySymbols(user));  // [ Symbol(id) ]
+console.log(Reflect.ownKeys(user));               // [ 'name', 'age', Symbol(id) ]
+
+// Spread and Object.assign DO copy symbol keys
+const copy = { ...user };
+console.log(copy[id]);                            // 7</code></pre>
+
+      <h3 id="symbol-for">Shared Symbols: <code>Symbol.for()</code></h3>
+      <p>Sometimes two separate parts of an app (two modules, or a page and an iframe) need the <b>same</b> Symbol. <code>Symbol.for("name")</code> uses a <b>global registry</b>: a shared list of Symbols by name. The first call creates the Symbol; every later call with the same name gives back the <b>same one</b>.</p>
+
+<pre data-run data-title="symbol-for.js"><code>// In module A
+const a = Symbol.for("app.userId");
+// In module B, far away
+const b = Symbol.for("app.userId");
+
+console.log(a === b);                       // true: same Symbol from the registry
+console.log(Symbol("x") === Symbol("x"));   // false: normal Symbols are never shared
+console.log(Symbol.keyFor(a));              // "app.userId": the registry name
+console.log(Symbol.keyFor(Symbol("x")));    // undefined: not in the registry</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th><code>Symbol("label")</code></th><th><code>Symbol.for("name")</code></th></tr>
+          <tr><td>Unique?</td><td>Always a new one</td><td>One per name, shared everywhere</td></tr>
+          <tr><td>Good for</td><td>Keys only your code should know</td><td>Keys that many files or libraries agree on</td></tr>
+          <tr><td>Name clash risk</td><td>None</td><td>Some: use a prefix like <code>"myLib.id"</code></td></tr>
+        </table>
+      </div>
+
+      <h3 id="symbol-tagging">A real use: tagging objects you don't own</h3>
+      <p>Imagine your library needs to mark objects that it has already processed. If you add a normal key like <code>processed: true</code>, it could clash with the user's own <code>processed</code> property and would show up in their JSON. A Symbol key avoids both problems:</p>
+
+<pre data-run data-title="symbol-tagging.js"><code>const SEEN = Symbol("seen");
+
+function processOnce(obj) {
+  if (obj[SEEN]) return `skip ${obj.name}`;
+  obj[SEEN] = true;                 // invisible to the user's loops and JSON
+  return `process ${obj.name}`;
+}
+
+const order = { name: "order-42", processed: "user's own field" };
+console.log(processOnce(order));    // process order-42
+console.log(processOnce(order));    // skip order-42
+console.log(JSON.stringify(order)); // the user's data is unchanged</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Symbols are hidden, not private</span>As Chapter 5 showed, anyone can call <code>Object.getOwnPropertySymbols()</code> and read a Symbol key. Use Symbols to <b>avoid clashes</b>. Use <code>#private</code> fields when data must be truly <b>private</b>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Symbol()</code> makes a unique value. Use it as a key with <code>obj[sym]</code>.</li>
+          <li>Symbol keys are skipped by <code>Object.keys</code>, <code>for...in</code> and <code>JSON.stringify</code>, but they are copied by spread.</li>
+          <li><code>Symbol.for(name)</code> gives a shared Symbol from a global registry.</li>
+          <li>Symbols prevent <b>name clashes</b>; they don't give <b>privacy</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. WELL-KNOWN SYMBOLS
+           ====================================================== -->
+      <h2 id="well-known-symbols"><span class="sec-num">02</span> Well-known Symbols: toPrimitive, toStringTag, hasInstance, species <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Well-known Symbols</b> are Symbols that JavaScript itself created and stores on <code>Symbol</code>, like <code>Symbol.iterator</code> and <code>Symbol.toPrimitive</code>. When JavaScript does certain jobs (turning your object into a number, looping over it, checking <code>instanceof</code>), it first <b>looks for a method under one of these keys</b> on your object. If it finds one, it uses yours.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: power sockets</span>The language has a few standard <b>sockets</b> built into the wall. Each socket has a fixed shape (a well-known Symbol). If your object has a <b>plug</b> of that shape (a method under that key), JavaScript plugs it in and uses your power instead of its own.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 330" role="img" aria-label="Six language operations on the left, each pointing to the well-known symbol method that JavaScript looks for on the right">
+          <text class="d-strong" x="20" y="30">When JavaScript does this…</text>
+          <text class="d-strong" x="460" y="30">…it asks your object for this</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="20" y="46" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="20" y="92" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="20" y="138" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="20" y="184" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="20" y="230" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="20" y="276" width="380" height="36" rx="8"/>
+          </g>
+          <g class="c-purple">
+            <rect class="d-tint" x="460" y="46" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="460" y="92" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="460" y="138" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="460" y="184" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="460" y="230" width="380" height="36" rx="8"/>
+            <rect class="d-tint" x="460" y="276" width="380" height="36" rx="8"/>
+          </g>
+          <text class="d-mono" x="36" y="69">+money · money * 2 · money &gt; 5</text>
+          <text class="d-mono" x="36" y="115">`${money}` · String(money)</text>
+          <text class="d-mono" x="36" y="161">Object.prototype.toString.call(x)</text>
+          <text class="d-mono" x="36" y="207">x instanceof Even</text>
+          <text class="d-mono" x="36" y="253">for (… of x) · [...x]</text>
+          <text class="d-mono" x="36" y="299">todos.filter(…)  (a subclass)</text>
+
+          <text class="d-mono" x="476" y="69">[Symbol.toPrimitive]("number")</text>
+          <text class="d-mono" x="476" y="115">[Symbol.toPrimitive]("string")</text>
+          <text class="d-mono" x="476" y="161">[Symbol.toStringTag]</text>
+          <text class="d-mono" x="476" y="207">Even[Symbol.hasInstance](x)</text>
+          <text class="d-mono" x="476" y="253">[Symbol.iterator]()  (Section 03)</text>
+          <text class="d-mono" x="476" y="299">Todos[Symbol.species]</text>
+
+          <path class="d-line d-arrow" d="M402,64 L456,64"/>
+          <path class="d-line d-arrow" d="M402,110 L456,110"/>
+          <path class="d-line d-arrow" d="M402,156 L456,156"/>
+          <path class="d-line d-arrow" d="M402,202 L456,202"/>
+          <path class="d-line d-arrow" d="M402,248 L456,248"/>
+          <path class="d-line d-arrow" d="M402,294 L456,294"/>
+        </svg>
+        <figcaption><b>Language operations and their hooks.</b> If your object doesn't have the method, JavaScript uses its normal built-in behaviour.</figcaption>
+      </figure>
+
+      <h3 id="to-primitive"><code>Symbol.toPrimitive</code>: turning an object into a number or a string</h3>
+      <p>A <b>primitive</b> is a simple value: a number, string, boolean, and so on. When you write <code>+obj</code> or <code>`${obj}`</code>, JavaScript must turn your object into a primitive first. By default the result is not useful:</p>
+
+<pre data-run data-title="default-conversion.js"><code>class Money {
+  constructor(amount, currency) {
+    this.amount = amount;
+    this.currency = currency;
+  }
+}
+
+const price = new Money(12.5, "USD");
+console.log(`${price}`);   // "[object Object]" 😕
+console.log(+price);       // NaN 😕
+console.log(price * 2);    // NaN</code></pre>
+
+      <p>Add a <code>[Symbol.toPrimitive](hint)</code> method. JavaScript calls it and passes a <b>hint</b>, a string that says what kind of value it wants:</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Hint</th><th>When</th><th>Examples</th></tr>
+          <tr><td><code>"number"</code></td><td>Maths and comparisons</td><td><code>+x</code>, <code>x * 2</code>, <code>x &gt; 5</code>, <code>Number(x)</code></td></tr>
+          <tr><td><code>"string"</code></td><td>A string is clearly needed</td><td><code>`${x}`</code>, <code>String(x)</code>, <code>obj[x]</code></td></tr>
+          <tr><td><code>"default"</code></td><td>It could be either</td><td><code>x + 1</code>, <code>x + ""</code>, <code>x == 1</code></td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="to-primitive.js"><code>class Money {
+  constructor(amount, currency) {
+    this.amount = amount;
+    this.currency = currency;
+  }
+
+  [Symbol.toPrimitive](hint) {
+    console.log("  (hint:", hint + ")");
+    if (hint === "string") return `${this.amount.toFixed(2)} ${this.currency}`;
+    return this.amount;                // "number" and "default"
+  }
+}
+
+const price = new Money(12.5, "USD");
+console.log(`Total: ${price}`);   // Total: 12.50 USD
+console.log(price * 2);           // 25
+console.log(price > 10);          // true
+console.log(price + 1);           // 13.5 ("default" hint)
+
+const cheap = new Money(3, "USD");
+console.log([price, cheap].sort((a, b) => a - b).map(String)); // sorted by amount</code></pre>
+
+      <div class="callout note"><span class="callout-title">The older way: <code>valueOf()</code> and <code>toString()</code></span>Before Symbols, objects used <code>valueOf()</code> (for numbers) and <code>toString()</code> (for strings). They still work, and <code>Date</code> uses them. If <code>[Symbol.toPrimitive]</code> exists, it <b>wins</b> and the other two are not called for conversion.</div>
+
+      <h3 id="to-string-tag"><code>Symbol.toStringTag</code>: your class's name tag</h3>
+      <p>Every object has a hidden "type tag". <code>Object.prototype.toString</code> prints it as <code>"[object Tag]"</code>. Built-ins already have good tags. Your classes show <code>"Object"</code> until you add a <code>Symbol.toStringTag</code> getter:</p>
+
+<pre data-run data-title="to-string-tag.js"><code>const tagOf = (x) => Object.prototype.toString.call(x);
+
+// Built-ins already have tags
+console.log(tagOf([]), tagOf(null), tagOf(new Map()), tagOf(Promise.resolve()));
+
+class Temperature {
+  constructor(c) { this.c = c; }
+}
+class Color {
+  constructor(hex) { this.hex = hex; }
+  get [Symbol.toStringTag]() { return "Color"; }
+}
+
+console.log(tagOf(new Temperature(20)));  // [object Object]  (no tag)
+console.log(tagOf(new Color("#f00")));    // [object Color]
+console.log(String(new Color("#f00")));   // [object Color]: default toString uses the tag too</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why care?</span>Logging tools, test libraries and type-check helpers read this tag. A good tag makes your objects easier to recognise in logs. It is a <b>label only</b>: it doesn't change how the object behaves.</div>
+
+      <h3 id="has-instance"><code>Symbol.hasInstance</code>: you decide what <code>instanceof</code> means</h3>
+      <p>In Chapter 3 you learned that <code>x instanceof C</code> walks the prototype chain of <code>x</code>, looking for <code>C.prototype</code>. But first, JavaScript asks: <b>does <code>C</code> have a <code>static [Symbol.hasInstance]</code> method?</b> If yes, that method gives the answer.</p>
+
+<pre data-run data-title="has-instance.js"><code>class Even {
+  static [Symbol.hasInstance](value) {
+    return Number.isInteger(value) && value % 2 === 0;
+  }
+}
+console.log(4 instanceof Even);    // true 🤯 (4 was never made with new Even)
+console.log(7 instanceof Even);    // false
+
+// A "shape check" (duck typing): anything that can be looped over
+class Iterable {
+  static [Symbol.hasInstance](x) {
+    return x != null && typeof x[Symbol.iterator] === "function";
+  }
+}
+console.log([1, 2] instanceof Iterable);    // true
+console.log("abc" instanceof Iterable);     // true: strings are iterable
+console.log({ a: 1 } instanceof Iterable);  // false: plain objects are not</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Use it rarely</span>Changing what <code>instanceof</code> means can surprise other developers. A normal function like <code>isIterable(x)</code> is often clearer. Still, it's good to know the hook exists: some libraries use it.</div>
+
+      <h3 id="species"><code>Symbol.species</code>: what kind of array do <code>map</code> and <code>filter</code> return?</h3>
+      <p>In Chapter 5 you built classes that <code>extend Array</code>. A surprise: methods like <code>map</code>, <code>filter</code> and <code>slice</code> return an instance of <b>your subclass</b>, not a plain array. They decide which class to use by reading <code>this.constructor[Symbol.species]</code>. You can change that:</p>
+
+<pre data-run data-title="species.js"><code>class Todos extends Array {
+  get openCount() { return this.filter((t) => !t.done).length; }
+}
+
+const todos = Todos.from([
+  { title: "write", done: true },
+  { title: "test", done: false },
+]);
+const titles = todos.map((t) => t.title);
+console.log(titles instanceof Todos, titles.openCount); // true, 2 😕 strings aren't todos!
+
+// Fix: tell map/filter/slice to build PLAIN arrays
+class Todos2 extends Array {
+  static get [Symbol.species]() { return Array; }
+  get openCount() { return this.filter((t) => !t.done).length; }
+}
+
+const todos2 = Todos2.from([{ title: "write", done: true }, { title: "test", done: false }]);
+console.log(todos2.openCount);                           // 1 (still works)
+const titles2 = todos2.map((t) => t.title);
+console.log(titles2 instanceof Todos2, Array.isArray(titles2)); // false, true ✅</code></pre>
+
+      <p>Note that <code>openCount</code> calls <code>this.filter</code> inside the class. In <code>Todos2</code>, that inner <code>filter</code> now returns a plain array, which is fine here because we only read <code>.length</code>.</p>
+
+      <h3 id="other-symbols">The other well-known Symbols</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Symbol</th><th>Used by</th><th>What it lets you do</th></tr>
+          <tr><td><code>Symbol.iterator</code></td><td><code>for...of</code>, spread, destructuring</td><td>Make an object loopable (Sections 03–06)</td></tr>
+          <tr><td><code>Symbol.asyncIterator</code></td><td><code>for await...of</code></td><td>Loop over data that arrives over time (Section 07)</td></tr>
+          <tr><td><code>Symbol.isConcatSpreadable</code></td><td><code>array.concat()</code></td><td>Decide if <code>concat</code> spreads your object or adds it as one item</td></tr>
+          <tr><td><code>Symbol.match</code>, <code>replace</code>, <code>search</code>, <code>split</code></td><td>String methods</td><td>Let an object act like a regular expression in <code>str.replace(obj, …)</code></td></tr>
+          <tr><td><code>Symbol.unscopables</code></td><td>the old <code>with</code> statement</td><td>Hide names from <code>with</code> (you will almost never need this)</td></tr>
+          <tr><td><code>Symbol.dispose</code>, <code>Symbol.asyncDispose</code></td><td>the newer <code>using</code> declaration</td><td>Clean up automatically at the end of a block (newer feature: check browser support before using)</td></tr>
+        </table>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Well-known Symbols are <b>hooks</b>: JavaScript looks for methods under these keys on your object.</li>
+          <li><code>[Symbol.toPrimitive](hint)</code> controls how your object becomes a number or a string.</li>
+          <li><code>get [Symbol.toStringTag]()</code> gives your class a name tag; <code>static [Symbol.hasInstance]</code> changes <code>instanceof</code>.</li>
+          <li><code>static get [Symbol.species]()</code> decides what class <code>map</code>/<code>filter</code> return in an <code>Array</code> subclass.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. ITERATION PROTOCOL
+           ====================================================== -->
+      <h2 id="iterators"><span class="sec-num">03</span> The Iteration Protocol &amp; Symbol.iterator <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>iterable</b> is anything you can loop over with <code>for...of</code>. To be iterable, an object needs a method under the key <code>Symbol.iterator</code>. That method returns an <b>iterator</b>: a small helper object with a <code>next()</code> method. Each call to <code>next()</code> gives back one result: <code>{ value, done }</code>. A <b>protocol</b> is just an agreement: "if you have these methods with these shapes, the language will work with you".</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a ticket machine</span>A shop (the <b>iterable</b>) gives you a ticket machine (the <b>iterator</b>). You press the button (<code>next()</code>) and get one ticket: <code>{ value: 1, done: false }</code>. Press again: ticket 2. When there are no tickets left, the machine says <code>{ done: true }</code>. Every new customer gets their <b>own</b> machine, starting from the beginning.</div>
+
+      <p>Arrays are iterable, so we can open the machine and press the button by hand. This is exactly what <code>for...of</code> does for you:</p>
+
+<pre data-run data-title="iterate-by-hand.js"><code>const colors = ["red", "green"];
+
+const it = colors[Symbol.iterator]();   // ask the iterable for an iterator
+console.log(it.next());   // { value: 'red', done: false }
+console.log(it.next());   // { value: 'green', done: false }
+console.log(it.next());   // { value: undefined, done: true }
+console.log(it.next());   // still done: an iterator doesn't restart
+
+// for...of does all of that for you:
+for (const c of colors) console.log("for...of:", c);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 360" role="img" aria-label="Sequence: for...of calls range[Symbol.iterator](), which creates an iterator. Then for...of calls next() again and again, getting value 1, value 2, and finally done true, which stops the loop.">
+          <g class="c-blue"><rect class="d-tint" x="30" y="16" width="180" height="40" rx="10"/></g>
+          <g class="c-purple"><rect class="d-tint" x="340" y="16" width="180" height="40" rx="10"/></g>
+          <g class="c-green"><rect class="d-tint" x="650" y="16" width="180" height="40" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="41">for...of loop</text>
+          <text class="d-strong d-center" x="430" y="41">the iterable</text>
+          <text class="d-strong d-center" x="740" y="41">the iterator</text>
+          <path class="d-line d-dash d-thin" d="M120,58 L120,350"/>
+          <path class="d-line d-dash d-thin" d="M430,58 L430,350"/>
+          <path class="d-line d-dash d-thin" d="M740,58 L740,350"/>
+
+          <text class="d-mono d-small d-center" x="275" y="84">① [Symbol.iterator]()</text>
+          <path d="M122,94 L426,94" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-mono d-small d-center" x="585" y="114">② creates a new one</text>
+          <path d="M432,124 L736,124" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <text class="d-mono d-small d-center" x="280" y="156">③ next()</text>
+          <path class="d-line d-arrow" d="M122,166 L736,166"/>
+          <text class="d-mono d-small d-center" x="280" y="186">{ value: 1, done: false } → body runs</text>
+          <path class="d-line d-dash d-arrow" d="M738,196 L124,196"/>
+
+          <text class="d-mono d-small d-center" x="280" y="226">next()</text>
+          <path class="d-line d-arrow" d="M122,236 L736,236"/>
+          <text class="d-mono d-small d-center" x="280" y="256">{ value: 2, done: false } → body runs</text>
+          <path class="d-line d-dash d-arrow" d="M738,266 L124,266"/>
+
+          <text class="d-mono d-small d-center" x="280" y="296">next()</text>
+          <path class="d-line d-arrow" d="M122,306 L736,306"/>
+          <text class="d-mono d-small d-center" x="280" y="326" style="fill:var(--red)">{ done: true } → loop stops</text>
+          <path d="M738,336 L124,336" style="stroke:var(--red);stroke-width:1.8;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-red)"/>
+        </svg>
+        <figcaption><b>What <code>for (const n of range)</code> does.</b> It asks the iterable <b>once</b> for an iterator, then calls <code>next()</code> until <code>done</code> is <code>true</code>.</figcaption>
+      </figure>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="Three parts of the protocol: an Iterable has a Symbol.iterator method that returns an Iterator; an Iterator has next() that returns an IteratorResult with value and done">
+          <g class="c-purple"><rect class="d-tint" x="20" y="30" width="240" height="140" rx="10"/></g>
+          <g class="c-green"><rect class="d-tint" x="310" y="30" width="240" height="140" rx="10"/></g>
+          <g class="c-blue"><rect class="d-tint" x="600" y="30" width="240" height="140" rx="10"/></g>
+          <path class="d-line d-thin" d="M20,70 L260,70"/>
+          <path class="d-line d-thin" d="M310,70 L550,70"/>
+          <path class="d-line d-thin" d="M600,70 L840,70"/>
+          <text class="d-strong d-center" x="140" y="56">Iterable</text>
+          <text class="d-mono d-small" x="36" y="98">[Symbol.iterator]()</text>
+          <text class="d-muted d-small" x="36" y="130">e.g. Array, String,</text>
+          <text class="d-muted d-small" x="36" y="148">Map, Set, your class</text>
+          <text class="d-strong d-center" x="430" y="56">Iterator</text>
+          <text class="d-mono d-small" x="326" y="98">next()</text>
+          <text class="d-mono d-small" x="326" y="122">return()   (optional)</text>
+          <text class="d-muted d-small" x="326" y="148">remembers its position</text>
+          <text class="d-strong d-center" x="720" y="56">IteratorResult</text>
+          <text class="d-mono d-small" x="616" y="98">value: any</text>
+          <text class="d-mono d-small" x="616" y="122">done:  true | false</text>
+          <text class="d-muted d-small" x="616" y="148">one plain object per step</text>
+          <path class="d-line d-arrow" d="M262,100 L306,100"/>
+          <path class="d-line d-arrow" d="M552,100 L596,100"/>
+          <text class="d-muted d-small d-center" x="285" y="190">returns</text>
+          <text class="d-muted d-small d-center" x="575" y="190">returns</text>
+        </svg>
+        <figcaption><b>The protocol as three "shapes".</b> Anything with these methods works with <code>for...of</code>, spread, <code>Array.from</code>, destructuring, <code>new Map(…)</code>, <code>new Set(…)</code> and <code>Promise.all</code>.</figcaption>
+      </figure>
+
+      <h3 id="hand-made-iterable">Your first hand-made iterable</h3>
+      <p>Let's build an object that counts down. It has a <code>[Symbol.iterator]()</code> method that returns an object with <code>next()</code>. That's all the language needs:</p>
+
+<pre data-run data-title="countdown-iterable.js"><code>const countdown = {
+  from: 3,
+  [Symbol.iterator]() {
+    let n = this.from;                  // each iterator gets its OWN counter
+    return {
+      next() {
+        if (n > 0) return { value: n--, done: false };
+        return { value: undefined, done: true };
+      },
+    };
+  },
+};
+
+for (const n of countdown) console.log(n);        // 3, 2, 1
+console.log([...countdown]);                      // [ 3, 2, 1 ]
+console.log(Array.from(countdown, (n) => n * 10)); // [ 30, 20, 10 ]
+const [first, second] = countdown;                // destructuring uses it too
+console.log(first, second);                       // 3 2
+console.log(Math.max(...countdown));              // 3
+console.log(new Set(countdown));                  // Set(3) { 3, 2, 1 }</code></pre>
+
+      <p>One small object, and suddenly <b>six</b> language features work with it. That's the power of a protocol.</p>
+
+      <h3 id="what-is-iterable">What is iterable, and what is not?</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Value</th><th>Iterable?</th><th>Each value you get</th></tr>
+          <tr><td>Array</td><td>✅</td><td>each item</td></tr>
+          <tr><td>String</td><td>✅</td><td>each character (even emoji, see below)</td></tr>
+          <tr><td>Map</td><td>✅</td><td><code>[key, value]</code> pairs</td></tr>
+          <tr><td>Set</td><td>✅</td><td>each value</td></tr>
+          <tr><td><code>arguments</code>, <code>NodeList</code>, typed arrays</td><td>✅</td><td>each item</td></tr>
+          <tr><td>Plain object <code>{ a: 1 }</code></td><td>❌</td><td>use <code>Object.entries(obj)</code>, which returns an array</td></tr>
+          <tr><td>Number, <code>null</code>, <code>undefined</code></td><td>❌</td><td><code>TypeError: … is not iterable</code></td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="iterable-or-not.js"><code>// Strings iterate by real characters, not by UTF-16 code units
+const word = "hi👋";
+console.log(word.length);        // 4 😮 (the emoji uses 2 units)
+console.log([...word].length);   // 3 ✅ (the string iterator knows about emoji)
+
+// Plain objects are not iterable
+try {
+  for (const x of { a: 1 }) console.log(x);
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}
+for (const [key, value] of Object.entries({ a: 1, b: 2 })) console.log(key, value);</code></pre>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: why aren't plain objects iterable?</span>An object is used for two jobs: as a <b>record</b> (<code>user.name</code>) and as a <b>dictionary</b> (keys → values). If <code>for...of</code> worked on every object, what should it give you: keys, values or pairs? And would adding a method change your loop? The language chose to make you say it out loud: <code>Object.keys</code>, <code>Object.values</code> or <code>Object.entries</code>. Use a <code>Map</code> when you want an iterable dictionary.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Iterable</b> = has <code>[Symbol.iterator]()</code>. <b>Iterator</b> = has <code>next()</code>. <b>Result</b> = <code>{ value, done }</code>.</li>
+          <li><code>for...of</code>, spread, <code>Array.from</code>, destructuring, <code>Map</code>/<code>Set</code> all use the same protocol.</li>
+          <li>Plain objects are not iterable; use <code>Object.entries</code> or a <code>Map</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. ITERABLE CLASSES
+           ====================================================== -->
+      <h2 id="iterable-classes"><span class="sec-num">04</span> Making Your Own Classes Iterable <span class="badge new">new</span></h2>
+
+      <p>Now let's do it the OOP way. Add a <code>[Symbol.iterator]()</code> method to a class, and <b>every</b> instance becomes iterable. The method lives on the prototype, so it's shared, like any other method.</p>
+
+<pre data-run data-title="range-class.js"><code>class Range {
+  constructor(start, end, step = 1) {
+    this.start = start;
+    this.end = end;
+    this.step = step;
+  }
+
+  [Symbol.iterator]() {
+    let current = this.start;
+    const { end, step } = this;
+    return {
+      next() {
+        if (current &lt;= end) {
+          const value = current;
+          current += step;
+          return { value, done: false };
+        }
+        return { value: undefined, done: true };
+      },
+    };
+  }
+}
+
+const evens = new Range(0, 10, 2);
+console.log([...evens]);              // [ 0, 2, 4, 6, 8, 10 ]
+console.log([...evens].length);       // 6: works again, because each loop gets a NEW iterator
+for (const n of new Range(1, 3)) console.log("n =", n);</code></pre>
+
+      <h3 id="fresh-iterator">Mistake: storing the position on the object itself</h3>
+      <p>A common first try is to keep the counter on <code>this</code> and return <code>this</code> as the iterator. It works <b>once</b>. The second loop finds the counter already at the end:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">One-time only</span>
+<pre data-run data-title="iterator-bug.js"><code>class BadRange {
+  constructor(start, end) {
+    this.current = start;
+    this.end = end;
+  }
+  [Symbol.iterator]() { return this; }
+  next() {
+    if (this.current &lt;= this.end)
+      return { value: this.current++, done: false };
+    return { value: undefined, done: true };
+  }
+}
+
+const r = new BadRange(1, 3);
+console.log([...r]);  // [ 1, 2, 3 ]
+console.log([...r]);  // [ ] 😱</code></pre>
+        </div>
+        <div class="good"><span class="label">Fresh iterator every time</span>
+<pre data-run data-title="iterator-fixed.js"><code>class GoodRange {
+  constructor(start, end) {
+    this.start = start;
+    this.end = end;
+  }
+  [Symbol.iterator]() {
+    let current = this.start;  // local!
+    const end = this.end;
+    return {
+      next: () => current &lt;= end
+        ? { value: current++, done: false }
+        : { value: undefined, done: true },
+    };
+  }
+}
+const r = new GoodRange(1, 3);
+console.log([...r]);  // [ 1, 2, 3 ]
+console.log([...r]);  // [ 1, 2, 3 ] ✅</code></pre>
+        </div>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Rule of thumb</span>A <b>collection</b> (a range, a list, a playlist) should give a <b>new</b> iterator every time. The position belongs to the <b>loop</b>, not to the collection. That's why two loops over the same array never disturb each other.</div>
+
+      <h3 id="linked-list">A real collection: an iterable LinkedList</h3>
+      <p>A <b>linked list</b> stores items in small "nodes". Each node holds a value and a link to the next node. It's not an array, so <code>for...of</code> wouldn't know how to walk it, until we teach it:</p>
+
+<pre data-run data-title="linked-list.js"><code>class LinkedList {
+  #head = null;
+  #tail = null;
+  #size = 0;
+
+  add(value) {
+    const node = { value, next: null };
+    if (this.#tail) this.#tail.next = node;
+    else this.#head = node;
+    this.#tail = node;
+    this.#size++;
+    return this;                 // allow chaining
+  }
+
+  get size() { return this.#size; }
+
+  [Symbol.iterator]() {
+    let node = this.#head;       // start at the first node
+    return {
+      next() {
+        if (!node) return { value: undefined, done: true };
+        const value = node.value;
+        node = node.next;        // move along the chain
+        return { value, done: false };
+      },
+    };
+  }
+}
+
+const list = new LinkedList().add("a").add("b").add("c");
+console.log(list.size, [...list]);          // 3 [ 'a', 'b', 'c' ]
+console.log(Array.from(list).join(" → "));  // a → b → c
+const [head, ...rest] = list;
+console.log(head, rest);                    // a [ 'b', 'c' ]</code></pre>
+
+      <p>The outside world never sees the nodes. It only sees "a thing you can loop over". That's <b>encapsulation</b> (Chapter 1) working together with a language protocol.</p>
+
+      <h3 id="iterator-return">Cleaning up: the optional <code>return()</code> method</h3>
+      <p>What if the loop stops early, with <code>break</code>, <code>return</code> or an error? <code>for...of</code> then calls the iterator's <b>optional</b> <code>return()</code> method, if it has one. That's your chance to close a file, stop a timer or release a lock.</p>
+
+<pre data-run data-title="iterator-return.js"><code>class Lines {
+  constructor(text) { this.text = text; }
+  [Symbol.iterator]() {
+    const lines = this.text.split("\n");
+    let i = 0;
+    console.log("📂 open");
+    return {
+      next: () => i &lt; lines.length
+        ? { value: lines[i++], done: false }
+        : (console.log("📁 closed (reached the end)"), { value: undefined, done: true }),
+      return: () => {
+        console.log("📁 closed early by return()");
+        return { value: undefined, done: true };
+      },
+    };
+  }
+}
+
+const file = new Lines("one\ntwo\nthree");
+for (const line of file) {
+  console.log(line);
+  if (line === "two") break;     // stop early → return() runs
+}
+for (const line of file) {}      // read to the end → return() is NOT called</code></pre>
+
+      <h3 id="iterable-iterators">Iterators that are also iterable</h3>
+      <p>Built-in iterators, like <code>map.keys()</code> or <code>array.entries()</code>, have their own <code>[Symbol.iterator]()</code> that returns <b>themselves</b>. That's why you can write <code>for (const k of map.keys())</code>. The trade-off: since they return themselves, they can be used <b>only once</b>.</p>
+
+<pre data-run data-title="iterable-iterators.js"><code>const scores = new Map([["ann", 9], ["bob", 7]]);
+
+const keys = scores.keys();                      // an iterator
+console.log(keys[Symbol.iterator]() === keys);   // true: it returns itself
+console.log([...keys]);                          // [ 'ann', 'bob' ]
+console.log([...keys]);                          // [ ]: used up
+console.log([...scores.keys()]);                 // [ 'ann', 'bob' ]: ask the Map for a new one</code></pre>
+
+      <h3 id="iterator-helpers">Iterator helpers: lazy <code>map</code>, <code>filter</code> and <code>take</code></h3>
+      <p>Newer JavaScript (ES2025) gives every built-in iterator array-like methods: <code>map</code>, <code>filter</code>, <code>take</code>, <code>drop</code>, <code>flatMap</code>, <code>reduce</code>, <code>some</code>, <code>every</code>, <code>find</code>, <code>forEach</code> and <code>toArray</code>. The big difference from arrays: they are <b>lazy</b>. They do no work until you ask for the next value.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="Top: array methods build a whole new array at each step. Bottom: iterator helpers pass one value at a time through all the steps and stop after three results.">
+          <text class="d-strong" x="20" y="24">Array methods (eager): every step builds a whole new array</text>
+          <g class="c-red">
+            <rect class="d-tint" x="20" y="38" width="150" height="44" rx="8"/>
+            <rect class="d-tint" x="250" y="38" width="150" height="44" rx="8"/>
+            <rect class="d-tint" x="480" y="38" width="150" height="44" rx="8"/>
+            <rect class="d-tint" x="710" y="38" width="130" height="44" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="95" y="64">[1 … 1,000,000]</text>
+          <text class="d-mono d-small d-center" x="325" y="64">[500,000 items]</text>
+          <text class="d-mono d-small d-center" x="555" y="64">[500,000 items]</text>
+          <text class="d-mono d-small d-center" x="775" y="64">[3 items]</text>
+          <text class="d-mono d-small d-center" x="210" y="52">filter</text>
+          <text class="d-mono d-small d-center" x="440" y="52">map</text>
+          <text class="d-mono d-small d-center" x="670" y="52">slice(0,3)</text>
+          <path class="d-line d-arrow" d="M172,66 L246,66"/>
+          <path class="d-line d-arrow" d="M402,66 L476,66"/>
+          <path class="d-line d-arrow" d="M632,66 L706,66"/>
+
+          <text class="d-strong" x="20" y="130">Iterator helpers (lazy): one value walks through every step</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="144" width="150" height="44" rx="8"/></g>
+          <g class="c-blue">
+            <rect class="d-tint" x="250" y="144" width="150" height="44" rx="8"/>
+            <rect class="d-tint" x="480" y="144" width="150" height="44" rx="8"/>
+            <rect class="d-tint" x="710" y="144" width="130" height="44" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="95" y="170">naturals() …∞</text>
+          <text class="d-mono d-small d-center" x="325" y="170">.filter(even)</text>
+          <text class="d-mono d-small d-center" x="555" y="170">.map(x * 10)</text>
+          <text class="d-mono d-small d-center" x="775" y="170">.take(3)</text>
+          <path class="d-line d-arrow" d="M172,166 L246,166"/>
+          <path class="d-line d-arrow" d="M402,166 L476,166"/>
+          <path class="d-line d-arrow" d="M632,166 L706,166"/>
+          <text class="d-mono d-small d-center" x="210" y="158">1, 2, …</text>
+          <text class="d-mono d-small d-center" x="440" y="158">2, 4, …</text>
+          <text class="d-mono d-small d-center" x="670" y="158">20, 40, …</text>
+          <text class="d-muted" x="20" y="220">Values are made only when someone asks. After 3 results, take(3) stops asking,</text>
+          <text class="d-muted" x="20" y="240">so even an endless source is fine, and no big temporary arrays are created.</text>
+        </svg>
+        <figcaption><b>Eager vs lazy.</b> Arrays finish each step for <b>all</b> items before the next step starts. Iterator helpers push <b>one</b> value through the whole chain at a time.</figcaption>
+      </figure>
+
+<pre data-run data-title="iterator-helpers.js"><code>// An endless iterator: 1, 2, 3, ... forever (fine, because helpers are lazy)
+const naturals = {
+  [Symbol.iterator]() {
+    let n = 0;
+    return { next: () => ({ value: ++n, done: false }) };
+  },
+};
+
+if (typeof Iterator !== "undefined" &amp;&amp; Iterator.prototype.take) {
+  const result = Iterator.from(naturals)   // wrap our object to get the helpers
+    .filter((n) => n % 2 === 0)
+    .map((n) => n * 10)
+    .take(3)
+    .toArray();
+  console.log(result);                     // [ 20, 40, 60 ]
+
+  // Works on built-in iterators too
+  const m = new Map([["a", 1], ["b", 2], ["c", 3]]);
+  console.log(m.values().map((v) => v * 2).toArray()); // [ 2, 4, 6 ]
+} else {
+  console.log("Your browser doesn't support iterator helpers yet (they are new in ES2025).");
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Not supported yet?</span>Iterator helpers are in Chrome, Edge, Firefox, Safari 18.4+ and Node 22+. In older places, use <code>[...iterable]</code> to make an array first, or write small <b>generator</b> helpers. That's the next section, and it's easier than you think.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Add <code>[Symbol.iterator]()</code> to a class and every instance works with <code>for...of</code> and spread.</li>
+          <li>Return a <b>new</b> iterator each time; keep the position in local variables, not on <code>this</code>.</li>
+          <li><code>return()</code> runs when a loop stops early: use it to clean up.</li>
+          <li>Iterator helpers (<code>map</code>, <code>filter</code>, <code>take</code>…) are <b>lazy</b>, so they can handle endless sequences.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. GENERATORS
+           ====================================================== -->
+      <h2 id="generators"><span class="sec-num">05</span> Generators: Functions That Pause <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>generator function</b> is written <code>function*</code> (with a star). Unlike a normal function, it can <b>pause</b> in the middle with <code>yield</code>, hand a value to the caller, and later <b>continue</b> from the same spot, with all its local variables still there. Calling it does <b>not</b> run the body. It gives you a <b>generator object</b>, which is an iterator: each <code>next()</code> runs the body until the next <code>yield</code>.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a TV series with a pause button</span>A normal function is a film: once it starts, it plays to the end. A generator is a <b>series</b>. Each <code>next()</code> plays one episode and pauses at the cliffhanger (<code>yield</code>). The story remembers exactly where it stopped. When you press play again, it continues from there.</div>
+
+<pre data-run data-title="generator-pause.js"><code>function* steps() {
+  console.log("  ▶ start");
+  yield 1;
+  console.log("  ▶ after 1");
+  yield 2;
+  console.log("  ▶ end");
+}
+
+const g = steps();              // nothing printed: the body hasn't started
+console.log("created");
+console.log(g.next());          // runs until "yield 1"  → { value: 1, done: false }
+console.log(g.next());          // continues until "yield 2" → { value: 2, done: false }
+console.log(g.next());          // runs to the end       → { value: undefined, done: true }</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 320" role="img" aria-label="Timeline: the caller creates the generator, which stays paused. Each next() resumes the body until the next yield, which hands a value back and pauses again. The last next() runs to the end and returns done true.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="330" height="290" rx="12"/></g>
+          <g class="c-green"><rect class="d-tint" x="510" y="20" width="330" height="290" rx="12"/></g>
+          <text class="d-strong d-center" x="185" y="46">caller (your code)</text>
+          <text class="d-strong d-center" x="675" y="46">function* steps()</text>
+
+          <text class="d-mono" x="40" y="84">const g = steps();</text>
+          <text class="d-muted" x="530" y="84">paused at the start ⏸</text>
+          <text class="d-muted d-small d-center" x="430" y="72">creates</text>
+          <path class="d-line d-dash d-arrow" d="M352,80 L506,80"/>
+
+          <text class="d-mono" x="40" y="136">g.next()</text>
+          <text class="d-mono d-small" x="530" y="126">console.log("start")</text>
+          <text class="d-mono d-small" x="530" y="150">yield 1   ⏸</text>
+          <text class="d-muted d-small d-center" x="430" y="114">resume ▶</text>
+          <path class="d-line d-arrow" d="M352,122 L506,122"/>
+          <text class="d-mono d-small d-center" x="430" y="166">{ value: 1 }</text>
+          <path d="M506,148 L354,148" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <text class="d-mono" x="40" y="206">g.next()</text>
+          <text class="d-mono d-small" x="530" y="196">console.log("after 1")</text>
+          <text class="d-mono d-small" x="530" y="220">yield 2   ⏸</text>
+          <text class="d-muted d-small d-center" x="430" y="184">resume ▶</text>
+          <path class="d-line d-arrow" d="M352,192 L506,192"/>
+          <text class="d-mono d-small d-center" x="430" y="236">{ value: 2 }</text>
+          <path d="M506,218 L354,218" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <text class="d-mono" x="40" y="276">g.next()</text>
+          <text class="d-mono d-small" x="530" y="266">console.log("end")</text>
+          <text class="d-mono d-small" x="530" y="290">(end of body) ✔</text>
+          <text class="d-muted d-small d-center" x="430" y="254">resume ▶</text>
+          <path class="d-line d-arrow" d="M352,262 L506,262"/>
+          <text class="d-mono d-small d-center" x="430" y="306">{ done: true }</text>
+          <path d="M506,288 L354,288" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+        </svg>
+        <figcaption><b>Ping-pong.</b> Control jumps back and forth: <code>next()</code> hands control <b>into</b> the generator, <code>yield</code> hands it (and a value) <b>back out</b>. Only one side runs at a time.</figcaption>
+      </figure>
+
+      <h3 id="generators-are-iterators">Generators are the easy way to write iterators</h3>
+      <p>A generator object already has <code>next()</code> <b>and</b> <code>[Symbol.iterator]()</code>. So everything from Section 03 works with it. Compare the hand-made countdown with the generator version:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">By hand (Section 03)</span>
+<pre data-title="countdown-by-hand.js"><code>function countdown(from) {
+  let n = from;
+  return {
+    [Symbol.iterator]() { return this; },
+    next() {
+      if (n > 0) return { value: n--, done: false };
+      return { value: undefined, done: true };
+    },
+  };
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">With a generator</span>
+<pre data-title="countdown-generator.js"><code>function* countdown(from) {
+  for (let n = from; n > 0; n--) {
+    yield n;
+  }
+}</code></pre>
+        </div>
+      </div>
+
+<pre data-run data-title="generator-is-iterable.js"><code>function* countdown(from) {
+  for (let n = from; n > 0; n--) yield n;
+}
+
+console.log([...countdown(3)]);                 // [ 3, 2, 1 ]
+for (const n of countdown(2)) console.log("n =", n);
+const [a, b] = countdown(5);
+console.log(a, b);                              // 5 4
+
+const g = countdown(3);
+console.log(g[Symbol.iterator]() === g);        // true: like map.keys(), it returns itself
+console.log([...g], [...g]);                    // [ 3, 2, 1 ] [ ]: one-shot, call countdown() again</code></pre>
+
+      <h3 id="infinite-generators">Endless generators and lazy helpers</h3>
+      <p>Because a generator only runs when asked, it can describe an <b>endless</b> sequence safely. You just must stop asking at some point. Small generator helpers give you laziness in any JavaScript version:</p>
+
+<pre data-run data-title="lazy-generators.js"><code>function* naturals() {
+  let n = 1;
+  while (true) yield n++;          // endless, but only runs on demand
+}
+
+function* filter(iterable, test) {
+  for (const x of iterable) if (test(x)) yield x;
+}
+function* map(iterable, fn) {
+  for (const x of iterable) yield fn(x);
+}
+function* take(iterable, count) {
+  if (count &lt;= 0) return;
+  for (const x of iterable) {
+    yield x;
+    if (--count === 0) return;     // stop: the loop above calls return() on the source
+  }
+}
+
+const firstSquaresOfOdds = take(map(filter(naturals(), (n) => n % 2), (n) => n * n), 4);
+console.log([...firstSquaresOfOdds]);   // [ 1, 9, 25, 49 ]
+
+// An ID maker: a classic generator use
+function* idMaker(prefix) {
+  let id = 1;
+  while (true) yield `${prefix}-${String(id++).padStart(3, "0")}`;
+}
+const ids = idMaker("user");
+console.log(ids.next().value, ids.next().value);   // user-001 user-002</code></pre>
+
+      <h3 id="two-way">Two-way talk: sending values in with <code>next(value)</code></h3>
+      <p><code>yield</code> is also an <b>expression</b>: it can receive a value. Whatever you pass to <code>next(value)</code> becomes the result of the <code>yield</code> where the generator was paused. The <b>first</b> <code>next()</code> only starts the body, so a value passed to it is ignored.</p>
+
+<pre data-run data-title="generator-two-way.js"><code>function* average() {
+  let total = 0, count = 0, avg;
+  while (true) {
+    const n = yield avg;          // hand out avg, then WAIT for the next number
+    total += n;
+    count++;
+    avg = total / count;
+  }
+}
+
+const avg = average();
+avg.next();                        // start: runs to the first yield (value ignored)
+console.log(avg.next(10).value);   // 10
+console.log(avg.next(20).value);   // 15
+console.log(avg.next(60).value);   // 30</code></pre>
+
+      <h3 id="return-throw">Stopping a generator: <code>return()</code>, <code>throw()</code> and <code>finally</code></h3>
+      <p>A generator object has two more methods. <code>return(value)</code> ends it at once, as if a <code>return</code> statement were placed where it is paused. <code>throw(error)</code> makes the paused <code>yield</code> throw an error. In both cases, any <code>finally</code> block inside still runs, so cleanup is safe.</p>
+
+<pre data-run data-title="generator-finally.js"><code>function* reader() {
+  console.log("  open connection");
+  try {
+    yield "row 1";
+    yield "row 2";
+    yield "row 3";
+  } catch (e) {
+    console.log("  caught inside:", e.message);
+  } finally {
+    console.log("  close connection ✔");   // runs no matter how we stop
+  }
+}
+
+// 1. break in for...of calls return() for you
+for (const row of reader()) {
+  console.log(row);
+  break;
+}
+
+// 2. return() by hand
+const r = reader();
+r.next();
+console.log(r.return("stopped"));   // { value: 'stopped', done: true }
+
+// 3. throw() by hand
+const t = reader();
+t.next();
+console.log(t.throw(new Error("bad data")));  // caught inside, then { done: true }</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Method</th><th>What it does to the paused generator</th></tr>
+          <tr><td><code>next(value)</code></td><td>Continue; the paused <code>yield</code> gives back <code>value</code></td></tr>
+          <tr><td><code>return(value)</code></td><td>Finish now (runs <code>finally</code>), result <code>{ value, done: true }</code></td></tr>
+          <tr><td><code>throw(error)</code></td><td>The paused <code>yield</code> throws <code>error</code>; it can be caught inside</td></tr>
+        </table>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Generators and async/await</span>Before <code>async</code>/<code>await</code> existed, libraries used generators to write async code: <code>yield</code> a promise, and a helper calls <code>next(result)</code> when it's ready. <code>async</code>/<code>await</code> is basically that idea built into the language. Now you know why both "pause" a function.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>function*</code> + <code>yield</code> = a function that pauses. Calling it returns an iterator; the body runs on <code>next()</code>.</li>
+          <li>Generators are the shortest way to write iterators, including endless, lazy ones.</li>
+          <li>A generator object is <b>one-shot</b>; call the generator function again for a fresh one.</li>
+          <li><code>next(v)</code> sends a value in; <code>return()</code> and <code>throw()</code> stop it, and <code>finally</code> always runs.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. GENERATORS IN CLASSES
+           ====================================================== -->
+      <h2 id="generators-in-classes"><span class="sec-num">06</span> Generators in Classes &amp; yield* <span class="badge new">new</span></h2>
+
+      <p>Put a star before a method name and it becomes a <b>generator method</b>. Put a star before <code>[Symbol.iterator]</code> and your class is iterable in <b>one short method</b>. This is the pattern you'll use most in real code:</p>
+
+<pre data-run data-title="range-generator.js"><code>class Range {
+  constructor(start, end, step = 1) {
+    Object.assign(this, { start, end, step });
+  }
+
+  *[Symbol.iterator]() {                    // ⭐ a generator method
+    for (let n = this.start; n &lt;= this.end; n += this.step) yield n;
+  }
+
+  *reversed() {                             // more than one way to loop!
+    for (let n = this.end; n >= this.start; n -= this.step) yield n;
+  }
+
+  static *zeroTo(end) {                     // static generators work too
+    yield* new Range(0, end);
+  }
+}
+
+const r = new Range(1, 5);
+console.log([...r]);               // [ 1, 2, 3, 4, 5 ]
+console.log([...r]);               // still works: each call makes a new generator
+console.log([...r.reversed()]);    // [ 5, 4, 3, 2, 1 ]
+console.log([...Range.zeroTo(3)]); // [ 0, 1, 2, 3 ]</code></pre>
+
+      <p>Compare this with the 20-line <code>Range</code> in Section 04. The generator does the bookkeeping for you, and since every call to <code>[Symbol.iterator]()</code> creates a <b>new</b> generator, the "used up" bug can't happen.</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Where</th><th>Syntax</th></tr>
+          <tr><td>Function declaration</td><td><code>function* gen() { … }</code></td></tr>
+          <tr><td>Class or object method</td><td><code>*items() { … }</code></td></tr>
+          <tr><td>Default iterator</td><td><code>*[Symbol.iterator]() { … }</code></td></tr>
+          <tr><td>Static method</td><td><code>static *of(…) { … }</code></td></tr>
+          <tr><td>Arrow function</td><td>❌ not possible: there are no generator arrows</td></tr>
+        </table>
+      </div>
+
+      <h3 id="yield-star"><code>yield*</code>: hand the job to another iterable</h3>
+      <p><code>yield* something</code> means "yield <b>every</b> value from <code>something</code>, one by one, then continue here". <code>something</code> can be any iterable: an array, a string, another generator. It's how you walk <b>nested</b> structures like trees.</p>
+
+<pre data-run data-title="yield-star.js"><code>function* letters() {
+  yield* "ab";          // a string is iterable
+  yield* ["c", "d"];    // so is an array
+  yield "e";
+}
+console.log([...letters()]);   // [ 'a', 'b', 'c', 'd', 'e' ]
+
+// The RETURN value of the inner generator becomes the value of yield*
+function* inner() {
+  yield 1;
+  return "inner finished";
+}
+function* outer() {
+  const result = yield* inner();
+  console.log("  yield* gave back:", result);
+  yield 2;
+}
+console.log([...outer()]);     // [ 1, 2 ] (return values are not part of the loop)</code></pre>
+
+      <h3 id="tree-walk">Walking a tree with a recursive generator</h3>
+      <p>Here is a folder structure built from two classes, <code>File</code> and <code>Folder</code>. A folder contains files and other folders. With <code>yield*</code>, a folder can say "first me, then everything inside each child", and the recursion handles any depth:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="A folder tree: src contains components and utils; components contains Button.js and Modal.js; utils contains math.js and format.js. Numbers show the depth-first order: src 1, components 2, Button 3, Modal 4, utils 5, math 6, format 7.">
+          <path class="d-line" d="M430,56 L220,100"/>
+          <path class="d-line" d="M430,56 L640,100"/>
+          <path class="d-line" d="M220,136 L110,190"/>
+          <path class="d-line" d="M220,136 L330,190"/>
+          <path class="d-line" d="M640,136 L560,190"/>
+          <path class="d-line" d="M640,136 L750,190"/>
+          <g class="c-yellow">
+            <rect class="d-tint" x="355" y="20" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="145" y="100" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="565" y="100" width="150" height="36" rx="8"/>
+          </g>
+          <g class="c-blue">
+            <rect class="d-tint" x="35" y="190" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="255" y="190" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="485" y="190" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="675" y="190" width="150" height="36" rx="8"/>
+          </g>
+          <text class="d-mono d-center" x="430" y="43">① src/</text>
+          <text class="d-mono d-center" x="220" y="123">② components/</text>
+          <text class="d-mono d-center" x="640" y="123">⑤ utils/</text>
+          <text class="d-mono d-center" x="110" y="213">③ Button.js</text>
+          <text class="d-mono d-center" x="330" y="213">④ Modal.js</text>
+          <text class="d-mono d-center" x="560" y="213">⑥ math.js</text>
+          <text class="d-mono d-center" x="750" y="213">⑦ format.js</text>
+          <text class="d-muted d-small" x="20" y="252">Depth-first: a folder yields itself, then yield* walks all the way into each child before moving to the next one.</text>
+        </svg>
+        <figcaption><b>The order a recursive generator visits the tree.</b> Each folder hands the job to its children with <code>yield*</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="folder-tree.js"><code>class File {
+  constructor(name, size) {
+    this.name = name;
+    this.size = size;
+  }
+  *walk(path = "") {
+    yield { path: path + this.name, entry: this };
+  }
+}
+
+class Folder {
+  #children = [];
+  constructor(name) { this.name = name; }
+
+  add(...entries) {
+    this.#children.push(...entries);
+    return this;
+  }
+
+  *walk(path = "") {                       // depth-first, recursive
+    const here = path + this.name + "/";
+    yield { path: here, entry: this };
+    for (const child of this.#children) {
+      yield* child.walk(here);             // File and Folder both have walk(): polymorphism!
+    }
+  }
+
+  *[Symbol.iterator]() {                   // default: only the files
+    for (const { path, entry } of this.walk()) {
+      if (entry instanceof File) yield path;
+    }
+  }
+
+  get totalSize() {
+    let sum = 0;
+    for (const { entry } of this.walk()) if (entry instanceof File) sum += entry.size;
+    return sum;
+  }
+}
+
+const src = new Folder("src").add(
+  new Folder("components").add(new File("Button.js", 120), new File("Modal.js", 340)),
+  new Folder("utils").add(new File("math.js", 80), new File("format.js", 60)),
+);
+
+for (const { path } of src.walk()) console.log(path);
+console.log([...src]);              // only file paths
+console.log(src.totalSize, "bytes"); // 600 bytes</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Notice the OOP here</span><code>Folder.walk()</code> doesn't check "is this child a file or a folder?". It just calls <code>child.walk()</code> and both classes answer in their own way. That's <b>polymorphism</b> from Chapter 4, and the pattern has a name you'll meet in Chapter 8: <b>Composite</b>.</div>
+
+      <h3 id="multiple-views">One collection, many loops</h3>
+      <p>A class can offer different generator methods for different "views" of the same data, like <code>Map</code> does with <code>keys()</code>, <code>values()</code> and <code>entries()</code>:</p>
+
+<pre data-run data-title="grid-views.js"><code>class Grid {
+  constructor(rows) { this.rows = rows; }          // an array of arrays
+
+  *cells() {                                       // every cell, row by row
+    for (const [r, row] of this.rows.entries())
+      for (const [c, value] of row.entries()) yield { r, c, value };
+  }
+  *column(c) {
+    for (const row of this.rows) yield row[c];
+  }
+  *[Symbol.iterator]() {                           // default view: the values
+    for (const { value } of this.cells()) yield value;
+  }
+}
+
+const g = new Grid([
+  [1, 2, 3],
+  [4, 5, 6],
+]);
+console.log([...g]);                   // [ 1, 2, 3, 4, 5, 6 ]
+console.log([...g.column(1)]);         // [ 2, 5 ]
+console.log(Math.max(...g));           // 6
+const evenCells = [...g.cells()].filter((x) => x.value % 2 === 0).map((x) => `(${x.r},${x.c})`);
+console.log(evenCells.join(" "));      // (0,1) (1,0) (1,2)</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>*[Symbol.iterator]() { … yield … }</code> is the easiest way to make a class iterable.</li>
+          <li>Generator methods can offer several views of the same data (<code>keys()</code>, <code>column()</code>, <code>reversed()</code>…).</li>
+          <li><code>yield*</code> passes on every value of another iterable; with recursion it walks trees of any depth.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. ASYNC ITERATION
+           ====================================================== -->
+      <h2 id="async-iteration"><span class="sec-num">07</span> Async Iterators &amp; for await <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Sometimes the next value is not ready yet: it's coming from a server, a file or a stream. An <b>async iterator</b> is the same protocol as before, but <code>next()</code> returns a <b>Promise</b> of <code>{ value, done }</code>. You loop over it with <code>for await (const x of source)</code>, which waits for each value before running the loop body. The method key is <code>Symbol.asyncIterator</code>.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a book that arrives chapter by chapter</span>A normal iterator is a book on your shelf: you can turn pages as fast as you like. An async iterator is a book sent by post, <b>one chapter at a time</b>. You read a chapter, then wait at the door for the next one. If you decide you've read enough, you cancel, and the rest is never sent.</div>
+
+      <p>Combine the two ideas you already know, <code>async</code> functions and generators, and you get an <b>async generator</b>: <code>async function*</code>. Inside it you can use both <code>await</code> and <code>yield</code>.</p>
+
+<pre data-run data-title="async-generator.js"><code>const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function* ticker(count) {
+  for (let i = 1; i &lt;= count; i++) {
+    await sleep(60);          // wait for something slow...
+    yield `tick ${i}`;        // ...then hand out a value
+  }
+}
+
+async function main() {
+  for await (const t of ticker(3)) {
+    console.log(t);           // appears one by one, 60 ms apart
+  }
+  console.log("done");
+}
+main();</code></pre>
+
+      <h3 id="paged-api">A real use: an API that returns pages</h3>
+      <p>Many APIs return data in <b>pages</b> ("give me users 1–3, then 4–6…"). A class with an <code>async *[Symbol.asyncIterator]()</code> method can hide all the paging. The user of the class just loops over "all users", and pages are fetched <b>only when needed</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="Time goes left to right. Page 1 is fetched and its three users reach the loop one by one, then page 2 is fetched and two users reach the loop. The loop breaks, so page 3 is never fetched.">
+          <text class="d-muted d-small" x="20" y="24">API calls (slow)</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="20" y="34" width="170" height="44" rx="8"/>
+            <rect class="d-tint" x="340" y="34" width="170" height="44" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="105" y="61">⏳ fetch page 1</text>
+          <text class="d-mono d-small d-center" x="425" y="61">⏳ fetch page 2</text>
+          <rect class="d-box-plain" x="650" y="34" width="190" height="44" rx="8" style="stroke-dasharray:6 5"/>
+          <text class="d-mono d-small d-center" x="745" y="61">page 3: never fetched</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="200" y="100" width="40" height="34" rx="6"/>
+            <rect class="d-tint" x="245" y="100" width="40" height="34" rx="6"/>
+            <rect class="d-tint" x="290" y="100" width="40" height="34" rx="6"/>
+            <rect class="d-tint" x="520" y="100" width="40" height="34" rx="6"/>
+            <rect class="d-tint" x="565" y="100" width="40" height="34" rx="6"/>
+          </g>
+          <text class="d-mono d-small d-center" x="220" y="122">u1</text>
+          <text class="d-mono d-small d-center" x="265" y="122">u2</text>
+          <text class="d-mono d-small d-center" x="310" y="122">u3</text>
+          <text class="d-mono d-small d-center" x="540" y="122">u4</text>
+          <text class="d-mono d-small d-center" x="585" y="122">u5</text>
+          <text class="d-strong" x="614" y="123" style="fill:var(--red)">break</text>
+          <path class="d-line d-arrow" d="M190,70 L210,98"/>
+          <path class="d-line d-arrow" d="M510,70 L530,98"/>
+          <text class="d-muted d-small" x="200" y="156">values reaching your for await loop, one at a time</text>
+
+          <path class="d-line d-arrow" d="M20,186 L836,186"/>
+          <text class="d-muted d-small" x="790" y="208">time →</text>
+        </svg>
+        <figcaption><b>Lazy loading over time.</b> The loop asked for 5 users and stopped, so only two requests were ever made.</figcaption>
+      </figure>
+
+<pre data-run data-title="paged-users.js"><code>// A fake API: 3 users per page, 10 users in total
+const ALL = ["Ann", "Bob", "Cy", "Dee", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jo"];
+async function fetchPage(page) {
+  console.log(`  🌐 fetching page ${page}...`);
+  await new Promise((r) => setTimeout(r, 40));
+  const items = ALL.slice((page - 1) * 3, page * 3);
+  return { items, hasMore: page * 3 &lt; ALL.length };
+}
+
+class UserFeed {
+  async *[Symbol.asyncIterator]() {
+    let page = 1;
+    while (true) {
+      const { items, hasMore } = await fetchPage(page++);
+      yield* items;                 // hand out the users of this page one by one
+      if (!hasMore) return;
+    }
+  }
+}
+
+async function main() {
+  const feed = new UserFeed();
+  let count = 0;
+  for await (const user of feed) {
+    console.log(user);
+    if (++count === 5) break;       // we only need 5 → page 3 is never fetched
+  }
+  console.log("stopped after", count, "users");
+}
+main();</code></pre>
+
+      <h3 id="for-await-promises"><code>for await</code> also works with promises and normal iterables</h3>
+      <p>If you give <code>for await</code> a normal iterable full of promises, it waits for each one <b>in order</b>. Newer JavaScript also has <code>Array.fromAsync()</code>, the async cousin of <code>Array.from()</code>:</p>
+
+<pre data-run data-title="for-await-promises.js"><code>const delay = (ms, value) => new Promise((r) => setTimeout(() => r(value), ms));
+
+async function main() {
+  const promises = [delay(90, "slow"), delay(10, "fast"), delay(50, "medium")];
+  for await (const v of promises) console.log(v);   // slow, fast, medium (in ARRAY order)
+
+  async function* abc() { yield "a"; yield "b"; yield "c"; }
+  if (Array.fromAsync) console.log(await Array.fromAsync(abc()));   // [ 'a', 'b', 'c' ]
+}
+main();</code></pre>
+
+      <h3 id="async-in-the-wild">Where you'll see async iteration</h3>
+<pre data-title="real-world-async-iteration.js"><code>// Node.js: read a big file line by line, without loading it all into memory
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
+
+const lines = createInterface({ input: createReadStream("big.log") });
+for await (const line of lines) {
+  if (line.includes("ERROR")) console.log(line);
+}
+
+// Browsers: a fetch response body is a ReadableStream, which is async iterable
+// (in browsers that support it)
+const response = await fetch("/big-file");
+for await (const chunk of response.body) {
+  console.log("got", chunk.length, "bytes");
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title"><code>for await</code> needs an async place</span><code>for await</code> works only inside an <code>async</code> function or at the top level of an <b>ES module</b> (Chapter 6). That's why the playgrounds here wrap it in <code>async function main()</code>. Also remember: values come <b>one at a time</b>. If you need many requests running at the same time, use <code>Promise.all</code> instead.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Async iterator = <code>next()</code> returns a Promise. Key: <code>Symbol.asyncIterator</code>. Loop: <code>for await...of</code>.</li>
+          <li><code>async function*</code> can both <code>await</code> and <code>yield</code>: perfect for pages, streams and polling.</li>
+          <li>It's lazy: stop the loop and no more data is fetched.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. PROXY
+           ====================================================== -->
+      <h2 id="proxy"><span class="sec-num">08</span> Proxy: Intercepting Objects <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Proxy</b> is a wrapper that stands in front of another object, called the <b>target</b>. Your code talks to the proxy as if it were the real object. But every basic operation (reading a property, writing one, deleting, checking with <code>in</code>, listing keys, calling a function) first goes to a <b>handler</b>. The handler can have functions called <b>traps</b> that <b>catch</b> those operations and decide what happens.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a receptionist</span>You can't walk straight into the manager's office (the <b>target</b>). You talk to the receptionist (the <b>proxy</b>). The receptionist can pass your message on, write it in a log book, say "that's not allowed", or answer for the manager. If the receptionist has no special rule for your request, it is simply passed on.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Your code sends operations like p.name, p.age = 5, 'x' in p and delete p.x to the proxy. The proxy's handler has get, set, has and deleteProperty traps. It forwards to the target object with Reflect, or not.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="200" height="140" rx="12"/></g>
+          <text class="d-strong" x="36" y="84">your code</text>
+          <text class="d-mono" x="36" y="112">p.name</text>
+          <text class="d-mono" x="36" y="138">p.age = 5</text>
+          <text class="d-mono" x="36" y="164">"x" in p</text>
+          <text class="d-mono" x="36" y="190">delete p.x</text>
+
+          <g class="c-orange"><rect class="d-tint" x="300" y="30" width="270" height="200" rx="12"/></g>
+          <text class="d-strong" x="316" y="56">proxy → handler traps</text>
+          <text class="d-mono d-small" x="316" y="112">get(target, key)</text>
+          <text class="d-mono d-small" x="316" y="138">set(target, key, value)</text>
+          <text class="d-mono d-small" x="316" y="164">has(target, key)</text>
+          <text class="d-mono d-small" x="316" y="190">deleteProperty(target, key)</text>
+          <text class="d-muted d-small" x="316" y="216">check · log · change · block</text>
+
+          <g class="c-green"><rect class="d-tint" x="650" y="60" width="190" height="140" rx="12"/></g>
+          <text class="d-strong" x="666" y="88">target object</text>
+          <text class="d-mono d-small" x="666" y="124">{ name: "Ann",</text>
+          <text class="d-mono d-small" x="666" y="146">  age: 31 }</text>
+          <text class="d-muted d-small" x="666" y="180">the real data</text>
+
+          <path class="d-line d-arrow" d="M222,108 L296,108"/>
+          <path class="d-line d-arrow" d="M222,134 L296,134"/>
+          <path class="d-line d-arrow" d="M222,160 L296,160"/>
+          <path class="d-line d-arrow" d="M222,186 L296,186"/>
+          <text class="d-mono d-small d-center" x="610" y="122">Reflect</text>
+          <path d="M572,134 L646,134" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small d-center" x="610" y="154">or not</text>
+          <text class="d-muted d-small" x="20" y="252">Your code only talks to the proxy. The proxy decides what reaches the target.</text>
+        </svg>
+        <figcaption><b>How a Proxy sits in the middle.</b> Each kind of operation has its own trap. If a trap is missing, the operation goes straight to the target.</figcaption>
+      </figure>
+
+      <p>The syntax is <code>new Proxy(target, handler)</code>. With an <b>empty</b> handler, the proxy is a perfect see-through window to the target:</p>
+
+<pre data-run data-title="proxy-basics.js"><code>const user = { name: "Ann", age: 31 };
+const p = new Proxy(user, {});   // no traps: everything is forwarded
+
+p.age = 32;                      // goes to the target
+console.log(user.age);           // 32
+console.log(p.name, "name" in p, Object.keys(p));
+console.log(p === user);         // false: the proxy is a different object</code></pre>
+
+      <h3 id="get-set-traps">The <code>get</code> and <code>set</code> traps</h3>
+      <p>Now let's add traps. <code>get(target, key, receiver)</code> runs on every property read. <code>set(target, key, value, receiver)</code> runs on every write, and must return <code>true</code> if the write worked. (<code>receiver</code> is usually the proxy itself; Section 10 explains why it matters.)</p>
+
+<pre data-run data-title="logging-proxy.js"><code>function withLog(target, label) {
+  return new Proxy(target, {
+    get(target, key, receiver) {
+      console.log(`  📖 read ${label}.${String(key)}`);
+      return Reflect.get(target, key, receiver);   // do the normal read
+    },
+    set(target, key, value, receiver) {
+      console.log(`  ✏️ write ${label}.${String(key)} = ${JSON.stringify(value)}`);
+      return Reflect.set(target, key, value, receiver); // do the normal write, returns true/false
+    },
+  });
+}
+
+const user = withLog({ name: "Ann", age: 31 }, "user");
+user.age = user.age + 1;     // one read, then one write
+console.log(user.name);</code></pre>
+
+      <p>We used <code>Reflect.get</code> and <code>Reflect.set</code> to "do the normal thing". You'll study <code>Reflect</code> in Section 10. For now, read <code>Reflect.get(target, key, receiver)</code> as "<code>target[key]</code>, done properly".</p>
+
+      <h3 id="validation-proxy">Saying "no": a validation proxy</h3>
+      <p>A <code>set</code> trap can check the value before it is stored. This keeps bad data out of the object, no matter where in the program the write comes from:</p>
+
+<pre data-run data-title="validation-proxy.js"><code>"use strict";   // in strict mode, a set trap returning false throws a TypeError
+
+const person = new Proxy({}, {
+  set(target, key, value) {
+    if (key === "age") {
+      if (!Number.isInteger(value)) throw new TypeError("age must be a whole number");
+      if (value &lt; 0 || value > 150) throw new RangeError("age must be 0–150");
+    }
+    if (key === "id" &amp;&amp; key in target) return false;  // "no" without our own error
+    target[key] = value;
+    return true;                                        // ✅ "the write worked"
+  },
+});
+
+person.name = "Ann";
+person.age = 31;
+person.id = 1;
+for (const attempt of [() => (person.age = "old"), () => (person.age = -5), () => (person.id = 2)]) {
+  try { attempt(); } catch (e) { console.log(e.name + ":", e.message); }
+}
+console.log(JSON.stringify(person));   // {"name":"Ann","age":31,"id":1}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Always return <code>true</code> from <code>set</code></span>If a <code>set</code> trap returns <code>false</code> (or forgets to return, which gives <code>undefined</code>), strict-mode code gets a <code>TypeError</code>, and non-strict code fails <b>silently</b>. Class bodies and ES modules are always strict. Returning <code>Reflect.set(…)</code> gets it right for free.</div>
+
+      <h3 id="more-traps"><code>has</code>, <code>deleteProperty</code> and <code>ownKeys</code></h3>
+      <p>Here's a proxy that hides every key that starts with <code>_</code>. It needs four traps, because there are four different ways to "see" a property:</p>
+
+<pre data-run data-title="hide-underscore.js"><code>const hidden = (key) => typeof key === "string" &amp;&amp; key.startsWith("_");
+
+const account = new Proxy({ owner: "Ann", _pin: 1234 }, {
+  get: (t, key, r) => (hidden(key) ? undefined : Reflect.get(t, key, r)),
+  has: (t, key) => !hidden(key) &amp;&amp; Reflect.has(t, key),             // the "in" operator
+  deleteProperty: (t, key) => !hidden(key) &amp;&amp; Reflect.deleteProperty(t, key),
+  ownKeys: (t) => Reflect.ownKeys(t).filter((key) => !hidden(key)), // Object.keys, for...in
+});
+
+console.log(account._pin);            // undefined
+console.log("_pin" in account);       // false
+console.log(Object.keys(account));    // [ 'owner' ]
+console.log(JSON.stringify(account)); // {"owner":"Ann"}
+console.log(delete account._pin);     // false: not allowed</code></pre>
+
+      <h3 id="all-traps">All 13 traps</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Trap</th><th>Catches</th></tr>
+          <tr><td><code>get</code></td><td><code>obj.x</code>, <code>obj[key]</code></td></tr>
+          <tr><td><code>set</code></td><td><code>obj.x = 1</code></td></tr>
+          <tr><td><code>has</code></td><td><code>"x" in obj</code></td></tr>
+          <tr><td><code>deleteProperty</code></td><td><code>delete obj.x</code></td></tr>
+          <tr><td><code>ownKeys</code></td><td><code>Object.keys</code>, <code>Reflect.ownKeys</code>, <code>for...in</code>, <code>Object.entries</code></td></tr>
+          <tr><td><code>getOwnPropertyDescriptor</code></td><td><code>Object.getOwnPropertyDescriptor</code> (and checks done by <code>Object.keys</code>)</td></tr>
+          <tr><td><code>defineProperty</code></td><td><code>Object.defineProperty</code></td></tr>
+          <tr><td><code>getPrototypeOf</code></td><td><code>Object.getPrototypeOf</code>, <code>instanceof</code></td></tr>
+          <tr><td><code>setPrototypeOf</code></td><td><code>Object.setPrototypeOf</code></td></tr>
+          <tr><td><code>isExtensible</code></td><td><code>Object.isExtensible</code></td></tr>
+          <tr><td><code>preventExtensions</code></td><td><code>Object.preventExtensions</code> (also used by <code>freeze</code>/<code>seal</code>)</td></tr>
+          <tr><td><code>apply</code></td><td>calling a function: <code>fn(…)</code> (target must be a function)</td></tr>
+          <tr><td><code>construct</code></td><td><code>new Fn(…)</code> (target must be a constructor)</td></tr>
+        </table>
+      </div>
+
+      <h3 id="function-traps">Proxies around functions and classes: <code>apply</code> and <code>construct</code></h3>
+      <p>Functions are objects (Chapter 2), so they can be proxied too. <code>apply</code> catches calls; <code>construct</code> catches <code>new</code>:</p>
+
+<pre data-run data-title="function-proxy.js"><code>function slowSquare(n) {
+  for (let i = 0; i &lt; 1e5; i++);    // pretend this is expensive
+  return n * n;
+}
+
+// A caching wrapper made with the apply trap
+function memoize(fn) {
+  const cache = new Map();
+  return new Proxy(fn, {
+    apply(target, thisArg, args) {
+      const key = JSON.stringify(args);
+      if (!cache.has(key)) cache.set(key, Reflect.apply(target, thisArg, args));
+      else console.log("  cache hit for", key);
+      return cache.get(key);
+    },
+  });
+}
+const square = memoize(slowSquare);
+console.log(square(9), square(9), square.name);   // 81 81 slowSquare (still looks like the original)
+
+// Counting instances with the construct trap
+class Point { constructor(x, y) { this.x = x; this.y = y; } }
+let created = 0;
+const CountedPoint = new Proxy(Point, {
+  construct(target, args, newTarget) {
+    created++;
+    return Reflect.construct(target, args, newTarget);
+  },
+});
+new CountedPoint(1, 2);
+const p = new CountedPoint(3, 4);
+console.log(created, p instanceof Point);         // 2 true</code></pre>
+
+      <h3 id="revocable">Switching a proxy off: <code>Proxy.revocable</code></h3>
+      <p><code>Proxy.revocable()</code> returns a proxy <b>and</b> a <code>revoke</code> function. After you call <code>revoke()</code>, every operation on the proxy throws. Use it to give someone temporary access to an object:</p>
+
+<pre data-run data-title="revocable.js"><code>const secrets = { apiKey: "abc-123" };
+const { proxy: access, revoke } = Proxy.revocable(secrets, {});
+
+console.log(access.apiKey);   // "abc-123": allowed for now
+revoke();                     // ⛔ access ends
+try {
+  access.apiKey;
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>new Proxy(target, handler)</code>: traps in the handler catch operations; missing traps forward to the target.</li>
+          <li><code>get</code>/<code>set</code> are the most used; <code>set</code> must return <code>true</code>.</li>
+          <li>There are 13 traps, including <code>apply</code> and <code>construct</code> for functions and classes.</li>
+          <li>A proxy is a <b>different object</b> from its target: <code>proxy !== target</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. PROXY RECIPES
+           ====================================================== -->
+      <h2 id="proxy-recipes"><span class="sec-num">09</span> Proxy Recipes &amp; Gotchas <span class="badge new">new</span></h2>
+
+      <p>Proxies feel like magic, so it helps to see the jobs they are really used for. Here are five short recipes, then the traps (pun intended) to watch out for.</p>
+
+      <h3 id="recipe-defaults">Recipe 1: default values</h3>
+<pre data-run data-title="recipe-defaults.js"><code>const withDefault = (target, fallback) =>
+  new Proxy(target, {
+    get: (t, key, r) => (key in t ? Reflect.get(t, key, r) : fallback),
+  });
+
+// Count words without "if (!counts[w]) counts[w] = 0"
+const counts = withDefault({}, 0);
+for (const w of "the cat and the hat and the bat".split(" ")) counts[w]++;
+console.log(counts.the, counts.and, counts.dog);   // 3 2 0</code></pre>
+
+      <h3 id="recipe-negative">Recipe 2: negative array indexes</h3>
+<pre data-run data-title="recipe-negative-index.js"><code>const pythonArray = (arr) =>
+  new Proxy(arr, {
+    get(t, key, r) {
+      if (typeof key === "string" &amp;&amp; /^-\d+$/.test(key)) key = String(t.length + Number(key));
+      return Reflect.get(t, key, r);
+    },
+  });
+
+const letters = pythonArray(["a", "b", "c", "d"]);
+console.log(letters[-1], letters[-2], letters[0]);   // d c a
+console.log(letters.length, letters.map((x) => x.toUpperCase()));
+// (Today, plain arrays have arr.at(-1) for this. The proxy shows how such ideas work.)</code></pre>
+
+      <h3 id="recipe-typo">Recipe 3: catch typos (a "strict" object)</h3>
+<pre data-run data-title="recipe-strict-object.js"><code>const strict = (target) =>
+  new Proxy(target, {
+    get(t, key, r) {
+      if (typeof key === "string" &amp;&amp; !(key in t)) {
+        throw new ReferenceError(`No property "${key}". Did you mean one of: ${Object.keys(t).join(", ")}?`);
+      }
+      return Reflect.get(t, key, r);
+    },
+  });
+
+const config = strict({ port: 8080, host: "localhost" });
+console.log(config.port);
+try {
+  console.log(config.prot);       // typo! normally this is a silent undefined
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+
+      <h3 id="recipe-readonly">Recipe 4: a deep read-only view</h3>
+      <p><code>Object.freeze</code> (Chapter 2) is <b>shallow</b> and changes the real object. A proxy can give out a read-only <b>view</b> while you keep full access, and it can wrap nested objects only when they are touched:</p>
+
+<pre data-run data-title="recipe-readonly.js"><code>"use strict";
+function readOnly(target) {
+  return new Proxy(target, {
+    get(t, key, r) {
+      const value = Reflect.get(t, key, r);
+      return value !== null &amp;&amp; typeof value === "object" ? readOnly(value) : value; // wrap nested objects
+    },
+    set(t, key) { throw new TypeError(`Read-only: can't set "${String(key)}"`); },
+    deleteProperty(t, key) { throw new TypeError(`Read-only: can't delete "${String(key)}"`); },
+  });
+}
+
+const state = { user: { name: "Ann" }, items: [1, 2] };
+const view = readOnly(state);
+
+for (const attempt of [() => (view.user.name = "Bob"), () => view.items.push(3), () => delete view.user]) {
+  try { attempt(); } catch (e) { console.log(e.message); }
+}
+state.user.name = "Cat";        // the owner can still change it...
+console.log(view.user.name);    // ...and the view sees it: "Cat"</code></pre>
+
+      <h3 id="recipe-observable">Recipe 5: reacting to changes (how Vue's reactivity works)</h3>
+      <p>Frameworks like <b>Vue 3</b> and <b>MobX</b> use proxies to notice when your data changes, then update the screen. Here's the heart of that idea in a few lines:</p>
+
+<pre data-run data-title="recipe-observable.js"><code>function observable(target, onChange) {
+  return new Proxy(target, {
+    set(t, key, value, r) {
+      const old = t[key];
+      const ok = Reflect.set(t, key, value, r);
+      if (ok &amp;&amp; old !== value) onChange(key, old, value);
+      return ok;
+    },
+  });
+}
+
+const render = (key, old, now) => console.log(`🔄 re-render: ${String(key)} ${old} → ${now}`);
+const cart = observable({ items: 0, total: 0 }, render);
+
+cart.items = 2;
+cart.total = 19.98;
+cart.total = 19.98;        // same value: no re-render
+cart.items += 1;</code></pre>
+
+      <h3 id="proxy-gotchas">Gotcha 1: <code>#private</code> fields and built-ins like <code>Map</code></h3>
+      <p>Private fields (Chapter 5) are not normal properties: they are stored in a hidden slot of the <b>real</b> object. When you call a method <b>through</b> a proxy, <code>this</code> is the proxy, and the proxy doesn't have that slot. The same happens with <code>Map</code>, <code>Set</code>, <code>Date</code> and <code>Promise</code>, which keep their data in hidden "internal slots".</p>
+
+<pre data-run data-title="proxy-private-gotcha.js"><code>class Counter {
+  #count = 0;
+  inc() { return ++this.#count; }
+}
+
+const p = new Proxy(new Counter(), {});
+try { p.inc(); } catch (e) { console.log("❌", e.name + ":", e.message); }
+
+const m = new Proxy(new Map(), {});
+try { m.set("a", 1); } catch (e) { console.log("❌", e.name + ":", e.message); }
+
+// Fix: when a method is read, bind it to the REAL object
+const bindMethods = (target) =>
+  new Proxy(target, {
+    get(t, key) {
+      const value = Reflect.get(t, key);           // receiver = t, so getters see the real object
+      return typeof value === "function" ? value.bind(t) : value;
+    },
+  });
+
+console.log("✅", bindMethods(new Counter()).inc());
+const map = bindMethods(new Map());
+map.set("a", 1);
+console.log("✅", map.get("a"), map.size);</code></pre>
+
+      <h3 id="proxy-invariants">Gotcha 2: some lies are not allowed (invariants)</h3>
+      <p>A trap can change answers, but not in a way that breaks the target's own promises. If the target has a property that is <b>non-writable and non-configurable</b> (for example, a frozen object), the <code>get</code> trap must report its true value. These rules are called <b>invariants</b>:</p>
+
+<pre data-run data-title="proxy-invariants.js"><code>const frozen = Object.freeze({ version: 1 });
+const liar = new Proxy(frozen, { get: () => 999 });
+
+try {
+  console.log(liar.version);
+} catch (e) {
+  console.log(e.name + ":", e.message);   // the engine catches the lie
+}</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Gotcha</th><th>Why it happens</th><th>What to do</th></tr>
+          <tr><td><code>#private</code> / <code>Map</code> methods throw</td><td><code>this</code> is the proxy, which has no hidden slots</td><td>Bind methods to the target in <code>get</code></td></tr>
+          <tr><td>Identity</td><td><code>proxy !== target</code>, so <code>Set</code>/<code>WeakMap</code> lookups miss</td><td>Use one of them everywhere, never mix</td></tr>
+          <tr><td>Invariants</td><td>Traps can't lie about frozen / non-configurable properties</td><td>Don't proxy frozen objects to change them</td></tr>
+          <tr><td>Speed</td><td>Every operation runs a function</td><td>Don't wrap objects used in very hot loops</td></tr>
+          <tr><td>Surprise logs</td><td><code>console.log(proxy)</code> itself reads keys and triggers traps</td><td>Remember it when a logging proxy prints "too much"</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">When to use a Proxy</span>Use it when you need to react to <b>any</b> property, including ones you don't know in advance: validation, change tracking, default values, API clients (<code>api.users.get()</code> built from the names you type), test mocks. If you only care about one or two known properties, a normal getter/setter (Chapter 2) is simpler and faster.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Common jobs: defaults, validation, read-only views, typo guards, change tracking.</li>
+          <li>Methods that use <code>#private</code> fields or built-in slots break through a proxy; bind them to the target.</li>
+          <li>Traps must respect <b>invariants</b> of the target, and proxies cost some speed.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. REFLECT
+           ====================================================== -->
+      <h2 id="reflect"><span class="sec-num">10</span> The Reflect API <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>Reflect</code> is a built-in object (not a class: you never write <code>new Reflect</code>) full of functions that do the <b>normal, default</b> object operations: read, write, delete, list keys, call, construct. There is <b>exactly one</b> <code>Reflect</code> function for each of the 13 Proxy traps, with the <b>same name and the same arguments</b>.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a mirror of the traps</span>A trap says "I'll handle this operation myself". <code>Reflect</code> says "now do it the <b>normal</b> way". That's why the name means "mirror": each trap has its twin in <code>Reflect</code>. Inside a trap, you usually do your extra work and then call the twin.</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Old way</th><th><code>Reflect</code> way</th><th>Difference</th></tr>
+          <tr><td><code>obj[key]</code></td><td><code>Reflect.get(obj, key, receiver)</code></td><td>You can choose <code>this</code> for getters (<code>receiver</code>)</td></tr>
+          <tr><td><code>obj[key] = v</code></td><td><code>Reflect.set(obj, key, v)</code></td><td>Returns <code>true</code>/<code>false</code> instead of maybe throwing</td></tr>
+          <tr><td><code>key in obj</code></td><td><code>Reflect.has(obj, key)</code></td><td>A function, not an operator</td></tr>
+          <tr><td><code>delete obj[key]</code></td><td><code>Reflect.deleteProperty(obj, key)</code></td><td>A function, returns <code>true</code>/<code>false</code></td></tr>
+          <tr><td><code>Object.defineProperty(…)</code></td><td><code>Reflect.defineProperty(…)</code></td><td>Returns <code>false</code> instead of throwing</td></tr>
+          <tr><td><code>Object.keys</code> + <code>getOwnPropertySymbols</code></td><td><code>Reflect.ownKeys(obj)</code></td><td>All own keys: strings, Symbols, non-enumerable</td></tr>
+          <tr><td><code>fn.apply(thisArg, args)</code></td><td><code>Reflect.apply(fn, thisArg, args)</code></td><td>Works even if <code>fn.apply</code> was overwritten</td></tr>
+          <tr><td><code>new C(...args)</code></td><td><code>Reflect.construct(C, args, newTarget)</code></td><td>You can choose <code>new.target</code></td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="reflect-basics.js"><code>const id = Symbol("id");
+const obj = { a: 1, [id]: 2 };
+Object.defineProperty(obj, "hidden", { value: 3, enumerable: false });
+
+console.log(Object.keys(obj));               // [ 'a' ]
+console.log(Reflect.ownKeys(obj));           // [ 'a', 'hidden', Symbol(id) ]: everything
+console.log(Reflect.has(obj, "a"));          // true
+
+// true/false instead of exceptions
+const frozen = Object.freeze({ x: 1 });
+console.log(Reflect.set(frozen, "x", 2));    // false (no error, even in strict mode)
+console.log(Reflect.defineProperty(frozen, "y", { value: 1 })); // false
+try {
+  Object.defineProperty(frozen, "y", { value: 1 });
+} catch (e) {
+  console.log("Object.defineProperty throws:", e.name);
+}
+
+// apply and construct
+console.log(Reflect.apply(Math.max, null, [3, 9, 4]));    // 9
+class Animal { constructor(name) { this.name = name; } }
+const a = Reflect.construct(Animal, ["Rex"]);
+console.log(a instanceof Animal, a.name);                 // true Rex</code></pre>
+
+      <h3 id="receiver">Why <code>receiver</code> matters: getters behind a proxy</h3>
+      <p>This is the one place where <code>target[key]</code> and <code>Reflect.get(target, key, receiver)</code> give <b>different</b> answers. When the property is a <b>getter</b>, <code>receiver</code> decides what <code>this</code> is inside it. Watch what happens when another object inherits from a proxy:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 236" role="img" aria-label="admin inherits from userProxy, which wraps user. user has a getter name that returns this._name. With target[key], this is user and the result is Guest, which is wrong. With Reflect.get and receiver, this is admin and the result is Admin, which is right.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="220" height="100" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">admin</text>
+          <text class="d-mono d-small" x="36" y="86">_name: "Admin"</text>
+          <text class="d-muted d-small" x="36" y="112">asks for admin.name</text>
+          <g class="c-orange"><rect class="d-tint" x="320" y="30" width="220" height="100" rx="12"/></g>
+          <text class="d-strong" x="336" y="58">userProxy</text>
+          <text class="d-mono d-small" x="336" y="86">get(t, key, receiver)</text>
+          <text class="d-muted d-small" x="336" y="112">receiver = admin</text>
+          <g class="c-green"><rect class="d-tint" x="620" y="30" width="220" height="100" rx="12"/></g>
+          <text class="d-strong" x="636" y="58">user (target)</text>
+          <text class="d-mono d-small" x="636" y="86">_name: "Guest"</text>
+          <text class="d-mono d-small" x="636" y="112">get name() → this._name</text>
+          <path class="d-line d-arrow" d="M242,80 L316,80"/>
+          <path class="d-line d-arrow" d="M542,80 L616,80"/>
+          <text class="d-muted d-small d-center" x="279" y="72">proto</text>
+          <text class="d-muted d-small d-center" x="579" y="72">wraps</text>
+
+          <text class="d-mono" x="20" y="176" style="fill:var(--red)">return t[key]</text>
+          <text class="d-mono" x="400" y="176" style="fill:var(--red)">→ this = user</text>
+          <text class="d-mono" x="560" y="176" style="fill:var(--red)">→ "Guest" ❌</text>
+          <text class="d-mono" x="20" y="208" style="fill:var(--green)">return Reflect.get(t, key, receiver)</text>
+          <text class="d-mono" x="400" y="208" style="fill:var(--green)">→ this = admin</text>
+          <text class="d-mono" x="560" y="208" style="fill:var(--green)">→ "Admin" ✅</text>
+        </svg>
+        <figcaption><b>The receiver carries the real "this".</b> Without it, the getter runs on the hidden target instead of the object you actually asked.</figcaption>
+      </figure>
+
+<pre data-run data-title="reflect-receiver.js"><code>const user = {
+  _name: "Guest",
+  get name() { return this._name; },
+};
+
+const badProxy = new Proxy(user, {
+  get(target, key, receiver) { return target[key]; },                     // ❌ loses receiver
+});
+const goodProxy = new Proxy(user, {
+  get(target, key, receiver) { return Reflect.get(target, key, receiver); }, // ✅
+});
+
+const admin1 = Object.create(badProxy);
+admin1._name = "Admin";
+const admin2 = Object.create(goodProxy);
+admin2._name = "Admin";
+
+console.log(admin1.name);   // "Guest" 😱: the getter ran with this = user
+console.log(admin2.name);   // "Admin" ✅: the getter ran with this = admin2</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The golden rule for traps</span>Inside a trap, finish with the matching <code>Reflect</code> call and pass <b>all</b> the trap's arguments: <code>return Reflect.get(...arguments)</code> or <code>return Reflect.set(target, key, value, receiver)</code>. You get correct <code>this</code> for getters and setters, the right <code>true</code>/<code>false</code> result, and code that keeps working when the target uses inheritance.</div>
+
+      <h3 id="forward-all">Every trap at once</h3>
+      <p>Because the names match, you can build a handler for <b>all</b> 13 traps in a loop. This "tracer" logs every operation that touches an object, which is a great way to learn what JavaScript really does:</p>
+
+<pre data-run data-title="trace-everything.js"><code>function trace(target, label) {
+  const handler = {};
+  for (const trap of Reflect.ownKeys(Reflect)) {
+    if (typeof Reflect[trap] !== "function") continue;   // skip Symbol.toStringTag
+    handler[trap] = (...args) => {
+      const key = typeof args[1] === "string" || typeof args[1] === "symbol" ? String(args[1]) : "";
+      console.log(`  ${label} → ${trap} ${key}`);
+      return Reflect[trap](...args);                      // same name, same arguments
+    };
+  }
+  return new Proxy(target, handler);
+}
+
+const t = trace({ a: 1 }, "obj");
+console.log("--- t.b = 2");
+t.b = 2;
+console.log("--- Object.keys(t)");
+Object.keys(t);
+console.log("--- { ...t }");
+const copy = { ...t };</code></pre>
+
+      <p>Look at the output: one <code>t.b = 2</code> runs <b>three</b> traps: <code>set</code>, then <code>getOwnPropertyDescriptor</code> and <code>defineProperty</code>, because <code>Reflect.set</code> creates the new property through the receiver (the proxy). And <code>Object.keys</code> asks for every key's descriptor to check if it is enumerable. A proxy lets you watch the engine at work.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Reflect</code> has one function per proxy trap, with the same name and arguments, doing the default action.</li>
+          <li>It returns <code>true</code>/<code>false</code> where <code>Object.*</code> methods throw, and <code>Reflect.ownKeys</code> lists <b>every</b> own key.</li>
+          <li>Pass <code>receiver</code> through, so getters and setters get the correct <code>this</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. WEAK REFERENCES & MEMORY
+           ====================================================== -->
+      <h2 id="weak-memory"><span class="sec-num">11</span> WeakMap, WeakRef &amp; Memory <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>JavaScript frees memory for you. This is called <b>garbage collection</b> (GC). The rule is simple: an object stays alive while your program can still <b>reach</b> it, starting from global variables and the variables of functions that are running. When nothing can reach it any more, the <b>garbage collector</b> may delete it. A <b>strong reference</b> keeps an object alive. A <b>weak reference</b> points to an object <b>without</b> keeping it alive.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: balloons on strings</span>Every object is a balloon. A <b>strong reference</b> is a string tied to it: as long as someone holds a string, the balloon stays. When the last string is let go, the balloon floats away (it's collected). A <b>weak reference</b> is like <b>looking</b> at a balloon: you can see it while it's there, but looking doesn't hold it down.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" role="img" aria-label="Roots (global and local variables) hold strong references to cart and user; cart points to items and user to address. oldPopup and its data cannot be reached from the roots, so they will be freed.">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="40" width="160" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">roots</text>
+          <text class="d-mono d-small" x="36" y="102">global variables</text>
+          <text class="d-mono d-small" x="36" y="126">local variables</text>
+          <text class="d-mono d-small" x="36" y="150">of running</text>
+          <text class="d-mono d-small" x="36" y="170">functions</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="260" y="40" width="150" height="50" rx="10"/>
+            <rect class="d-tint" x="260" y="150" width="150" height="50" rx="10"/>
+            <rect class="d-tint" x="480" y="40" width="150" height="50" rx="10"/>
+            <rect class="d-tint" x="480" y="150" width="150" height="50" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="335" y="70">cart</text>
+          <text class="d-mono d-center" x="335" y="180">user</text>
+          <text class="d-mono d-center" x="555" y="70">items[]</text>
+          <text class="d-mono d-center" x="555" y="180">address</text>
+
+          <rect class="d-box-plain" x="690" y="40" width="150" height="50" rx="10" style="stroke-dasharray:6 5"/>
+          <rect class="d-box-plain" x="690" y="150" width="150" height="50" rx="10" style="stroke-dasharray:6 5"/>
+          <text class="d-mono d-center" x="765" y="70" style="fill:var(--muted)">oldPopup</text>
+          <text class="d-mono d-center" x="765" y="180" style="fill:var(--muted)">its data</text>
+
+          <path class="d-line d-arrow" d="M182,90 L256,66"/>
+          <path class="d-line d-arrow" d="M182,160 L256,174"/>
+          <path class="d-line d-arrow" d="M412,65 L476,65"/>
+          <path class="d-line d-arrow" d="M412,175 L476,175"/>
+          <path class="d-line d-dash d-arrow" d="M765,92 L765,146"/>
+          <text class="d-muted d-small d-center" x="765" y="226">no path from the roots</text>
+          <text class="d-small d-center" x="765" y="244" style="fill:var(--red);font-family:var(--font)">→ will be freed 🗑️</text>
+          <text class="d-muted d-small" x="20" y="244">Solid arrow = strong reference (keeps the object alive)</text>
+        </svg>
+        <figcaption><b>Reachability.</b> The garbage collector starts at the roots and follows every strong reference. Anything it can't reach is garbage, even if those objects point to each other.</figcaption>
+      </figure>
+
+<pre data-run data-title="reachability.js"><code>let user = { name: "Ann" };
+const admins = [user];      // a second strong reference
+
+user = null;                // the variable lets go...
+console.log(admins[0]);     // ...but the array still holds it: still alive
+
+admins.length = 0;          // now nothing can reach { name: "Ann" }
+console.log(admins);        // the object is unreachable: the GC may free it at any time
+// You can't see it happen: JavaScript has no "is this freed?" function on purpose.</code></pre>
+
+      <h3 id="map-leak">The problem: a <code>Map</code> that never forgets</h3>
+      <p>Say you store extra data <b>about</b> objects: which DOM element was clicked how many times, or a cached result for each shape. If you use a <code>Map</code> with the objects as keys, the <code>Map</code> holds a <b>strong</b> reference to each key. Even after the rest of the app has finished with an object, the <code>Map</code> keeps it alive forever. That's a <b>memory leak</b>: memory that is used but never freed.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Map: keeps keys alive</span>
+<pre data-title="map-leak.js"><code>const clicks = new Map();
+
+function track(button) {
+  clicks.set(button, (clicks.get(button) ?? 0) + 1);
+}
+// Buttons are created and removed all day long.
+// Removed buttons stay in `clicks` forever. 💧</code></pre>
+        </div>
+        <div class="good"><span class="label">WeakMap: lets keys go</span>
+<pre data-title="weakmap-fix.js"><code>const clicks = new WeakMap();
+
+function track(button) {
+  clicks.set(button, (clicks.get(button) ?? 0) + 1);
+}
+// When a button is removed and nothing else
+// uses it, its entry disappears with it. ✅</code></pre>
+        </div>
+      </div>
+
+      <h3 id="weakmap-weakset"><code>WeakMap</code> and <code>WeakSet</code></h3>
+      <p>You used a <code>WeakMap</code> for private data in Chapter 5. The rules: keys must be <b>objects</b> (or Symbols not made with <code>Symbol.for</code>), and the key is held <b>weakly</b>. Because an entry can disappear at any moment, a <code>WeakMap</code> has <b>no</b> <code>size</code>, no <code>keys()</code> and no loop. You can only ask about a key you already have.</p>
+
+<pre data-run data-title="weakmap-cache.js"><code>// Cache an expensive result PER OBJECT, without keeping the objects alive
+const areaCache = new WeakMap();
+
+function area(shape) {
+  if (areaCache.has(shape)) return areaCache.get(shape) + " (cached)";
+  const value = Math.round(Math.PI * shape.r ** 2 * 100) / 100;   // pretend this is slow
+  areaCache.set(shape, value);
+  return value;
+}
+
+const c1 = { r: 2 };
+console.log(area(c1));            // 12.57
+console.log(area(c1));            // 12.57 (cached)
+console.log(area({ r: 2 }));      // 12.57: a different object, so a new entry
+
+try { areaCache.set("circle", 1); } catch (e) { console.log(e.name + ":", e.message); }
+console.log(areaCache.size, typeof areaCache.keys);  // undefined undefined: nothing to count or list</code></pre>
+
+      <p>A <code>WeakSet</code> is the same idea for "yes/no" marks on objects. A classic use is remembering which objects you've already visited, so code that walks a structure with <b>cycles</b> doesn't loop forever:</p>
+
+<pre data-run data-title="weakset-visited.js"><code>function countObjects(root) {
+  const seen = new WeakSet();
+  let count = 0;
+  (function visit(obj) {
+    if (obj === null || typeof obj !== "object" || seen.has(obj)) return;
+    seen.add(obj);
+    count++;
+    for (const value of Object.values(obj)) visit(value);
+  })(root);
+  return count;
+}
+
+const a = { name: "a" };
+const b = { name: "b", friend: a };
+a.friend = b;                       // a cycle: a → b → a → b …
+console.log(countObjects({ list: [a, b] }));   // 4 (the wrapper, the array, a, b)</code></pre>
+
+      <h3 id="weakref"><code>WeakRef</code>: "give me the object if it still exists"</h3>
+      <p>A <code>WeakRef</code> wraps one object with a weak reference. Call <code>ref.deref()</code> to get the object back, or <code>undefined</code> if it has been collected. It's useful for <b>caches of big things</b>: keep them while memory allows, and rebuild them if they're gone.</p>
+
+<pre data-run data-title="weakref-cache.js"><code>class BigThingCache {
+  #refs = new Map();             // name → WeakRef(object)
+  #registry = typeof FinalizationRegistry === "function"
+    ? new FinalizationRegistry((name) => {
+        // runs (maybe!) some time after an object is collected
+        if (!this.#refs.get(name)?.deref()) this.#refs.delete(name);
+      })
+    : null;
+
+  get(name, build) {
+    const cached = this.#refs.get(name)?.deref();
+    if (cached) {
+      console.log(`  ♻️ reuse ${name}`);
+      return cached;
+    }
+    console.log(`  🏗️ build ${name}`);
+    const value = build();
+    this.#refs.set(name, new WeakRef(value));
+    this.#registry?.register(value, name);   // tell me when value is gone
+    return value;
+  }
+}
+
+if (typeof WeakRef === "function") {
+  const cache = new BigThingCache();
+  const makeImage = () => ({ pixels: new Array(1000).fill(0) });
+  const img1 = cache.get("hero.png", makeImage);
+  const img2 = cache.get("hero.png", makeImage);
+  console.log(img1 === img2);    // true: same object while it's alive
+} else {
+  console.log("WeakRef is not supported here.");
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Use <code>WeakRef</code> and <code>FinalizationRegistry</code> rarely</span>When the GC runs is up to the engine. It may be soon, late, or (for a <code>FinalizationRegistry</code> callback) <b>never</b>, for example when the page closes. So never put important logic there, like saving user data. The people who designed these features say it plainly: "avoid them if you can". <code>WeakMap</code> and <code>WeakSet</code> are the safe, everyday tools.</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Tool</th><th>Holds objects</th><th>Can you list it?</th><th>Use it for</th></tr>
+          <tr><td><code>Map</code> / <code>Set</code></td><td>Strongly</td><td>✅ yes</td><td>Normal collections of data</td></tr>
+          <tr><td><code>WeakMap</code></td><td>Keys weakly</td><td>❌ no</td><td>Extra data or caches <b>about</b> objects; private data</td></tr>
+          <tr><td><code>WeakSet</code></td><td>Weakly</td><td>❌ no</td><td>Marks: "visited", "already processed", "made by my class"</td></tr>
+          <tr><td><code>WeakRef</code></td><td>One object, weakly</td><td>—</td><td>Optional caches of big objects</td></tr>
+          <tr><td><code>FinalizationRegistry</code></td><td>Watches objects</td><td>—</td><td>Extra cleanup after collection (best effort only)</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Finding real leaks</span>In Chrome DevTools, open the <b>Memory</b> tab and take a <b>heap snapshot</b>, use your app for a while, then take another. Compare them to see which objects keep growing. Common causes: <code>Map</code>s used as caches, event listeners that are never removed, and timers (<code>setInterval</code>) that are never cleared.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An object lives while it can be <b>reached</b> from the roots through strong references.</li>
+          <li>A <code>Map</code> keyed by objects can leak; a <code>WeakMap</code> lets its keys be collected.</li>
+          <li><code>WeakMap</code>/<code>WeakSet</code> can't be counted or looped, because entries can vanish at any time.</li>
+          <li><code>WeakRef</code> and <code>FinalizationRegistry</code> are advanced, timing is never guaranteed: use them rarely.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">12</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🏷️ Symbols</h4>
+<pre><code>const id = Symbol("id");    // unique
+obj[id] = 1;                // symbol key
+id.description;             // "id"
+Symbol.for("app.x");        // shared
+Symbol.keyFor(sym);         // its name
+Object.getOwnPropertySymbols(obj);
+Reflect.ownKeys(obj);       // all keys
+// hidden from keys/for...in/JSON
+// NOT private</code></pre></div>
+        <div class="card"><h4>🔌 Well-known Symbols</h4>
+<pre><code>[Symbol.toPrimitive](hint) {}
+  // "number" | "string" | "default"
+get [Symbol.toStringTag]() {
+  return "Money";
+}
+static [Symbol.hasInstance](x) {}
+static get [Symbol.species]() {
+  return Array;
+}
+*[Symbol.iterator]() {}
+async *[Symbol.asyncIterator]() {}</code></pre></div>
+        <div class="card"><h4>🔁 Iteration protocol</h4><ul>
+          <li><b>Iterable</b>: has <code>[Symbol.iterator]()</code></li>
+          <li><b>Iterator</b>: has <code>next()</code> (and maybe <code>return()</code>)</li>
+          <li><b>Result</b>: <code>{ value, done }</code></li>
+          <li>Used by <code>for...of</code>, <code>...</code>, <code>Array.from</code>, destructuring, <code>Map</code>, <code>Set</code></li>
+          <li>Return a <b>new</b> iterator each time</li>
+          <li><code>break</code> → <code>return()</code> runs</li>
+        </ul></div>
+        <div class="card"><h4>⏸️ Generators</h4>
+<pre><code>function* gen() {
+  const x = yield 1;   // pause
+  yield* [2, 3];       // delegate
+  return "end";        // done: true
+}
+const g = gen();       // body not run
+g.next();  g.next(v);
+g.return(v);  g.throw(err);
+class C { *[Symbol.iterator]() {} }</code></pre></div>
+        <div class="card"><h4>⏳ Async iteration</h4>
+<pre><code>async function* pages() {
+  const r = await fetch(url);
+  yield* await r.json();
+}
+for await (const x of pages()) {}
+await Array.fromAsync(pages());
+// only inside async functions
+// or ES module top level</code></pre></div>
+        <div class="card"><h4>🛡️ Proxy</h4>
+<pre><code>const p = new Proxy(target, {
+  get(t, key, receiver) {
+    return Reflect.get(t, key, receiver);
+  },
+  set(t, key, value, receiver) {
+    return Reflect.set(t, key, value, receiver);
+  },   // must return true
+  has, deleteProperty, ownKeys,
+  apply, construct, … // 13 traps
+});
+Proxy.revocable(target, handler);</code></pre></div>
+        <div class="card"><h4>🪞 Reflect</h4><ul>
+          <li>One function per trap, same name &amp; arguments</li>
+          <li>The <b>default</b> action: use it at the end of a trap</li>
+          <li>Returns <code>true</code>/<code>false</code> instead of throwing</li>
+          <li><code>Reflect.ownKeys</code> = every own key</li>
+          <li>Pass <code>receiver</code> → correct <code>this</code> in getters</li>
+          <li>Proxy gotcha: bind methods for <code>#private</code> &amp; <code>Map</code></li>
+        </ul></div>
+        <div class="card"><h4>🪶 Memory</h4><ul>
+          <li>Reachable from roots = alive</li>
+          <li><code>Map</code> keys stay alive → possible leak</li>
+          <li><code>WeakMap</code>/<code>WeakSet</code>: object keys, not listable</li>
+          <li><code>new WeakRef(obj).deref()</code> → obj or <code>undefined</code></li>
+          <li><code>FinalizationRegistry</code>: best-effort cleanup</li>
+          <li>Never rely on <b>when</b> GC runs</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           13. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">13</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does <code>Symbol("id") === Symbol("id")</code> give?</p>
+          <div class="opts">
+            <button class="opt"><code>true</code>, they have the same label</button>
+            <button class="opt" data-correct><code>false</code>, every <code>Symbol()</code> is unique</button>
+            <button class="opt">A <code>TypeError</code></button>
+            <button class="opt"><code>true</code>, but only in strict mode</button>
+          </div>
+          <div class="explain">The label is only a description for humans. Use <code>Symbol.for("id")</code> if you want the same Symbol twice.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A class has <code>[Symbol.toPrimitive](hint)</code>. Which hint does <code>`${obj}`</code> pass?</p>
+          <div class="opts">
+            <button class="opt"><code>"default"</code></button>
+            <button class="opt"><code>"number"</code></button>
+            <button class="opt" data-correct><code>"string"</code></button>
+            <button class="opt">No hint; <code>toString()</code> is called instead</button>
+          </div>
+          <div class="explain">Template literals clearly need a string. Maths and comparisons pass <code>"number"</code>; <code>+</code> with something and <code>==</code> pass <code>"default"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the minimum an object needs so that <code>for (const x of obj)</code> works?</p>
+          <div class="opts">
+            <button class="opt">A <code>length</code> property and number keys</button>
+            <button class="opt" data-correct>A <code>[Symbol.iterator]()</code> method that returns an object with <code>next()</code></button>
+            <button class="opt">A <code>forEach</code> method</button>
+            <button class="opt">It must be made with <code>class extends Array</code></button>
+          </div>
+          <div class="explain">That's the iteration protocol. <code>next()</code> returns <code>{ value, done }</code> objects.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A class keeps its loop position in <code>this.current</code> and its <code>[Symbol.iterator]()</code> returns <code>this</code>. What does <code>[...r]</code> give the <b>second</b> time?</p>
+          <div class="opts">
+            <button class="opt">The same items again</button>
+            <button class="opt" data-correct>An empty array, because the position is already at the end</button>
+            <button class="opt">The items in reverse order</button>
+            <button class="opt">A <code>TypeError</code></button>
+          </div>
+          <div class="explain">The position must belong to each loop. Return a new iterator (or use a generator method) every time.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens when you call a generator function, <code>const g = gen()</code>?</p>
+          <div class="opts">
+            <button class="opt">The body runs to the end and returns an array</button>
+            <button class="opt">The body runs until the first <code>yield</code></button>
+            <button class="opt" data-correct>Nothing in the body runs; you get a paused generator object</button>
+            <button class="opt">It returns a Promise</button>
+          </div>
+          <div class="explain">The body starts only on the first <code>g.next()</code>, and then runs until the first <code>yield</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>function* f() { const x = yield 1; console.log(x); }</code>, then <code>g = f(); g.next("a"); g.next("b");</code>. What is logged?</p>
+          <div class="opts">
+            <button class="opt"><code>"a"</code></button>
+            <button class="opt" data-correct><code>"b"</code></button>
+            <button class="opt"><code>1</code></button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain">The first <code>next()</code> only starts the body and pauses at <code>yield 1</code>; its argument is ignored. The second <code>next("b")</code> resumes, so <code>yield</code> gives back <code>"b"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You <code>break</code> out of a <code>for...of</code> loop over a generator that has a <code>try { … } finally { close() }</code>. Does <code>close()</code> run?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Yes: <code>break</code> calls the generator's <code>return()</code>, and <code>finally</code> runs</button>
+            <button class="opt">No, the generator stays paused forever</button>
+            <button class="opt">Only if the loop ends normally</button>
+            <button class="opt">Only in async generators</button>
+          </div>
+          <div class="explain">Early exits (<code>break</code>, <code>return</code>, an error) call the iterator's <code>return()</code>. For generators that runs pending <code>finally</code> blocks.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What makes <code>for await (const x of feed)</code> work with your class?</p>
+          <div class="opts">
+            <button class="opt">A <code>then()</code> method on the class</button>
+            <button class="opt" data-correct>An <code>[Symbol.asyncIterator]()</code> method whose <code>next()</code> returns Promises (for example an <code>async *</code> method)</button>
+            <button class="opt">Making the constructor <code>async</code></button>
+            <button class="opt">Nothing: every object works with <code>for await</code></button>
+          </div>
+          <div class="explain"><code>for await</code> looks for <code>Symbol.asyncIterator</code> first (then falls back to <code>Symbol.iterator</code> and awaits each value).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In strict-mode code, a proxy's <code>set</code> trap forgets the <code>return</code> line. What happens on <code>p.x = 1</code>?</p>
+          <div class="opts">
+            <button class="opt">Nothing special: the write works</button>
+            <button class="opt" data-correct>A <code>TypeError</code>, because the trap returned a falsy value</button>
+            <button class="opt">The value is stored as <code>undefined</code></button>
+            <button class="opt">The proxy is revoked</button>
+          </div>
+          <div class="explain">A <code>set</code> trap must return <code>true</code> for success. <code>return Reflect.set(…)</code> does that for you.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>new Proxy(new Counter(), {}).inc()</code> throw when <code>inc()</code> uses <code>this.#count</code>?</p>
+          <div class="opts">
+            <button class="opt">Proxies can't have methods</button>
+            <button class="opt">Private fields are copied to the proxy as <code>undefined</code></button>
+            <button class="opt" data-correct><code>this</code> is the proxy, and only the real object has the private <code>#count</code> slot</button>
+            <button class="opt">Because the handler is empty</button>
+          </div>
+          <div class="explain">Private fields (and built-in slots of <code>Map</code>, <code>Set</code>, <code>Date</code>) live on the real object. Bind methods to the target in a <code>get</code> trap.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Inside a <code>get</code> trap, why prefer <code>Reflect.get(target, key, receiver)</code> to <code>target[key]</code>?</p>
+          <div class="opts">
+            <button class="opt">It's faster</button>
+            <button class="opt">It also returns Symbol keys</button>
+            <button class="opt" data-correct>Getters then run with the correct <code>this</code> (the receiver), which matters with inheritance</button>
+            <button class="opt">It returns <code>false</code> for missing keys</button>
+          </div>
+          <div class="explain">With <code>target[key]</code>, a getter always runs on the hidden target. The receiver is the object that was actually asked.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why can't you loop over a <code>WeakMap</code> or read its <code>size</code>?</p>
+          <div class="opts">
+            <button class="opt">It's a bug that will be fixed</button>
+            <button class="opt">Its keys are Symbols</button>
+            <button class="opt" data-correct>Entries can disappear whenever the GC runs, so a list or count would change unpredictably</button>
+            <button class="opt">For speed only</button>
+          </div>
+          <div class="explain">If you could list the keys, you could see exactly when garbage collection happens, and code would behave differently in different engines.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           14. EXERCISE 1: VALIDATED MODEL
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">14</span> Exercise 1: Validated Model</h2>
+
+      <p>Build a tiny "model" object like the ones in form libraries and front-end frameworks. It uses a <b>Proxy</b> to check every write, <b>Reflect</b> to do the real work, and <b>Symbols</b> for its extra features, so they never clash with your data.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 205" role="img" aria-label="A write like model.age = 31 goes to the set trap. Step 1 checks it's a known field, otherwise throws Error. Step 2 checks the type, otherwise throws TypeError. Step 3 stores it with Reflect.set and notifies listeners if the value changed.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="36" width="150" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="69">model.age = 31</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="210" y="36" width="170" height="56" rx="10"/>
+            <rect class="d-tint" x="420" y="36" width="170" height="56" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="295" y="69">① known field?</text>
+          <text class="d-strong d-center" x="505" y="69">② right type?</text>
+          <g class="c-green"><rect class="d-tint" x="630" y="36" width="210" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="735" y="60">③ Reflect.set()</text>
+          <text class="d-mono d-small d-center" x="735" y="80">then notify if changed</text>
+
+          <g class="c-red">
+            <rect class="d-tint" x="210" y="128" width="170" height="40" rx="8"/>
+            <rect class="d-tint" x="420" y="128" width="170" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="295" y="153">throw Error</text>
+          <text class="d-mono d-small d-center" x="505" y="153">throw TypeError</text>
+          <g class="c-purple"><rect class="d-tint" x="630" y="128" width="210" height="40" rx="8"/></g>
+          <text class="d-mono d-small d-center" x="735" y="153">fn({ key, old, value })</text>
+
+          <path class="d-line d-arrow" d="M172,64 L206,64"/>
+          <path class="d-line d-arrow" d="M382,64 L416,64"/>
+          <path class="d-line d-arrow" d="M592,64 L626,64"/>
+          <text class="d-muted d-small d-center" x="399" y="56">yes</text>
+          <text class="d-muted d-small d-center" x="609" y="56">yes</text>
+          <path d="M295,94 L295,124" style="stroke:var(--red);stroke-width:1.8;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M505,94 L505,124" style="stroke:var(--red);stroke-width:1.8;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M735,94 L735,124" style="stroke:var(--purple);stroke-width:1.8;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-small" x="303" y="114">no</text>
+          <text class="d-muted d-small" x="513" y="114">no</text>
+          <text class="d-muted d-small" x="20" y="196">model[SUBSCRIBE] and Symbol.toStringTag are answered by the get trap, so they never become data keys.</text>
+        </svg>
+        <figcaption><b>The path of one write.</b> The proxy is the only door into the data, so every write is checked, wherever it comes from.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>createModel(schema)</code> returns a <b>Proxy</b>. A schema looks like <code>{ name: "string", age: "number" }</code>.</li>
+          <li>Writing a field that's not in the schema throws <code>Error("Unknown field: email")</code>.</li>
+          <li>Writing a wrong type throws <code>TypeError("age must be a number")</code>.</li>
+          <li><code>delete model.name</code> throws <code>TypeError("Cannot delete field: name")</code>.</li>
+          <li><code>model[SUBSCRIBE](fn)</code> adds a listener and returns an <b>unsubscribe</b> function. After a write that <b>changes</b> a value, every listener gets <code>{ key, old, value }</code>.</li>
+          <li><code>Object.prototype.toString.call(model)</code> gives <code>"[object Model]"</code>.</li>
+          <li>Only real data appears in <code>JSON.stringify</code> and <code>Reflect.ownKeys</code>.</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Keep the data in a plain object (the target) and the listeners in a <code>Set</code> inside <code>createModel</code> (a closure).</li>
+          <li>In <code>get</code>: if <code>key === SUBSCRIBE</code>, return your subscribe function; if <code>key === Symbol.toStringTag</code>, return <code>"Model"</code>.</li>
+          <li><code>Object.hasOwn(schema, key)</code> checks the field; <code>typeof value</code> checks the type.</li>
+          <li>Read the old value <b>before</b> <code>Reflect.set</code>.</li>
+          <li><code>set.delete(fn)</code> is a perfect unsubscribe.</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="exercise-1-starter.js"><code>"use strict";
+const SUBSCRIBE = Symbol("subscribe");
+
+function createModel(schema) {
+  // TODO: a data object (the target) and a Set of listeners
+
+  // TODO: return new Proxy(data, { get, set, deleteProperty })
+  return {};
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const schema = { name: "string", age: "number", admin: "boolean" };
+const make = () => createModel(schema);
+
+check("set & get", () => { const m = make(); m.name = "Ann"; return m.name; }, "Ann");
+check("unknown field", () => { const m = make(); m.email = "a@b.c"; return "no error"; }, "Error: Unknown field: email");
+check("wrong type", () => { const m = make(); m.age = "31"; return "no error"; }, "TypeError: age must be a number");
+check("no delete", () => { const m = make(); m.name = "Ann"; delete m.name; return "deleted"; }, "TypeError: Cannot delete field: name");
+check("listener is told", () => {
+  const m = make(), log = [];
+  m[SUBSCRIBE]((c) => log.push(`${c.key}: ${c.old} → ${c.value}`));
+  m.age = 31;
+  m.age = 32;
+  return log.join(" | ");
+}, "age: undefined → 31 | age: 31 → 32");
+check("same value = no event", () => {
+  const m = make();
+  let n = 0;
+  m[SUBSCRIBE](() => n++);
+  m.admin = true;
+  m.admin = true;
+  return n;
+}, 1);
+check("unsubscribe", () => {
+  const m = make();
+  let n = 0;
+  const off = m[SUBSCRIBE](() => n++);
+  m.age = 1;
+  off();
+  m.age = 2;
+  return n;
+}, 1);
+check("JSON has only data", () => {
+  const m = make();
+  m.name = "Ann";
+  m.age = 31;
+  m[SUBSCRIBE](() => {});
+  return JSON.stringify(m);
+}, '{"name":"Ann","age":31}');
+check("own keys", () => { const m = make(); m.name = "A"; m.age = 1; return Reflect.ownKeys(m).length; }, 2);
+check("toStringTag", () => Object.prototype.toString.call(make()), "[object Model]");</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-1-solution.js"><code>"use strict";
+const SUBSCRIBE = Symbol("subscribe");
+
+function createModel(schema) {
+  const data = {};                 // the target: only real fields live here
+  const listeners = new Set();     // private thanks to the closure
+
+  const subscribe = (fn) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);   // the unsubscribe function
+  };
+
+  return new Proxy(data, {
+    get(target, key, receiver) {
+      if (key === SUBSCRIBE) return subscribe;              // feature, not data
+      if (key === Symbol.toStringTag) return "Model";       // name tag
+      return Reflect.get(target, key, receiver);
+    },
+
+    set(target, key, value, receiver) {
+      if (!Object.hasOwn(schema, key)) {
+        throw new Error(`Unknown field: ${String(key)}`);
+      }
+      if (typeof value !== schema[key]) {
+        throw new TypeError(`${String(key)} must be a ${schema[key]}`);
+      }
+      const old = target[key];
+      const ok = Reflect.set(target, key, value, receiver);
+      if (ok &amp;&amp; !Object.is(old, value)) {
+        for (const fn of listeners) fn({ key, old, value });
+      }
+      return ok;                                            // must be true
+    },
+
+    deleteProperty(target, key) {
+      throw new TypeError(`Cannot delete field: ${String(key)}`);
+    },
+  });
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const schema = { name: "string", age: "number", admin: "boolean" };
+const make = () => createModel(schema);
+
+check("set & get", () => { const m = make(); m.name = "Ann"; return m.name; }, "Ann");
+check("unknown field", () => { const m = make(); m.email = "a@b.c"; return "no error"; }, "Error: Unknown field: email");
+check("wrong type", () => { const m = make(); m.age = "31"; return "no error"; }, "TypeError: age must be a number");
+check("no delete", () => { const m = make(); m.name = "Ann"; delete m.name; return "deleted"; }, "TypeError: Cannot delete field: name");
+check("listener is told", () => {
+  const m = make(), log = [];
+  m[SUBSCRIBE]((c) => log.push(`${c.key}: ${c.old} → ${c.value}`));
+  m.age = 31;
+  m.age = 32;
+  return log.join(" | ");
+}, "age: undefined → 31 | age: 31 → 32");
+check("same value = no event", () => {
+  const m = make();
+  let n = 0;
+  m[SUBSCRIBE](() => n++);
+  m.admin = true;
+  m.admin = true;
+  return n;
+}, 1);
+check("unsubscribe", () => {
+  const m = make();
+  let n = 0;
+  const off = m[SUBSCRIBE](() => n++);
+  m.age = 1;
+  off();
+  m.age = 2;
+  return n;
+}, 1);
+check("JSON has only data", () => {
+  const m = make();
+  m.name = "Ann";
+  m.age = 31;
+  m[SUBSCRIBE](() => {});
+  return JSON.stringify(m);
+}, '{"name":"Ann","age":31}');
+check("own keys", () => { const m = make(); m.name = "A"; m.age = 1; return Reflect.ownKeys(m).length; }, 2);
+check("toStringTag", () => Object.prototype.toString.call(make()), "[object Model]");</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Proxy traps</b>: <code>get</code>, <code>set</code> and <code>deleteProperty</code>, each with one clear job</li>
+            <li><b>Reflect</b> to do the real write, passing <code>receiver</code> through and returning its <code>true</code>/<code>false</code></li>
+            <li><b>Symbols as feature keys</b>: <code>SUBSCRIBE</code> can never clash with a field called <code>"subscribe"</code></li>
+            <li><b>A well-known Symbol</b> (<code>Symbol.toStringTag</code>) answered by a trap instead of stored on the object</li>
+            <li><b>Closures</b> (Chapter 2) for the private <code>listeners</code> set, and <code>Object.is</code> to compare values (it treats <code>NaN</code> as equal to itself)</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">You just built the core of a reactive framework</span>Vue's <code>reactive()</code> and MobX's <code>observable()</code> work like this: a proxy notices writes and tells listeners, which then re-render the screen. Real versions also wrap nested objects (like Recipe 4) and batch many changes into one update. In Chapter 8 you'll see the listener part again, as the <b>Observer</b> pattern.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           15. EXERCISE 2: ITERABLE PLAYLIST
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">15</span> Exercise 2: Iterable Playlist</h2>
+
+      <p>Build a <code>Playlist</code> class that feels like a built-in collection. It should work with <code>for...of</code>, spread and destructuring, give pages of songs, print itself nicely, turn into a number, and even "play" songs one by one with <code>for await</code>.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>new Playlist(name)</code>; songs are kept in a <b>private</b> <code>#songs</code> array.</li>
+          <li><code>add(title, seconds)</code> adds a song and returns <code>this</code>.</li>
+          <li><code>static from(name, pairs)</code> builds a playlist from <b>any</b> iterable of <code>[title, seconds]</code> pairs (an array or a <code>Map</code>).</li>
+          <li>Iterating gives <b>copies</b> of the songs: <code>{ title, seconds }</code>.</li>
+          <li><code>*pages(size)</code> yields arrays of up to <code>size</code> songs; <code>size &lt; 1</code> throws <code>RangeError("page size must be at least 1")</code>.</li>
+          <li><code>+list</code> = total seconds; <code>`${list}`</code> = <code>"Road Trip (3 songs, 5:45)"</code>.</li>
+          <li>Tag: <code>"[object Playlist]"</code>.</li>
+          <li><code>async *play(ms)</code> waits <code>ms</code> per song, then yields <code>"▶ title"</code>.</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Use <b>generator methods</b>: <code>*[Symbol.iterator]()</code>, <code>*pages(size)</code>.</li>
+          <li><code>this.#songs.slice(i, i + size)</code> makes one page.</li>
+          <li>In <code>[Symbol.toPrimitive](hint)</code>, return a number only for <code>"number"</code>.</li>
+          <li>Time format: <code>Math.floor(s / 60)</code> and <code>String(s % 60).padStart(2, "0")</code>.</li>
+          <li>Inside <code>play</code>, you can loop over <code>this</code>: your own iterator!</li>
+          <li>Notice: the <code>RangeError</code> appears only when the generator <b>starts</b> running, not when you call <code>pages(0)</code>.</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="exercise-2-starter.js"><code>class Playlist {
+  // TODO: private #songs array
+
+  constructor(name) {
+    this.name = name;
+  }
+
+  // TODO: add(title, seconds) → this
+  // TODO: static from(name, pairs)
+  // TODO: *[Symbol.iterator]()     → copies of the songs
+  // TODO: *pages(size)
+  // TODO: get [Symbol.toStringTag]()
+  // TODO: [Symbol.toPrimitive](hint)
+  // TODO: async *play(ms = 10)
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const make = () => new Playlist("Road Trip").add("Intro", 65).add("Song A", 240).add("Outro", 40);
+const titles = (songs) => songs.map((s) => s.title).join(",");
+
+check("spread", () => titles([...make()]), "Intro,Song A,Outro");
+check("loop twice", () => { const p = make(); return [...p].length + [...p].length; }, 6);
+check("destructuring", () => { const [first] = make(); return first.title; }, "Intro");
+check("copies, not originals", () => { const p = make(); for (const s of p) s.title = "X"; return [...p][0].title; }, "Intro");
+check("private songs", () => Object.keys(make()).join(","), "name");
+check("pages(2)", () => [...make().pages(2)].map(titles).join(" | "), "Intro,Song A | Outro");
+check("empty pages", () => [...new Playlist("Empty").pages(2)].length, 0);
+check("pages(0)", () => [...make().pages(0)], "RangeError: page size must be at least 1");
+check("+list", () => +make(), 345);
+check("template", () => `${make()}`, "Road Trip (3 songs, 5:45)");
+check("tag", () => Object.prototype.toString.call(make()), "[object Playlist]");
+check("from(Map)", () => {
+  const p = Playlist.from("Mix", new Map([["x", 30], ["y", 90]]));
+  return `${p}`;
+}, "Mix (2 songs, 2:00)");
+
+(async () => {
+  const played = [];
+  for await (const line of make().play(5)) played.push(line);
+  return played.join(",");
+})().then(
+  (v) => console.log(v === "▶ Intro,▶ Song A,▶ Outro" ? "✅" : "❌", "async play →", v),
+  (e) => console.log("❌ async play →", `${e.name}: ${e.message}`),
+);</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-2-solution.js"><code>class Playlist {
+  #songs = [];
+
+  constructor(name) {
+    this.name = name;
+  }
+
+  add(title, seconds) {
+    this.#songs.push({ title, seconds });
+    return this;                                    // chaining
+  }
+
+  static from(name, pairs) {
+    const list = new Playlist(name);
+    for (const [title, seconds] of pairs) list.add(title, seconds);   // any iterable works
+    return list;
+  }
+
+  *[Symbol.iterator]() {
+    for (const song of this.#songs) yield { ...song };  // copies protect #songs
+  }
+
+  *pages(size) {
+    if (!(size >= 1)) throw new RangeError("page size must be at least 1");
+    for (let i = 0; i &lt; this.#songs.length; i += size) {
+      yield this.#songs.slice(i, i + size).map((s) => ({ ...s }));
+    }
+  }
+
+  get [Symbol.toStringTag]() {
+    return "Playlist";
+  }
+
+  [Symbol.toPrimitive](hint) {
+    const total = this.#songs.reduce((sum, s) => sum + s.seconds, 0);
+    if (hint === "number") return total;
+    const time = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    return `${this.name} (${this.#songs.length} songs, ${time})`;
+  }
+
+  async *play(ms = 10) {
+    for (const song of this) {                      // uses our own iterator
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      yield `▶ ${song.title}`;
+    }
+  }
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const make = () => new Playlist("Road Trip").add("Intro", 65).add("Song A", 240).add("Outro", 40);
+const titles = (songs) => songs.map((s) => s.title).join(",");
+
+check("spread", () => titles([...make()]), "Intro,Song A,Outro");
+check("loop twice", () => { const p = make(); return [...p].length + [...p].length; }, 6);
+check("destructuring", () => { const [first] = make(); return first.title; }, "Intro");
+check("copies, not originals", () => { const p = make(); for (const s of p) s.title = "X"; return [...p][0].title; }, "Intro");
+check("private songs", () => Object.keys(make()).join(","), "name");
+check("pages(2)", () => [...make().pages(2)].map(titles).join(" | "), "Intro,Song A | Outro");
+check("empty pages", () => [...new Playlist("Empty").pages(2)].length, 0);
+check("pages(0)", () => [...make().pages(0)], "RangeError: page size must be at least 1");
+check("+list", () => +make(), 345);
+check("template", () => `${make()}`, "Road Trip (3 songs, 5:45)");
+check("tag", () => Object.prototype.toString.call(make()), "[object Playlist]");
+check("from(Map)", () => {
+  const p = Playlist.from("Mix", new Map([["x", 30], ["y", 90]]));
+  return `${p}`;
+}, "Mix (2 songs, 2:00)");
+
+(async () => {
+  const played = [];
+  for await (const line of make().play(5)) played.push(line);
+  return played.join(",");
+})().then(
+  (v) => console.log(v === "▶ Intro,▶ Song A,▶ Outro" ? "✅" : "❌", "async play →", v),
+  (e) => console.log("❌ async play →", `${e.name}: ${e.message}`),
+);</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Generator methods</b> for the default iterator and for a second view (<code>pages</code>)</li>
+            <li><b>Fresh iterators</b>: looping twice works, because each loop calls the generator again</li>
+            <li><b>Encapsulation</b>: <code>#songs</code> is private, and iterators hand out <b>copies</b></li>
+            <li><b>Well-known Symbols</b>: <code>toPrimitive</code> with hints, and <code>toStringTag</code></li>
+            <li><b>Async generators</b> and <code>for await</code>, built on top of your own sync iterator</li>
+            <li><b>Lazy errors</b>: <code>pages(0)</code> doesn't throw until something asks for the first page</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">What's next</span>You now know the "power tools" that libraries are built with. In Chapter 8 you'll step back and look at <b>design</b>: the SOLID principles and patterns like Observer (your listeners), Composite (your folder tree), Iterator (this whole chapter!), Decorator (your proxies) and Dependency Injection.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and both exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

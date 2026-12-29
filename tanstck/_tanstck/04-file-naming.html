@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04 · The file naming rulebook — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="04">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 04 · Part 1 — Foundations</p>
+      <h1>The file naming rulebook</h1>
+      <p class="lead">In file-based routing, the <em>name</em> of a file is code. One underscore in the wrong place changes the URL or the layout. This chapter is the complete list of every special name, what URL it makes, and why it exists. Bookmark it.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">Reference chapter</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>The big table</h2>
+    <p>Here is every special name in one place. The rest of the chapter explains each row with an example.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Name / symbol</th><th>Example file</th><th>URL</th><th>What it does</th></tr>
+      <tr><td><code>__root</code></td><td><code>__root.tsx</code></td><td>(every URL)</td><td>The root route. Exactly one, at the top of <code>routes/</code>.</td></tr>
+      <tr><td>plain name</td><td><code>about.tsx</code></td><td><code>/about</code></td><td>A normal static path segment.</td></tr>
+      <tr><td><code>index</code></td><td><code>projects/index.tsx</code></td><td><code>/projects</code> (exactly)</td><td>What the parent shows when the URL stops at the parent.</td></tr>
+      <tr><td><code>route</code></td><td><code>projects/route.tsx</code></td><td><code>/projects</code> and below</td><td>The config/layout of the folder it is in.</td></tr>
+      <tr><td><code>.</code> (dot)</td><td><code>projects.new.tsx</code></td><td><code>/projects/new</code></td><td>Flat notation: a dot means "/" (nesting) without a folder.</td></tr>
+      <tr><td><code>$name</code></td><td><code>$projectId.tsx</code></td><td><code>/projects/42</code></td><td>Dynamic segment (path param).</td></tr>
+      <tr><td><code>$</code> alone</td><td><code>docs/$.tsx</code></td><td><code>/docs/a/b/c</code></td><td>Splat / catch-all. The rest is in <code>params._splat</code>.</td></tr>
+      <tr><td><code>{-$name}</code></td><td><code>{-$lang}/about.tsx</code></td><td><code>/about</code> or <code>/de/about</code></td><td>Optional path param.</td></tr>
+      <tr><td><code>_name</code> (prefix)</td><td><code>_app/route.tsx</code></td><td>adds nothing</td><td><strong>Pathless</strong> layout: wraps children, no URL segment.</td></tr>
+      <tr><td><code>name_</code> (suffix)</td><td><code>projects_.$projectId.edit.tsx</code></td><td><code>/projects/42/edit</code></td><td><strong>Non-nested</strong>: keeps the URL, skips the parent's layout.</td></tr>
+      <tr><td><code>(name)</code></td><td><code>(marketing)/about.tsx</code></td><td><code>/about</code></td><td><strong>Route group</strong>: a folder only for organizing. No URL, no route.</td></tr>
+      <tr><td><code>-name</code></td><td><code>-components/card.tsx</code></td><td>none</td><td><strong>Ignored</strong>: not a route. Colocate helpers next to routes.</td></tr>
+      <tr><td><code>[x]</code></td><td><code>script[.]js.tsx</code></td><td><code>/script.js</code></td><td>Escape a special character so it is literal.</td></tr>
+      <tr><td><code>.lazy</code></td><td><code>about.lazy.tsx</code></td><td>same as <code>about</code></td><td>Manually split the component code into a lazy chunk.</td></tr>
+    </table></div>
+
+    <h2>Three kinds of "name" for each route</h2>
+    <p>Before the rules, learn three words. They confuse everyone at first, because the router uses all three.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Word</th><th>Example for <code>_app/projects/index.tsx</code></th><th>Used for</th></tr>
+      <tr><td><strong>Route id</strong></td><td><code>'/_app/projects/'</code></td><td>The unique name of the route in the tree. Includes pathless parts and the trailing slash of index routes. Used by <code>createFileRoute(...)</code>, <code>getRouteApi(...)</code>, <code>useParams({ from })</code>.</td></tr>
+      <tr><td><strong>Full path</strong></td><td><code>'/projects/'</code></td><td>The URL pattern, with pathless parts removed.</td></tr>
+      <tr><td><strong>"to" path</strong></td><td><code>'/projects'</code></td><td>What you write in <code>&lt;Link to&gt;</code> and <code>navigate({ to })</code>.</td></tr>
+    </table></div>
+    <div class="callout info">
+      <span class="callout-title">Easy rule to remember</span>
+      <p><strong>Ids describe files</strong> (they keep <code>_app</code>), <strong>"to" describes URLs</strong> (users never see <code>_app</code>). You never write <code>&lt;Link to="/_app/projects"&gt;</code>; you write <code>&lt;Link to="/projects"&gt;</code>. You do write <code>getRouteApi('/_app/projects/')</code>.</p>
+    </div>
+
+    <h2>__root: the double underscore</h2>
+    <p><code>__root.tsx</code> is the only file with two underscores. It isn't a path at all; it's the top of the tree, created with <code>createRootRoute</code> (or <code>createRootRouteWithContext</code>). There must be exactly one, directly in <code>routes/</code>. Two underscores were picked so it can never clash with a pathless layout called <code>_root</code>.</p>
+
+    <h2>index vs route: the two most important files</h2>
+    <p>This is the part people get wrong most. Look at a folder:</p>
+    <div class="tree">routes/_app/projects/
+├── <span class="hl">route.tsx</span>     <span class="c">id '/_app/projects'   → matches /projects AND everything below</span>
+├── <span class="hl">index.tsx</span>     <span class="c">id '/_app/projects/'  → matches ONLY /projects (exactly)</span>
+└── new.tsx       <span class="c">id '/_app/projects/new' → /projects/new</span></div>
+    <div class="grid">
+      <div class="card">
+        <h4>route.tsx = the folder itself</h4>
+        <p>It is the route for <code>/projects</code> as a <em>parent</em>. Put here what all pages under <code>/projects</code> share: a layout (header, tabs) with <code>&lt;Outlet /&gt;</code>, a guard, search validation that children inherit. It is matched for <code>/projects</code>, <code>/projects/new</code>, <code>/projects/42</code>…</p>
+      </div>
+      <div class="card">
+        <h4>index.tsx = "nothing more"</h4>
+        <p>It is the child shown when the URL stops <em>exactly</em> at <code>/projects</code>. Usually the list page. On <code>/projects/new</code> it's not matched; <code>new.tsx</code> fills the outlet instead.</p>
+      </div>
+    </div>
+    <div class="tree">URL /projects        matches:  __root → _app → <span class="hl">projects (route.tsx)</span> → <span class="hl">projects/ (index.tsx)</span>
+URL /projects/new    matches:  __root → _app → <span class="hl">projects (route.tsx)</span> → projects/new</div>
+    <h3>route.tsx vs projects.tsx: the same thing</h3>
+    <p>A folder's config can live in two places. These two are equal:</p>
+    <div class="tree">Option A (recommended)          Option B
+routes/projects/route.tsx       routes/projects.tsx
+routes/projects/index.tsx       routes/projects/index.tsx</div>
+    <p>In option B, <code>projects.tsx</code> sits <em>next to</em> the folder with the same name, and is its parent. Both work. Pick one style per project. Option A keeps everything about <code>/projects</code> inside one folder, which is easier to find in a big app.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia uses <em>both</em>, and you can see why. Big layouts use <code>route.tsx</code>: <code>_app/route.tsx</code>, <code>_public/route.tsx</code>, <code>_app/admin/settings/route.tsx</code> (the settings frame). Small "area" configs use the sibling-file style: <code>_app/admin.tsx</code> sits next to the <code>_app/admin/</code> folder and only holds <code>validateSearch</code> for <code>?domain=plant|fm</code>, which every admin page inherits. <code>_app/hom.tsx</code> is even empty: <code>createFileRoute('/_app/hom')({})</code>, a placeholder for a future role guard.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Common mistake: forgetting index.tsx</span>
+      <p>You make <code>projects/route.tsx</code> (a layout) and <code>projects/$projectId.tsx</code>, then open <code>/projects</code> and see only the layout with an empty hole. The outlet is empty because nothing is the "index" child. Add <code>projects/index.tsx</code>.</p>
+    </div>
+
+    <h2>Folders vs flat (dot) notation</h2>
+    <p>A dot in a file name means the same as a slash/folder. These trees make the same routes:</p>
+    <div class="tree">Directory style                       Flat style
+routes/projects/route.tsx             routes/projects.tsx
+routes/projects/index.tsx             routes/projects.index.tsx
+routes/projects/$projectId.tsx        routes/projects.$projectId.tsx
+routes/projects/$projectId/tasks.tsx  routes/projects.$projectId.tasks.tsx</div>
+    <p>And you can <strong>mix</strong> them. That's the sweet spot: folders for big sections, a dot for small leaf pages:</p>
+    <div class="tree">routes/_app/projects/$projectId/
+├── route.tsx            <span class="c">/projects/42 (layout)</span>
+├── index.tsx            <span class="c">/projects/42</span>
+├── tasks.tsx            <span class="c">/projects/42/tasks</span>
+└── <span class="hl">tasks.$taskId.tsx</span>    <span class="c">/projects/42/tasks/7  — flat inside a folder</span></div>
+    <div class="callout info">
+      <span class="callout-title">Careful: flat notation still nests</span>
+      <p><code>tasks.$taskId.tsx</code> is a <em>child</em> of <code>tasks.tsx</code>, just like a folder would be. So <code>tasks.tsx</code> must render <code>&lt;Outlet /&gt;</code> or the task detail never shows. If you want the task page to <em>replace</em> the list instead, either make <code>tasks.tsx</code> into <code>tasks/index.tsx</code> + <code>tasks/$taskId.tsx</code>, or un-nest it with <code>tasks_.$taskId.tsx</code> (see the suffix rule below).</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>_link/jobs.$token.tsx</code> is flat notation: it gives the URL <code>/jobs/:token</code> without a <code>jobs/</code> folder that would only hold one file. Its id is <code>'/_link/jobs/$token'</code>.</p>
+    </div>
+
+    <h2>$param and $ (splat)</h2>
+    <p>A <code>$</code> before a name makes that segment a variable:</p>
+    <div class="table-wrap"><table>
+      <tr><th>File</th><th>Matches</th><th>params</th></tr>
+      <tr><td><code>projects/$projectId.tsx</code></td><td><code>/projects/42</code>, <code>/projects/abc</code></td><td><code>{ projectId: '42' }</code></td></tr>
+      <tr><td><code>projects/$projectId/tasks.$taskId.tsx</code></td><td><code>/projects/42/tasks/7</code></td><td><code>{ projectId: '42', taskId: '7' }</code></td></tr>
+      <tr><td><code>docs/$.tsx</code></td><td><code>/docs/guide/install/vite</code></td><td><code>{ _splat: 'guide/install/vite' }</code></td></tr>
+      <tr><td><code>files/{$name}.pdf.tsx</code></td><td><code>/files/report.pdf</code></td><td><code>{ name: 'report' }</code> (prefix/suffix param)</td></tr>
+      <tr><td><code>{-$lang}/about.tsx</code></td><td><code>/about</code>, <code>/en/about</code></td><td><code>{ lang: undefined }</code> or <code>{ lang: 'en' }</code></td></tr>
+    </table></div>
+    <p>Static segments always win over dynamic ones. If you have both <code>projects/new.tsx</code> and <code>projects/$projectId.tsx</code>, then <code>/projects/new</code> goes to <code>new.tsx</code>, never to <code>$projectId</code> with <code>projectId = 'new'</code>. Chapter 6 is all about params.</p>
+
+    <h2>Why underscores? Prefix vs suffix</h2>
+    <p>This is the question everyone asks. There are two different underscore rules, and they do opposite things.</p>
+
+    <h3>_prefix = pathless layout ("wrap me, but stay out of the URL")</h3>
+    <p>A name starting with <code>_</code> makes a route that has a <strong>component and options, but no URL segment</strong>.</p>
+    <div class="tree">routes/
+├── <span class="hl">_app/</span>route.tsx         <span class="c">id '/_app'  → URL part: nothing</span>
+├── _app/dashboard.tsx      <span class="c">URL /dashboard   (not /_app/dashboard!)</span>
+└── _app/projects/index.tsx <span class="c">URL /projects</span></div>
+    <p>Why would you want that? Because you often want to group pages that <em>share something</em> (the app shell, a login check) without making the URL longer. Users should see <code>/dashboard</code>, not <code>/app/dashboard</code>. The underscore says: "this folder is a wrapper, not a URL word."</p>
+    <ul>
+      <li><code>_app</code>: the logged-in shell (sidebar, top bar) + the "must be logged in" guard.</li>
+      <li><code>_public</code>: the centered login card + "must be logged out" guard.</li>
+      <li><code>_link</code>: pages opened by a token link: no shell, no login.</li>
+    </ul>
+    <p>The name after the underscore is just a label you pick. <code>_app</code>, <code>_auth</code>, <code>_authenticated</code>, <code>_layout</code> are all common. Chapter 5 builds these layouts.</p>
+
+    <h3>suffix_ = non-nested ("same URL, but skip the parent's layout")</h3>
+    <p>A segment <em>ending</em> in <code>_</code> keeps its place in the URL but is <strong>not a child of that parent route</strong>. The parent's layout and component are skipped.</p>
+    <div class="tree">routes/_app/
+├── projects/$projectId/route.tsx    <span class="c">project layout: title + tabs</span>
+├── projects/$projectId/index.tsx    <span class="c">/projects/42  → inside the tabs layout</span>
+└── <span class="hl">projects_.$projectId.edit.tsx</span>    <span class="c">/projects/42/edit → NOT inside projects layouts</span></div>
+    <p>Read <code>projects_.$projectId.edit</code> as: "URL <code>/projects/$projectId/edit</code>, but my parent is <code>_app</code>, not the <code>projects</code> routes." Use it for a full-screen editor, a print view, or any page that must look different from its URL siblings.</p>
+    <div class="callout warn">
+      <span class="callout-title">What you lose when you un-nest</span>
+      <p>You skip the parent's component <em>and</em> its options: its <code>beforeLoad</code> guard, its <code>loader</code>, its <code>validateSearch</code>. If the parent checked something important (for example "user may see this project"), the un-nested route must check it itself. Pathless parents higher up (like <code>_app</code>) still apply.</p>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>_name</code> (prefix)</th><th><code>name_</code> (suffix)</th></tr>
+      <tr><td>In the URL?</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Is a route with a component?</td><td>Yes (a layout)</td><td>It's the file's route itself</td></tr>
+      <tr><td>Purpose</td><td>Wrap children without a URL word</td><td>Escape a parent layout but keep the URL</td></tr>
+      <tr><td>Example</td><td><code>_app/route.tsx</code></td><td><code>projects_.$projectId.edit.tsx</code></td></tr>
+    </table></div>
+
+    <h2>(group): route groups</h2>
+    <p>A folder name in parentheses is a <strong>route group</strong>. It exists only to organize files. It creates no route, no URL segment, no layout, no component.</p>
+    <div class="tree">routes/
+└── <span class="hl">(marketing)/</span>
+    ├── about.tsx      <span class="c">/about    id '/(marketing)/about'</span>
+    └── pricing.tsx    <span class="c">/pricing</span></div>
+    <p>When to use it: you want related files together in the file explorer, but they share nothing at runtime. If they <em>do</em> share a layout or a guard, you want a pathless layout (<code>_marketing/route.tsx</code>) instead. Chapter 5 compares them side by side.</p>
+    <div class="callout info">
+      <span class="callout-title">Quick test</span>
+      <p>"Do these pages share a component or a check?" Yes → <code>_pathless</code>. No, just tidy-up → <code>(group)</code>.</p>
+    </div>
+
+    <h2>-ignored: colocating helpers</h2>
+    <p>Files and folders that start with <code>-</code> are skipped by the generator. That lets you keep a route's private pieces right next to it:</p>
+    <div class="tree">routes/_app/projects/
+├── index.tsx
+├── <span class="hl">-components/</span>
+│   ├── project-card.tsx    <span class="c">not a route</span>
+│   └── status-filter.tsx   <span class="c">not a route</span>
+└── <span class="hl">-project-search.ts</span>      <span class="c">not a route: the zod schema</span></div>
+    <p>Without the dash, <code>project-card.tsx</code> would become a URL <code>/projects/project-card</code> and the generator would complain it has no <code>Route</code> export. You can change the prefix with <code>routeFileIgnorePrefix</code>, or ignore by regex with <code>routeFileIgnorePattern</code> (e.g. test files).</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia keeps the ignore prefix (<code>"routeFileIgnorePrefix": "-"</code> in <code>tsr.config.json</code>) but chooses <em>not</em> to colocate: route files are thin, and pages live in <code>src/modules/&lt;feature&gt;/pages/</code>. Both are valid; for large apps the module approach (chapter 18) usually scales better, because a feature's pages, components and queries live together even when they are mounted under several URLs (the same page under <code>/admin/…</code> and <code>/hom/…</code>).</p>
+    </div>
+
+    <h2>[ ] escaping and .lazy</h2>
+    <h3>Escaping special characters</h3>
+    <p>Dots, dollars and underscores have meaning. To use them literally, wrap them in square brackets:</p>
+    <div class="table-wrap"><table>
+      <tr><th>File</th><th>URL</th></tr>
+      <tr><td><code>script[.]js.tsx</code></td><td><code>/script.js</code> (not <code>/script/js</code>)</td></tr>
+      <tr><td><code>[_]internal.tsx</code></td><td><code>/_internal</code> (a real URL word, not pathless)</td></tr>
+      <tr><td><code>[$]price.tsx</code></td><td><code>/$price</code> (literal dollar)</td></tr>
+    </table></div>
+    <h3>.lazy.tsx files</h3>
+    <p>Before automatic code splitting existed, you split a route by hand into two files:</p>
+    <div class="tree">about.tsx        <span class="c">critical: loader, beforeLoad, validateSearch (loaded up front)</span>
+about.lazy.tsx   <span class="c">non-critical: component, pendingComponent, errorComponent (loaded on demand)</span></div>
+    <p>With <code>autoCodeSplitting: true</code> (our setup) the plugin does this for you, so you rarely need <code>.lazy.tsx</code>. Chapter 15 explains when it still helps.</p>
+
+    <h2>The full TaskBoard map</h2>
+    <p>Here is every TaskBoard file and what it becomes. Read each line and check you can predict the URL before looking at the comment.</p>
+    <div class="table-wrap"><table>
+      <tr><th>File (in <code>src/routes/</code>)</th><th>Route id</th><th>URL</th></tr>
+      <tr><td><code>__root.tsx</code></td><td><code>__root__</code></td><td>all</td></tr>
+      <tr><td><code>index.tsx</code></td><td><code>/</code></td><td><code>/</code></td></tr>
+      <tr><td><code>(marketing)/about.tsx</code></td><td><code>/(marketing)/about</code></td><td><code>/about</code></td></tr>
+      <tr><td><code>_public/route.tsx</code></td><td><code>/_public</code></td><td>(layout)</td></tr>
+      <tr><td><code>_public/login.tsx</code></td><td><code>/_public/login</code></td><td><code>/login</code></td></tr>
+      <tr><td><code>_app/route.tsx</code></td><td><code>/_app</code></td><td>(layout + guard)</td></tr>
+      <tr><td><code>_app/dashboard.tsx</code></td><td><code>/_app/dashboard</code></td><td><code>/dashboard</code></td></tr>
+      <tr><td><code>_app/projects/route.tsx</code></td><td><code>/_app/projects</code></td><td><code>/projects…</code> (layout)</td></tr>
+      <tr><td><code>_app/projects/index.tsx</code></td><td><code>/_app/projects/</code></td><td><code>/projects</code></td></tr>
+      <tr><td><code>_app/projects/new.tsx</code></td><td><code>/_app/projects/new</code></td><td><code>/projects/new</code></td></tr>
+      <tr><td><code>_app/projects/$projectId/route.tsx</code></td><td><code>/_app/projects/$projectId</code></td><td><code>/projects/42…</code> (layout)</td></tr>
+      <tr><td><code>_app/projects/$projectId/index.tsx</code></td><td><code>/_app/projects/$projectId/</code></td><td><code>/projects/42</code></td></tr>
+      <tr><td><code>_app/projects/$projectId/tasks.tsx</code></td><td><code>/_app/projects/$projectId/tasks</code></td><td><code>/projects/42/tasks</code></td></tr>
+      <tr><td><code>_app/projects/$projectId/tasks.$taskId.tsx</code></td><td><code>…/tasks/$taskId</code></td><td><code>/projects/42/tasks/7</code></td></tr>
+      <tr><td><code>_app/projects_.$projectId.edit.tsx</code></td><td><code>/_app/projects_/$projectId/edit</code></td><td><code>/projects/42/edit</code></td></tr>
+      <tr><td><code>_app/admin/route.tsx</code></td><td><code>/_app/admin</code></td><td><code>/admin…</code> (role guard)</td></tr>
+      <tr><td><code>_app/admin/users.tsx</code></td><td><code>/_app/admin/users</code></td><td><code>/admin/users</code></td></tr>
+      <tr><td><code>_link/share.$token.tsx</code></td><td><code>/_link/share/$token</code></td><td><code>/share/abc123</code></td></tr>
+      <tr><td><code>docs/$.tsx</code></td><td><code>/docs/$</code></td><td><code>/docs/any/thing</code></td></tr>
+      <tr><td><code>_app/projects/-components/card.tsx</code></td><td colspan="2">ignored (not a route)</td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="callout-title">Don't guess, look</span>
+      <p>When unsure, open <code>routeTree.gen.ts</code> and search <code>FileRoutesById</code> / <code>FileRoutesByFullPath</code>. Or open the devtools: it lists every route with its id and path.</p>
+    </div>
+
+    <h2>Common mistakes</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Mistake</th><th>What you see</th><th>Fix</th></tr>
+      <tr><td>Two files claim the same route, e.g. <code>projects.tsx</code> <em>and</em> <code>projects/route.tsx</code></td><td>Generator error about a duplicate / conflicting route</td><td>Keep one of them.</td></tr>
+      <tr><td>Two pathless layouts both have <code>dashboard.tsx</code> (<code>_app/dashboard.tsx</code> and <code>_public/dashboard.tsx</code>)</td><td>Conflict: both are <code>/dashboard</code></td><td>Pathless parts don't count in the URL, so the URLs must still be unique.</td></tr>
+      <tr><td>No <code>index.tsx</code> under a layout</td><td>Empty outlet at the parent URL</td><td>Add <code>index.tsx</code>.</td></tr>
+      <tr><td>Helper file in <code>routes/</code> without <code>-</code></td><td>Warning: file has no Route export; a bogus URL</td><td>Rename to <code>-helper.ts</code> or move it out.</td></tr>
+      <tr><td>Writing the id in a link: <code>to="/_app/dashboard"</code></td><td>Type error</td><td>Use the URL: <code>to="/dashboard"</code>.</td></tr>
+      <tr><td>Expecting <code>tasks.$taskId.tsx</code> to replace <code>tasks.tsx</code></td><td>Detail never shows</td><td>Add <code>&lt;Outlet /&gt;</code> in tasks, or use <code>tasks/index.tsx</code>, or <code>tasks_.$taskId.tsx</code>.</td></tr>
+      <tr><td>Editing the string in <code>createFileRoute('...')</code></td><td>The plugin changes it back</td><td>Move/rename the file instead.</td></tr>
+    </table></div>
+    <p>And one non-mistake: <code>_app.tsx</code> next to an <code>_app/</code> folder and <code>_app/route.tsx</code> are both valid ways to write the same pathless layout. Same rule as <code>projects.tsx</code> vs <code>projects/route.tsx</code>.</p>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <p>Without running anything, write down the URL for each file. Then create them and check in the devtools.</p>
+      <ol>
+        <li><code>_app/settings/route.tsx</code> and <code>_app/settings/index.tsx</code></li>
+        <li><code>_app/settings/profile.tsx</code></li>
+        <li><code>(legal)/terms.tsx</code></li>
+        <li><code>_app/projects_.$projectId.print.tsx</code> — and: does it show the project tabs?</li>
+        <li><code>robots[.]txt.tsx</code></li>
+        <li><code>_app/settings/-sections/password-form.tsx</code></li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

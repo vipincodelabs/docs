@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6. Asynchronous JavaScript — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b6">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 6 — Asynchronous JavaScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 06</span>
+      <h1 style="border:0;margin-top:8px">Asynchronous JavaScript</h1>
+      <p class="lead">Some jobs take time: waiting for a timer, loading data from a server, reading a file. JavaScript does not stop and stare at the clock while it waits. It starts the job, keeps doing other work, and comes back when the result is ready. This chapter shows you <b>how</b> that works (the <b>event loop</b>), and the tools we use to write waiting code that is easy to read: <b>callbacks</b>, <b>promises</b> and <b>async / await</b>. At the end, you will talk to real servers with <b>fetch</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~4 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 54 runnable examples</span>
+        <span class="pill">🗺️ 14 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What "asynchronous" means, and why JavaScript needs it</li>
+            <li>Timers: <code>setTimeout</code> and <code>setInterval</code></li>
+            <li>The <b>event loop</b>: call stack, task queue and microtask queue</li>
+            <li>Callbacks, and why "callback hell" happens</li>
+            <li><b>Promises</b>: creating, chaining, combining them</li>
+            <li><b>async / await</b> and handling errors in async code</li>
+            <li>HTTP basics, the <b>Fetch API</b>, cancelling requests, retries and loading states</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Functions, arrow functions and callbacks (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Closures (<a href="02-functions.html#closures">Chapter 2</a>)</li>
+            <li>Arrays, objects and JSON (<a href="03-arrays-objects.html">Chapter 3</a>)</li>
+            <li><code>try / catch</code> and the call stack (<a href="04-core-concepts.html">Chapter 4</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">This is one of the most important chapters of the whole course. Go slowly. Run every example, and change it to see what happens.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Many examples in this chapter use <b>timers</b>, so their output appears a little later, line by line. Watch it arrive!</div>
+
+      <!-- ======================================================
+           1. SYNC VS ASYNC
+           ====================================================== -->
+      <h2 id="sync-vs-async"><span class="sec-num">01</span> Synchronous vs Asynchronous JavaScript</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Synchronous</b> (sync) code runs one line after another. Each line must <b>finish</b> before the next line starts. <b>Asynchronous</b> (async) code <b>starts</b> a slow job now and finishes it <b>later</b>. While the job is running, the next lines can already run.</p>
+      </div>
+
+      <p>JavaScript is <b>single-threaded</b>. A <b>thread</b> is one worker that runs code. JavaScript has only <b>one</b> such worker for your code. It can do only one thing at a time. So if one job takes 5 seconds and JavaScript just waits for it, nothing else can happen for 5 seconds: buttons don't click, the page doesn't scroll, animations freeze.</p>
+
+      <div class="callout analogy"><span class="callout-title">The restaurant with one waiter</span>
+        <p>Imagine a restaurant with only <b>one waiter</b>. That waiter is JavaScript.</p>
+        <p><b>A sync waiter</b> takes your order, walks to the kitchen, and <b>stands there</b> for 20 minutes until your food is cooked. All the other customers wait. Nobody else gets served.</p>
+        <p><b>An async waiter</b> takes your order, gives it to the kitchen (the kitchen is a different worker), and goes to serve other tables. When the kitchen rings the bell ("food ready!"), the waiter comes back and brings your plate.</p>
+        <p>JavaScript is the async waiter. The "kitchen" is the browser or Node.js: they have their own helpers for timers, network and files.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="A sync waiter waits in the kitchen, an async waiter serves other tables while the food cooks">
+          <text class="d-title" x="20" y="30">Synchronous: wait and do nothing</text>
+          <text class="d-muted" x="20" y="52">time →</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="64" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="75" y="89">take order 1</text>
+          <g class="c-red"><rect class="d-tint" x="135" y="64" width="300" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="285" y="89">😴 stand in kitchen, waiting…</text>
+          <g class="c-blue"><rect class="d-tint" x="440" y="64" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="495" y="89">serve food 1</text>
+          <g class="c-blue"><rect class="d-tint" x="555" y="64" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="610" y="89">take order 2</text>
+          <text class="d-muted" x="20" y="128">Table 2 waits a long time. The page is "frozen".</text>
+
+          <text class="d-title" x="20" y="176">Asynchronous: start the job, keep working</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="192" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="75" y="217">take order 1</text>
+          <g class="c-green"><rect class="d-tint" x="135" y="192" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="190" y="217">take order 2</text>
+          <g class="c-green"><rect class="d-tint" x="250" y="192" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="305" y="217">pour water</text>
+          <g class="c-blue"><rect class="d-tint" x="440" y="192" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="495" y="217">serve food 1</text>
+          <g class="c-orange"><rect class="d-tint" x="135" y="248" width="300" height="34" rx="8"/></g>
+          <text class="d-text d-center" x="285" y="270">🍳 kitchen cooks food 1 (someone else)</text>
+          <path class="d-line d-arrow" d="M435,256 L470,236"/>
+          <text class="d-muted" x="560" y="217">🔔 bell rang</text>
+        </svg>
+        <figcaption>The async waiter never stands still. The slow job (cooking) is done by <b>someone else</b>, and the waiter is told when it is ready.</figcaption>
+      </figure>
+
+      <h3>See it in code</h3>
+      <p>Here is <b>sync</b> code. Every line waits for the line before it. The "slow job" is a loop that keeps the waiter busy on purpose:</p>
+
+<pre data-run data-title="sync.js"><code>console.log("1. take order");
+
+// a slow job done the SYNC way: block for ~300 ms
+const start = Date.now();
+while (Date.now() - start &lt; 300) {
+  // busy waiting... nothing else can run now
+}
+
+console.log("2. food is ready (after 300 ms of freezing)");
+console.log("3. take the next order");</code></pre>
+
+      <p>Now the <b>async</b> way. We hand the slow job to a timer with <code>setTimeout</code>. JavaScript does <b>not</b> wait. It goes on with line 3, and comes back to the food later:</p>
+
+<pre data-run data-title="async.js"><code>console.log("1. take order");
+
+setTimeout(() => {
+  console.log("2. food is ready 🍝 (the bell rang)");
+}, 300);
+
+console.log("3. take the next order");
+console.log("4. pour water for table 5");</code></pre>
+
+      <p>Look at the order of the output: <b>1, 3, 4, 2</b>. Line 2 was written second, but it runs last. This is the single most important idea of the chapter: <b>async code runs later, not in the order you wrote it.</b></p>
+
+      <h3>What is async in JavaScript?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Kind of job</th><th>Example</th><th>Who does the waiting?</th></tr>
+        <tr><td>Timers</td><td><code>setTimeout</code>, <code>setInterval</code></td><td>The browser / Node.js timer system</td></tr>
+        <tr><td>Network</td><td><code>fetch("/api/users")</code></td><td>The browser's network code</td></tr>
+        <tr><td>User events</td><td>clicks, key presses (<a href="05-dom.html#events">Chapter 5</a>)</td><td>The browser waits for the user</td></tr>
+        <tr><td>Files and databases</td><td><code>fs.readFile</code> in Node.js</td><td>The operating system</td></tr>
+        <tr><td>Heavy work</td><td>Web Workers (<a href="07-browser-apis.html#web-workers">Chapter 7</a>)</td><td>A second thread</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Async does not make slow code fast</span>A long loop that adds up a billion numbers is still slow, even inside <code>setTimeout</code>. When it finally runs, it blocks the page just the same. Async helps with <b>waiting</b> (for a timer, the network, a file), not with <b>heavy calculation</b>. For heavy calculation, use a Web Worker (Chapter 7).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>JavaScript runs your code on <b>one thread</b>: one thing at a time.</li>
+          <li><b>Sync</b> code waits for each line to finish. A slow sync job freezes the page.</li>
+          <li><b>Async</b> code starts a job, lets other code run, and handles the result <b>later</b>.</li>
+          <li>The waiting itself is done by the browser or Node.js, not by your JavaScript thread.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. TIMERS
+           ====================================================== -->
+      <h2 id="timers"><span class="sec-num">02</span> setTimeout and setInterval</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>setTimeout(fn, ms)</code> runs <code>fn</code> <b>once</b>, after about <code>ms</code> milliseconds. <code>setInterval(fn, ms)</code> runs <code>fn</code> <b>again and again</b>, every <code>ms</code> milliseconds, until you stop it. (1000 milliseconds = 1 second.)</p>
+      </div>
+
+      <p>The function you pass is a <b>callback</b>: a function you give to someone else so <b>they</b> can call it later (<a href="02-functions.html#callbacks">Chapter 2</a>). Here the timer calls it when the time is up.</p>
+
+<pre data-run data-title="set-timeout.js"><code>console.log("Kettle on ☕");
+
+setTimeout(() => {
+  console.log("Tea is ready! (after 500 ms)");
+}, 500);
+
+// extra arguments after the delay are passed to the callback
+setTimeout((name, sugar) => {
+  console.log(`Tea for ${name}, ${sugar} sugar`);
+}, 700, "Asha", 2);
+
+console.log("Reading the news while I wait 📰");</code></pre>
+
+      <h3>Cancelling a timer</h3>
+      <p>Both functions return a <b>timer id</b> (a number in browsers). Pass it to <code>clearTimeout(id)</code> or <code>clearInterval(id)</code> to stop the timer.</p>
+
+<pre data-run data-title="clear-timeout.js"><code>const alarmId = setTimeout(() => {
+  console.log("⏰ WAKE UP!");   // this never prints
+}, 400);
+
+console.log("Alarm set. Timer id:", typeof alarmId);
+
+setTimeout(() => {
+  clearTimeout(alarmId);
+  console.log("Alarm cancelled before it rang 😴");
+}, 200);</code></pre>
+
+      <h3>setInterval: do it again and again</h3>
+
+<pre data-run data-title="countdown.js"><code>let seconds = 3;
+
+const id = setInterval(() => {
+  if (seconds > 0) {
+    console.log(seconds + "...");
+    seconds--;
+  } else {
+    console.log("🚀 Lift off!");
+    clearInterval(id);            // stop, or it runs forever
+  }
+}, 250);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Always keep a way to stop an interval</span>An interval that is never cleared keeps running as long as the page is open. It wastes battery, and if it touches page elements that were removed, it can cause bugs and memory leaks (<a href="08-internals.html#memory-leaks">Chapter 8</a>).</div>
+
+      <h3>The delay is a <em>minimum</em>, not a promise</h3>
+      <p><code>setTimeout(fn, 100)</code> means "run <code>fn</code> <b>no sooner than</b> 100 ms from now". If JavaScript is busy with other code at that moment, the callback must wait until it is free. The timer can be <b>late</b>, but never <b>early</b>.</p>
+
+<pre data-run data-title="late-timer.js"><code>const t0 = Date.now();
+
+setTimeout(() => {
+  console.log(`Asked for 100 ms, got ${Date.now() - t0} ms`);
+}, 100);
+
+// keep the thread busy for 300 ms
+while (Date.now() - t0 &lt; 300) {}
+console.log("Busy work done at", Date.now() - t0, "ms");</code></pre>
+
+      <h3>setTimeout(fn, 0) is not "right now"</h3>
+      <p>A delay of 0 means "as soon as possible, <b>after</b> the current code has finished". The callback still waits for everything that is running now:</p>
+
+<pre data-run data-title="zero-delay.js"><code>setTimeout(() => console.log("C: timeout 0"), 0);
+console.log("A: first line");
+console.log("B: last line");
+// Output: A, B, C. Why? The next section (event loop) explains it.</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Fact</th><th>Detail</th></tr>
+        <tr><td>Delay is in milliseconds</td><td><code>1000</code> = 1 second. Leaving it out means 0.</td></tr>
+        <tr><td>Nested timers are clamped</td><td>In browsers, after 5 nested timeouts the smallest delay becomes about 4 ms.</td></tr>
+        <tr><td>Hidden tabs are slowed</td><td>Browsers run timers in background tabs at most about once per second, to save battery.</td></tr>
+        <tr><td>setInterval can drift</td><td>If the callback is slow, the gaps get uneven. For exact repeats, use a chain of <code>setTimeout</code> calls (below).</td></tr>
+      </table></div>
+
+      <h3>Repeating with chained setTimeout</h3>
+      <p>Instead of <code>setInterval</code>, a timeout can schedule the <b>next</b> timeout when it finishes. The gap is then always measured from the <b>end</b> of the last run, and it's easy to change the delay each time:</p>
+
+<pre data-run data-title="chained-timeout.js"><code>let delay = 100;
+let round = 1;
+
+function tick() {
+  console.log(`round ${round}, waited ${delay} ms`);
+  round++;
+  delay *= 2;                    // wait longer each time
+  if (round &lt;= 4) setTimeout(tick, delay);
+}
+
+setTimeout(tick, delay);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>setTimeout</code> runs once, <code>setInterval</code> repeats. Both return an id.</li>
+          <li>Stop them with <code>clearTimeout(id)</code> / <code>clearInterval(id)</code>.</li>
+          <li>The delay is a <b>minimum</b>. Busy code makes timers late.</li>
+          <li><code>setTimeout(fn, 0)</code> runs <b>after</b> the current code, not immediately.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. EVENT LOOP
+           ====================================================== -->
+      <h2 id="event-loop"><span class="sec-num">03</span> Event Loop</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>event loop</b> is a simple rule that runs forever: <b>"When the call stack is empty, take the next waiting callback and run it."</b> It is how one thread can handle timers, clicks and network replies without ever running two things at the same time.</p>
+      </div>
+
+      <p>To understand it, meet the four parts. You saw the first one in <a href="04-core-concepts.html#call-stack">Chapter 4</a>.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Part</th><th>What it is</th><th>Restaurant picture</th></tr>
+        <tr><td><b>Call stack</b></td><td>The list of functions running <b>right now</b>. Only the top one is active.</td><td>What the waiter is doing this second</td></tr>
+        <tr><td><b>Web APIs</b> (host APIs)</td><td>Helpers of the browser / Node.js: timers, network, DOM events. They wait <b>outside</b> your thread.</td><td>The kitchen</td></tr>
+        <tr><td><b>Task queue</b> (macrotask queue)</td><td>A line of callbacks that are <b>ready to run</b>: timer callbacks, click handlers…</td><td>Plates waiting at the counter</td></tr>
+        <tr><td><b>Microtask queue</b></td><td>A <b>VIP line</b> for promise callbacks. It is always emptied first.</td><td>Urgent notes from the manager</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 420" role="img" aria-label="The event loop: call stack, web APIs, microtask queue and task queue">
+          <!-- call stack -->
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="200" height="260" rx="14"/></g>
+          <text class="d-title d-center" x="120" y="48">Call Stack</text>
+          <text class="d-muted d-center" x="120" y="66">runs one thing at a time</text>
+          <rect class="d-box" x="40" y="180" width="160" height="36" rx="8"/>
+          <text class="d-mono d-center" x="120" y="203">logDone()</text>
+          <rect class="d-box" x="40" y="224" width="160" height="36" rx="8"/>
+          <text class="d-mono d-center" x="120" y="247">main script</text>
+
+          <!-- web apis -->
+          <g class="c-orange"><rect class="d-tint" x="280" y="20" width="460" height="130" rx="14"/></g>
+          <text class="d-title" x="300" y="48">Web APIs (browser / Node.js)</text>
+          <text class="d-muted" x="300" y="66">wait OUTSIDE your thread</text>
+          <rect class="d-box-plain" x="300" y="82" width="130" height="50" rx="8"/>
+          <text class="d-text d-center" x="365" y="104">⏱ timers</text>
+          <text class="d-muted d-center" x="365" y="122">setTimeout</text>
+          <rect class="d-box-plain" x="445" y="82" width="130" height="50" rx="8"/>
+          <text class="d-text d-center" x="510" y="104">🌐 network</text>
+          <text class="d-muted d-center" x="510" y="122">fetch</text>
+          <rect class="d-box-plain" x="590" y="82" width="130" height="50" rx="8"/>
+          <text class="d-text d-center" x="655" y="104">🖱 DOM events</text>
+          <text class="d-muted d-center" x="655" y="122">click, keydown</text>
+
+          <!-- microtask queue -->
+          <g class="c-purple"><rect class="d-tint" x="280" y="180" width="460" height="80" rx="14"/></g>
+          <text class="d-strong" x="300" y="204">Microtask queue (VIP, emptied first)</text>
+          <rect class="d-box" x="300" y="216" width="120" height="30" rx="6"/>
+          <text class="d-mono d-center" x="360" y="236">.then(cb)</text>
+          <rect class="d-box" x="430" y="216" width="120" height="30" rx="6"/>
+          <text class="d-mono d-center" x="490" y="236">await …</text>
+
+          <!-- task queue -->
+          <g class="c-green"><rect class="d-tint" x="280" y="290" width="460" height="80" rx="14"/></g>
+          <text class="d-strong" x="300" y="314">Task queue (macrotasks)</text>
+          <rect class="d-box" x="300" y="326" width="120" height="30" rx="6"/>
+          <text class="d-mono d-center" x="360" y="346">timer cb</text>
+          <rect class="d-box" x="430" y="326" width="120" height="30" rx="6"/>
+          <text class="d-mono d-center" x="490" y="346">click cb</text>
+
+          <!-- event loop -->
+          <g class="c-yellow"><circle class="d-tint" cx="120" cy="350" r="48"/></g>
+          <text class="d-strong d-center" x="120" y="346">🔄 Event</text>
+          <text class="d-strong d-center" x="120" y="366">Loop</text>
+
+          <!-- arrows -->
+          <path class="d-line d-arrow" d="M222,120 L276,100"/>
+          <text class="d-muted" x="226" y="96">start job</text>
+          <path class="d-line d-arrow" d="M640,134 L640,176"/>
+          <text class="d-muted" x="648" y="160">promise done</text>
+          <path class="d-line d-arrow" d="M720,134 C 770,200 770,300 742,322"/>
+          <text class="d-muted d-end" x="745" y="285">time up</text>
+          <path class="d-line d-arrow" d="M278,236 L170,330"/>
+          <path class="d-line d-arrow" d="M278,346 L170,350"/>
+          <path class="d-line d-arrow" d="M120,300 L120,284"/>
+          <text class="d-muted" x="20" y="412">The loop only moves a callback to the stack when the stack is EMPTY.</text>
+        </svg>
+        <figcaption>Your code starts slow jobs in the <b>Web APIs</b>. When a job is done, its callback joins a <b>queue</b>. The <b>event loop</b> moves callbacks to the <b>call stack</b>, one at a time, but only when the stack is empty.</figcaption>
+      </figure>
+
+      <h3>The loop, step by step</h3>
+      <ol class="steps">
+        <li><strong>Run the script</strong>All the normal (sync) code runs on the call stack, from top to bottom, until the stack is empty.</li>
+        <li><strong>Empty the microtask queue</strong>Run <b>every</b> microtask (promise callbacks), one by one. If a microtask adds new microtasks, run those too, until the queue is empty.</li>
+        <li><strong>(Browser) Maybe paint the screen</strong>The browser may update what you see on the page now, about 60 times a second.</li>
+        <li><strong>Take ONE task</strong>Take the <b>first</b> callback from the task queue (a timer, a click…) and run it until the stack is empty.</li>
+        <li><strong>Go back to step 2</strong>Forever. If both queues are empty, the loop sleeps until something arrives.</li>
+      </ol>
+
+      <h3>Trace this example</h3>
+
+<pre data-run data-title="event-loop-trace.js"><code>console.log("1: script start");
+
+setTimeout(() => {
+  console.log("4: timeout callback (task queue)");
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log("3: promise callback (microtask queue)");
+});
+
+console.log("2: script end");</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Timeline of the event loop example">
+          <text class="d-muted" x="20" y="24">time →</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="36" width="300" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="170" y="58">sync script</text>
+          <text class="d-mono d-center" x="170" y="77">logs 1 and 2</text>
+          <g class="c-purple"><rect class="d-tint" x="330" y="36" width="190" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="425" y="58">microtasks</text>
+          <text class="d-mono d-center" x="425" y="77">logs 3</text>
+          <g class="c-green"><rect class="d-tint" x="530" y="36" width="210" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="635" y="58">one task</text>
+          <text class="d-mono d-center" x="635" y="77">logs 4</text>
+          <text class="d-text" x="20" y="124">During the script, setTimeout puts its callback in the TASK queue (delay 0),</text>
+          <text class="d-text" x="20" y="146">and .then puts its callback in the MICROTASK queue.</text>
+          <text class="d-text" x="20" y="176">When the script ends, the stack is empty: microtasks go first (3), then one task (4).</text>
+        </svg>
+        <figcaption>Promise callbacks always jump ahead of timer callbacks, even a timer with delay 0.</figcaption>
+      </figure>
+
+      <h3>Why a busy stack freezes everything</h3>
+      <p>Because the loop waits for an <b>empty</b> stack, one long sync job blocks <b>all</b> callbacks: timers, clicks, network replies and even screen painting. That is why "never block the main thread" is the golden rule of JavaScript.</p>
+
+<pre data-run data-title="blocked-loop.js"><code>const t0 = Date.now();
+setTimeout(() => console.log("timer wanted 0 ms, ran at", Date.now() - t0, "ms"), 0);
+
+// a heavy loop keeps the stack busy
+let sum = 0;
+for (let i = 0; i &lt; 30_000_000; i++) sum += i;
+
+console.log("heavy loop finished at", Date.now() - t0, "ms");</code></pre>
+
+      <div class="callout tip"><span class="callout-title">See it live</span>The free website <b>Loupe</b> (latentflip.com/loupe) animates the call stack, Web APIs and queues for your own code. It's a great way to "watch" the event loop.</div>
+
+      <div class="callout note"><span class="callout-title">Node.js has the same idea</span>Node.js also has an event loop, with a few extra phases (for files, <code>setImmediate</code> and more). The main rule is the same: sync code first, then microtasks, then the next task. You'll see Node in <a href="09-modern-js.html#node-npm">Chapter 9</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Call stack</b> = what runs now. <b>Web APIs</b> = where waiting happens. <b>Queues</b> = callbacks ready to run.</li>
+          <li>The event loop moves a callback to the stack <b>only when the stack is empty</b>.</li>
+          <li>After each task, <b>all</b> microtasks run before the next task.</li>
+          <li>Long sync code blocks everything: timers, clicks and painting.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. MICROTASKS
+           ====================================================== -->
+      <h2 id="microtasks"><span class="sec-num">04</span> Microtasks and Macrotasks</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>macrotask</b> (or just "task") is a big job from the outside world: a timer firing, a click, a message. A <b>microtask</b> is a small "do this right after the current code" job, mostly from promises. <b>All</b> microtasks run before the next macrotask gets a turn.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Macrotasks (task queue)</th><th>Microtasks (microtask queue)</th></tr>
+        <tr><td><code>setTimeout</code>, <code>setInterval</code> callbacks</td><td><code>.then</code>, <code>.catch</code>, <code>.finally</code> callbacks</td></tr>
+        <tr><td>DOM events (click, keydown, input)</td><td>The code after an <code>await</code></td></tr>
+        <tr><td>Network and I/O callbacks, <code>MessageChannel</code></td><td><code>queueMicrotask(fn)</code></td></tr>
+        <tr><td>Running the main script itself</td><td><code>MutationObserver</code> callbacks</td></tr>
+        <tr><td><b>One</b> per loop turn</td><td><b>All</b> of them, until the queue is empty</td></tr>
+      </table></div>
+
+      <div class="callout analogy"><span class="callout-title">Doctor's waiting room</span>Macrotasks are patients in the waiting room: the doctor sees <b>one</b> patient at a time. Microtasks are short notes like "also check the blood pressure" that come up <b>during</b> a visit. The doctor finishes <b>all</b> notes for the current patient before calling the next patient.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 180" role="img" aria-label="One task, then all microtasks, then maybe paint, then the next task">
+          <g class="c-green"><rect class="d-tint" x="20" y="50" width="130" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="85" y="78">1 task</text>
+          <text class="d-muted d-center" x="85" y="97">e.g. a timer</text>
+          <g class="c-purple"><rect class="d-tint" x="185" y="50" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="285" y="78">ALL microtasks</text>
+          <text class="d-muted d-center" x="285" y="97">until the queue is empty</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="50" width="130" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="485" y="78">paint?</text>
+          <text class="d-muted d-center" x="485" y="97">browser only</text>
+          <g class="c-green"><rect class="d-tint" x="585" y="50" width="150" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="660" y="78">next task</text>
+          <text class="d-muted d-center" x="660" y="97">and so on…</text>
+          <path class="d-line d-arrow" d="M152,80 L181,80"/>
+          <path class="d-line d-arrow" d="M387,80 L416,80"/>
+          <path class="d-line d-arrow" d="M552,80 L581,80"/>
+          <path class="d-line d-arrow d-dash" d="M660,112 C 660,160 85,160 85,114"/>
+          <text class="d-muted d-center" x="380" y="172">repeat forever</text>
+          <text class="d-muted d-center" x="380" y="30">one turn of the event loop</text>
+        </svg>
+        <figcaption>The rhythm of the event loop: <b>one</b> task, then <b>every</b> microtask.</figcaption>
+      </figure>
+
+      <h3>Puzzle 1: guess the order</h3>
+      <p>Write down your guess <b>before</b> you click Run.</p>
+
+<pre data-run data-title="puzzle-1.js"><code>console.log("A");
+
+setTimeout(() => console.log("B"), 0);
+
+Promise.resolve()
+  .then(() => console.log("C"))
+  .then(() => console.log("D"));
+
+queueMicrotask(() => console.log("E"));
+
+console.log("F");</code></pre>
+
+      <details class="solution">
+        <summary>Show the explanation</summary>
+        <div class="inner">
+          <p><b>A F C E D B.</b></p>
+          <ol>
+            <li>Sync code first: <b>A</b>, then <b>F</b>. Meanwhile, B goes to the task queue; C and E go to the microtask queue (in that order).</li>
+            <li>Stack is empty: run microtasks. <b>C</b> runs, and its <code>.then</code> adds D to the <b>end</b> of the microtask queue. Then <b>E</b>, then <b>D</b>.</li>
+            <li>Microtask queue empty: take one task: <b>B</b>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <h3>Puzzle 2: timers inside promises, promises inside timers</h3>
+
+<pre data-run data-title="puzzle-2.js"><code>setTimeout(() => {
+  console.log("1: timeout A");
+  Promise.resolve().then(() => console.log("2: promise inside timeout A"));
+}, 0);
+
+setTimeout(() => console.log("3: timeout B"), 0);
+
+Promise.resolve().then(() => {
+  console.log("4: promise");
+  setTimeout(() => console.log("5: timeout inside promise"), 0);
+});</code></pre>
+
+      <details class="solution">
+        <summary>Show the explanation</summary>
+        <div class="inner">
+          <p>Output: <b>4, 1, 2, 3, 5</b>.</p>
+          <ul>
+            <li>The script ends. The microtask (4) runs first and schedules timer 5 at the <b>end</b> of the task queue: [A, B, 5].</li>
+            <li>Task A runs (1) and adds a microtask (2). Before task B, <b>all microtasks</b> run, so 2 comes next.</li>
+            <li>Then task B (3), then task 5.</li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="callout warn"><span class="callout-title">Microtasks can starve the page</span>Because the loop empties the <b>whole</b> microtask queue before moving on, a microtask that keeps adding new microtasks never lets a timer, a click or a paint happen. The page freezes just like with an endless loop. Timers don't have this problem: a timer that schedules a timer lets the browser breathe in between.</div>
+
+<pre data-run data-title="starve.js"><code>let count = 0;
+setTimeout(() => console.log("timer finally ran, after", count, "microtasks"), 0);
+
+function again() {
+  count++;
+  if (count &lt; 100_000) queueMicrotask(again);  // try making this endless? Don't! 😉
+}
+queueMicrotask(again);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Macrotasks</b>: timers, events, I/O. One per turn of the loop.</li>
+          <li><b>Microtasks</b>: promise callbacks, code after <code>await</code>, <code>queueMicrotask</code>. All of them run before the next macrotask.</li>
+          <li>Order rule: <b>sync code → all microtasks → one task → all microtasks → …</b></li>
+          <li>Never create endless microtasks: they block the page.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. CALLBACK HELL
+           ====================================================== -->
+      <h2 id="callback-hell"><span class="sec-num">05</span> Callback Patterns and Callback Hell</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Before promises, async results were delivered with <b>callbacks</b>: "here is a function; call it when you're done". This works for one step. But when step 2 needs the result of step 1, and step 3 needs step 2, the callbacks nest inside each other and the code drifts to the right. This mess is called <b>callback hell</b> or the <b>pyramid of doom</b>.</p>
+      </div>
+
+      <h3>The error-first callback pattern</h3>
+      <p>Node.js made a rule that many libraries follow: the callback's <b>first</b> parameter is an <b>error</b> (or <code>null</code> if all went well), and the <b>result</b> comes second. You must check the error every single time.</p>
+
+<pre data-run data-title="error-first.js"><code>// a fake async "database" lookup, written in callback style
+function getUser(id, callback) {
+  setTimeout(() => {
+    if (id &lt;= 0) {
+      callback(new Error("Invalid id " + id), null);   // error first
+    } else {
+      callback(null, { id, name: "Asha" });            // no error, then result
+    }
+  }, 100);
+}
+
+getUser(7, (err, user) => {
+  if (err) {
+    console.error("Failed:", err.message);
+    return;                         // stop here!
+  }
+  console.log("Got user:", user.name);
+});
+
+getUser(-1, (err, user) => {
+  if (err) return console.error("Failed:", err.message);
+  console.log("Got user:", user.name);
+});</code></pre>
+
+      <h3>The pyramid of doom</h3>
+      <p>Now a real flow: log in a user, then load their orders, then load the first order's details, then compute the delivery date. Each step needs the step before:</p>
+
+<pre data-run data-title="pyramid-of-doom.js"><code>const wait = (ms, value, fail) => (cb) =>
+  setTimeout(() => (fail ? cb(new Error(fail)) : cb(null, value)), ms);
+
+const login     = (name, cb)  => wait(50, { id: 1, name })(cb);
+const getOrders = (user, cb)  => wait(50, [101, 102])(cb);
+const getOrder  = (id, cb)    => wait(50, { id, item: "Book", days: 3 })(cb);
+const getDate   = (order, cb) => wait(50, "Friday")(cb);
+
+login("asha", (err, user) => {
+  if (err) return console.error(err.message);
+  getOrders(user, (err, orders) => {
+    if (err) return console.error(err.message);
+    getOrder(orders[0], (err, order) => {
+      if (err) return console.error(err.message);
+      getDate(order, (err, date) => {
+        if (err) return console.error(err.message);
+        console.log(`${user.name}'s ${order.item} arrives on ${date} 📦`);
+      });
+    });
+  });
+});</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Nested callbacks drift to the right like a pyramid">
+          <g class="c-red"><rect class="d-tint" x="20" y="20" width="520" height="34" rx="6"/></g>
+          <text class="d-mono" x="34" y="42">login(name, (err, user) =&gt; {</text>
+          <g class="c-orange"><rect class="d-tint" x="60" y="62" width="480" height="34" rx="6"/></g>
+          <text class="d-mono" x="74" y="84">getOrders(user, (err, orders) =&gt; {</text>
+          <g class="c-yellow"><rect class="d-tint" x="100" y="104" width="440" height="34" rx="6"/></g>
+          <text class="d-mono" x="114" y="126">getOrder(orders[0], (err, order) =&gt; {</text>
+          <g class="c-green"><rect class="d-tint" x="140" y="146" width="400" height="34" rx="6"/></g>
+          <text class="d-mono" x="154" y="168">getDate(order, (err, date) =&gt; { … })</text>
+          <path class="d-line d-arrow" d="M560,40 L700,170"/>
+          <text class="d-text" x="580" y="40">code drifts right →</text>
+          <text class="d-text" x="560" y="200">+1 step = +1 level</text>
+        </svg>
+        <figcaption>Every step adds one more level of nesting and one more <code>if (err)</code> check.</figcaption>
+      </figure>
+
+      <h3>What is wrong with callbacks?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Problem</th><th>Why it hurts</th></tr>
+        <tr><td>Deep nesting</td><td>Hard to read, hard to change the order of steps.</td></tr>
+        <tr><td>Repeated error checks</td><td>Forget one <code>if (err)</code> and errors vanish silently.</td></tr>
+        <tr><td><code>try/catch</code> doesn't work</td><td>The callback runs later, after the <code>try</code> block has already ended.</td></tr>
+        <tr><td>Running steps in parallel is hard</td><td>Waiting for "all 3 finished" needs counters and flags by hand.</td></tr>
+        <tr><td>Trust issues</td><td>A buggy library might call your callback twice, or never.</td></tr>
+      </table></div>
+
+<pre data-run data-node-skip data-title="try-catch-fails.js"><code>try {
+  setTimeout(() => {
+    throw new Error("Boom inside the timer 💥");
+  }, 0);
+} catch (err) {
+  console.log("caught?", err.message);   // never runs!
+}
+console.log("The try block ended long before the timer fired.");
+// The error happens later, outside the try block.
+// (In the browser console you would see "Uncaught Error: Boom…")</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Small fix: name your functions</span>You can flatten callback code by giving each step its own named function instead of nesting anonymous ones. It helps, but the real fix is <b>promises</b>, coming next. Callbacks are still perfect for simple, repeated events like <code>button.addEventListener("click", fn)</code> or array methods like <code>map</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Callback style: pass a function that will be called with the result later.</li>
+          <li><b>Error-first</b> callbacks: <code>(err, result)</code>. Always check <code>err</code> first.</li>
+          <li>Dependent steps nest into a <b>pyramid of doom</b>; <code>try/catch</code> can't catch errors thrown later.</li>
+          <li>Promises and async/await were made to fix these problems.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. PROMISES
+           ====================================================== -->
+      <h2 id="promises"><span class="sec-num">06</span> Promises</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Promise</b> is an object that stands for a value you <b>don't have yet</b> but will get later (or an error, if things go wrong). Instead of giving your callback to the async function, the function gives <b>you</b> a promise, and you decide what to do with it.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">The buzzer at a food court</span>You order a burger and pay. You don't get the burger yet: you get a <b>buzzer</b>. The buzzer is the promise. You can sit down and do other things. Later the buzzer either <b>buzzes green</b> ("your burger is ready" → fulfilled, with the burger) or <b>red</b> ("sorry, we're out of buns" → rejected, with a reason). It only ever buzzes <b>once</b>.</div>
+
+      <h3>The three states</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="A promise starts pending and settles once, as fulfilled or rejected">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="80" width="200" height="90" rx="14"/></g>
+          <text class="d-title d-center" x="130" y="114">⏳ pending</text>
+          <text class="d-text d-center" x="130" y="138">waiting, no value yet</text>
+          <text class="d-muted d-center" x="130" y="158">the start state</text>
+
+          <g class="c-green"><rect class="d-tint" x="470" y="20" width="260" height="90" rx="14"/></g>
+          <text class="d-title d-center" x="600" y="52">✅ fulfilled</text>
+          <text class="d-text d-center" x="600" y="76">has a VALUE</text>
+          <text class="d-mono d-center" x="600" y="98">resolve(value)</text>
+
+          <g class="c-red"><rect class="d-tint" x="470" y="140" width="260" height="90" rx="14"/></g>
+          <text class="d-title d-center" x="600" y="172">❌ rejected</text>
+          <text class="d-text d-center" x="600" y="196">has a REASON (an error)</text>
+          <text class="d-mono d-center" x="600" y="218">reject(error)</text>
+
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M232,110 L466,66"/>
+          <path class="d-line" style="stroke:var(--red);marker-end:url(#arrow-red)" d="M232,140 L466,184"/>
+          <text class="d-muted d-center" x="350" y="125">settles ONCE</text>
+          <text class="d-muted d-center" x="350" y="143">then never changes</text>
+          <text class="d-muted" x="480" y="246">fulfilled or rejected = "settled"</text>
+        </svg>
+        <figcaption>Every promise starts <b>pending</b>. It settles <b>once</b>: either <b>fulfilled</b> with a value, or <b>rejected</b> with an error. After that, it is frozen forever.</figcaption>
+      </figure>
+
+      <h3>Using a promise: then and catch</h3>
+      <p>You attach callbacks with <code>.then(onFulfilled)</code> and <code>.catch(onRejected)</code>. If the promise is already settled when you attach them, they still run (as a microtask). You can never "miss" the result.</p>
+
+<pre data-run data-title="then-catch.js"><code>// Promise.resolve / Promise.reject make an already-settled promise
+const good = Promise.resolve("🍔 burger");
+const bad  = Promise.reject(new Error("no buns left"));
+
+good.then((food) => console.log("Fulfilled with:", food));
+bad.catch((err) => console.log("Rejected because:", err.message));
+
+console.log("This line runs first: callbacks are always async.");</code></pre>
+
+      <h3>Creating your own promise: new Promise</h3>
+      <p>To turn a callback-style job into a promise, use the <b>Promise constructor</b>. You give it a function called the <b>executor</b>. The executor runs <b>immediately</b> and receives two functions: call <code>resolve(value)</code> when it worked, or <code>reject(error)</code> when it failed.</p>
+
+<pre data-run data-title="new-promise.js"><code>function orderBurger(withBuns) {
+  return new Promise((resolve, reject) => {
+    console.log("👨‍🍳 kitchen starts cooking (executor runs now)");
+    setTimeout(() => {
+      if (withBuns) {
+        resolve("🍔 burger");                         // fulfilled
+      } else {
+        reject(new Error("Out of buns"));             // rejected
+      }
+    }, 200);
+  });
+}
+
+const buzzer = orderBurger(true);
+console.log("Got a buzzer:", buzzer instanceof Promise);
+
+buzzer.then((food) => console.log("Yum!", food));
+
+orderBurger(false)
+  .then((food) => console.log("Yum!", food))
+  .catch((err) => console.log("😢", err.message));</code></pre>
+
+      <h3>The classic: a promise-based sleep</h3>
+      <p>This tiny helper is used in many examples in this chapter. It turns <code>setTimeout</code> into a promise:</p>
+
+<pre data-run data-title="sleep.js"><code>const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+console.log("Start");
+sleep(300).then(() => console.log("300 ms later"));</code></pre>
+
+      <h3>Rules of the executor</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Rule</th><th>Example</th></tr>
+        <tr><td>Only the <b>first</b> resolve/reject counts</td><td><code>resolve(1); resolve(2); reject(e);</code> → fulfilled with 1</td></tr>
+        <tr><td>A <code>throw</code> inside the executor = reject</td><td><code>new Promise(() =&gt; { throw new Error("x") })</code> → rejected</td></tr>
+        <tr><td>Always reject with an <code>Error</code> object</td><td>It has a <code>message</code> and a stack trace; a plain string doesn't</td></tr>
+        <tr><td>The executor runs <b>synchronously</b></td><td>Only <code>.then</code> callbacks are delayed</td></tr>
+      </table></div>
+
+<pre data-run data-title="executor-rules.js"><code>const p1 = new Promise((resolve, reject) => {
+  resolve("first");
+  resolve("second");          // ignored
+  reject(new Error("late"));  // ignored too
+});
+p1.then((v) => console.log("p1:", v));
+
+const p2 = new Promise(() => {
+  throw new Error("thrown in executor");
+});
+p2.catch((e) => console.log("p2 rejected:", e.message));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Promises are objects</span><code>Promise</code> is a built-in constructor, and <code>.then</code> lives on its prototype. If you want to know how <code>new</code> and prototypes work under the hood, see <a href="../../02-oops/chapters/03-prototypes.html">OOP Chapter 3</a>. Here we only need to <b>use</b> promises.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A promise is a placeholder for a future value. States: <b>pending → fulfilled</b> or <b>pending → rejected</b>, once.</li>
+          <li><code>.then(fn)</code> gets the value, <code>.catch(fn)</code> gets the error. They always run async (microtasks).</li>
+          <li><code>new Promise((resolve, reject) =&gt; …)</code> wraps callback code. The executor runs right away.</li>
+          <li>Reject with <code>new Error(...)</code>, not a plain string.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. PROMISE CHAINING
+           ====================================================== -->
+      <h2 id="promise-chaining"><span class="sec-num">07</span> Promise Chaining</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Every <code>.then()</code> returns a <b>new promise</b>. So you can call <code>.then()</code> on it again, and again. Each step gets the value that the step before it <b>returned</b>. This is a <b>promise chain</b>: a flat list of steps instead of a pyramid.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="A promise chain passes each returned value to the next then">
+          <g class="c-yellow"><rect class="d-tint" x="10" y="60" width="130" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="75" y="86">promise</text>
+          <text class="d-mono d-center" x="75" y="106">value 2</text>
+          <g class="c-blue"><rect class="d-tint" x="190" y="60" width="150" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="265" y="86">.then(n =&gt; n*10)</text>
+          <text class="d-muted d-center" x="265" y="106">returns 20</text>
+          <g class="c-blue"><rect class="d-tint" x="390" y="60" width="150" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="465" y="86">.then(n =&gt; n+1)</text>
+          <text class="d-muted d-center" x="465" y="106">returns 21</text>
+          <g class="c-green"><rect class="d-tint" x="590" y="60" width="160" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="670" y="86">.then(console.log)</text>
+          <text class="d-muted d-center" x="670" y="106">prints 21</text>
+          <path class="d-line d-arrow" d="M142,90 L186,90"/>
+          <path class="d-line d-arrow" d="M342,90 L386,90"/>
+          <path class="d-line d-arrow" d="M542,90 L586,90"/>
+          <text class="d-muted d-center" x="164" y="80">2</text>
+          <text class="d-muted d-center" x="364" y="80">20</text>
+          <text class="d-muted d-center" x="564" y="80">21</text>
+          <text class="d-text" x="10" y="160">Each .then makes a NEW promise that settles with what its callback returns.</text>
+          <text class="d-text" x="10" y="182">If the callback returns a promise, the chain WAITS for it before moving on.</text>
+        </svg>
+        <figcaption>Values flow down the chain like water down steps.</figcaption>
+      </figure>
+
+<pre data-run data-title="chain-values.js"><code>Promise.resolve(2)
+  .then((n) => n * 10)        // returns 20
+  .then((n) => n + 1)         // returns 21
+  .then((n) => {
+    console.log("result:", n);
+    // returns nothing → the next step gets undefined
+  })
+  .then((x) => console.log("after a step with no return:", x));</code></pre>
+
+      <h3>Returning a promise: the chain waits</h3>
+      <p>If a <code>.then</code> callback <b>returns a promise</b>, the next step waits until that promise settles. This is how we run async steps <b>one after another</b>. Here is the pyramid of doom from section 5, rewritten as a flat chain:</p>
+
+<pre data-run data-title="flat-chain.js"><code>const delay = (ms, value) => new Promise((res) => setTimeout(() => res(value), ms));
+
+const login     = (name)  => delay(50, { id: 1, name });
+const getOrders = (user)  => delay(50, [101, 102]);
+const getOrder  = (id)    => delay(50, { id, item: "Book" });
+const getDate   = (order) => delay(50, "Friday");
+
+let user, order;   // keep values we need later
+
+login("asha")
+  .then((u) => { user = u; return getOrders(u); })     // ← return the promise!
+  .then((orders) => getOrder(orders[0]))
+  .then((o) => { order = o; return getDate(o); })
+  .then((date) => console.log(`${user.name}'s ${order.item} arrives on ${date} 📦`))
+  .catch((err) => console.error("Something failed:", err.message));</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Forgot to return</span>
+<pre data-run data-title="forgot-return.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+
+delay(50, "step 1")
+  .then((v) => {
+    console.log(v);
+    delay(200, "step 2");   // no return!
+  })
+  .then((v) => console.log("got:", v));
+// got: undefined, and it did NOT wait</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Return the promise</span>
+<pre data-run data-title="with-return.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+
+delay(50, "step 1")
+  .then((v) => {
+    console.log(v);
+    return delay(200, "step 2");
+  })
+  .then((v) => console.log("got:", v));
+// got: step 2, after waiting</code></pre>
+        </div>
+      </div>
+
+      <h3>Errors skip down to the nearest catch</h3>
+      <p>If any step <b>throws</b> or returns a <b>rejected</b> promise, the chain jumps over all the following <code>.then</code> steps to the next <code>.catch</code>. One <code>.catch</code> at the end handles errors from <b>every</b> step: no more repeated <code>if (err)</code>.</p>
+
+<pre data-run data-title="chain-errors.js"><code>Promise.resolve(5)
+  .then((n) => {
+    console.log("step 1 got", n);
+    if (n > 3) throw new Error("number too big");   // ← goes to catch
+    return n;
+  })
+  .then((n) => console.log("step 2 (skipped!)", n))
+  .then(() => console.log("step 3 (skipped!)"))
+  .catch((err) => {
+    console.log("caught:", err.message);
+    return 0;                          // recover with a fallback value
+  })
+  .then((n) => console.log("chain goes on after catch with", n));</code></pre>
+
+      <h3>finally: always runs</h3>
+      <p><code>.finally(fn)</code> runs whether the promise was fulfilled or rejected. Use it for clean-up, like hiding a loading spinner. It gets <b>no</b> argument, and it passes the original result through unchanged.</p>
+
+<pre data-run data-title="finally.js"><code>function loadData(ok) {
+  console.log("⏳ show spinner");
+  return new Promise((res, rej) => setTimeout(() => ok ? res("data!") : rej(new Error("offline")), 100))
+    .then((d) => console.log("✅ got", d))
+    .catch((e) => console.log("❌ error:", e.message))
+    .finally(() => console.log("🧹 hide spinner"));
+}
+
+loadData(true).then(() => loadData(false));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't nest .then inside .then</span>Writing <code>a().then(x =&gt; b(x).then(y =&gt; c(y).then(…)))</code> brings the pyramid back. Instead, <b>return</b> the inner promise and keep the chain flat. And always end a chain with a <code>.catch</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>.then</code> returns a new promise that settles with what the callback returns.</li>
+          <li>Return a promise from <code>.then</code> to make the chain <b>wait</b> for it. Forgetting <code>return</code> is the #1 bug.</li>
+          <li>A throw or rejection skips to the next <code>.catch</code>. A <code>.catch</code> can recover and continue the chain.</li>
+          <li><code>.finally</code> runs in both cases: perfect for clean-up.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. PROMISE METHODS
+           ====================================================== -->
+      <h2 id="promise-methods"><span class="sec-num">08</span> Promise Methods (all, allSettled, race, any, withResolvers)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Often you have <b>several</b> promises at once: load the user, their photos and their friends. The <code>Promise</code> object has helper methods that take a <b>list</b> of promises and give you back <b>one</b> promise that settles depending on how the list settles.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>Fulfills when…</th><th>Rejects when…</th><th>You get</th><th>Use it for</th></tr>
+        <tr><td><code>Promise.all</code></td><td><b>all</b> fulfill</td><td><b>any one</b> rejects (fails fast)</td><td>array of values, in order</td><td>"I need every result"</td></tr>
+        <tr><td><code>Promise.allSettled</code></td><td><b>all</b> settle (never rejects)</td><td>never</td><td>array of <code>{status, value / reason}</code></td><td>"Show what worked, report what failed"</td></tr>
+        <tr><td><code>Promise.race</code></td><td>the <b>first</b> to settle fulfills</td><td>the <b>first</b> to settle rejects</td><td>that first result</td><td>timeouts</td></tr>
+        <tr><td><code>Promise.any</code></td><td>the <b>first</b> to fulfill</td><td><b>all</b> reject → <code>AggregateError</code></td><td>first good value</td><td>fastest mirror / backup servers</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Three promises over time and when each method settles">
+          <text class="d-muted" x="150" y="22">time →</text>
+          <text class="d-strong" x="20" y="54">A</text>
+          <g class="c-green"><rect class="d-tint" x="150" y="38" width="160" height="24" rx="6"/></g>
+          <text class="d-text" x="318" y="55">✅ fulfills at 100 ms</text>
+          <text class="d-strong" x="20" y="90">B</text>
+          <g class="c-red"><rect class="d-tint" x="150" y="74" width="260" height="24" rx="6"/></g>
+          <text class="d-text" x="418" y="91">❌ rejects at 200 ms</text>
+          <text class="d-strong" x="20" y="126">C</text>
+          <g class="c-green"><rect class="d-tint" x="150" y="110" width="400" height="24" rx="6"/></g>
+          <text class="d-text" x="558" y="127">✅ fulfills at 300 ms</text>
+
+          <path class="d-line d-dash" d="M310,145 L310,264"/>
+          <path class="d-line d-dash" d="M410,145 L410,162"/>
+          <path class="d-line d-dash" d="M550,145 L550,196"/>
+
+          <text class="d-mono" x="20" y="174">all</text>
+          <g class="c-red"><circle class="d-solid" cx="410" cy="170" r="7"/></g>
+          <text class="d-text" x="424" y="175">rejects (B's error)</text>
+          <text class="d-mono" x="20" y="208">allSettled</text>
+          <g class="c-green"><circle class="d-solid" cx="550" cy="204" r="7"/></g>
+          <text class="d-text" x="564" y="209">fulfills: list of 3 results</text>
+          <text class="d-mono" x="20" y="242">race</text>
+          <g class="c-green"><circle class="d-solid" cx="310" cy="238" r="7"/></g>
+          <text class="d-text" x="324" y="243">fulfills with A (first to settle)</text>
+          <text class="d-mono" x="20" y="276">any</text>
+          <g class="c-green"><circle class="d-solid" cx="310" cy="272" r="7"/></g>
+          <text class="d-text" x="324" y="277">fulfills with A (first to fulfill)</text>
+        </svg>
+        <figcaption>The same three promises, seen through four different methods. The dot shows <b>when</b> each method settles.</figcaption>
+      </figure>
+
+      <h3>Promise.all: wait for everything</h3>
+      <p>The jobs run <b>at the same time</b>, so the total time is the time of the <b>slowest</b> one, not the sum.</p>
+
+<pre data-run data-title="promise-all.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const t0 = Date.now();
+
+Promise.all([
+  delay(300, "👤 user"),
+  delay(100, "🖼 photos"),
+  delay(200, "👫 friends"),
+]).then((results) => {
+  console.log(results);                       // same order as the input!
+  console.log("took about", Date.now() - t0, "ms (not 600)");
+});
+
+// one failure fails everything:
+Promise.all([delay(50, "ok"), Promise.reject(new Error("photos failed"))])
+  .then(() => console.log("never"))
+  .catch((err) => console.log("all() rejected:", err.message));</code></pre>
+
+      <h3>Promise.allSettled: get every result, good or bad</h3>
+
+<pre data-run data-title="promise-allsettled.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+
+Promise.allSettled([
+  delay(100, "weather: 31°C"),
+  Promise.reject(new Error("news server down")),
+  delay(50, "stocks: +2%"),
+]).then((results) => {
+  for (const r of results) {
+    if (r.status === "fulfilled") console.log("✅", r.value);
+    else console.log("❌", r.reason.message);
+  }
+});</code></pre>
+
+      <h3>Promise.race and Promise.any</h3>
+
+<pre data-run data-title="race-any.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const fail  = (ms, msg) => new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms));
+
+// race: a simple timeout. Whoever settles first wins.
+Promise.race([delay(400, "slow data"), fail(150, "Timed out after 150 ms")])
+  .then((v) => console.log("race:", v))
+  .catch((e) => console.log("race:", e.message));
+
+// any: the first SUCCESS wins; failures are ignored...
+Promise.any([fail(50, "mirror 1 down"), delay(120, "mirror 2 ✅"), delay(200, "mirror 3 ✅")])
+  .then((v) => console.log("any:", v));
+
+// ...unless ALL fail
+Promise.any([fail(60, "a"), fail(80, "b")])
+  .catch((e) => console.log("any:", e.name, e.errors.map((x) => x.message)));</code></pre>
+
+      <h3>Promise.withResolvers (ES2024)</h3>
+      <p>Sometimes the code that <b>creates</b> a promise is not the code that <b>settles</b> it. <code>Promise.withResolvers()</code> gives you the promise <b>and</b> its <code>resolve</code> / <code>reject</code> functions as three separate things:</p>
+
+<pre data-run data-title="with-resolvers.js"><code>// Wait until the user clicks "OK" (here we fake the click with a timer)
+function waitForOk() {
+  const { promise, resolve } = Promise.withResolvers();
+  // in a real page: okButton.addEventListener("click", resolve, { once: true });
+  setTimeout(() => resolve("clicked OK"), 150);
+  return promise;
+}
+
+console.log("Dialog open...");
+waitForOk().then((what) => console.log("User", what));
+
+// Before ES2024 we wrote this to get the same thing:
+let res;
+const p = new Promise((r) => { res = r; });
+setTimeout(() => res("old way works too"), 100);
+p.then(console.log);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">all vs allSettled</span>Use <code>all</code> when the results only make sense <b>together</b> (a page needs both the user and their settings). Use <code>allSettled</code> when each result is useful <b>on its own</b> (a dashboard with 5 widgets: show the 4 that loaded and an error box for the 5th).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>all</code>: every result or the first error. <code>allSettled</code>: every outcome, never rejects.</li>
+          <li><code>race</code>: the first to settle. <code>any</code>: the first to succeed (<code>AggregateError</code> if all fail).</li>
+          <li>These run jobs <b>in parallel</b>: total time ≈ the slowest job.</li>
+          <li><code>Promise.withResolvers()</code> hands you <code>{ promise, resolve, reject }</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. ASYNC AWAIT
+           ====================================================== -->
+      <h2 id="async-await"><span class="sec-num">09</span> Async and Await</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>async</code> and <code>await</code> let you write promise code that <b>looks like normal, top-to-bottom code</b>. Put <code>async</code> before a function. Inside it, write <code>await</code> before a promise: the function <b>pauses</b> there until the promise settles, then continues with the value. Under the hood, it is still promises.</p>
+      </div>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Promise chain</span>
+<pre data-title="chain.js"><code>function showOrder() {
+  return login("asha")
+    .then((user) => getOrders(user))
+    .then((orders) => getOrder(orders[0]))
+    .then((order) => {
+      console.log(order.item);
+    })
+    .catch((err) => console.error(err));
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">async / await</span>
+<pre data-title="await.js"><code>async function showOrder() {
+  try {
+    const user = await login("asha");
+    const orders = await getOrders(user);
+    const order = await getOrder(orders[0]);
+    console.log(order.item);
+  } catch (err) {
+    console.error(err);
+  }
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Two simple rules</h3>
+      <ol class="steps">
+        <li><strong>An async function always returns a promise</strong>If you <code>return 5</code>, the caller gets a promise fulfilled with 5. If you <code>throw</code>, the caller gets a rejected promise.</li>
+        <li><strong>await pauses only THIS function</strong>It does not freeze the page. While the function waits, JavaScript runs other code. When the promise settles, the rest of the function continues as a <b>microtask</b>.</li>
+      </ol>
+
+<pre data-run data-title="async-basics.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+
+async function makeTea() {
+  console.log("2. boil water...");
+  const water = await delay(200, "hot water");   // pause here
+  console.log("4. got", water);
+  const tea = await delay(100, "🍵 tea");
+  return tea;                                    // fulfills the promise
+}
+
+console.log("1. before");
+const promise = makeTea();
+console.log("3. makeTea returned a", promise.constructor.name, "- I'm not blocked!");
+promise.then((t) => console.log("5. done:", t));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="await pauses the async function and lets other code run">
+          <text class="d-strong" x="20" y="40">makeTea()</text>
+          <g class="c-blue"><rect class="d-tint" x="150" y="22" width="120" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="210" y="42">runs</text>
+          <g class="c-yellow"><rect class="d-tint" x="275" y="22" width="220" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="385" y="42">⏸ paused at await</text>
+          <g class="c-blue"><rect class="d-tint" x="500" y="22" width="120" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="560" y="42">continues</text>
+
+          <text class="d-strong" x="20" y="100">other code</text>
+          <g class="c-green"><rect class="d-tint" x="275" y="82" width="220" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="385" y="102">runs freely (clicks, logs…)</text>
+
+          <path class="d-line d-dash" d="M275,58 L275,140"/>
+          <path class="d-line d-dash" d="M497,58 L497,140"/>
+          <text class="d-muted d-center" x="275" y="158">await starts</text>
+          <text class="d-muted d-center" x="497" y="158">promise settled</text>
+          <text class="d-text" x="20" y="196">The function is paused, NOT the whole program. The rest of the function</text>
+          <text class="d-text" x="20" y="218">is put back on the stack as a microtask when the awaited promise settles.</text>
+        </svg>
+        <figcaption><code>await</code> is like putting a bookmark in the function and coming back later.</figcaption>
+      </figure>
+
+      <h3>Where can I use await?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Place</th><th>Allowed?</th></tr>
+        <tr><td>Inside an <code>async function</code> / <code>async () =&gt; {}</code></td><td>✅ Yes</td></tr>
+        <tr><td>At the top level of an <b>ES module</b> (<code>&lt;script type="module"&gt;</code>, <code>.mjs</code>)</td><td>✅ Yes ("top-level await", see <a href="../../02-oops/chapters/06-modules-tooling.html">OOP Ch 6</a>)</td></tr>
+        <tr><td>Inside a normal function or a normal script</td><td>❌ SyntaxError</td></tr>
+        <tr><td>Inside the callback of <code>forEach</code></td><td>⚠️ Allowed if the callback is async, but <code>forEach</code> does not wait for it (see below)</td></tr>
+      </table></div>
+
+      <div class="callout note"><span class="callout-title">Why the examples here use an async IIFE</span>The code boxes on this site run as a normal function, not as a module, so top-level <code>await</code> doesn't work in them. That's why many examples wrap the code in an <b>async IIFE</b> (an async function that calls itself, <a href="02-functions.html#iife">Chapter 2</a>): <code>(async () =&gt; { … })();</code></div>
+
+<pre data-run data-title="async-iife.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+
+(async () => {
+  console.log("waiting...");
+  const n = await delay(150, 42);
+  console.log("the answer is", n);
+
+  // await also works on non-promise values (it just continues, as a microtask)
+  const x = await 7;
+  console.log("awaited a plain value:", x);
+})();</code></pre>
+
+      <h3>Loops with await</h3>
+      <p>Use <code>for...of</code> to wait for each item in turn. <b>Don't</b> use <code>forEach</code>: it starts every callback and does not wait for any of them.</p>
+
+<pre data-run data-title="await-loops.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const files = ["a.txt", "b.txt", "c.txt"];
+
+(async () => {
+  console.log("--- for...of (waits, in order) ---");
+  for (const f of files) {
+    await delay(50);
+    console.log("saved", f);
+  }
+
+  console.log("--- forEach (does NOT wait) ---");
+  files.forEach(async (f) => {
+    await delay(50);
+    console.log("saved", f, "(late!)");
+  });
+  console.log("forEach finished... but nothing is saved yet 😬");
+})();</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>async</code> functions always return a promise; <code>await</code> unwraps a promise's value.</li>
+          <li><code>await</code> pauses only the current async function, never the whole page.</li>
+          <li>Top-level <code>await</code> works only in modules; elsewhere use an async function or IIFE.</li>
+          <li>Use <code>for...of</code> with <code>await</code>; <code>forEach</code> does not wait.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. ASYNC ERRORS
+           ====================================================== -->
+      <h2 id="async-errors"><span class="sec-num">10</span> Error Handling in Async Code</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>With <code>await</code>, a rejected promise <b>throws</b> its error at the <code>await</code> line. So you can catch it with a normal <code>try / catch</code> (<a href="04-core-concepts.html#error-handling">Chapter 4</a>), exactly like sync code. Without <code>await</code>, you use <code>.catch()</code>.</p>
+      </div>
+
+<pre data-run data-title="try-await.js"><code>const fail = (ms, msg) => new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms));
+
+async function loadProfile() {
+  try {
+    console.log("loading...");
+    const profile = await fail(100, "Server said 500");   // throws here
+    console.log("never printed", profile);
+  } catch (err) {
+    console.log("❌ caught:", err.message);
+    return { name: "Guest" };                              // fallback value
+  } finally {
+    console.log("🧹 hide spinner");
+  }
+}
+
+(async () => {
+  const p = await loadProfile();
+  console.log("showing profile for", p.name);
+})();</code></pre>
+
+      <h3>Mistake 1: forgetting await</h3>
+      <p>If you forget <code>await</code>, you get the <b>promise</b>, not the value. And a rejection is <b>not</b> caught by your <code>try</code>, because the function has already moved on.</p>
+
+<pre data-run data-title="forgot-await.js"><code>const getPrice = async () => 499;
+const failSoon = async () => { throw new Error("payment declined"); };
+
+(async () => {
+  const price = getPrice();               // ❌ no await
+  console.log("price + 1 =", price + 1);  // "[object Promise]1" 😵
+
+  let lost;
+  try {
+    lost = failSoon();                    // ❌ no await: try can't catch it
+    console.log("looks fine... but it isn't");
+  } catch (e) {
+    console.log("never caught here");
+  }
+  // only a .catch on the promise itself can see that error now:
+  lost.catch((e) => console.log("escaped the try:", e.message));
+
+  try {
+    await failSoon();                     // ✅ with await
+  } catch (e) {
+    console.log("✅ caught:", e.message);
+  }
+})();</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Unhandled rejections</span>A rejected promise that nobody handles is an <b>unhandled rejection</b>. The browser prints <code>Uncaught (in promise) Error…</code> in red. In Node.js, the whole program <b>crashes</b> by default. Every promise chain needs a <code>.catch</code> or a <code>try/catch</code> around its <code>await</code> somewhere.</div>
+
+      <p>As a last safety net, the browser fires an <code>unhandledrejection</code> event (Node.js: <code>process.on("unhandledRejection")</code>). Use it to <b>log</b> errors to your server, not as your main error handling:</p>
+
+<pre data-title="safety-net.js"><code>window.addEventListener("unhandledrejection", (event) => {
+  console.error("Nobody handled:", event.reason);
+  // sendToErrorLog(event.reason);
+});</code></pre>
+
+      <h3>Mistake 2: catching too much, or too little</h3>
+      <p>Put <code>try</code> around the code that <b>can</b> fail and that you <b>can</b> do something about. For one specific step, a small <code>.catch</code> inline is often neat:</p>
+
+<pre data-run data-title="inline-catch.js"><code>const loadAvatar = async () => { throw new Error("404 avatar"); };
+const loadName = async () => "Asha";
+
+(async () => {
+  const name = await loadName();
+  // the avatar is optional: use a default instead of failing everything
+  const avatar = await loadAvatar().catch(() => "default-avatar.png");
+  console.log(name, avatar);
+})();</code></pre>
+
+      <h3>Errors in parallel work</h3>
+
+<pre data-run data-title="parallel-errors.js"><code>const ok = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const bad = (ms, m) => new Promise((_, j) => setTimeout(() => j(new Error(m)), ms));
+
+(async () => {
+  try {
+    const [a, b] = await Promise.all([ok(50, "A"), bad(80, "B broke")]);
+    console.log(a, b);
+  } catch (err) {
+    console.log("Promise.all threw:", err.message);
+  }
+
+  const results = await Promise.allSettled([ok(50, "A"), bad(80, "B broke")]);
+  const failed = results.filter((r) => r.status === "rejected");
+  console.log(`${results.length - failed.length} ok, ${failed.length} failed`);
+})();</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Want your own error types?</span>For errors like <code>NetworkError</code> or <code>ValidationError</code> that you can tell apart with <code>instanceof</code>, you extend the <code>Error</code> class. That's taught in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>. In this chapter we use plain <code>Error</code> and the <code>name</code> / <code>message</code> properties.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>await</code> turns a rejection into a normal <code>throw</code>: catch it with <code>try / catch / finally</code>.</li>
+          <li>Forgetting <code>await</code> gives you a promise instead of a value, and errors escape your <code>try</code>.</li>
+          <li>Every promise needs a handler. Unhandled rejections show red errors, and crash Node.js.</li>
+          <li><code>await p.catch(() =&gt; fallback)</code> is a neat way to handle one optional step.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. HTTP BASICS
+           ====================================================== -->
+      <h2 id="http"><span class="sec-num">11</span> HTTP Basics (methods, status codes, headers) <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>HTTP</b> is the language browsers and servers use to talk. The browser (the <b>client</b>) sends a <b>request</b>: "please give me the list of users". The <b>server</b> sends back a <b>response</b>: "here it is" (or "not found", or "you are not allowed"). Every web page, image and API call travels this way.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="An HTTP request goes from the client to the server, and a response comes back">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="150" height="240" rx="14"/></g>
+          <text x="95" y="130" text-anchor="middle" font-size="40">💻</text>
+          <text class="d-title d-center" x="95" y="170">Client</text>
+          <text class="d-muted d-center" x="95" y="190">your browser /</text>
+          <text class="d-muted d-center" x="95" y="206">your JS code</text>
+
+          <g class="c-green"><rect class="d-tint" x="590" y="40" width="150" height="240" rx="14"/></g>
+          <text x="665" y="130" text-anchor="middle" font-size="40">🗄️</text>
+          <text class="d-title d-center" x="665" y="170">Server</text>
+          <text class="d-muted d-center" x="665" y="190">api.shop.com</text>
+
+          <!-- request -->
+          <rect class="d-box-plain" x="200" y="20" width="360" height="120" rx="10"/>
+          <text class="d-strong" x="214" y="42">REQUEST</text>
+          <text class="d-mono" x="214" y="66">POST /api/orders HTTP/1.1</text>
+          <text class="d-mono" x="214" y="86">Content-Type: application/json</text>
+          <text class="d-mono" x="214" y="106">Authorization: Bearer abc123</text>
+          <text class="d-mono" x="214" y="128">{"item":"Book","qty":2}</text>
+          <path class="d-line" style="stroke:var(--blue);marker-end:url(#arrow-blue)" d="M172,80 L196,80"/>
+          <path class="d-line" style="stroke:var(--blue);marker-end:url(#arrow-blue)" d="M562,80 L586,80"/>
+
+          <!-- response -->
+          <rect class="d-box-plain" x="200" y="170" width="360" height="120" rx="10"/>
+          <text class="d-strong" x="214" y="192">RESPONSE</text>
+          <text class="d-mono" x="214" y="216">HTTP/1.1 201 Created</text>
+          <text class="d-mono" x="214" y="236">Content-Type: application/json</text>
+          <text class="d-mono" x="214" y="256">Cache-Control: no-store</text>
+          <text class="d-mono" x="214" y="278">{"id":981,"status":"new"}</text>
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M586,230 L562,230"/>
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M196,230 L172,230"/>
+
+          <text class="d-muted" x="200" y="316">first line → headers (extra info) → empty line → body (the data)</text>
+        </svg>
+        <figcaption>A request has a <b>method</b>, a <b>URL</b>, <b>headers</b> and sometimes a <b>body</b>. A response has a <b>status code</b>, <b>headers</b> and a <b>body</b>.</figcaption>
+      </figure>
+
+      <h3>Methods: what do you want to do?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>Meaning</th><th>Has a body?</th><th>Example</th></tr>
+        <tr><td><code>GET</code></td><td><b>Read</b> data</td><td>No</td><td><code>GET /api/products</code></td></tr>
+        <tr><td><code>POST</code></td><td><b>Create</b> something new</td><td>Yes</td><td><code>POST /api/orders</code></td></tr>
+        <tr><td><code>PUT</code></td><td><b>Replace</b> a thing completely</td><td>Yes</td><td><code>PUT /api/users/7</code></td></tr>
+        <tr><td><code>PATCH</code></td><td><b>Change part</b> of a thing</td><td>Yes</td><td><code>PATCH /api/users/7</code> with <code>{"city":"Pune"}</code></td></tr>
+        <tr><td><code>DELETE</code></td><td><b>Remove</b> a thing</td><td>Usually no</td><td><code>DELETE /api/orders/981</code></td></tr>
+      </table></div>
+      <p>These four ideas (Create, Read, Update, Delete) are called <b>CRUD</b>. Almost every app is CRUD on some kind of data.</p>
+
+      <h3>Status codes: how did it go?</h3>
+      <p>The status code is a 3-digit number. The <b>first digit</b> tells you the group:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Group</th><th>Meaning</th><th>Common codes</th></tr>
+        <tr><td><b>2xx</b> ✅</td><td>Success</td><td><code>200 OK</code> · <code>201 Created</code> · <code>204 No Content</code> (success, empty body)</td></tr>
+        <tr><td><b>3xx</b> ↪️</td><td>Go somewhere else</td><td><code>301 Moved Permanently</code> · <code>304 Not Modified</code> (use your cached copy)</td></tr>
+        <tr><td><b>4xx</b> 🙋</td><td><b>Your</b> (the client's) mistake</td><td><code>400 Bad Request</code> · <code>401 Unauthorized</code> (not logged in) · <code>403 Forbidden</code> (not allowed) · <code>404 Not Found</code> · <code>429 Too Many Requests</code></td></tr>
+        <tr><td><b>5xx</b> 🔥</td><td>The <b>server's</b> mistake</td><td><code>500 Internal Server Error</code> · <code>502 Bad Gateway</code> · <code>503 Service Unavailable</code></td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Retry or not?</span>A <b>4xx</b> usually means "fix the request": sending the same request again gives the same error. A <b>5xx</b> (and <code>429</code>) may be temporary, so trying again a bit later can work. We use this rule in the retry pattern in section 14.</div>
+
+      <h3>Headers: extra information</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Header</th><th>Sent by</th><th>Meaning</th></tr>
+        <tr><td><code>Content-Type: application/json</code></td><td>both</td><td>"The body is JSON"</td></tr>
+        <tr><td><code>Accept: application/json</code></td><td>client</td><td>"Please answer in JSON"</td></tr>
+        <tr><td><code>Authorization: Bearer &lt;token&gt;</code></td><td>client</td><td>"This is who I am" (a login token)</td></tr>
+        <tr><td><code>Cache-Control: max-age=60</code></td><td>server</td><td>"You may keep this copy for 60 seconds"</td></tr>
+        <tr><td><code>Set-Cookie</code> / <code>Cookie</code></td><td>server / client</td><td>Store and send small data (<a href="05-dom.html#storage">Chapter 5</a>)</td></tr>
+      </table></div>
+
+      <h3>JSON bodies</h3>
+      <p>APIs almost always send data as <b>JSON</b> text (<a href="03-arrays-objects.html#json">Chapter 3</a>). The body travels as a <b>string</b>, so you convert: <code>JSON.stringify</code> before sending, <code>JSON.parse</code> (or <code>response.json()</code>) after receiving.</p>
+
+<pre data-run data-title="http-message.js"><code>// What a request really is: plain text with a structure.
+const order = { item: "Book", qty: 2 };
+const body = JSON.stringify(order);
+
+const request =
+  "POST /api/orders HTTP/1.1\n" +
+  "Host: api.shop.com\n" +
+  "Content-Type: application/json\n" +
+  "Content-Length: " + body.length + "\n" +
+  "\n" +
+  body;
+
+console.log(request);
+
+// URL parts, using the built-in URL class
+const url = new URL("https://api.shop.com:8443/api/products?category=books&amp;page=2#top");
+console.log({ protocol: url.protocol, host: url.hostname, port: url.port,
+              path: url.pathname, page: url.searchParams.get("page") });</code></pre>
+
+      <div class="callout note"><span class="callout-title">See real requests</span>Open DevTools → <b>Network</b> tab and reload any page. Click a row to see its method, status, request headers, response headers and body. This is the #1 tool for debugging API code.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>HTTP = request (method + URL + headers + body) → response (status + headers + body).</li>
+          <li>Methods: <code>GET</code> read, <code>POST</code> create, <code>PUT/PATCH</code> update, <code>DELETE</code> remove.</li>
+          <li>Status: <b>2xx</b> ok, <b>3xx</b> redirect, <b>4xx</b> client mistake, <b>5xx</b> server problem.</li>
+          <li>Bodies are usually JSON text; set <code>Content-Type: application/json</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. FETCH
+           ====================================================== -->
+      <h2 id="fetch"><span class="sec-num">12</span> Fetch API</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>fetch(url, options)</code> sends an HTTP request and returns a <b>promise</b> of a <b>Response</b> object. The response body is read with another promise: <code>await response.json()</code> for JSON, or <code>await response.text()</code> for plain text. It's built into every modern browser and into Node.js 18+.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="fetch takes two awaits: one for the response headers, one for the body">
+          <g class="c-blue"><rect class="d-tint" x="10" y="50" width="160" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="90" y="85">fetch(url)</text>
+          <g class="c-yellow"><rect class="d-tint" x="230" y="50" width="190" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="325" y="76">Response</text>
+          <text class="d-muted d-center" x="325" y="96">status, ok, headers</text>
+          <g class="c-green"><rect class="d-tint" x="490" y="50" width="250" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="615" y="76">your data</text>
+          <text class="d-muted d-center" x="615" y="96">an object or array</text>
+          <path class="d-line d-arrow" d="M172,80 L226,80"/>
+          <path class="d-line d-arrow" d="M422,80 L486,80"/>
+          <text class="d-muted d-center" x="199" y="40">await #1</text>
+          <text class="d-muted d-center" x="454" y="40">await #2</text>
+          <text class="d-mono d-center" x="454" y="136">res.json()</text>
+          <text class="d-text" x="10" y="160">The headers arrive first, the body can still be downloading. That's why there are 2 awaits.</text>
+        </svg>
+        <figcaption><b>Two</b> steps: first the response (status and headers), then the body.</figcaption>
+      </figure>
+
+      <h3>A fake server for our examples</h3>
+      <p>So that every example works offline and always gives the same answer, the boxes below use a small <code>fakeFetch</code> function. It behaves like the real <code>fetch</code>: it waits a little and returns a real <code>Response</code> object. In your own projects, just write <code>fetch</code>.</p>
+
+<pre data-run data-title="fetch-get.js"><code>// ---- fake server (pretend this is the internet) ----
+const db = { 1: { id: 1, name: "Asha", city: "Delhi" }, 2: { id: 2, name: "Ravi", city: "Pune" } };
+function fakeFetch(url) {
+  return new Promise((resolve) => setTimeout(() => {
+    const id = url.split("/").pop();
+    const user = db[id];
+    resolve(user
+      ? new Response(JSON.stringify(user), { status: 200, headers: { "Content-Type": "application/json" } })
+      : new Response(JSON.stringify({ error: "User not found" }), { status: 404 }));
+  }, 100));
+}
+// ----------------------------------------------------
+
+(async () => {
+  const res = await fakeFetch("/api/users/1");       // await #1: the Response
+  console.log("status:", res.status, res.statusText || "", "ok:", res.ok);
+  console.log("type:", res.headers.get("Content-Type"));
+
+  const user = await res.json();                      // await #2: the body
+  console.log("Hello,", user.name, "from", user.city);
+})();</code></pre>
+
+      <h3>The big trap: fetch does NOT reject on 404 or 500</h3>
+      <p>This surprises everyone. <code>fetch</code> only rejects when the request <b>could not happen at all</b>: no internet, a wrong domain, a blocked request (CORS, <a href="07-browser-apis.html#cors">Chapter 7</a>) or an abort. A <b>404</b> or a <b>500</b> is still a valid HTTP <b>answer</b>, so the promise <b>fulfills</b>. You must check <code>response.ok</code> (true for status 200–299) yourself.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ No ok check</span>
+<pre data-title="no-ok-check.js"><code>const res = await fetch("/api/users/99");
+const user = await res.json();
+// user is { error: "User not found" }
+console.log(user.name.toUpperCase());
+// 💥 TypeError: Cannot read
+//    properties of undefined</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Check response.ok</span>
+<pre data-title="ok-check.js"><code>const res = await fetch("/api/users/99");
+if (!res.ok) {
+  throw new Error(`HTTP ${res.status}`);
+}
+const user = await res.json();
+console.log(user.name.toUpperCase());</code></pre>
+        </div>
+      </div>
+
+      <p>Because you write this check every time, wrap it in a small helper:</p>
+
+<pre data-run data-title="get-json-helper.js"><code>const db = { 1: { id: 1, name: "Asha" } };
+function fakeFetch(url) {
+  return new Promise((resolve, reject) => setTimeout(() => {
+    if (url.startsWith("https://no-internet")) return reject(new TypeError("Failed to fetch"));
+    const user = db[url.split("/").pop()];
+    resolve(user ? new Response(JSON.stringify(user), { status: 200 })
+                 : new Response("Not Found", { status: 404 }));
+  }, 80));
+}
+
+// ✅ the helper you will write in every project
+async function getJSON(url) {
+  const res = await fakeFetch(url);           // rejects only on network errors
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} for ${url}`);
+  }
+  return res.json();
+}
+
+(async () => {
+  for (const url of ["/api/users/1", "/api/users/99", "https://no-internet/api/users/1"]) {
+    try {
+      const user = await getJSON(url);
+      console.log("✅", user.name);
+    } catch (err) {
+      console.log("❌", err.name + ":", err.message);
+    }
+  }
+})();</code></pre>
+
+      <h3>Sending data: POST with a JSON body</h3>
+      <p>Pass a second argument: an <b>options</b> object with <code>method</code>, <code>headers</code> and <code>body</code>. The body must be a <b>string</b>, so use <code>JSON.stringify</code>.</p>
+
+<pre data-run data-title="fetch-post.js"><code>let nextId = 100;
+function fakeFetch(url, options = {}) {
+  return new Promise((resolve) => setTimeout(() => {
+    console.log(`[server] got ${options.method || "GET"} ${url}`, options.headers);
+    const data = JSON.parse(options.body);
+    if (!data.title) return resolve(new Response(JSON.stringify({ error: "title is required" }), { status: 400 }));
+    resolve(new Response(JSON.stringify({ id: nextId++, ...data }), { status: 201 }));
+  }, 100));
+}
+
+async function createTodo(title) {
+  const res = await fakeFetch("/api/todos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, done: false }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(`${res.status}: ${data.error}`);
+  return data;
+}
+
+(async () => {
+  console.log("created:", await createTodo("Learn fetch"));
+  try {
+    await createTodo("");
+  } catch (e) {
+    console.log("❌", e.message);
+  }
+})();</code></pre>
+
+      <h3>The Response object</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Property / method</th><th>What it gives you</th></tr>
+        <tr><td><code>res.ok</code></td><td><code>true</code> if status is 200–299</td></tr>
+        <tr><td><code>res.status</code>, <code>res.statusText</code></td><td><code>404</code>, <code>"Not Found"</code></td></tr>
+        <tr><td><code>res.headers.get("Content-Type")</code></td><td>One response header</td></tr>
+        <tr><td><code>await res.json()</code></td><td>Body parsed as JSON (rejects if it isn't valid JSON)</td></tr>
+        <tr><td><code>await res.text()</code></td><td>Body as a string</td></tr>
+        <tr><td><code>await res.blob()</code></td><td>Body as binary data, e.g. an image (<a href="10-extras.html#file-blob">Chapter 10</a>)</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">The body can be read only once</span>After <code>await res.json()</code>, calling <code>res.text()</code> on the same response throws <code>TypeError: Body is unusable</code>. Read it once, save it in a variable.</div>
+
+      <h3>Try it with a real server (needs internet)</h3>
+      <p>This box uses the real <code>fetch</code> and the free test API <b>jsonplaceholder.typicode.com</b>. It works only when you are online.</p>
+
+<pre data-run data-node-skip data-title="real-fetch.js"><code>(async () => {
+  try {
+    const res = await fetch("https://jsonplaceholder.typicode.com/todos?_limit=3");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const todos = await res.json();
+    for (const t of todos) console.log(t.completed ? "✅" : "⬜", t.title);
+  } catch (err) {
+    console.error("Could not load (are you offline?):", err.message);
+  }
+})();</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>const res = await fetch(url)</code>, then <code>await res.json()</code>: two awaits.</li>
+          <li><code>fetch</code> rejects only on <b>network failure</b>. Always check <code>res.ok</code> for HTTP errors.</li>
+          <li>POST: <code>{ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }</code>.</li>
+          <li>Wrap the pattern in a <code>getJSON</code> helper and reuse it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. ABORT
+           ====================================================== -->
+      <h2 id="abort"><span class="sec-num">13</span> AbortController and Timeouts</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>AbortController</b> is a remote control with one button: <b>"stop"</b>. You give its <code>signal</code> to <code>fetch</code> (or to your own async code). When you call <code>controller.abort()</code>, the request is cancelled and its promise rejects with an <code>AbortError</code>.</p>
+      </div>
+
+      <p>Why cancel? The user typed a new search before the old one finished. The user left the page. The server is too slow and you'd rather show an error than wait forever. (By default <code>fetch</code> has <b>no timeout</b>: it can wait for minutes.)</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="The controller owns a signal; fetch listens to the signal; abort cancels the fetch">
+          <g class="c-purple"><rect class="d-tint" x="20" y="40" width="200" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="120" y="68">🎮 AbortController</text>
+          <text class="d-mono d-center" x="120" y="96">.signal</text>
+          <text class="d-mono d-center" x="120" y="124">.abort(reason)</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="290" y="60" width="160" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="370" y="90">📡 signal</text>
+          <text class="d-muted d-center" x="370" y="112">aborted: false → true</text>
+
+          <g class="c-blue"><rect class="d-tint" x="520" y="20" width="220" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="630" y="55">fetch(url, { signal })</text>
+          <g class="c-red"><rect class="d-tint" x="520" y="110" width="220" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="630" y="136">❌ rejects</text>
+          <text class="d-mono d-center" x="630" y="156">AbortError</text>
+
+          <path class="d-line d-arrow" d="M222,95 L286,95"/>
+          <path class="d-line d-arrow" d="M452,85 L516,55"/>
+          <path class="d-line d-arrow" d="M630,82 L630,106"/>
+          <text class="d-muted" x="640" y="100">on abort()</text>
+          <text class="d-muted" x="20" y="190">One controller → one signal → can be given to many fetches at once.</text>
+        </svg>
+        <figcaption>The <b>controller</b> presses the button; the <b>signal</b> carries the message to everyone listening.</figcaption>
+      </figure>
+
+<pre data-run data-title="abort-basic.js"><code>// fake fetch that respects the signal, like the real one
+function fakeFetch(url, { signal } = {}) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(new Response(`data from ${url}`)), 500);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);               // an AbortError (DOMException)
+    });
+  });
+}
+
+const controller = new AbortController();
+
+fakeFetch("/api/slow-report", { signal: controller.signal })
+  .then((res) => res.text())
+  .then((text) => console.log("✅", text))
+  .catch((err) => {
+    if (err.name === "AbortError") console.log("🛑 request was cancelled");
+    else console.log("❌ real error:", err.message);
+  });
+
+setTimeout(() => controller.abort(), 150);   // user clicked "Cancel"</code></pre>
+
+      <h3>Timeouts: AbortSignal.timeout(ms)</h3>
+      <p>For "give up after N milliseconds", you don't even need a controller. <code>AbortSignal.timeout(ms)</code> makes a signal that aborts by itself. Its error name is <code>"TimeoutError"</code>, so you can tell a timeout apart from a user cancel.</p>
+
+<pre data-run data-title="abort-timeout.js"><code>function fakeFetch(url, { signal } = {}, ms = 400) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => resolve(new Response("ok: " + url)), ms);
+    signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); });
+  });
+}
+
+(async () => {
+  for (const [url, serverTime] of [["/fast", 50], ["/slow", 400]]) {
+    try {
+      const res = await fakeFetch(url, { signal: AbortSignal.timeout(200) }, serverTime);
+      console.log("✅", await res.text());
+    } catch (err) {
+      console.log(`⏱ ${url}:`, err.name);   // TimeoutError
+    }
+  }
+})();</code></pre>
+
+      <h3>Combining signals: AbortSignal.any</h3>
+      <p>Want "cancel when the user clicks Stop <b>or</b> after 5 seconds"? <code>AbortSignal.any([a, b])</code> makes a signal that aborts when <b>any</b> of the given signals aborts.</p>
+
+<pre data-run data-title="abort-any.js"><code>const userStop = new AbortController();
+const signal = AbortSignal.any([userStop.signal, AbortSignal.timeout(1000)]);
+
+signal.addEventListener("abort", () => {
+  console.log("aborted because:", signal.reason.name);
+});
+
+setTimeout(() => userStop.abort(), 100);   // the user wins the race this time</code></pre>
+
+      <h3>Real-world use: cancel the old search</h3>
+      <p>In a search box, every key press starts a new request. Old answers can arrive <b>after</b> new ones and show the wrong results. The fix: abort the previous request before starting the next.</p>
+
+<pre data-run data-title="cancel-old-search.js"><code>function fakeSearch(q, { signal }) {
+  const ms = 300 - q.length * 60;           // shorter queries are slower here
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => resolve(`results for "${q}"`), ms);
+    signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); });
+  });
+}
+
+let current = null;
+async function search(q) {
+  current?.abort();                          // stop the old request
+  current = new AbortController();
+  try {
+    const result = await fakeSearch(q, { signal: current.signal });
+    console.log("show:", result);
+  } catch (err) {
+    if (err.name !== "AbortError") throw err;
+    console.log(`(cancelled "${q}")`);
+  }
+}
+
+search("j");
+setTimeout(() => search("ja"), 30);
+setTimeout(() => search("jav"), 60);         // only this one is shown</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Signals work beyond fetch</span><code>addEventListener(type, fn, { signal })</code> removes the listener when the signal aborts. Many Node.js APIs also accept a <code>signal</code>. One controller can clean up a whole feature at once.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>const c = new AbortController()</code> → pass <code>c.signal</code> → call <code>c.abort()</code> to cancel.</li>
+          <li>An aborted fetch rejects with <code>err.name === "AbortError"</code>; ignore it quietly in most UIs.</li>
+          <li><code>AbortSignal.timeout(ms)</code> gives a timeout (<code>"TimeoutError"</code>); <code>AbortSignal.any([...])</code> combines signals.</li>
+          <li>Cancel the old request when a newer one replaces it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. ASYNC PATTERNS
+           ====================================================== -->
+      <h2 id="async-patterns"><span class="sec-num">14</span> Async Patterns: sequential vs parallel, retry, loading states <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Now that you know the tools, here are the <b>recipes</b> that real apps use every day: run jobs one by one or all together, try again when a request fails, limit how many requests run at once, and show the user a clear <b>loading / error / success</b> state.</p>
+      </div>
+
+      <h3>Pattern 1: sequential vs parallel</h3>
+      <p>If job B <b>needs</b> the result of job A, run them one after another (<b>sequential</b>). If they don't depend on each other, start them all at once (<b>parallel</b>) and wait for all with <code>Promise.all</code>. Parallel is often much faster.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Sequential jobs add up their times; parallel jobs take as long as the slowest">
+          <text class="d-strong" x="20" y="30">Sequential: 300 + 200 + 100 = 600 ms</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="42" width="300" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="170" y="62">user (300)</text>
+          <g class="c-purple"><rect class="d-tint" x="320" y="42" width="200" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="420" y="62">posts (200)</text>
+          <g class="c-orange"><rect class="d-tint" x="520" y="42" width="100" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="570" y="62">likes</text>
+
+          <text class="d-strong" x="20" y="116">Parallel: max(300, 200, 100) = 300 ms</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="128" width="300" height="26" rx="6"/></g>
+          <text class="d-text d-center" x="170" y="146">user (300)</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="158" width="200" height="26" rx="6"/></g>
+          <text class="d-text d-center" x="120" y="176">posts (200)</text>
+          <g class="c-orange"><rect class="d-tint" x="20" y="188" width="100" height="26" rx="6"/></g>
+          <text class="d-text d-center" x="70" y="206">likes</text>
+
+          <path class="d-line d-dash" d="M320,120 L320,222"/>
+          <path class="d-line d-dash" d="M620,34 L620,80"/>
+          <text class="d-muted" x="630" y="62">done</text>
+          <text class="d-muted" x="330" y="176">done: 2× faster ⚡</text>
+        </svg>
+        <figcaption>Independent jobs should run <b>together</b>. Total time drops from the <b>sum</b> to the <b>slowest</b> job.</figcaption>
+      </figure>
+
+<pre data-run data-title="sequential-vs-parallel.js"><code>const delay = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const getUser  = () => delay(300, "user");
+const getPosts = () => delay(200, "posts");
+const getLikes = () => delay(100, "likes");
+
+(async () => {
+  let t = Date.now();
+  const u = await getUser();          // wait...
+  const p = await getPosts();         // ...then wait...
+  const l = await getLikes();         // ...then wait
+  console.log("sequential:", Date.now() - t, "ms", [u, p, l]);
+
+  t = Date.now();
+  const [u2, p2, l2] = await Promise.all([getUser(), getPosts(), getLikes()]);
+  console.log("parallel:  ", Date.now() - t, "ms", [u2, p2, l2]);
+})();</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The trick: start first, await later</span>A promise starts its work the moment you <b>call</b> the function, not when you <code>await</code> it. So <code>const a = getUser(); const b = getPosts();</code> starts both right away; then <code>await a; await b;</code> also runs them in parallel. <code>Promise.all</code> is just the cleanest way to write it.</div>
+
+      <h3>Pattern 2: retry with backoff</h3>
+      <p>Networks fail sometimes. A <b>retry</b> tries again a few times. <b>Backoff</b> means waiting a bit <b>longer</b> after each failure (100 ms, 200 ms, 400 ms…), so a struggling server gets time to recover. Only retry errors that might be <b>temporary</b> (network errors, 5xx, 429), never a 4xx like 404.</p>
+
+<pre data-run data-title="retry-backoff.js"><code>const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function retry(task, { retries = 3, baseDelay = 100 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await task(attempt);                    // success → done
+    } catch (err) {
+      if (attempt > retries || err.retry === false) throw err;   // give up
+      const wait = baseDelay * 2 ** (attempt - 1);   // 100, 200, 400 …
+      console.log(`  attempt ${attempt} failed (${err.message}), retrying in ${wait} ms`);
+      await sleep(wait);
+    }
+  }
+}
+
+// a flaky server: fails twice, then works
+let calls = 0;
+async function flakyRequest() {
+  calls++;
+  if (calls &lt; 3) throw new Error("503 Service Unavailable");
+  return "📦 data";
+}
+
+(async () => {
+  const data = await retry(flakyRequest);
+  console.log("✅ got", data, "after", calls, "calls");
+
+  try {
+    await retry(async () => { const e = new Error("404 Not Found"); e.retry = false; throw e; });
+  } catch (err) {
+    console.log("❌ not retried:", err.message);
+  }
+})();</code></pre>
+
+      <h3>Pattern 3: loading, error and success states</h3>
+      <p>The user should <b>always</b> know what is happening. Every async UI has (at least) these states. Keep the current state in one variable and draw the screen from it:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="State machine: idle to loading, loading to success or error, error back to loading on retry">
+          <g class="c-blue"><rect class="d-tint" x="20" y="70" width="120" height="56" rx="12"/></g>
+          <text class="d-strong d-center" x="80" y="104">idle</text>
+          <g class="c-yellow"><rect class="d-tint" x="240" y="70" width="140" height="56" rx="12"/></g>
+          <text class="d-strong d-center" x="310" y="96">⏳ loading</text>
+          <text class="d-muted d-center" x="310" y="114">show spinner</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="10" width="190" height="56" rx="12"/></g>
+          <text class="d-strong d-center" x="635" y="36">✅ success</text>
+          <text class="d-muted d-center" x="635" y="54">show data (or "empty")</text>
+          <g class="c-red"><rect class="d-tint" x="540" y="130" width="190" height="56" rx="12"/></g>
+          <text class="d-strong d-center" x="635" y="156">❌ error</text>
+          <text class="d-muted d-center" x="635" y="174">message + Retry button</text>
+          <path class="d-line d-arrow" d="M142,98 L236,98"/>
+          <text class="d-muted d-center" x="190" y="90">load()</text>
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M382,90 L536,42"/>
+          <path class="d-line" style="stroke:var(--red);marker-end:url(#arrow-red)" d="M382,108 L536,152"/>
+          <path class="d-line d-arrow d-dash" d="M540,176 C 420,200 330,180 312,130"/>
+          <text class="d-muted" x="455" y="168">Retry</text>
+        </svg>
+        <figcaption>A simple <b>state machine</b>: the screen always shows exactly one state.</figcaption>
+      </figure>
+
+      <div id="async-demo-box" style="border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin:12px 0;min-height:44px;font-weight:600">Click ▶ Run below. This box is real page content.</div>
+
+<pre data-run data-node-skip data-title="loading-states.js"><code>const box = document.getElementById("async-demo-box");
+let tries = 0;
+
+function fakeLoadProducts() {
+  return new Promise((resolve, reject) => setTimeout(() => {
+    tries++;
+    tries % 2 === 1 ? reject(new Error("Network error")) : resolve(["Pen", "Book", "Bag"]);
+  }, 700));
+}
+
+function render(state) {
+  console.log("state →", state.status);
+  if (state.status === "loading") box.textContent = "⏳ Loading products...";
+  if (state.status === "error") {
+    box.textContent = "❌ " + state.error + " ";
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = "Retry";
+    btn.onclick = load;
+    box.append(btn);
+  }
+  if (state.status === "success") box.textContent = "✅ " + state.data.join(", ");
+}
+
+async function load() {
+  render({ status: "loading" });
+  try {
+    const data = await fakeLoadProducts();
+    render({ status: "success", data });
+  } catch (err) {
+    render({ status: "error", error: err.message });
+  }
+}
+
+load();   // the 1st try fails on purpose; click Retry in the box above</code></pre>
+
+      <h3>Pattern 4: limit how many run at once</h3>
+      <p>Uploading 100 photos with <code>Promise.all</code> would start 100 requests at once. Browsers and servers don't like that. A <b>concurrency limit</b> runs at most N jobs at the same time: when one finishes, the next one starts.</p>
+
+<pre data-run data-title="concurrency-limit.js"><code>const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runWithLimit(tasks, limit) {
+  const results = [];
+  let next = 0;                                   // index of the next task to start
+
+  async function worker(name) {
+    while (next &lt; tasks.length) {
+      const i = next++;                           // take a task (safe: JS is single-threaded)
+      console.log(`${name} starts task ${i}`);
+      results[i] = await tasks[i]();
+    }
+  }
+
+  const workers = Array.from({ length: limit }, (_, k) => worker("worker" + (k + 1)));
+  await Promise.all(workers);
+  return results;
+}
+
+const tasks = [120, 60, 90, 30, 60].map((ms, i) => async () => { await sleep(ms); return `photo${i}.jpg`; });
+
+(async () => {
+  const t = Date.now();
+  const uploaded = await runWithLimit(tasks, 2);  // at most 2 at a time
+  console.log(uploaded, "in", Date.now() - t, "ms");
+})();</code></pre>
+
+      <div class="callout note"><span class="callout-title">Two more patterns you'll meet</span><b>Debounce</b> (wait until the user stops typing before searching) is in <a href="05-dom.html#debounce-throttle">Chapter 5</a>. <b>Caching</b> a promise (so two parts of the page asking for the same data share one request) is just memoization (<a href="02-functions.html#memoization">Chapter 2</a>) of a function that returns a promise.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Dependent jobs → sequential <code>await</code>s. Independent jobs → <code>Promise.all</code> (parallel).</li>
+          <li>Retry only temporary errors, with growing waits (backoff) and a maximum number of tries.</li>
+          <li>Model the UI as states: <b>idle → loading → success / error</b>; always offer "Retry" on error.</li>
+          <li>Limit concurrency when you have many jobs: N workers pulling from one list.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">15</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>⏱ Timers</h4>
+<pre><code>const id = setTimeout(fn, 500);
+clearTimeout(id);
+const iv = setInterval(fn, 1000);
+clearInterval(iv);
+// delay is a MINIMUM; 0 = after current code</code></pre></div>
+        <div class="card"><h4>🔄 Event loop order</h4><ul>
+          <li>1. all sync code (call stack)</li>
+          <li>2. <b>all</b> microtasks: <code>.then</code>, <code>await</code>, <code>queueMicrotask</code></li>
+          <li>3. maybe paint</li>
+          <li>4. <b>one</b> task: timer, click, I/O → back to 2</li>
+        </ul></div>
+        <div class="card"><h4>🤝 Make a promise</h4>
+<pre><code>new Promise((resolve, reject) => {
+  ok ? resolve(value) : reject(new Error("x"));
+});
+Promise.resolve(v)   Promise.reject(err)
+const sleep = (ms) =>
+  new Promise((r) => setTimeout(r, ms));</code></pre></div>
+        <div class="card"><h4>⛓ Chains</h4>
+<pre><code>p.then((v) => next(v))   // RETURN promises!
+ .then((v) => v * 2)
+ .catch((err) => fallback)
+ .finally(() => cleanup());</code></pre></div>
+        <div class="card"><h4>👥 Many promises</h4><ul>
+          <li><code>all</code> → all values, or first error</li>
+          <li><code>allSettled</code> → every {status, value/reason}</li>
+          <li><code>race</code> → first to settle</li>
+          <li><code>any</code> → first success (AggregateError)</li>
+          <li><code>withResolvers()</code> → {promise, resolve, reject}</li>
+        </ul></div>
+        <div class="card"><h4>✨ async / await</h4>
+<pre><code>async function load() {
+  try {
+    const a = await getA();
+    const [b, c] = await Promise.all([getB(), getC()]);
+  } catch (err) { … } finally { … }
+}
+(async () => { await load(); })();</code></pre></div>
+        <div class="card"><h4>🌐 fetch</h4>
+<pre><code>const res = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(data),
+  signal: AbortSignal.timeout(5000),
+});
+if (!res.ok) throw new Error("HTTP " + res.status);
+const json = await res.json();</code></pre></div>
+        <div class="card"><h4>📮 HTTP</h4><ul>
+          <li>GET read · POST create · PUT/PATCH update · DELETE remove</li>
+          <li>2xx ok · 3xx redirect · 4xx your mistake · 5xx server problem</li>
+          <li>401 not logged in · 403 not allowed · 404 not found · 429 slow down</li>
+        </ul></div>
+        <div class="card"><h4>🛑 Cancel</h4>
+<pre><code>const c = new AbortController();
+fetch(url, { signal: c.signal });
+c.abort();          // → AbortError
+AbortSignal.timeout(3000)   // TimeoutError
+AbortSignal.any([s1, s2])</code></pre></div>
+        <div class="card"><h4>🐞 Common bugs</h4><ul>
+          <li>No <code>return</code> inside <code>.then</code></li>
+          <li>Forgot <code>await</code> → got a Promise</li>
+          <li>No <code>res.ok</code> check</li>
+          <li><code>await</code> inside <code>forEach</code> doesn't wait</li>
+          <li>Sequential awaits for independent jobs (slow)</li>
+          <li>No <code>.catch</code> → unhandled rejection</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">16</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does this print? <code>setTimeout(() =&gt; log("A"), 0); log("B");</code></p>
+          <div class="opts">
+            <button class="opt">A, B</button>
+            <button class="opt" data-correct>B, A</button>
+            <button class="opt">Only B</button>
+            <button class="opt">It depends on the computer speed</button>
+          </div>
+          <div class="explain">A timer callback always waits until the current code has finished and the call stack is empty, even with a 0 ms delay. So B is printed first, every time.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which runs first after the script ends: a <code>.then</code> callback or a <code>setTimeout(fn, 0)</code> callback?</p>
+          <div class="opts">
+            <button class="opt" data-correct>The <code>.then</code> callback (microtask)</button>
+            <button class="opt">The <code>setTimeout</code> callback (it was scheduled with 0 ms)</button>
+            <button class="opt">Whichever was written first</button>
+            <button class="opt">They run at the same time</button>
+          </div>
+          <div class="explain">Promise callbacks are <b>microtasks</b>. The event loop empties the whole microtask queue before it takes the next task (the timer callback).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A promise was fulfilled with 5. Later, the code calls <code>reject(new Error("x"))</code>. What is the promise's state now?</p>
+          <div class="opts">
+            <button class="opt">Rejected</button>
+            <button class="opt" data-correct>Still fulfilled with 5</button>
+            <button class="opt">Pending again</button>
+            <button class="opt">It throws a TypeError</button>
+          </div>
+          <div class="explain">A promise settles only <b>once</b>. Every later <code>resolve</code> or <code>reject</code> call is ignored.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In a <code>.then</code> step you call <code>saveUser(u)</code> (which returns a promise) but forget <code>return</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">The chain still waits for saveUser</button>
+            <button class="opt" data-correct>The next <code>.then</code> runs right away with <code>undefined</code>, and errors from saveUser are not caught by the chain</button>
+            <button class="opt">A SyntaxError</button>
+            <button class="opt">The chain stops forever</button>
+          </div>
+          <div class="explain">Without <code>return</code>, the chain doesn't know about the inner promise. It moves on immediately with <code>undefined</code>, and a rejection of the inner promise becomes an unhandled rejection.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You need the results of 3 independent requests, and the page is useless if any one fails. Which method?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>Promise.all</code></button>
+            <button class="opt"><code>Promise.allSettled</code></button>
+            <button class="opt"><code>Promise.race</code></button>
+            <button class="opt"><code>Promise.any</code></button>
+          </div>
+          <div class="explain"><code>all</code> gives every value in order, or rejects as soon as one fails. <code>allSettled</code> would be right if partial results were still useful.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does an <code>async</code> function return when its body says <code>return 42</code>?</p>
+          <div class="opts">
+            <button class="opt">The number 42</button>
+            <button class="opt" data-correct>A promise that fulfills with 42</button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">An array <code>[42]</code></button>
+          </div>
+          <div class="explain">An async function <b>always</b> returns a promise. The caller must <code>await</code> it (or use <code>.then</code>) to get 42.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Does <code>await</code> freeze the whole web page while it waits?</p>
+          <div class="opts">
+            <button class="opt">Yes, like a sync loop</button>
+            <button class="opt" data-correct>No, it only pauses the current async function; other code keeps running</button>
+            <button class="opt">Only in Node.js</button>
+            <button class="opt">Only if the promise is slow</button>
+          </div>
+          <div class="explain"><code>await</code> puts a "bookmark" in the function and returns control to the event loop. The rest of the function continues later as a microtask.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>fetch("/api/users/99")</code> gets a <b>404 Not Found</b> answer. What happens to the promise?</p>
+          <div class="opts">
+            <button class="opt">It rejects with a 404 error</button>
+            <button class="opt" data-correct>It fulfills; <code>res.ok</code> is <code>false</code> and <code>res.status</code> is 404</button>
+            <button class="opt">It stays pending</button>
+            <button class="opt">It returns <code>null</code></button>
+          </div>
+          <div class="explain">fetch rejects only when the request fails completely (network error, CORS block, abort). A 404 is a real answer, so you must check <code>res.ok</code> yourself.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which status code means "you are not logged in"?</p>
+          <div class="opts">
+            <button class="opt">200</button>
+            <button class="opt" data-correct>401</button>
+            <button class="opt">404</button>
+            <button class="opt">500</button>
+          </div>
+          <div class="explain"><b>401 Unauthorized</b> means "who are you? log in first". <b>403 Forbidden</b> means "I know who you are, but you may not do this".</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How do you make a fetch give up after 3 seconds?</p>
+          <div class="opts">
+            <button class="opt"><code>fetch(url, { timeout: 3000 })</code></button>
+            <button class="opt" data-correct><code>fetch(url, { signal: AbortSignal.timeout(3000) })</code></button>
+            <button class="opt"><code>setTimeout(fetch, 3000)</code></button>
+            <button class="opt">You can't; fetch always waits</button>
+          </div>
+          <div class="explain">fetch has no <code>timeout</code> option. Pass a signal that aborts by itself after 3000 ms; the promise then rejects with a <code>TimeoutError</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Three independent requests take 300, 200 and 100 ms. About how long do three sequential <code>await</code>s take, and how long does <code>Promise.all</code> take?</p>
+          <div class="opts">
+            <button class="opt">300 ms and 600 ms</button>
+            <button class="opt" data-correct>600 ms and 300 ms</button>
+            <button class="opt">600 ms both</button>
+            <button class="opt">100 ms and 300 ms</button>
+          </div>
+          <div class="explain">Sequential waits add up (300 + 200 + 100). Parallel requests overlap, so the total is the slowest one: 300 ms.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which error is worth retrying automatically?</p>
+          <div class="opts">
+            <button class="opt">400 Bad Request</button>
+            <button class="opt">404 Not Found</button>
+            <button class="opt" data-correct>503 Service Unavailable</button>
+            <button class="opt">403 Forbidden</button>
+          </div>
+          <div class="explain">5xx errors (and 429, network errors) can be temporary, so a retry with backoff may work. 4xx errors mean the request itself is wrong; repeating it gives the same answer.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">17</span> Exercise 1: Weather Dashboard</h2>
+
+      <p>You are building a small weather dashboard that shows 4 cities. The weather server is not perfect: one city is slow, one doesn't exist, and one sometimes crashes. Your dashboard must still show <b>everything that worked</b>, quickly, and explain what didn't. This exercise uses promises, <code>async/await</code>, <code>fetch</code> with <code>res.ok</code>, timeouts and <code>Promise.allSettled</code>.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Write <code>getJSON(url)</code>: call <code>fakeFetch(url, { signal: AbortSignal.timeout(300) })</code>, throw <code>new Error("HTTP " + status)</code> when <code>res.ok</code> is false, else return <code>res.json()</code>.</li>
+          <li>Load <b>all 4 cities in parallel</b> (not one by one) with <code>Promise.allSettled</code>.</li>
+          <li>For each city print one line: <code>✅ Delhi 31°C ☀️</code> or <code>❌ Pune: timed out</code> / <code>❌ Atlantis: HTTP 404</code>. For a timeout, <code>err.name</code> is <code>"TimeoutError"</code>.</li>
+          <li>Print a summary: <code>2/4 loaded in 3xx ms</code>. The total must be close to 300 ms (the timeout), <b>not</b> the sum of all the requests.</li>
+          <li>Bonus: if the server answers 500, retry that city <b>once</b>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="weather-starter.js"><code>// ---------- fake weather server (don't change) ----------
+const weather = { delhi: [31, "☀️"], mumbai: [29, "🌧"], pune: [24, "⛅"] };
+const speed = { delhi: 80, mumbai: 120, pune: 600, atlantis: 50 };
+let mumbaiCalls = 0;
+function fakeFetch(url, { signal } = {}) {
+  const city = url.split("/").pop();
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      if (city === "mumbai" &amp;&amp; ++mumbaiCalls === 1) return resolve(new Response("crash", { status: 500 }));
+      const w = weather[city];
+      resolve(w ? new Response(JSON.stringify({ city, temp: w[0], icon: w[1] }), { status: 200 })
+                : new Response("no such city", { status: 404 }));
+    }, speed[city] ?? 100);
+    signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); });
+  });
+}
+// ---------------------------------------------------------
+
+const cities = ["delhi", "mumbai", "pune", "atlantis"];
+
+// TODO 1: async function getJSON(url) { ... }
+
+// TODO 2: start all 4 requests at once and wait with Promise.allSettled
+
+// TODO 3: print one line per city, then the summary with the time
+
+console.log("Loading", cities.length, "cities...");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="weather-solution.js"><code>// ---------- fake weather server ----------
+const weather = { delhi: [31, "☀️"], mumbai: [29, "🌧"], pune: [24, "⛅"] };
+const speed = { delhi: 80, mumbai: 120, pune: 600, atlantis: 50 };
+let mumbaiCalls = 0;
+function fakeFetch(url, { signal } = {}) {
+  const city = url.split("/").pop();
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      if (city === "mumbai" &amp;&amp; ++mumbaiCalls === 1) return resolve(new Response("crash", { status: 500 }));
+      const w = weather[city];
+      resolve(w ? new Response(JSON.stringify({ city, temp: w[0], icon: w[1] }), { status: 200 })
+                : new Response("no such city", { status: 404 }));
+    }, speed[city] ?? 100);
+    signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); });
+  });
+}
+// ------------------------------------------
+
+const cities = ["delhi", "mumbai", "pune", "atlantis"];
+const nice = (s) => s[0].toUpperCase() + s.slice(1);
+
+// rule 1 (+ bonus: one retry on a 5xx)
+async function getJSON(url, retriesLeft = 1) {
+  const res = await fakeFetch(url, { signal: AbortSignal.timeout(300) });
+  if (res.status >= 500 &amp;&amp; retriesLeft > 0) {
+    console.log(`  (got ${res.status} for ${url}, retrying once)`);
+    return getJSON(url, retriesLeft - 1);
+  }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+function describe(err) {
+  return err.name === "TimeoutError" ? "timed out" : err.message;
+}
+
+(async () => {
+  console.log("Loading", cities.length, "cities...");
+  const t0 = Date.now();
+
+  // rule 2: all requests start NOW, in parallel
+  const results = await Promise.allSettled(cities.map((c) => getJSON("/api/weather/" + c)));
+
+  // rule 3
+  let loaded = 0;
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      loaded++;
+      console.log(`✅ ${nice(r.value.city).padEnd(9)} ${r.value.temp}°C ${r.value.icon}`);
+    } else {
+      console.log(`❌ ${nice(cities[i])}: ${describe(r.reason)}`);
+    }
+  });
+
+  // rule 4
+  console.log(`${loaded}/${cities.length} loaded in ${Date.now() - t0} ms`);
+})();</code></pre>
+          <p><b>Why is it about 300 ms?</b> All four requests run at the same time. Delhi and Atlantis finish fast, Mumbai fails once and is retried (120 + 120 ms), and Pune is cut off by its 300 ms timeout. <code>allSettled</code> waits for the slowest: the timeout.</p>
+          <p><b>Try these changes:</b> replace <code>Promise.allSettled</code> with <code>Promise.all</code> and see the whole dashboard fail because of one city. Change the timeout to <code>700</code>: Pune now loads. Set <code>retriesLeft = 0</code>: Mumbai shows "HTTP 500". Then make it sequential with a <code>for...of</code> loop and compare the total time.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">18</span> Exercise 2: Fix the Old Callback Library</h2>
+
+      <p>Your team uses an old stock-price library written in <b>error-first callback</b> style. It is flaky: sometimes it fails, and it has no timeout. Wrap it in modern promises and make it reliable. This is a very common real-world job.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Write <code>promisify(fn)</code>: it takes a callback-style function and returns a new function that returns a <b>promise</b>. (Hint: <code>(...args) =&gt; new Promise((resolve, reject) =&gt; fn(...args, (err, value) =&gt; …))</code>.)</li>
+          <li>Write <code>withTimeout(promise, ms)</code> using <code>Promise.race</code>: reject with <code>new Error("Timeout")</code> if the promise is too slow.</li>
+          <li>Write <code>retry(task, times)</code> that tries again on failure, waiting 50, 100, 200 ms… between tries.</li>
+          <li>Get the prices of <code>["INFY", "TCS", "WIPRO", "HDFC"]</code> <b>in parallel</b>, each with timeout 250 ms and up to 2 retries. Print each price, or the error for the one that can never work (<code>HDFC</code> is unknown).</li>
+          <li>Print the total time. It should be well under 1 second.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="callback-lib-starter.js"><code>// ---------- the old library (don't change) ----------
+const prices = { INFY: 1520.5, TCS: 3890, WIPRO: 455.25 };
+const calls = {};
+function getQuote(symbol, callback) {
+  calls[symbol] = (calls[symbol] || 0) + 1;
+  const slow = symbol === "WIPRO" &amp;&amp; calls[symbol] === 1;   // first call hangs
+  setTimeout(() => {
+    if (symbol === "TCS" &amp;&amp; calls[symbol] &lt; 3) return callback(new Error("server busy"));
+    if (!(symbol in prices)) return callback(new Error("unknown symbol " + symbol));
+    callback(null, prices[symbol]);
+  }, slow ? 2000 : 60);
+}
+// -----------------------------------------------------
+
+// TODO 1: function promisify(fn) { ... }
+// TODO 2: function withTimeout(promise, ms) { ... }
+// TODO 3: async function retry(task, times) { ... }
+// TODO 4 + 5: load all symbols in parallel, print results and the time
+
+getQuote("INFY", (err, price) => console.log("old style:", err ? err.message : price));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="callback-lib-solution.js"><code>// ---------- the old library ----------
+const prices = { INFY: 1520.5, TCS: 3890, WIPRO: 455.25 };
+const calls = {};
+function getQuote(symbol, callback) {
+  calls[symbol] = (calls[symbol] || 0) + 1;
+  const slow = symbol === "WIPRO" &amp;&amp; calls[symbol] === 1;
+  setTimeout(() => {
+    if (symbol === "TCS" &amp;&amp; calls[symbol] &lt; 3) return callback(new Error("server busy"));
+    if (!(symbol in prices)) return callback(new Error("unknown symbol " + symbol));
+    callback(null, prices[symbol]);
+  }, slow ? 2000 : 60);
+}
+// ---------------------------------------
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// rule 1: callback style → promise style
+function promisify(fn) {
+  return (...args) =>
+    new Promise((resolve, reject) => {
+      fn(...args, (err, value) => (err ? reject(err) : resolve(value)));
+    });
+}
+
+// rule 2: whichever settles first wins
+function withTimeout(promise, ms) {
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error(`Timeout after ${ms} ms`)), ms));
+  return Promise.race([promise, timeout]);
+}
+
+// rule 3: retry with backoff
+async function retry(task, times) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await task();
+    } catch (err) {
+      if (attempt >= times) throw err;
+      const wait = 50 * 2 ** attempt;          // 50, 100, 200 ...
+      console.log(`  retry #${attempt + 1} in ${wait} ms (${err.message})`);
+      await sleep(wait);
+    }
+  }
+}
+
+const getQuoteAsync = promisify(getQuote);
+const symbols = ["INFY", "TCS", "WIPRO", "HDFC"];
+
+(async () => {
+  const t0 = Date.now();
+
+  // rule 4: all symbols in parallel; each one has its own timeout + retries
+  const results = await Promise.allSettled(
+    symbols.map((s) => retry(() => withTimeout(getQuoteAsync(s), 250), 2))
+  );
+
+  results.forEach((r, i) => {
+    const s = symbols[i].padEnd(6);
+    if (r.status === "fulfilled") console.log(`✅ ${s} ₹${r.value.toFixed(2)}`);
+    else console.log(`❌ ${s} ${r.reason.message}`);
+  });
+
+  // rule 5
+  console.log(`done in ${Date.now() - t0} ms, calls made:`, calls);
+})();</code></pre>
+          <p><b>What happened?</b> INFY works first time. TCS fails twice ("server busy") and works on the 3rd try. WIPRO's first call hangs, the 250 ms timeout cuts it off, and the retry works. HDFC fails 3 times (1 try + 2 retries) and reports its error. All four run at the same time, so the total stays around half a second.</p>
+          <p><b>Note:</b> <code>withTimeout</code> with <code>Promise.race</code> stops <b>waiting</b>, but it doesn't stop the slow job itself (the old library has no way to cancel). That's why modern APIs accept an <code>AbortSignal</code>. Node.js even ships a ready-made <code>util.promisify</code>.</p>
+          <p><b>Try these changes:</b> set the retries to <code>1</code> and watch TCS fail. Set the timeout to <code>3000</code>: WIPRO now waits 2 seconds instead of retrying. Load the symbols one by one with <code>for...of</code> + <code>await</code> and compare the time.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 7 – Browser APIs &amp; Security</b> you'll use more of the browser's helpers: smooth animations with <code>requestAnimationFrame</code>, lazy loading with Intersection Observer, heavy work in Web Workers, and two security topics every web developer must know: <b>XSS</b> and <b>CORS</b> (the reason some fetch calls get blocked).</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

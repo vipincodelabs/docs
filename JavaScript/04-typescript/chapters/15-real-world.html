@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>15. Real-World TypeScript — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t15">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 15 — Real-World TypeScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 15 · Part D: Mastering TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Real-World TypeScript</h1>
+      <p class="lead">You now know the language very well. But a real app is not only your code: data arrives from <b>users</b>, from <b>other servers</b>, from a <b>database</b>, and none of it knows about your types. In this chapter you'll learn how TypeScript is used in real projects: checking outside data with <b>Zod</b>, typing <b>fetch</b> and API clients, writing <b>Node.js / Express</b> servers, getting types from your <b>database</b>, writing <b>React</b> components, handling <b>errors</b> with types, <b>moving an old JavaScript project</b> to TypeScript, and <b>testing</b> both code and types.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~4 hrs</span>
+        <span class="pill">📊 Advanced</span>
+        <span class="pill">▶ 20+ runnable examples</span>
+        <span class="pill">🗺️ 9 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Why types can't check data at runtime, and how <b>schemas</b> fix that</li>
+            <li>Zod: one schema gives you a <b>check</b> and a <b>type</b></li>
+            <li>A safe, typed wrapper around <code>fetch</code> and a typed API client</li>
+            <li>Typing Express: <code>req</code>, <code>res</code>, params, body and middleware</li>
+            <li>Types that come from your database schema (Prisma, Drizzle)</li>
+            <li>React with TypeScript: props, state, events, hooks, generic components</li>
+            <li><code>Result</code> types vs exceptions, and when to use each</li>
+            <li>Moving JavaScript to TypeScript step by step, and testing types</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li><code>unknown</code> and narrowing (<a href="02-basic-types.html">Chapter 2</a>, <a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+            <li>Generics (<a href="06-generics.html">Chapter 6</a>)</li>
+            <li>Modules and <code>tsconfig</code> (<a href="07-modules-config.html">Chapter 7</a>)</li>
+            <li>Mapped and conditional types, <code>infer</code> (<a href="14-type-level.html">Chapter 14</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Libraries like Zod, Express and React can't be loaded inside these code boxes. So each section shows the <b>real library code</b> in a box without a ▶ Run button, and then a <b>small hand-made version</b> of the same idea that you <b>can</b> run.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. Click <b>⇄ JS</b> to see the plain JavaScript. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error. Boxes with no ▶ button show real project code that needs <code>npm install</code>.</div>
+
+      <!-- ======================================================
+           1. RUNTIME VALIDATION
+           ====================================================== -->
+      <h2 id="runtime-validation"><span class="sec-num">01</span> Runtime Validation with Zod</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Runtime validation</b> means checking data <b>while the program runs</b>, to be sure it really has the shape your types say. You need it because types are <b>erased</b> (Chapter 1): when the code runs, nothing checks that a JSON response really is a <code>User</code>. A <b>schema</b> is an object that describes a shape and can check a value against it. <b>Zod</b> is the most popular schema library for TypeScript.</p>
+      </div>
+
+      <p>Start with the problem. Here, a server sent us a user with no <code>email</code>. Our type says the email is always there. TypeScript is happy… and the program crashes:</p>
+
+<pre data-run data-title="the-lie.ts"><code>type User = { id: number; name: string; email: string };
+
+// pretend this text came from a server
+const text = '{ "id": 7, "name": "Asha" }';
+
+const user = JSON.parse(text) as User; // "trust me, it's a User"
+
+try {
+  console.log(user.email.toLowerCase()); // no type error… but email is undefined
+} catch (e) {
+  console.log("Crash at runtime:", (e as Error).message);
+}</code></pre>
+
+      <p><code>JSON.parse</code> returns <code>any</code>, and <code>as User</code> is a <b>promise you make</b>, not a check. TypeScript believed you. The rule of real-world TypeScript is simple: <b>data from outside your program is <code>unknown</code> until you check it</b>.</p>
+
+      <h3>The trust boundary</h3>
+      <p>Draw a line around your program. Inside the line, values have correct types, because TypeScript checked all the code there. Outside the line, anything can happen. The place where data <b>crosses</b> the line is the <b>trust boundary</b>. That's the one place where you validate.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Outside data (HTTP, forms, env vars, files, localStorage) is unknown; it passes a schema check at the boundary; inside, the typed core trusts the types">
+          <g class="c-red"><rect class="d-tint" x="20" y="30" width="200" height="240" rx="12"/></g>
+          <text class="d-strong d-center" x="120" y="58">🌍 Outside world</text>
+          <text class="d-mono d-center" x="120" y="92">HTTP responses</text>
+          <text class="d-mono d-center" x="120" y="118">request bodies</text>
+          <text class="d-mono d-center" x="120" y="144">form fields</text>
+          <text class="d-mono d-center" x="120" y="170">process.env</text>
+          <text class="d-mono d-center" x="120" y="196">JSON files</text>
+          <text class="d-mono d-center" x="120" y="222">localStorage</text>
+          <text class="d-muted d-center" x="120" y="254">type: unknown</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="290" y="90" width="180" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="122">🛂 Schema check</text>
+          <text class="d-mono d-center" x="380" y="150">User.parse(data)</text>
+          <text class="d-muted d-center" x="380" y="176">the ONE place</text>
+          <text class="d-muted d-center" x="380" y="194">that validates</text>
+
+          <g class="c-green"><rect class="d-tint" x="540" y="30" width="200" height="240" rx="12"/></g>
+          <text class="d-strong d-center" x="640" y="58">🏠 Typed core</text>
+          <text class="d-text d-center" x="640" y="110">your functions,</text>
+          <text class="d-text d-center" x="640" y="134">classes, services</text>
+          <text class="d-muted d-center" x="640" y="176">types are TRUE here,</text>
+          <text class="d-muted d-center" x="640" y="196">no more checks needed</text>
+          <text class="d-muted d-center" x="640" y="254">type: User</text>
+
+          <path class="d-line d-arrow" d="M220,150 L288,150"/>
+          <path class="d-line d-arrow" d="M470,150 L538,150" style="stroke:var(--green)" marker-end="url(#arrow-green)"/>
+          <path class="d-line d-dash" d="M380,210 L380,262" style="stroke:var(--red)" marker-end="url(#arrow-red)"/>
+          <text class="d-muted d-center" x="380" y="284">bad data → clear error</text>
+          <path class="d-line d-dash" d="M255,20 L255,290"/>
+          <path class="d-line d-dash" d="M505,20 L505,290"/>
+        </svg>
+        <figcaption>Validate <b>once</b>, at the edge. After that, the rest of the code can trust its types completely.</figcaption>
+      </figure>
+
+      <h3>Checking by hand with unknown</h3>
+      <p>You can already do this with what you know: take the data as <code>unknown</code> and narrow it, step by step. It works, but look how long it is for <b>three</b> fields:</p>
+
+<pre data-run data-title="check-by-hand.ts"><code>type User = { id: number; name: string; email: string };
+
+function isUser(data: unknown): data is User {
+  if (typeof data !== "object" || data === null) return false;
+  const d = data as Record&lt;string, unknown&gt;;
+  return typeof d.id === "number"
+    &amp;&amp; typeof d.name === "string"
+    &amp;&amp; typeof d.email === "string";
+}
+
+const raw: unknown = JSON.parse('{ "id": 7, "name": "Asha" }');
+
+if (isUser(raw)) {
+  console.log("Valid user:", raw.email.toLowerCase());
+} else {
+  console.log("Not a valid user, refusing it");
+}</code></pre>
+
+      <p>This has two problems. It is <b>long</b> (imagine 20 fields and nested objects). And the type <code>User</code> and the function <code>isUser</code> are written <b>twice</b>: if you add a field to <code>User</code> and forget <code>isUser</code>, the check silently lies. The type guard says "trust me" again, just one level deeper.</p>
+
+      <h3>The schema idea: one description, two results</h3>
+      <p>A schema library flips it around. You describe the shape <b>once</b>, as a value. From that value you get <b>both</b> a runtime check <b>and</b> the TypeScript type. They can never disagree.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="One schema produces a runtime check (parse) and a static type (z.infer)">
+          <g class="c-purple"><rect class="d-tint" x="20" y="60" width="250" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="145" y="92">const User = z.object({…})</text>
+          <text class="d-muted d-center" x="145" y="118">written ONCE (a value)</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="20" width="320" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="580" y="48">⚙️ runtime check</text>
+          <text class="d-mono d-center" x="580" y="72">User.parse(data) → User or error</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="120" width="320" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="580" y="148">🏷️ static type</text>
+          <text class="d-mono d-center" x="580" y="172">type User = z.infer&lt;typeof User&gt;</text>
+          <path class="d-line d-arrow" d="M270,95 L418,58"/>
+          <path class="d-line d-arrow" d="M270,115 L418,152"/>
+        </svg>
+        <figcaption>The schema is the <b>single source of truth</b>. The type is <b>derived</b> from it, so it can't drift.</figcaption>
+      </figure>
+
+      <p>To see that there's no magic, let's build a <b>tiny</b> schema library ourselves (about 40 lines). It uses the type tools from Chapter 14: <code>infer</code> and a mapped type.</p>
+
+<pre data-run data-title="mini-schema.ts"><code>// A schema knows how to check a value, and carries the type T it checks for.
+type Schema&lt;T&gt; = { parse(input: unknown, path?: string): T };
+
+// Get T out of Schema&lt;T&gt;
+type Infer&lt;S&gt; = S extends Schema&lt;infer T&gt; ? T : never;
+
+class ValidationError extends Error {}
+
+const s = {
+  string(): Schema&lt;string&gt; {
+    return {
+      parse(input, path = "value") {
+        if (typeof input !== "string") throw new ValidationError(`${path}: expected string, got ${typeof input}`);
+        return input;
+      },
+    };
+  },
+  number(): Schema&lt;number&gt; {
+    return {
+      parse(input, path = "value") {
+        if (typeof input !== "number" || Number.isNaN(input)) throw new ValidationError(`${path}: expected number, got ${typeof input}`);
+        return input;
+      },
+    };
+  },
+  // the type of the result is BUILT from the shape: { [K in keyof Shape]: Infer&lt;Shape[K]&gt; }
+  object&lt;Shape extends Record&lt;string, Schema&lt;unknown&gt;&gt;&gt;(shape: Shape): Schema&lt;{ [K in keyof Shape]: Infer&lt;Shape[K]&gt; }&gt; {
+    return {
+      parse(input, path = "value") {
+        if (typeof input !== "object" || input === null) throw new ValidationError(`${path}: expected object`);
+        const out: Record&lt;string, unknown&gt; = {};
+        for (const key in shape) {
+          out[key] = shape[key].parse((input as Record&lt;string, unknown&gt;)[key], `${path}.${key}`);
+        }
+        return out as { [K in keyof Shape]: Infer&lt;Shape[K]&gt; };
+      },
+    };
+  },
+};
+
+// ---- using it ----
+const UserSchema = s.object({ id: s.number(), name: s.string(), email: s.string() });
+type User = Infer&lt;typeof UserSchema&gt;; // { id: number; name: string; email: string }
+
+const good: User = UserSchema.parse(JSON.parse('{ "id": 1, "name": "Ravi", "email": "ravi@x.in" }'));
+console.log("OK:", good.email);
+
+try {
+  UserSchema.parse(JSON.parse('{ "id": 7, "name": "Asha" }'));
+} catch (e) {
+  console.log("Rejected:", (e as Error).message);
+}
+
+const wrong: User = { id: 1, name: "Meera" }; // ❌ the derived type needs email too</code></pre>
+
+      <p>Hover over <code>User</code> in your editor and you'd see the full object type. We never wrote it by hand: it came from the schema. Zod does exactly this, with 100 more features and much better error messages.</p>
+
+      <h3>The real thing: Zod</h3>
+<pre data-title="terminal"><code data-lang="bash">$ npm i zod</code></pre>
+
+<pre data-title="user.schema.ts (Zod 4)"><code>import * as z from "zod";
+
+export const User = z.object({
+  id: z.number().int().positive(),
+  name: z.string().min(1),
+  email: z.email(),                          // Zod 4: string formats are top-level
+  role: z.enum(["admin", "member"]).default("member"),
+  age: z.number().optional(),
+  tags: z.array(z.string()),
+});
+
+// the TypeScript type, derived from the schema
+export type User = z.infer&lt;typeof User&gt;;
+// {
+//   id: number; name: string; email: string;
+//   role: "admin" | "member"; age?: number | undefined; tags: string[];
+// }</code></pre>
+
+      <p>Notice the trick of giving the schema and the type the <b>same name</b> (<code>User</code>). That's allowed because one is a <b>value</b> and one is a <b>type</b> (they live in different worlds, like a class). Many teams write <code>UserSchema</code> for the value instead; both are fine.</p>
+
+      <h3>parse vs safeParse</h3>
+<pre data-title="using the schema"><code>import * as z from "zod";
+import { User } from "./user.schema.ts";
+
+// 1. parse: returns the data, or THROWS a ZodError
+const user = User.parse(await res.json());   // user: User
+
+// 2. safeParse: never throws, returns a result object you must check
+const result = User.safeParse(body);
+if (!result.success) {
+  console.log(z.prettifyError(result.error));
+  // ✖ Invalid input: expected string, received undefined
+  //   → at email
+  return;
+}
+result.data; // User (narrowed by the "success" check)</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>On bad data</th><th>Use it when…</th></tr>
+        <tr><td><code>schema.parse(x)</code></td><td>throws a <code>ZodError</code></td><td>bad data is a real bug and something above will catch it (a config file at startup, an API you control)</td></tr>
+        <tr><td><code>schema.safeParse(x)</code></td><td>returns <code>{ success: false, error }</code></td><td>bad data is <b>expected</b> and you want to answer nicely (a form, a request body: reply <code>400</code>)</td></tr>
+      </table></div>
+
+      <p><code>safeParse</code> returns a <b>discriminated union</b> (Chapter 5): <code>{ success: true; data: T } | { success: false; error: ZodError }</code>. Checking <code>success</code> narrows it. You'll build the same idea yourself in section 6 (Result types).</p>
+
+      <h3>More Zod you'll use every week</h3>
+<pre data-title="zod-tour.ts"><code>import * as z from "zod";
+import { User } from "./user.schema.ts";
+
+// coerce: turn "42" (from a URL or a form) into 42 before checking
+const Page = z.object({ page: z.coerce.number().int().min(1).default(1) });
+Page.parse({ page: "3" }); // { page: 3 }
+
+// transform: input type and output type are different
+const Trimmed = z.string().transform((s) =&gt; s.trim());
+type In = z.input&lt;typeof Trimmed&gt;;   // string
+type Out = z.output&lt;typeof Trimmed&gt;; // string (z.infer is the same as z.output)
+
+const CsvTags = z.string().transform((s) =&gt; s.split(","));
+type Tags = z.infer&lt;typeof CsvTags&gt;; // string[]
+
+// discriminated unions (Chapter 5) as a schema
+const Shape = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("circle"), radius: z.number() }),
+  z.object({ kind: z.literal("square"), side: z.number() }),
+]);
+type Shape = z.infer&lt;typeof Shape&gt;;
+
+// reuse and change schemas like utility types (Chapter 14)
+const NewUser = User.omit({ id: true });        // like Omit&lt;User, "id"&gt;
+const UserPatch = User.partial();               // like Partial&lt;User&gt;
+
+// custom messages and custom rules
+const Password = z.string()
+  .min(8, { error: "At least 8 characters" })
+  .refine((p) =&gt; /\d/.test(p), { error: "Needs a digit" });</code></pre>
+
+      <h3>Validate your environment variables too</h3>
+      <p><code>process.env.PORT</code> is <code>string | undefined</code>, and a missing variable usually breaks the app far away from the real cause. Check all of them <b>once, at startup</b>, and crash early with a clear message:</p>
+
+<pre data-title="env.ts"><code>import * as z from "zod";
+
+const Env = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]),
+  PORT: z.coerce.number().default(3000),
+  DATABASE_URL: z.url(),
+});
+
+export const env = Env.parse(process.env);
+// env.PORT is a number, env.DATABASE_URL is a string, guaranteed.
+// A missing DATABASE_URL stops the app at startup with a clear message.</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Other schema libraries</span><b>Valibot</b> does the same job with a smaller bundle (good for browsers): <code>v.parse(v.object({ name: v.string() }), data)</code>. <b>ArkType</b> uses a TypeScript-like syntax in strings. Zod, Valibot and ArkType all follow <b>Standard Schema</b>, a shared interface, so many tools (form libraries, tRPC, Hono) accept any of them. Learn Zod first; the ideas carry over.</div>
+
+      <div class="callout warn"><span class="callout-title">Don't validate everywhere</span>Validate at the <b>boundary</b> and nowhere else. If a function inside your app receives a <code>User</code>, it should <b>trust</b> the type. Checking again and again inside the core makes code slow and noisy, and says "I don't trust my own types".</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Types are erased. <code>as User</code> on outside data is a <b>promise</b>, not a check.</li>
+          <li>Treat all outside data as <code>unknown</code> and check it at the <b>trust boundary</b>.</li>
+          <li>A schema gives you <b>both</b> a runtime check and a type: <code>type User = z.infer&lt;typeof User&gt;</code>.</li>
+          <li><code>parse</code> throws, <code>safeParse</code> returns a union you narrow with <code>success</code>.</li>
+          <li>Validate request bodies, API responses, env vars, files and <code>localStorage</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. TYPED FETCH
+           ====================================================== -->
+      <h2 id="typed-fetch"><span class="sec-num">02</span> Typing fetch and API Clients</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>fetch</code> is the built-in function that asks a server for data. An <b>API client</b> is a small module that wraps <code>fetch</code> and gives the rest of your app nice, typed functions like <code>getUser(id)</code>, so no other file has to deal with URLs, status codes or JSON.</p>
+      </div>
+
+      <p>Out of the box, <code>fetch</code> gives you a <code>Response</code>, and <code>res.json()</code> returns <code>Promise&lt;any&gt;</code>. <code>any</code> switches the checker off, so the most dangerous data in your app is the least checked. A very common "fix" is a generic helper. It <b>looks</b> typed, but it is the same lie as <code>as User</code>, hidden inside a function:</p>
+
+<pre data-run data-title="generic-lie.ts"><code>type User = { id: number; name: string };
+
+// a fake server, so this box works offline (it returns real Response objects)
+async function fakeFetch(url: string): Promise&lt;Response&gt; {
+  const json = (body: unknown, status = 200) =&gt;
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  if (url === "/api/users/1") return json({ id: 1, name: "Asha" });
+  if (url === "/api/users/2") return json({ id: "two", name: "Ravi" }); // a buggy server
+  return json({ error: "Not found" }, 404);
+}
+
+// ⚠️ looks safe, isn't: T is only a guess
+async function getJson&lt;T&gt;(url: string): Promise&lt;T&gt; {
+  const res = await fakeFetch(url);
+  return res.json(); // any → T, nothing checked
+}
+
+const a = await getJson&lt;User&gt;("/api/users/1");
+console.log(a.id.toFixed(1)); // fine
+
+try {
+  const b = await getJson&lt;User&gt;("/api/users/2");
+  console.log(b.id.toFixed(1)); // "two".toFixed → crash
+} catch (e) {
+  console.log("Crash:", (e as Error).message);
+}
+
+const c = await getJson&lt;User&gt;("/api/users/99");
+console.log("404 response, but typed as User:", c); // { error: "Not found" }</code></pre>
+
+      <p>Two bugs in one helper. First, nothing checks the shape. Second, <b><code>fetch</code> does not throw on <code>404</code> or <code>500</code></b>: it only throws when the network fails. An error page comes back as a "successful" <code>Response</code>, and we typed the error body as a <code>User</code>.</p>
+
+      <h3>A safe fetch helper in three steps</h3>
+      <ol class="steps">
+        <li><strong>Check the status</strong>If <code>!res.ok</code>, throw an <code>HttpError</code> that keeps the status code.</li>
+        <li><strong>Read as unknown</strong><code>const data: unknown = await res.json()</code>. No <code>any</code>, no guessing.</li>
+        <li><strong>Validate with a schema</strong>The caller passes a schema (or a parse function). <code>T</code> is <b>inferred from it</b>, never written by hand.</li>
+      </ol>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="fetchJson: fetch, then check res.ok, then read unknown JSON, then schema.parse, giving a typed T">
+          <g class="c-blue"><rect class="d-tint" x="10" y="60" width="140" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="80" y="90">fetch(url)</text>
+          <text class="d-muted d-center" x="80" y="112">Response</text>
+          <g class="c-yellow"><rect class="d-tint" x="200" y="60" width="140" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="270" y="90">res.ok ?</text>
+          <text class="d-muted d-center" x="270" y="112">status 200–299</text>
+          <g class="c-purple"><rect class="d-tint" x="390" y="60" width="150" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="465" y="90">res.json()</text>
+          <text class="d-muted d-center" x="465" y="112">: unknown</text>
+          <g class="c-green"><rect class="d-tint" x="590" y="60" width="160" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="670" y="90">schema.parse</text>
+          <text class="d-muted d-center" x="670" y="112">→ T (true!)</text>
+          <path class="d-line d-arrow" d="M150,95 L198,95"/>
+          <path class="d-line d-arrow" d="M340,95 L388,95"/>
+          <path class="d-line d-arrow" d="M540,95 L588,95"/>
+          <path class="d-line d-dash" d="M270,130 L270,170" style="stroke:var(--red)" marker-end="url(#arrow-red)"/>
+          <text class="d-muted d-center" x="270" y="190">no → throw HttpError(404)</text>
+          <path class="d-line d-dash" d="M670,130 L670,170" style="stroke:var(--red)" marker-end="url(#arrow-red)"/>
+          <text class="d-muted d-center" x="640" y="190">bad shape → ValidationError</text>
+          <text class="d-muted d-center" x="80" y="40">network down → TypeError</text>
+        </svg>
+        <figcaption>Three ways to fail, each with its own error. Only fully checked data comes out the right side.</figcaption>
+      </figure>
+
+<pre data-run data-title="safe-fetch.ts"><code>// --- a tiny "schema": any function that turns unknown into T or throws ---
+type Parser&lt;T&gt; = (data: unknown) =&gt; T;
+
+const parseUser: Parser&lt;{ id: number; name: string }&gt; = (data) =&gt; {
+  if (typeof data === "object" &amp;&amp; data !== null &amp;&amp; "id" in data &amp;&amp; "name" in data
+      &amp;&amp; typeof data.id === "number" &amp;&amp; typeof data.name === "string") {
+    return { id: data.id, name: data.name };
+  }
+  throw new ValidationError("response is not a User");
+};
+
+class HttpError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); }
+}
+class ValidationError extends Error {}
+
+async function fakeFetch(url: string): Promise&lt;Response&gt; {
+  const json = (body: unknown, status = 200) =&gt;
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  if (url === "/api/users/1") return json({ id: 1, name: "Asha" });
+  if (url === "/api/users/2") return json({ id: "two", name: "Ravi" });
+  return json({ error: "Not found" }, 404);
+}
+
+// --- the helper: T comes from the parser, the caller never writes it ---
+async function fetchJson&lt;T&gt;(url: string, parse: Parser&lt;T&gt;): Promise&lt;T&gt; {
+  const res = await fakeFetch(url);
+  if (!res.ok) throw new HttpError(res.status, `${res.status} for ${url}`);
+  const data: unknown = await res.json();
+  return parse(data);
+}
+
+for (const id of [1, 2, 99]) {
+  try {
+    const user = await fetchJson(`/api/users/${id}`, parseUser); // user: { id: number; name: string }
+    console.log("✓", user.name, user.id.toFixed(1));
+  } catch (e) {
+    if (e instanceof HttpError) console.log("✗ HTTP", e.status);
+    else if (e instanceof ValidationError) console.log("✗ bad data:", e.message);
+    else throw e;
+  }
+}</code></pre>
+
+      <p>With Zod, the parser is simply <code>schema.parse</code>. A real-project version takes the schema itself, so the call site reads nicely:</p>
+
+<pre data-title="http.ts (with Zod)"><code>import * as z from "zod";
+
+export class HttpError extends Error {
+  constructor(readonly status: number, readonly body: unknown) {
+    super(`HTTP ${status}`);
+  }
+}
+
+export async function fetchJson&lt;S extends z.ZodType&gt;(
+  url: string,
+  schema: S,
+  init?: RequestInit,
+): Promise&lt;z.infer&lt;S&gt;&gt; {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new HttpError(res.status, await res.text());
+  return schema.parse(await res.json());
+}
+
+// usage: the type comes from the schema
+const user = await fetchJson(`/api/users/${id}`, User); // user: User</code></pre>
+
+      <h3>A typed API client</h3>
+      <p>Now hide every URL behind one object. The rest of the app calls <code>api.getUser(1)</code> and never sees <code>fetch</code>. If the server changes, you fix <b>one file</b>.</p>
+
+<pre data-run data-title="api-client.ts"><code>type User = { id: number; name: string; email: string };
+type NewUser = Omit&lt;User, "id"&gt;;
+
+// a fake fetch that remembers users (so POST works)
+const rows: User[] = [{ id: 1, name: "Asha", email: "asha@x.in" }];
+async function fakeFetch(url: string, init: RequestInit = {}): Promise&lt;Response&gt; {
+  const json = (body: unknown, status = 200) =&gt; new Response(JSON.stringify(body), { status });
+  if (url === "/api/users" &amp;&amp; init.method === "POST") {
+    const body = JSON.parse(String(init.body)) as NewUser; // inside the fake server only
+    const user = { id: rows.length + 1, ...body };
+    rows.push(user);
+    return json(user, 201);
+  }
+  if (url === "/api/users") return json(rows);
+  const found = rows.find((u) =&gt; `/api/users/${u.id}` === url);
+  return found ? json(found) : json({ error: "Not found" }, 404);
+}
+
+// --- tiny checks (in a real app: Zod schemas) ---
+function isUser(x: unknown): x is User {
+  return typeof x === "object" &amp;&amp; x !== null
+    &amp;&amp; "id" in x &amp;&amp; typeof x.id === "number"
+    &amp;&amp; "name" in x &amp;&amp; typeof x.name === "string"
+    &amp;&amp; "email" in x &amp;&amp; typeof x.email === "string";
+}
+function asUser(x: unknown): User {
+  if (!isUser(x)) throw new Error("bad User from server");
+  return x;
+}
+function asUsers(x: unknown): User[] {
+  if (!Array.isArray(x)) throw new Error("expected an array");
+  return x.map(asUser);
+}
+
+// --- the client: the ONLY file that knows URLs ---
+function createApi(baseFetch: typeof fakeFetch) {
+  async function request&lt;T&gt;(url: string, parse: (x: unknown) =&gt; T, init?: RequestInit): Promise&lt;T&gt; {
+    const res = await baseFetch(url, init);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parse(await res.json());
+  }
+  return {
+    listUsers: () =&gt; request("/api/users", asUsers),
+    getUser: (id: number) =&gt; request(`/api/users/${id}`, asUser),
+    createUser: (input: NewUser) =&gt;
+      request("/api/users", asUser, { method: "POST", body: JSON.stringify(input) }),
+  };
+}
+
+const api = createApi(fakeFetch);
+
+const created = await api.createUser({ name: "Ravi", email: "ravi@x.in" });
+console.log("created", created.id);
+console.log((await api.listUsers()).map((u) =&gt; u.name));
+console.log((await api.getUser(2)).email);
+
+// mistakes the checker catches (in a function we never call, so the box still runs)
+async function mistakes() {
+  await api.createUser({ name: "Meera" }); // ❌ email is missing
+  await api.getUser("2");                  // ❌ id must be a number
+}</code></pre>
+
+      <p>Because the client is passed its <code>fetch</code> (<code>createApi(fakeFetch)</code>), tests can give it a fake. That's dependency injection from Chapter 13, used on the smallest scale.</p>
+
+      <h3>End-to-end types: share the types between server and client</h3>
+      <p>Writing the <code>User</code> type on the server <b>and</b> on the client means two copies that can drift apart. Real projects use one of these ways to keep a <b>single source of truth</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="A shared package with Zod schemas is imported by both the Node API and the web front end">
+          <g class="c-purple"><rect class="d-tint" x="270" y="20" width="220" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="50">📦 packages/shared</text>
+          <text class="d-mono d-center" x="380" y="76">User schema + type</text>
+          <text class="d-muted d-center" x="380" y="97">written once</text>
+          <g class="c-blue"><rect class="d-tint" x="30" y="140" width="240" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="150" y="170">🖥️ apps/api (Node)</text>
+          <text class="d-muted d-center" x="150" y="192">validates request bodies</text>
+          <g class="c-green"><rect class="d-tint" x="490" y="140" width="240" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="610" y="170">🌐 apps/web (React)</text>
+          <text class="d-muted d-center" x="610" y="192">validates responses, forms</text>
+          <path class="d-line d-arrow" d="M300,110 L200,138"/>
+          <path class="d-line d-arrow" d="M460,110 L560,138"/>
+          <path class="d-line d-dash" d="M270,175 L488,175"/>
+          <text class="d-muted d-center" x="380" y="166">HTTP JSON</text>
+        </svg>
+        <figcaption>A monorepo (Chapter 7) with a shared package. Change the schema, and <b>both</b> apps show type errors where they need fixing.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Approach</th><th>How it works</th><th>Good for</th></tr>
+        <tr><td>Shared schemas package</td><td>Zod schemas in a package that both apps import</td><td>Any monorepo; simple and explicit</td></tr>
+        <tr><td>OpenAPI codegen</td><td>The API publishes an OpenAPI file; a tool like <code>openapi-typescript</code> generates the client types</td><td>APIs written in other languages, public APIs</td></tr>
+        <tr><td>tRPC / Hono RPC</td><td>The client imports the server's <b>type</b> (not its code) and calls procedures like functions</td><td>Full-stack TypeScript apps owned by one team</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Timeouts and cancelling</span><code>fetch</code> waits forever by default. Pass a signal: <code>fetch(url, { signal: AbortSignal.timeout(5000) })</code>. When it times out, the promise rejects with a <code>DOMException</code> named <code>"TimeoutError"</code>. Your <code>catch</code> gets it as <code>unknown</code>, so narrow it before reading <code>.name</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>res.json()</code> is <code>any</code>, and <code>getJson&lt;T&gt;()</code> is still a guess. Read as <code>unknown</code> and validate.</li>
+          <li><code>fetch</code> does <b>not</b> throw on 404/500. Always check <code>res.ok</code>.</li>
+          <li>Let <code>T</code> be <b>inferred from the schema</b> you pass in, not written by the caller.</li>
+          <li>Put all URLs in one typed API client; inject <code>fetch</code> so tests can fake it.</li>
+          <li>Share one schema between server and client (or generate types) for end-to-end safety.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. NODE + EXPRESS
+           ====================================================== -->
+      <h2 id="node-express"><span class="sec-num">03</span> TypeScript with Node.js and Express</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Express</b> is the classic web server library for Node.js. A <b>route handler</b> is a function that gets a request (<code>req</code>) and a response (<code>res</code>) and answers one URL. A <b>middleware</b> is a function that runs <b>before</b> the handlers, for example to read JSON or check a login, and then calls <code>next()</code> to pass the request on.</p>
+      </div>
+
+<pre data-title="terminal"><code data-lang="bash">$ npm i express zod
+$ npm i -D typescript @types/node @types/express</code></pre>
+
+      <p>Express itself is written in JavaScript; its types live in <code>@types/express</code> (DefinitelyTyped, Chapter 7). A typed server looks like this:</p>
+
+<pre data-title="src/server.ts (Express 5)"><code>import express, { type Request, type Response, type NextFunction } from "express";
+import * as z from "zod";
+
+const app = express();
+app.use(express.json()); // parses JSON bodies into req.body
+
+const CreateUser = z.object({ name: z.string().min(1), email: z.email() });
+type User = { id: number; name: string; email: string };
+const users: User[] = [];
+
+// req.params.id is typed as string: @types/express reads ":id" from the path!
+app.get("/users/:id", (req, res) =&gt; {
+  const user = users.find((u) =&gt; u.id === Number(req.params.id));
+  if (!user) return res.status(404).json({ error: "Not found" });
+  res.json(user);
+});
+
+// req.body is any: validate it before you use it
+app.post("/users", (req, res) =&gt; {
+  const parsed = CreateUser.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: z.prettifyError(parsed.error) });
+  const user: User = { id: users.length + 1, ...parsed.data };
+  users.push(user);
+  res.status(201).json(user);
+});
+
+// Express 5: a rejected promise in an async handler goes to the error middleware
+app.get("/crash", async () =&gt; {
+  throw new Error("boom");
+});
+
+// error middleware = 4 parameters. err is unknown: narrow it.
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) =&gt; {
+  const message = err instanceof Error ? err.message : "Unknown error";
+  res.status(500).json({ error: message });
+});
+
+app.listen(3000, () =&gt; console.log("http://localhost:3000"));</code></pre>
+
+      <p>Three things to notice:</p>
+      <ul>
+        <li><b>Route params are inferred from the path string.</b> <code>"/users/:id"</code> gives <code>req.params: { id: string }</code>. They are always <b>strings</b>: <code>Number(...)</code> them (or use <code>z.coerce.number()</code>).</li>
+        <li><b><code>req.body</code> is <code>any</code></b>, and so is <code>req.query</code> in practice. They come from the outside world: validate them with a schema.</li>
+        <li><b>Express 5</b> catches rejected promises from async handlers and passes them to the error middleware. In Express 4 you had to <code>try / catch</code> and call <code>next(err)</code> yourself.</li>
+      </ul>
+
+      <h3>How does "/users/:id" become { id: string }?</h3>
+      <p>It's a <b>template literal type</b> with <code>infer</code> (Chapter 14). Let's rebuild it, plus a tiny router, so you can see every piece working:</p>
+
+<pre data-run data-title="mini-router.ts"><code>// "/users/:id/posts/:postId" → { id: string; postId: string }
+type PathParams&lt;P extends string&gt; =
+  P extends `${string}:${infer Name}/${infer Rest}`
+    ? { [K in Name | keyof PathParams&lt;Rest&gt;]: string }
+    : P extends `${string}:${infer Name}`
+      ? { [K in Name]: string }
+      : {};
+
+type Check = PathParams&lt;"/users/:id/posts/:postId"&gt;; // { id: string; postId: string }
+
+type Ctx&lt;P extends string&gt; = { params: PathParams&lt;P&gt;; body: unknown };
+type Reply = { status: number; json: unknown };
+type Handler&lt;P extends string&gt; = (ctx: Ctx&lt;P&gt;) =&gt; Reply | Promise&lt;Reply&gt;;
+
+class Router {
+  private routes: { method: string; parts: string[]; handler: Handler&lt;string&gt; }[] = [];
+
+  get&lt;P extends string&gt;(path: P, handler: Handler&lt;P&gt;): this {
+    this.routes.push({ method: "GET", parts: path.split("/"), handler: handler as Handler&lt;string&gt; });
+    return this;
+  }
+  post&lt;P extends string&gt;(path: P, handler: Handler&lt;P&gt;): this {
+    this.routes.push({ method: "POST", parts: path.split("/"), handler: handler as Handler&lt;string&gt; });
+    return this;
+  }
+
+  async handle(method: string, url: string, body?: unknown): Promise&lt;Reply&gt; {
+    const urlParts = url.split("/");
+    for (const r of this.routes) {
+      if (r.method !== method || r.parts.length !== urlParts.length) continue;
+      const params: Record&lt;string, string&gt; = {};
+      const match = r.parts.every((part, i) =&gt; {
+        if (part.startsWith(":")) { params[part.slice(1)] = urlParts[i]; return true; }
+        return part === urlParts[i];
+      });
+      if (match) return r.handler({ params, body });
+    }
+    return { status: 404, json: { error: "No route" } };
+  }
+}
+
+// ---- an app ----
+const posts = [{ id: 1, userId: 3, title: "Hello TS" }];
+
+const app = new Router()
+  .get("/users/:id/posts/:postId", ({ params }) =&gt; {
+    // params is { id: string; postId: string } — try typing params. in your editor
+    const post = posts.find((p) =&gt; p.userId === Number(params.id) &amp;&amp; p.id === Number(params.postId));
+    return post ? { status: 200, json: post } : { status: 404, json: { error: "Not found" } };
+  })
+  .get("/health", ({ params }) =&gt; ({ status: 200, json: { ok: true, params } }));
+
+console.log(await app.handle("GET", "/users/3/posts/1"));
+console.log(await app.handle("GET", "/users/3/posts/9"));
+console.log(await app.handle("GET", "/health"));
+
+app.get("/users/:id", ({ params }) =&gt; ({ status: 200, json: params.userId })); // ❌ the param is called id</code></pre>
+
+      <h3>Adding your own fields to req: req.user</h3>
+      <p>An auth middleware usually checks a token and stores the logged-in user on <code>req</code>. But <code>Request</code> has no <code>user</code> property, so <code>req.user = …</code> is an error. The official way is <b>declaration merging</b> (Chapter 4 and Chapter 7): you add a field to Express's global <code>Request</code> interface.</p>
+
+<pre data-title="src/types/express.d.ts"><code>import type { AuthUser } from "../auth.ts";
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser; // optional: routes without the auth middleware don't have it
+    }
+  }
+}
+
+export {}; // makes this file a module, so "declare global" is allowed</code></pre>
+
+<pre data-title="src/auth.ts"><code>import type { Request, Response, NextFunction } from "express";
+
+export type AuthUser = { id: number; role: "admin" | "member" };
+
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const token = req.header("authorization");
+  if (token !== "Bearer secret") return res.status(401).json({ error: "Login first" });
+  req.user = { id: 1, role: "admin" }; // ✓ allowed now
+  next();
+}
+
+// in a route that uses requireAuth:
+app.get("/me", requireAuth, (req, res) =&gt; {
+  res.json(req.user); // AuthUser | undefined: still optional, TypeScript can't know the middleware ran
+});</code></pre>
+
+      <div class="callout warn"><span class="callout-title">The limit of the req.user trick</span>The type says <code>user?</code> on <b>every</b> request, even in routes where <code>requireAuth</code> ran. TypeScript doesn't follow the middleware chain. You'll write <code>req.user!</code> or a small check. Newer frameworks (<b>Hono</b>, <b>Fastify</b> with type providers, tRPC) carry the types through the chain for you; that's one reason they are popular with TypeScript teams.</div>
+
+      <h3>The typed generics of Request</h3>
+      <p>For full control, <code>Request</code> takes up to four type parameters: <code>Request&lt;Params, ResBody, ReqBody, Query&gt;</code>. Writing <code>ReqBody</code> does <b>not</b> validate anything (it's another promise), so prefer schemas for bodies. Fastify uses a similar idea with named slots:</p>
+
+<pre data-title="fastify (for comparison)"><code>import Fastify from "fastify";
+
+const server = Fastify();
+
+server.get&lt;{ Params: { id: string }; Reply: { id: string; name: string } }&gt;(
+  "/users/:id",
+  async (request) =&gt; {
+    return { id: request.params.id, name: "Asha" }; // checked against Reply
+  },
+);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Running a TypeScript server</span>During development: <code>node --watch src/server.ts</code> (Node 22.18+ strips types) or <code>npx tsx watch src/server.ts</code>. For production: build with <code>tsc</code> and run <code>node dist/server.js</code>. And remember Chapter 1: running is <b>not</b> checking. Keep <code>tsc --noEmit</code> in your scripts and in CI.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Install <code>@types/express</code>; params are inferred from the path and are always <b>strings</b>.</li>
+          <li><code>req.body</code> and <code>req.query</code> are outside data: validate with Zod (<code>safeParse</code> → <code>400</code>).</li>
+          <li>Express 5 forwards async errors; the error middleware has 4 parameters and <code>err: unknown</code>.</li>
+          <li>Add <code>req.user</code> with <code>declare global { namespace Express { interface Request { … } } }</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. DATABASES
+           ====================================================== -->
+      <h2 id="databases"><span class="sec-num">04</span> TypeScript with Databases: Prisma and Drizzle</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>database</b> stores your data in <b>tables</b> (rows and columns). An <b>ORM</b> or <b>query builder</b> is a library that lets you read and write those tables from code. A <b>typed</b> one knows your tables' columns, so every query result has an exact type: no <code>any</code>, no guessing, and a renamed column becomes a compile error in every file that uses it.</p>
+      </div>
+
+      <p>The old way is a raw SQL string. The database driver can't know what the string asks for, so the rows come back as <code>any</code>:</p>
+
+<pre data-title="raw SQL: the rows are any"><code>const result = await pool.query("SELECT id, name FROM users WHERE id = $1", [id]);
+const user = result.rows[0]; // any
+user.nmae;                   // no error, just undefined at runtime</code></pre>
+
+      <p>Two popular tools fix this in two different ways:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Prisma: schema.prisma, prisma generate, generated client types. Drizzle: tables written in TypeScript, types inferred directly.">
+          <text class="d-strong" x="20" y="28">Prisma: schema first, then generate</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="44" width="180" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="110" y="74">schema.prisma</text>
+          <text class="d-muted d-center" x="110" y="96">its own language</text>
+          <g class="c-yellow"><rect class="d-tint" x="280" y="44" width="180" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="370" y="74">prisma generate</text>
+          <text class="d-muted d-center" x="370" y="96">a build step</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="44" width="200" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="640" y="74">generated client</text>
+          <text class="d-muted d-center" x="640" y="96">.ts files with types</text>
+          <path class="d-line d-arrow" d="M200,79 L278,79"/>
+          <path class="d-line d-arrow" d="M460,79 L538,79"/>
+
+          <text class="d-strong" x="20" y="166">Drizzle: tables in TypeScript, types inferred</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="182" width="300" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="170" y="212">pgTable("users", { … })</text>
+          <text class="d-muted d-center" x="170" y="234">plain TypeScript code</text>
+          <g class="c-green"><rect class="d-tint" x="440" y="182" width="300" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="590" y="212">typeof users.$inferSelect</text>
+          <text class="d-muted d-center" x="590" y="234">no build step</text>
+          <path class="d-line d-arrow" d="M320,217 L438,217"/>
+        </svg>
+        <figcaption>Both end with typed queries. Prisma <b>generates</b> TypeScript from its own schema file; Drizzle lets TypeScript <b>infer</b> the types from tables you write in TypeScript.</figcaption>
+      </figure>
+
+      <h3>Prisma</h3>
+<pre data-title="prisma/schema.prisma"><code data-lang="text">generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  name  String?
+  posts Post[]
+}
+
+model Post {
+  id       Int     @id @default(autoincrement())
+  title    String
+  author   User    @relation(fields: [authorId], references: [id])
+  authorId Int
+}</code></pre>
+
+<pre data-title="src/users.ts (Prisma 7)"><code>import { PrismaClient } from "./generated/prisma/client";
+// (Prisma 7 also needs a driver adapter passed to new PrismaClient(...); see its docs)
+
+const prisma = new PrismaClient(/* { adapter } */);
+
+const user = await prisma.user.findUnique({ where: { id: 1 } });
+// user: { id: number; email: string; name: string | null } | null
+
+const withPosts = await prisma.user.findUnique({
+  where: { id: 1 },
+  include: { posts: true },
+});
+// withPosts: { …user fields…; posts: { id: number; title: string; authorId: number }[] } | null
+
+const emails = await prisma.user.findMany({ select: { email: true } });
+// emails: { email: string }[]   ← only what you selected!
+
+await prisma.user.create({ data: { nmae: "Asha" } }); // ❌ compile error: no field 'nmae', and email is required</code></pre>
+
+      <p>Notice how the <b>result type follows the query</b>: <code>include</code> adds <code>posts</code>, <code>select</code> keeps only the chosen fields, and <code>findUnique</code> adds <code>| null</code> because the row may not exist. That's mapped and conditional types (Chapter 14) doing real work.</p>
+
+      <h3>Drizzle</h3>
+<pre data-title="src/db/schema.ts (Drizzle)"><code>import { pgTable, serial, text, integer } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: serial().primaryKey(),
+  email: text().notNull().unique(),
+  name: text(),                               // nullable
+});
+
+export const posts = pgTable("posts", {
+  id: serial().primaryKey(),
+  title: text().notNull(),
+  authorId: integer().notNull().references(() =&gt; users.id),
+});
+
+export type User = typeof users.$inferSelect;    // { id: number; email: string; name: string | null }
+export type NewUser = typeof users.$inferInsert; // { id?: number; email: string; name?: string | null }</code></pre>
+
+<pre data-title="src/users.ts (Drizzle)"><code>import { eq } from "drizzle-orm";
+import { db } from "./db/index.ts";
+import { users, type NewUser } from "./db/schema.ts";
+
+export async function findUser(id: number) {
+  const rows = await db.select().from(users).where(eq(users.id, id));
+  return rows[0]; // User | undefined (with noUncheckedIndexedAccess)
+}
+
+export async function addUser(user: NewUser) {
+  return db.insert(users).values(user).returning();
+}</code></pre>
+
+      <p>Look at the two types Drizzle gives you. A <b>select</b> type (what you read: every column is there) and an <b>insert</b> type (what you write: <code>id</code> is optional because the database makes it, and nullable columns are optional). Let's build that idea by hand:</p>
+
+<pre data-run data-title="mini-orm.ts"><code>// A column knows its TypeScript type T, and whether the database can fill it in (D).
+type Col&lt;T, D extends boolean&gt; = {
+  sql: string;
+  makeDefault?: (nextId: number) =&gt; T;
+  __type?: T;          // "phantom" field: only there to carry T for the type checker
+  __hasDefault?: D;
+};
+
+const col = {
+  id: (): Col&lt;number, true&gt; =&gt; ({ sql: "serial", makeDefault: (n) =&gt; n }),
+  text: (): Col&lt;string, false&gt; =&gt; ({ sql: "text" }),
+  int: (): Col&lt;number, false&gt; =&gt; ({ sql: "integer" }),
+  nullableText: (): Col&lt;string | null, true&gt; =&gt; ({ sql: "text null", makeDefault: () =&gt; null }),
+};
+
+type AnyCols = Record&lt;string, Col&lt;any, boolean&gt;&gt;;
+type ColType&lt;C&gt; = C extends Col&lt;infer T, boolean&gt; ? T : never;
+
+// what you READ: every column
+type Select&lt;C extends AnyCols&gt; = { [K in keyof C]: ColType&lt;C[K]&gt; };
+
+// what you WRITE: columns with a default become optional
+type NeedKeys&lt;C extends AnyCols&gt; = { [K in keyof C]: C[K] extends Col&lt;any, false&gt; ? K : never }[keyof C];
+type Insert&lt;C extends AnyCols&gt; =
+  { [K in NeedKeys&lt;C&gt;]: ColType&lt;C[K]&gt; } &amp; { [K in Exclude&lt;keyof C, NeedKeys&lt;C&gt;&gt;]?: ColType&lt;C[K]&gt; };
+
+class Table&lt;C extends AnyCols&gt; {
+  private rows: Select&lt;C&gt;[] = [];
+  private nextId = 1;
+  constructor(readonly name: string, readonly cols: C) {}
+
+  insert(values: Insert&lt;C&gt;): Select&lt;C&gt; {
+    const row: Record&lt;string, unknown&gt; = {};
+    const given = values as Record&lt;string, unknown&gt;;
+    for (const key in this.cols) {
+      row[key] = key in given ? given[key] : this.cols[key].makeDefault?.(this.nextId);
+    }
+    this.nextId++;
+    this.rows.push(row as Select&lt;C&gt;);
+    return row as Select&lt;C&gt;;
+  }
+  where&lt;K extends keyof C&gt;(key: K, value: Select&lt;C&gt;[K]): Select&lt;C&gt;[] {
+    return this.rows.filter((r) =&gt; r[key] === value);
+  }
+  select&lt;K extends keyof C&gt;(...keys: K[]): Pick&lt;Select&lt;C&gt;, K&gt;[] {
+    return this.rows.map((r) =&gt; {
+      const out = {} as Pick&lt;Select&lt;C&gt;, K&gt;;
+      for (const k of keys) out[k] = r[k];
+      return out;
+    });
+  }
+}
+
+// ---- define a table: the types come from this one object ----
+const users = new Table("users", {
+  id: col.id(),
+  email: col.text(),
+  age: col.int(),
+  bio: col.nullableText(),
+});
+
+type User = Select&lt;typeof users.cols&gt;;    // { id: number; email: string; age: number; bio: string | null }
+type NewUser = Insert&lt;typeof users.cols&gt;; // { email: string; age: number } &amp; { id?: number; bio?: string | null }
+
+users.insert({ email: "asha@x.in", age: 31 });
+users.insert({ email: "ravi@x.in", age: 25, bio: "Likes types" });
+
+console.log(users.where("age", 25));
+console.log(users.select("email"));       // { email: string }[]
+
+users.insert({ email: "meera@x.in" });     // ❌ age is required
+users.where("age", "25");                  // ❌ age is a number column
+users.select("password");                  // ❌ no such column</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Types are only as true as the database</span>These types describe what the <b>schema file</b> says. If the real database is different (someone changed a column by hand, or a migration didn't run), the types lie. Keep schema and database in sync with the tool's <b>migrations</b> (<code>prisma migrate</code>, <code>drizzle-kit</code>). And raw SQL escape hatches like Prisma's <code>$queryRaw&lt;T&gt;</code> are back to "trust me": the <code>T</code> is your promise.</div>
+
+      <div class="callout note"><span class="callout-title">Library types change between versions</span>Typed ORMs move fast. For example, Prisma 7 moved the generated client <b>out of</b> <code>node_modules</code> into your own folder (the <code>output</code> line), and newer versions renamed some helper types. A type that works everywhere: <code>type UserWithPosts = Awaited&lt;ReturnType&lt;typeof getUserWithPosts&gt;&gt;</code>. Wrap a query in a function and let TypeScript name its result for you.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Raw SQL rows are <code>any</code>. A typed ORM/query builder gives every query an exact result type.</li>
+          <li><b>Prisma</b>: write <code>schema.prisma</code>, run <code>prisma generate</code>, import the generated client.</li>
+          <li><b>Drizzle</b>: write tables in TypeScript; use <code>$inferSelect</code> / <code>$inferInsert</code>.</li>
+          <li>Read and write types differ: generated and nullable columns are optional on insert.</li>
+          <li>Keep the database in sync with migrations; raw SQL <code>&lt;T&gt;</code> is a promise, not a check.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. REACT
+           ====================================================== -->
+      <h2 id="react"><span class="sec-num">05</span> TypeScript with React</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>React</b> builds user interfaces from <b>components</b>: functions that take <b>props</b> (their inputs, like function arguments) and return what to show. In TypeScript, component files end in <code>.tsx</code> (TypeScript + JSX). Typing React is mostly: <b>type the props</b>, and let inference do the rest.</p>
+      </div>
+
+<pre data-title="terminal"><code data-lang="bash">$ npm create vite@latest my-app -- --template react-ts
+# gives you React + TypeScript + a tsconfig with "jsx": "react-jsx"</code></pre>
+
+      <h3>Props</h3>
+<pre data-title="Greeting.tsx"><code data-lang="tsx">type GreetingProps = {
+  name: string;
+  times?: number;               // optional prop
+  onDone: () =&gt; void;           // a callback prop
+  children?: React.ReactNode;   // anything React can show
+};
+
+export function Greeting({ name, times = 1, onDone, children }: GreetingProps) {
+  return (
+    &lt;section&gt;
+      {Array.from({ length: times }, (_, i) =&gt; &lt;p key={i}&gt;Hello, {name}!&lt;/p&gt;)}
+      {children}
+      &lt;button onClick={onDone}&gt;Done&lt;/button&gt;
+    &lt;/section&gt;
+  );
+}
+
+// using it
+&lt;Greeting name="Asha" onDone={() =&gt; console.log("bye")} /&gt;;
+&lt;Greeting name="Asha" /&gt;;           // ❌ Property 'onDone' is missing
+&lt;Greeting name={42} onDone={f} /&gt;;  // ❌ Type 'number' is not assignable to type 'string'</code></pre>
+
+      <p>Write props as a normal <code>type</code> (or <code>interface</code>) and destructure them in the parameter. Default values (<code>times = 1</code>) go in the destructuring. You don't need <code>React.FC</code>: a plain function with typed props is the modern style.</p>
+
+      <h3>State, refs and events</h3>
+<pre data-title="UserCard.tsx"><code data-lang="tsx">import { useState, useRef, useEffect } from "react";
+
+type User = { id: number; name: string };
+
+export function UserCard({ id }: { id: number }) {
+  const [count, setCount] = useState(0);                   // inferred: number
+  const [user, setUser] = useState&lt;User | null&gt;(null);     // say it: null now, User later
+  const [status, setStatus] = useState&lt;"idle" | "loading" | "error"&gt;("idle");
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);         // a DOM element ref
+
+  useEffect(() =&gt; {
+    setStatus("loading");
+    api.getUser(id).then(setUser, () =&gt; setStatus("error"));
+  }, [id]);
+
+  function handleChange(e: React.ChangeEvent&lt;HTMLInputElement&gt;) {
+    console.log(e.target.value);                           // string
+  }
+
+  return (
+    &lt;div&gt;
+      {/* user may be null: narrow first */}
+      {user ? &lt;h2&gt;{user.name}&lt;/h2&gt; : &lt;p&gt;{status}&lt;/p&gt;}
+      &lt;input ref={inputRef} onChange={handleChange} /&gt;
+      {/* inline handlers are inferred: e is a MouseEvent here */}
+      &lt;button onClick={(e) =&gt; { setCount((c) =&gt; c + 1); inputRef.current?.focus(); }}&gt;
+        Clicked {count}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>You need</th><th>Type it like this</th></tr>
+        <tr><td>Simple state</td><td><code>useState(0)</code>: inferred, write nothing</td></tr>
+        <tr><td>State that starts empty</td><td><code>useState&lt;User | null&gt;(null)</code></td></tr>
+        <tr><td>A DOM ref</td><td><code>useRef&lt;HTMLInputElement&gt;(null)</code>, then <code>ref.current?.focus()</code></td></tr>
+        <tr><td>Handler written inline</td><td>nothing: <code>onClick={(e) =&gt; …}</code> is inferred</td></tr>
+        <tr><td>Handler written separately</td><td><code>(e: React.ChangeEvent&lt;HTMLInputElement&gt;)</code>, <code>React.MouseEvent&lt;HTMLButtonElement&gt;</code></td></tr>
+        <tr><td>Children</td><td><code>children: React.ReactNode</code></td></tr>
+        <tr><td>All props of a native element</td><td><code>React.ComponentProps&lt;"button"&gt;</code></td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">How to find an event's type</span>Don't memorize them. Write the handler <b>inline</b> once (<code>onChange={(e) =&gt; …}</code>), hover over <code>e</code> in VS Code, and copy the type it shows.</div>
+
+      <h3>useReducer with a discriminated union</h3>
+      <p>For state with several steps, <code>useReducer</code> plus a <b>discriminated union</b> of actions (Chapter 5) is a perfect fit: every action has a <code>type</code>, and the <code>switch</code> narrows the payload. The reducer is plain TypeScript, so we can run it here:</p>
+
+<pre data-run data-title="cart-reducer.ts"><code>type Item = { id: string; name: string; price: number };
+type CartState = { items: (Item &amp; { qty: number })[]; coupon: string | null };
+
+type CartAction =
+  | { type: "add"; item: Item }
+  | { type: "remove"; id: string }
+  | { type: "applyCoupon"; code: string }
+  | { type: "clear" };
+
+function cartReducer(state: CartState, action: CartAction): CartState {
+  switch (action.type) {
+    case "add": {
+      const found = state.items.find((i) =&gt; i.id === action.item.id); // action is narrowed: has .item
+      return found
+        ? { ...state, items: state.items.map((i) =&gt; (i.id === found.id ? { ...i, qty: i.qty + 1 } : i)) }
+        : { ...state, items: [...state.items, { ...action.item, qty: 1 }] };
+    }
+    case "remove":
+      return { ...state, items: state.items.filter((i) =&gt; i.id !== action.id) };
+    case "applyCoupon":
+      return { ...state, coupon: action.code };
+    case "clear":
+      return { items: [], coupon: null };
+    default: {
+      const never: never = action; // exhaustiveness check (Chapter 5)
+      return never;
+    }
+  }
+}
+
+// in React: const [state, dispatch] = useReducer(cartReducer, initial)
+let state: CartState = { items: [], coupon: null };
+const dispatch = (a: CartAction) =&gt; { state = cartReducer(state, a); };
+
+const pen = { id: "p1", name: "Pen", price: 12 };
+dispatch({ type: "add", item: pen });
+dispatch({ type: "add", item: pen });
+dispatch({ type: "applyCoupon", code: "TS15" });
+console.log(state);
+
+function mistakes() { // never called: only for the type checker
+  dispatch({ type: "add" });              // ❌ "add" needs an item
+  dispatch({ type: "remove", id: 7 });    // ❌ id is a string
+  dispatch({ type: "checkout" });         // ❌ no such action
+}</code></pre>
+
+      <h3>Generic components</h3>
+      <p>A component can be <b>generic</b> (Chapter 6). A list that works for any item type, and still knows the item type inside <code>renderItem</code>:</p>
+
+<pre data-title="List.tsx"><code data-lang="tsx">type ListProps&lt;T&gt; = {
+  items: T[];
+  getKey: (item: T) =&gt; string | number;
+  renderItem: (item: T) =&gt; React.ReactNode;
+};
+
+export function List&lt;T&gt;({ items, getKey, renderItem }: ListProps&lt;T&gt;) {
+  return &lt;ul&gt;{items.map((item) =&gt; &lt;li key={getKey(item)}&gt;{renderItem(item)}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+// T is inferred as User from items:
+&lt;List items={users} getKey={(u) =&gt; u.id} renderItem={(u) =&gt; &lt;b&gt;{u.name}&lt;/b&gt;} /&gt;;</code></pre>
+
+      <p>Without JSX, a component is just a function from props to output. Here is the same generic idea in plain TypeScript (strings instead of HTML), so you can run it:</p>
+
+<pre data-run data-title="generic-list.ts"><code>type ListProps&lt;T&gt; = {
+  items: T[];
+  getKey: (item: T) =&gt; string | number;
+  renderItem: (item: T) =&gt; string;
+};
+
+function List&lt;T&gt;({ items, getKey, renderItem }: ListProps&lt;T&gt;): string {
+  return items.map((item) =&gt; `&lt;li key="${getKey(item)}"&gt;${renderItem(item)}&lt;/li&gt;`).join("\n");
+}
+
+const users = [{ id: 1, name: "Asha" }, { id: 2, name: "Ravi" }];
+const products = [{ sku: "A-1", title: "Pen", price: 12 }];
+
+console.log(List({ items: users, getKey: (u) =&gt; u.id, renderItem: (u) =&gt; u.name.toUpperCase() }));
+console.log(List({ items: products, getKey: (p) =&gt; p.sku, renderItem: (p) =&gt; `${p.title} ₹${p.price}` }));
+
+List({ items: users, getKey: (u) =&gt; u.sku, renderItem: (u) =&gt; u.name }); // ❌ users have no sku</code></pre>
+
+      <h3>Wrapping a native element, and typed context</h3>
+<pre data-title="Button.tsx and ThemeContext.tsx"><code data-lang="tsx">// every prop a &lt;button&gt; accepts, plus our own "variant"
+type ButtonProps = React.ComponentProps&lt;"button"&gt; &amp; { variant?: "primary" | "ghost" };
+
+export function Button({ variant = "primary", className, ...rest }: ButtonProps) {
+  return &lt;button className={`btn ${variant} ${className ?? ""}`} {...rest} /&gt;;
+}
+// &lt;Button onClick={…} disabled type="submit" variant="ghost" /&gt; — all typed
+// React 19: "ref" is a normal prop for function components, no forwardRef needed
+
+// ---- context: start with null, and give a hook that checks ----
+type Theme = { mode: "light" | "dark"; toggle: () =&gt; void };
+const ThemeContext = createContext&lt;Theme | null&gt;(null);
+
+export function useTheme(): Theme {
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error("useTheme must be used inside &lt;ThemeProvider&gt;");
+  return theme; // Theme, never null, for every caller
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Type the <b>props</b>; destructure them with defaults. Skip <code>React.FC</code>.</li>
+          <li><code>useState</code> infers simple state; write <code>&lt;User | null&gt;</code> when it starts empty.</li>
+          <li>Inline event handlers are inferred; hover to copy the type for separate handlers.</li>
+          <li><code>useReducer</code> + a discriminated union of actions + a <code>never</code> check = safe state machines.</li>
+          <li>Components can be generic; <code>ComponentProps&lt;"button"&gt;</code> wraps native elements.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. ERROR HANDLING
+           ====================================================== -->
+      <h2 id="error-handling"><span class="sec-num">06</span> Error Handling with Types: Result vs Exceptions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>There are two ways for a function to say "it didn't work". It can <b>throw an exception</b> (jump out, and hope someone up the call stack catches it), or it can <b>return a result</b> that says success or failure, which the caller must look at. The second way is called a <b>Result type</b>. TypeScript can see returned results, but it <b>can't see</b> what a function throws.</p>
+      </div>
+
+      <h3>Problem 1: a caught error is unknown</h3>
+      <p>In JavaScript you can <code>throw</code> <b>anything</b>: an <code>Error</code>, a string, a number, <code>undefined</code>. So in strict mode, the variable in <code>catch (e)</code> is <code>unknown</code>, and you must narrow it before you use it:</p>
+
+<pre data-run data-title="catch-unknown.ts"><code>try {
+  JSON.parse("{ not json");
+} catch (e) {
+  console.log(e.message); // ❌ 'e' is of type 'unknown'
+}
+
+// a small helper you'll copy into every project
+function errorMessage(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "string") return e;
+  return JSON.stringify(e);
+}
+
+for (const thrower of [() =&gt; JSON.parse("{"), () =&gt; { throw "just a string"; }, () =&gt; { throw { code: 42 }; }]) {
+  try {
+    thrower();
+  } catch (e) {
+    console.log("→", errorMessage(e));
+  }
+}</code></pre>
+
+      <h3>Problem 2: throws are invisible in the type</h3>
+      <p>Look at this signature: <code>function parseAge(text: string): number</code>. Does it throw on <code>"abc"</code>? On <code>"-5"</code>? You can't tell. The type says "you always get a number", and the caller has no reason to write a <code>try</code>. Java has "checked exceptions" for this; TypeScript has no such thing. If the failure is <b>part of normal life</b> (bad input, not found, payment declined), put it <b>in the return type</b> instead.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Exceptions jump past callers invisibly; a Result travels back through the normal return path and must be checked">
+          <text class="d-strong" x="20" y="26">throw: an invisible jump</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="70">handler()</text>
+          <g class="c-blue"><rect class="d-tint" x="210" y="40" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="285" y="70">register()</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="40" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="475" y="70">parseAge() 💥</text>
+          <path class="d-line d-arrow" d="M170,65 L208,65"/>
+          <path class="d-line d-arrow" d="M360,65 L398,65"/>
+          <path class="d-line d-dash" d="M475,90 C475,125 95,125 95,92" style="stroke:var(--red)" marker-end="url(#arrow-red)"/>
+          <text class="d-muted" x="580" y="60">type: number</text>
+          <text class="d-muted" x="580" y="80">(the throw is not in it)</text>
+
+          <text class="d-strong" x="20" y="160">Result: failure is a normal return value</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="174" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="204">handler()</text>
+          <g class="c-blue"><rect class="d-tint" x="210" y="174" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="285" y="204">register()</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="174" width="150" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="475" y="204">parseAge()</text>
+          <path class="d-line d-arrow" d="M170,190 L208,190"/>
+          <path class="d-line d-arrow" d="M360,190 L398,190"/>
+          <path class="d-line d-arrow" d="M398,212 L362,212" style="stroke:var(--green)" marker-end="url(#arrow-green)"/>
+          <path class="d-line d-arrow" d="M208,212 L172,212" style="stroke:var(--green)" marker-end="url(#arrow-green)"/>
+          <text class="d-muted" x="580" y="194">type: Result&lt;number,</text>
+          <text class="d-muted" x="580" y="214">  AgeError&gt;</text>
+        </svg>
+        <figcaption>A <b>throw</b> skips over <code>register()</code> without its type ever mentioning it. A <b>Result</b> comes back the normal way, and the type forces every caller to look at it.</figcaption>
+      </figure>
+
+      <h3>A Result type in 6 lines</h3>
+<pre data-run data-title="result.ts"><code>type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; error: E };
+const ok = &lt;T&gt;(value: T): Result&lt;T, never&gt; =&gt; ({ ok: true, value });
+const err = &lt;E&gt;(error: E): Result&lt;never, E&gt; =&gt; ({ ok: false, error });
+
+// the possible failures are part of the type, as a discriminated union
+type AgeError =
+  | { kind: "empty" }
+  | { kind: "notANumber"; input: string }
+  | { kind: "outOfRange"; value: number };
+
+function parseAge(text: string): Result&lt;number, AgeError&gt; {
+  const trimmed = text.trim();
+  if (trimmed === "") return err({ kind: "empty" });
+  const n = Number(trimmed);
+  if (!Number.isInteger(n)) return err({ kind: "notANumber", input: trimmed });
+  if (n &lt; 0 || n &gt; 130) return err({ kind: "outOfRange", value: n });
+  return ok(n);
+}
+
+function describe(e: AgeError): string {
+  switch (e.kind) {
+    case "empty": return "Please enter your age.";
+    case "notANumber": return `"${e.input}" is not a whole number.`;
+    case "outOfRange": return `${e.value} is not a real age.`;
+  }
+}
+
+for (const input of ["31", "", "abc", "200"]) {
+  const r = parseAge(input);
+  if (r.ok) console.log(`✓ ${input} → ${r.value + 1} next year`);
+  else console.log(`✗ ${describe(r.error)}`);
+}
+
+const r = parseAge("12");
+console.log(r.value); // ❌ you must check r.ok first</code></pre>
+
+      <p>Three wins: the <b>signature tells the truth</b> (<code>Result&lt;number, AgeError&gt;</code>), you <b>can't forget</b> to check (the last line is an error), and the error is <b>typed</b>, so <code>describe</code> has to handle every kind (add a fourth kind and it stops compiling until you do).</p>
+
+      <h3>Results in a real flow</h3>
+      <p>Each step returns a Result. If a step fails, return its error straight away (it's already the right shape). The final error type is the <b>union</b> of every step's errors:</p>
+
+<pre data-run data-title="register-flow.ts"><code>type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; error: E };
+const ok = &lt;T&gt;(value: T): Result&lt;T, never&gt; =&gt; ({ ok: true, value });
+const err = &lt;E&gt;(error: E): Result&lt;never, E&gt; =&gt; ({ ok: false, error });
+
+type User = { id: number; email: string };
+const db: User[] = [{ id: 1, email: "asha@x.in" }];
+
+type InvalidEmail = { kind: "invalidEmail" };
+type EmailTaken = { kind: "emailTaken"; email: string };
+
+function validateEmail(raw: string): Result&lt;string, InvalidEmail&gt; {
+  return /^[^@\s]+@[^@\s]+$/.test(raw) ? ok(raw.toLowerCase()) : err({ kind: "invalidEmail" });
+}
+
+async function ensureFree(email: string): Promise&lt;Result&lt;string, EmailTaken&gt;&gt; {
+  return db.some((u) =&gt; u.email === email) ? err({ kind: "emailTaken", email }) : ok(email);
+}
+
+// the error type is the union of both steps
+async function register(raw: string): Promise&lt;Result&lt;User, InvalidEmail | EmailTaken&gt;&gt; {
+  const email = validateEmail(raw);
+  if (!email.ok) return email;
+
+  const free = await ensureFree(email.value);
+  if (!free.ok) return free;
+
+  const user = { id: db.length + 1, email: free.value };
+  db.push(user);
+  return ok(user);
+}
+
+// e.g. in an HTTP handler: each error kind becomes a status code
+for (const input of ["ravi@x.in", "not-an-email", "ASHA@x.in"]) {
+  const r = await register(input);
+  if (r.ok) { console.log(201, r.value); continue; }
+  switch (r.error.kind) {
+    case "invalidEmail": console.log(400, "Invalid email"); break;
+    case "emailTaken": console.log(409, `${r.error.email} is already registered`); break;
+  }
+}</code></pre>
+
+      <h3>So, throw or return?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Situation</th><th>Use</th><th>Why</th></tr>
+        <tr><td>Bad user input, "not found", "email taken", "card declined"</td><td><b>Result</b></td><td>Expected; the caller should handle each case, often differently</td></tr>
+        <tr><td>A bug: "this can't happen", a broken invariant</td><td><b>throw</b></td><td>Nobody can handle it well; crash loudly and fix the code</td></tr>
+        <tr><td>Infrastructure down: database, network, disk full</td><td><b>throw</b> (usually)</td><td>One central handler (error middleware) answers <code>500</code> and logs it</td></tr>
+        <tr><td>Config/env invalid at startup</td><td><b>throw</b></td><td>The app can't run at all; stop early with a clear message</td></tr>
+        <tr><td>Library code you publish</td><td>Either, but <b>document</b> it</td><td>Many JS users expect throws; a typed Result is nicer for TS users</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Libraries for this</span>The 6-line version above is enough for most apps. If you want helpers like <code>map</code> and <code>andThen</code> to chain steps, look at <b>neverthrow</b>. <b>Effect</b> goes much further (typed errors, retries, dependency injection) but is a whole new way of writing code. Zod's <code>safeParse</code> is already a Result: <code>{ success: true, data } | { success: false, error }</code>.</div>
+
+      <div class="callout note"><span class="callout-title">Custom error classes still matter</span>When you <b>do</b> throw, throw <b>your own</b> <code>Error</code> subclasses (Chapter 9: error hierarchies), like <code>HttpError</code> with a <code>status</code>. Then <code>catch</code> can narrow with <code>instanceof</code> and read typed fields. Always throw <code>Error</code> objects, never strings: they carry a stack trace.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>catch (e)</code> gives <code>unknown</code>; narrow with <code>instanceof Error</code>.</li>
+          <li>A function's type <b>can't</b> say what it throws. Hidden failures surprise callers.</li>
+          <li><code>Result&lt;T, E&gt;</code> = a discriminated union; the caller must check <code>ok</code> before reading <code>value</code>.</li>
+          <li>Model error kinds as a union; a <code>switch</code> then handles each one.</li>
+          <li>Result for <b>expected</b> failures; throw for <b>bugs</b> and broken infrastructure.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. MIGRATING
+           ====================================================== -->
+      <h2 id="migrating"><span class="sec-num">07</span> Migrating JavaScript to TypeScript</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Migrating</b> means moving an existing JavaScript project to TypeScript. The golden rule: do it <b>step by step</b>, while the app keeps working and shipping. TypeScript is built for this: it can read <code>.js</code> files, check them, and understand types written in <b>JSDoc comments</b>, so JS and TS files can live side by side for months.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Five migration steps: add tsconfig with allowJs; check JS with JSDoc; rename files leaf first; tighten strict; remove allowJs">
+          <g class="c-blue"><rect class="d-tint" x="10" y="40" width="136" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="78" y="66">1. Set up</text>
+          <text class="d-muted d-center" x="78" y="92">tsconfig with</text>
+          <text class="d-mono d-center" x="78" y="112">allowJs</text>
+          <text class="d-muted d-center" x="78" y="132">build still works</text>
+          <g class="c-purple"><rect class="d-tint" x="160" y="40" width="136" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="228" y="66">2. Check JS</text>
+          <text class="d-mono d-center" x="228" y="92">// @ts-check</text>
+          <text class="d-muted d-center" x="228" y="112">+ JSDoc types</text>
+          <text class="d-muted d-center" x="228" y="132">file by file</text>
+          <g class="c-yellow"><rect class="d-tint" x="310" y="40" width="136" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="378" y="66">3. Rename</text>
+          <text class="d-mono d-center" x="378" y="92">.js → .ts</text>
+          <text class="d-muted d-center" x="378" y="112">leaf files first</text>
+          <text class="d-muted d-center" x="378" y="132">(no imports)</text>
+          <g class="c-orange"><rect class="d-tint" x="460" y="40" width="136" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="528" y="66">4. Tighten</text>
+          <text class="d-mono d-center" x="528" y="92">strict: true</text>
+          <text class="d-muted d-center" x="528" y="112">kill any, add</text>
+          <text class="d-muted d-center" x="528" y="132">schemas at edges</text>
+          <g class="c-green"><rect class="d-tint" x="610" y="40" width="136" height="110" rx="10"/></g>
+          <text class="d-strong d-center" x="678" y="66">5. Done</text>
+          <text class="d-muted d-center" x="678" y="92">remove allowJs</text>
+          <text class="d-muted d-center" x="678" y="112">tsc in CI</text>
+          <text class="d-muted d-center" x="678" y="132">lint bans any</text>
+          <path class="d-line d-arrow" d="M146,95 L158,95"/>
+          <path class="d-line d-arrow" d="M296,95 L308,95"/>
+          <path class="d-line d-arrow" d="M446,95 L458,95"/>
+          <path class="d-line d-arrow" d="M596,95 L608,95"/>
+          <text class="d-muted d-center" x="380" y="186">The app keeps running and shipping at every step. Each step is a small pull request.</text>
+        </svg>
+        <figcaption>Never "stop everything and convert". Small steps, each one green.</figcaption>
+      </figure>
+
+      <h3>Step 1: a tsconfig that accepts JavaScript</h3>
+<pre data-title="tsconfig.json (during the migration)"><code data-lang="json">{
+  "compilerOptions": {
+    "allowJs": true,          // .js files are part of the project
+    "checkJs": false,         // …but not checked yet (turn on per file with // @ts-check)
+    "strict": true,           // new .ts files are strict from day one
+    "target": "esnext",
+    "module": "nodenext",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "noEmit": true            // if a bundler (Vite, esbuild) still builds the app
+  },
+  "include": ["src"]
+}</code></pre>
+
+      <h3>Step 2: check JavaScript with JSDoc</h3>
+      <p>Put <code>// @ts-check</code> at the top of a <code>.js</code> file and TypeScript checks it (or set <code>"checkJs": true</code> for all files). Types go in <b>JSDoc comments</b>, so the file is still plain JavaScript that runs anywhere:</p>
+
+<pre data-title="src/cart.js (still JavaScript!)"><code data-lang="js">// @ts-check
+
+/**
+ * @typedef {{ name: string, price: number, qty: number }} Item
+ */
+
+/**
+ * @param {Item[]} items
+ * @param {number} [discount]  optional, 0..1
+ * @returns {number}
+ */
+export function cartTotal(items, discount = 0) {
+  const sum = items.reduce((t, i) =&gt; t + i.price * i.qty, 0);
+  return sum * (1 - discount);
+}
+
+/** @type {import("./types.ts").User | null} */
+let currentUser = null;
+
+cartTotal([{ name: "Pen", price: "12", qty: 1 }]); // red underline: string is not number</code></pre>
+
+      <p>Some teams <b>stop here</b>: JSDoc + <code>checkJs</code> gives most of the safety with no build step. (The Svelte source code, for example, is written this way.) For bigger apps, renaming to <code>.ts</code> gives nicer syntax for generics and unions.</p>
+
+      <h3>Step 3: rename, leaves first</h3>
+      <p>A <b>leaf</b> file imports nothing from your project (utils, constants, types). Convert those first: every file that imports them then gets good types for free. Work <b>up</b> the import tree. Here is one small module before and after:</p>
+
+<pre data-run data-title="price.js (before)"><code data-lang="js">function priceLabel(product, currency) {
+  const value = product.salePrice || product.price;
+  return currency + " " + value.toFixed(2);
+}
+
+console.log(priceLabel({ price: 120 }, "₹"));
+console.log(priceLabel({ price: 120, salePrice: 0 }, "₹")); // salePrice 0 is ignored by ||: a hidden bug</code></pre>
+
+<pre data-run data-title="price.ts (after)"><code>type Product = { price: number; salePrice?: number };
+type Currency = "₹" | "$" | "€";
+
+export function priceLabel(product: Product, currency: Currency): string {
+  const value = product.salePrice ?? product.price; // ?? keeps 0; TypeScript made us look at this line
+  return `${currency} ${value.toFixed(2)}`;
+}
+
+console.log(priceLabel({ price: 120 }, "₹"));
+console.log(priceLabel({ price: 120, salePrice: 0 }, "₹"));
+function mistakes() { // never called: only for the type checker
+  priceLabel({ price: "120" }, "₹"); // ❌ the old JS accepted this and crashed in toFixed
+  priceLabel({ price: 120 }, "Rs");  // ❌ not a known currency
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't change behavior while you migrate</span>A migration pull request should only <b>add types</b>. If you find a bug (like the <code>||</code> above), fix it in a <b>separate</b> commit, with a test. Mixing "add types" with "change logic" makes reviews hard and bugs easy.</div>
+
+      <h3>Step 4: tighten, with honest escape hatches</h3>
+      <p>You'll hit errors you can't fix today. Mark them in a way you can <b>find later</b>:</p>
+
+<pre data-run data-title="escape-hatches.ts"><code>const legacyConfig: { port: string } = { port: "3000" }; // an old, untyped config
+
+// 1. @ts-expect-error: "I know this line has an error, ignore it for now".
+//    If someone fixes the line later, the directive ITSELF becomes an error,
+//    so the marker can't be forgotten.
+// @ts-expect-error TODO(migration): port is a string in the old config
+const port: number = legacyConfig.port;
+
+// @ts-expect-error // ❌ unused directive: there is no error on the next line
+const ok: number = 3000;
+
+// 2. @ts-ignore hides the error forever, even after it's fixed. Prefer @ts-expect-error.
+
+// 3. Temporary any: allowed, but searchable. Use a named alias:
+type TODO_MIGRATE = any;
+function oldHelper(x: TODO_MIGRATE) { return x; }
+
+console.log("port", port, ok, oldHelper(1));</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Problem during migration</th><th>What to do</th></tr>
+        <tr><td>A library has no types</td><td>Look for <code>@types/name</code>; else write a small <code>.d.ts</code> (Chapter 7) with only what you use</td></tr>
+        <tr><td>Objects built step by step (<code>const o = {}; o.a = 1</code>)</td><td>Build them in one literal, or type them first: <code>const o: Partial&lt;Thing&gt; = {}</code></td></tr>
+        <tr><td>Data from APIs / <code>JSON.parse</code></td><td>Type it <code>unknown</code> and add a schema (section 1)</td></tr>
+        <tr><td>Hundreds of errors when <code>strict</code> goes on</td><td>Turn on the strict flags <b>one at a time</b> (<code>noImplicitAny</code> first, then <code>strictNullChecks</code>…)</td></tr>
+        <tr><td>A huge codebase</td><td>Tools like <b>ts-migrate</b> rename files and add <code>@ts-expect-error</code> automatically; then you clean up</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Measure progress</span>Count what's left: <code>.js</code> files, <code>any</code>s, and <code>@ts-expect-error</code>s. The typescript-eslint rule <code>no-explicit-any</code> (Chapter 7) stops <b>new</b> <code>any</code>s while you remove the old ones.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Migrate in small steps; the app keeps working at every step.</li>
+          <li><code>allowJs</code> lets JS and TS live together; <code>// @ts-check</code> + JSDoc checks plain JS.</li>
+          <li>Rename <b>leaf files first</b>, then work up the import tree.</li>
+          <li>Only add types in a migration PR; fix bugs separately.</li>
+          <li>Prefer <code>@ts-expect-error</code> over <code>@ts-ignore</code>, and a searchable alias over bare <code>any</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. TESTING
+           ====================================================== -->
+      <h2 id="testing"><span class="sec-num">08</span> Testing TypeScript Code and Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>test</b> is code that runs your code and checks the answer. <b>Vitest</b> is a fast test runner that understands TypeScript with no setup. A <b>type test</b> is different: it checks that a <b>type</b> is what you expect. It "passes" if the file <b>compiles</b>, and it never needs to run.</p>
+      </div>
+
+<pre data-title="terminal"><code data-lang="bash">$ npm i -D vitest
+$ npx vitest          # watch mode: re-runs tests on save
+$ npx vitest run      # run once (for CI)</code></pre>
+
+<pre data-title="src/price.test.ts"><code>import { describe, it, expect, vi } from "vitest";
+import { priceLabel } from "./price.ts";
+import { createApi } from "./api.ts";
+
+describe("priceLabel", () =&gt; {
+  it("uses the sale price, even when it is 0", () =&gt; {
+    expect(priceLabel({ price: 120, salePrice: 0 }, "₹")).toBe("₹ 0.00");
+  });
+});
+
+describe("api.getUser", () =&gt; {
+  it("throws on 404", async () =&gt; {
+    // vi.fn&lt;typeof fetch&gt;() is a typed fake: wrong return types are compile errors
+    const fakeFetch = vi.fn&lt;typeof fetch&gt;().mockResolvedValue(new Response("{}", { status: 404 }));
+    const api = createApi(fakeFetch);
+    await expect(api.getUser(1)).rejects.toThrow("HTTP 404");
+    expect(fakeFetch).toHaveBeenCalledWith("/api/users/1", undefined);
+  });
+});</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Vitest does not check types</span>Like <code>tsx</code> and <code>node</code>, Vitest only <b>strips</b> types before running. A test file full of type errors can pass. Run <code>tsc --noEmit</code> as well (in CI, next to <code>vitest run</code>), or start Vitest with <code>--typecheck</code>.</div>
+
+      <h3>Testing types with expectTypeOf</h3>
+      <p>When you write clever types (a <code>DeepReadonly</code>, an API client, a library), you want to lock them down, so a future change can't silently turn them into <code>any</code>. Vitest's <code>expectTypeOf</code> does this. Type tests usually live in <code>*.test-d.ts</code> files and run with <code>vitest --typecheck</code>:</p>
+
+<pre data-title="src/types.test-d.ts"><code>import { expectTypeOf, test } from "vitest";
+import { parseAge, type Result, type AgeError } from "./age.ts";
+import { User } from "./user.schema.ts";
+import type * as z from "zod";
+
+test("parseAge returns a Result", () =&gt; {
+  expectTypeOf(parseAge).parameter(0).toEqualTypeOf&lt;string&gt;();
+  expectTypeOf(parseAge).returns.toEqualTypeOf&lt;Result&lt;number, AgeError&gt;&gt;();
+});
+
+test("the schema type stays the same", () =&gt; {
+  expectTypeOf&lt;z.infer&lt;typeof User&gt;&gt;().toEqualTypeOf&lt;{ id: number; name: string; email: string }&gt;();
+});
+
+test("bad calls stay bad", () =&gt; {
+  // @ts-expect-error: numbers are not allowed
+  parseAge(42);
+});</code></pre>
+
+      <p>How can a type be "tested" with no test runner? With two helper types. <code>Equal&lt;A, B&gt;</code> is <code>true</code> only when two types are <b>exactly</b> the same, and <code>Expect&lt;T extends true&gt;</code> only accepts <code>true</code>. A failing type test is simply a <b>compile error</b>:</p>
+
+<pre data-run data-title="type-tests.ts"><code>// The famous "exact equality" trick (from the type-challenges project).
+type Equal&lt;A, B&gt; =
+  (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+// the code under test
+type User = { id: number; name: string };
+type NewUser = Omit&lt;User, "id"&gt;;
+function firstOr&lt;T&gt;(list: T[], fallback: T): T { return list[0] ?? fallback; }
+
+// ---- type tests: they pass if this file compiles ----
+type cases = [
+  Expect&lt;Equal&lt;NewUser, { name: string }&gt;&gt;,
+  Expect&lt;Equal&lt;ReturnType&lt;typeof firstOr&lt;number&gt;&gt;, number&gt;&gt;,
+  Expect&lt;Equal&lt;Parameters&lt;typeof firstOr&lt;string&gt;&gt;, [list: string[], fallback: string]&gt;&gt;,
+];
+
+type wrong = Expect&lt;Equal&lt;NewUser, { name: string; id: number }&gt;&gt;; // ❌ a failing type test
+
+// "Equal" is strict: any is not equal to everything
+type strict = Expect&lt;Equal&lt;any, string&gt;&gt;; // ❌ any ≠ string, even though any is assignable to string
+
+// a tiny runtime test runner, typed so the expected value must match the actual type
+function expect&lt;T&gt;(actual: T) {
+  return {
+    toBe(expected: T) {
+      console.log(Object.is(actual, expected) ? "✓ pass" : `✗ fail: got ${actual}, wanted ${expected}`);
+    },
+  };
+}
+expect(firstOr([], 5)).toBe(5);
+expect(firstOr([1, 2], 5)).toBe(1);
+expect(firstOr([1, 2], 5)).toBe("1"); // ❌ a number can't be "1" — caught before the test runs</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>What you test</th><th>Tool</th><th>Runs when</th></tr>
+        <tr><td>Behavior: "the function returns 5"</td><td><code>vitest</code> (<code>expect(…).toBe</code>)</td><td>the test runs</td></tr>
+        <tr><td>Types: "the result type is <code>number</code>"</td><td><code>expectTypeOf</code>, <code>Equal</code>/<code>Expect</code></td><td>the file is <b>type-checked</b></td></tr>
+        <tr><td>"This call must NOT compile"</td><td><code>// @ts-expect-error</code> above it</td><td>the file is type-checked</td></tr>
+        <tr><td>All code has no type errors</td><td><code>tsc --noEmit</code></td><td>CI, before merge</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Vitest runs <code>.ts</code> tests directly, but does <b>not</b> type-check: also run <code>tsc --noEmit</code>.</li>
+          <li><code>vi.fn&lt;typeof fetch&gt;()</code> makes typed fakes; inject them like in section 2.</li>
+          <li>Type tests "pass" by compiling: <code>expectTypeOf</code>, or <code>Expect&lt;Equal&lt;A, B&gt;&gt;</code>.</li>
+          <li><code>// @ts-expect-error</code> tests that bad code stays rejected.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">09</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🛂 The golden rule</h4><ul>
+          <li>Outside data is <code>unknown</code> until checked</li>
+          <li>Validate <b>once</b>, at the trust boundary</li>
+          <li><code>as User</code> on outside data = a lie</li>
+          <li>Inside the core, trust your types</li>
+        </ul></div>
+        <div class="card"><h4>🧪 Zod</h4>
+<pre><code>import * as z from "zod";
+const User = z.object({
+  name: z.string().min(1),
+  email: z.email(),
+  age: z.coerce.number().optional(),
+});
+type User = z.infer&lt;typeof User&gt;;
+User.parse(x);              // throws
+const r = User.safeParse(x); // r.success</code></pre></div>
+        <div class="card"><h4>🌐 Safe fetch</h4>
+<pre><code>const res = await fetch(url);
+if (!res.ok) throw new HttpError(res.status);
+const data: unknown = await res.json();
+return schema.parse(data); // T from schema</code></pre></div>
+        <div class="card"><h4>🖥️ Express</h4><ul>
+          <li><code>npm i -D @types/express</code></li>
+          <li><code>req.params.id</code>: string, from the path</li>
+          <li><code>req.body</code>: any → <code>safeParse</code> → 400</li>
+          <li>error middleware: <code>(err: unknown, req, res, next)</code></li>
+          <li><code>declare global { namespace Express { interface Request { user?: U } } }</code></li>
+        </ul></div>
+        <div class="card"><h4>🗄️ Databases</h4><ul>
+          <li>Prisma: <code>schema.prisma</code> → <code>prisma generate</code></li>
+          <li>Drizzle: <code>typeof users.$inferSelect</code> / <code>$inferInsert</code></li>
+          <li>Result type follows <code>select</code>/<code>include</code></li>
+          <li>Raw SQL <code>&lt;T&gt;</code> = a promise, not a check</li>
+        </ul></div>
+        <div class="card"><h4>⚛️ React</h4>
+<pre><code data-lang="tsx">type Props = { name: string; children?: React.ReactNode };
+function Hi({ name }: Props) { … }
+useState&lt;User | null&gt;(null);
+useRef&lt;HTMLInputElement&gt;(null);
+(e: React.ChangeEvent&lt;HTMLInputElement&gt;) =&gt; {}
+type BtnProps = React.ComponentProps&lt;"button"&gt;;</code></pre></div>
+        <div class="card"><h4>🎯 Result</h4>
+<pre><code>type Result&lt;T, E&gt; =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+const r = parseAge(s);
+if (!r.ok) return r; // pass the error up
+r.value;             // narrowed</code></pre></div>
+        <div class="card"><h4>🔁 Migrating</h4><ul>
+          <li><code>allowJs</code> → <code>// @ts-check</code> + JSDoc</li>
+          <li>Rename <b>leaf</b> files first</li>
+          <li>Only types in a migration PR</li>
+          <li><code>@ts-expect-error</code> &gt; <code>@ts-ignore</code></li>
+        </ul></div>
+        <div class="card"><h4>✅ Testing</h4><ul>
+          <li><code>vitest</code> runs .ts, but <b>doesn't</b> type-check</li>
+          <li>CI: <code>tsc --noEmit &amp;&amp; vitest run</code></li>
+          <li><code>expectTypeOf(fn).returns.toEqualTypeOf&lt;X&gt;()</code></li>
+          <li><code>Expect&lt;Equal&lt;A, B&gt;&gt;</code>: passes if it compiles</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">10</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">You write <code>const user = JSON.parse(text) as User</code>. What does TypeScript check at runtime?</p>
+          <div class="opts">
+            <button class="opt">That every field of User is present</button>
+            <button class="opt">That the JSON is valid and the types match</button>
+            <button class="opt" data-correct>Nothing: <code>as</code> is a promise you make, and types are erased</button>
+            <button class="opt">Only the first level of fields</button>
+          </div>
+          <div class="explain"><code>as</code> never creates a check. Types disappear before the code runs. To be sure, treat the data as <code>unknown</code> and validate it with a schema.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is <code>type User = z.infer&lt;typeof User&gt;</code> better than writing the <code>User</code> type by hand next to the schema?</p>
+          <div class="opts">
+            <button class="opt">It makes the code run faster</button>
+            <button class="opt" data-correct>The type is derived from the schema, so the check and the type can never disagree</button>
+            <button class="opt">Hand-written types are not allowed with Zod</button>
+            <button class="opt">It adds runtime checks to the type</button>
+          </div>
+          <div class="explain">One source of truth. If you add a field to the schema, the type changes too. Two hand-written copies drift apart over time.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A form sends a request body. Bad input is normal there. Which Zod method fits best?</p>
+          <div class="opts">
+            <button class="opt"><code>schema.parse(body)</code></button>
+            <button class="opt" data-correct><code>schema.safeParse(body)</code>, then answer <code>400</code> if <code>!success</code></button>
+            <button class="opt"><code>body as z.infer&lt;typeof schema&gt;</code></button>
+            <button class="opt">No validation; the front end already checked it</button>
+          </div>
+          <div class="explain">Expected failures belong in a returned result, not a throw. And never trust the front end: anyone can send a request without it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">The server answers <code>404</code>. What does <code>await fetch(url)</code> do?</p>
+          <div class="opts">
+            <button class="opt">It throws an error</button>
+            <button class="opt" data-correct>It resolves normally with a Response whose <code>ok</code> is <code>false</code></button>
+            <button class="opt">It returns <code>null</code></button>
+            <button class="opt">It retries the request</button>
+          </div>
+          <div class="explain"><code>fetch</code> only rejects on network failures. You must check <code>res.ok</code> (or <code>res.status</code>) yourself, or you'll parse an error page as data.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What's wrong with <code>async function getJson&lt;T&gt;(url: string): Promise&lt;T&gt; { return (await fetch(url)).json(); }</code>?</p>
+          <div class="opts">
+            <button class="opt">Generics can't be used with async functions</button>
+            <button class="opt">It doesn't compile</button>
+            <button class="opt" data-correct>It compiles, but <code>T</code> is only the caller's guess: nothing checks it</button>
+            <button class="opt">Nothing, it's the recommended pattern</button>
+          </div>
+          <div class="explain"><code>.json()</code> returns <code>any</code>, and <code>any</code> fits any <code>T</code>. It's <code>as T</code> in disguise. Pass a schema and infer <code>T</code> from it instead.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In Express, what type does <code>req.params.id</code> have for the route <code>"/users/:id"</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>number</code></button>
+            <button class="opt" data-correct><code>string</code>, inferred from the path text</button>
+            <button class="opt"><code>any</code></button>
+            <button class="opt"><code>string | undefined</code></button>
+          </div>
+          <div class="explain">The types read <code>:id</code> from the path with a template literal type. URL parts are always text, so convert with <code>Number(...)</code> or <code>z.coerce.number()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How do you add a <code>user</code> property to Express's <code>req</code> for an auth middleware?</p>
+          <div class="opts">
+            <button class="opt">Use <code>(req as any).user</code> everywhere</button>
+            <button class="opt">Create a class that extends Request</button>
+            <button class="opt" data-correct>Declaration merging: <code>declare global { namespace Express { interface Request { user?: AuthUser } } }</code></button>
+            <button class="opt">It's impossible in TypeScript</button>
+          </div>
+          <div class="explain">Interfaces with the same name merge. <code>@types/express</code> is built so you can extend its global <code>Request</code> this way. Keep it optional: not every route runs the middleware.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With Drizzle, why is <code>id</code> optional in <code>typeof users.$inferInsert</code> but required in <code>$inferSelect</code>?</p>
+          <div class="opts">
+            <button class="opt">It's a bug in Drizzle</button>
+            <button class="opt" data-correct>The database creates the id on insert, but every row you read has one</button>
+            <button class="opt">Optional fields are faster</button>
+            <button class="opt">Because ids are strings</button>
+          </div>
+          <div class="explain">Read types and write types differ. Columns with a default (like <code>serial</code>) or that can be null are optional when you write.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the best way to type state that starts empty and later holds a user?</p>
+          <div class="opts">
+            <button class="opt"><code>useState(null)</code></button>
+            <button class="opt"><code>useState&lt;any&gt;(null)</code></button>
+            <button class="opt" data-correct><code>useState&lt;User | null&gt;(null)</code></button>
+            <button class="opt"><code>useState({} as User)</code></button>
+          </div>
+          <div class="explain">From <code>null</code> alone TypeScript infers the type <code>null</code>, so you could never store a user. <code>{} as User</code> lies (the fields aren't there). Say both cases, and narrow before use.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why can a <code>Result</code> type be safer than throwing for "email already taken"?</p>
+          <div class="opts">
+            <button class="opt">Throwing is slow</button>
+            <button class="opt" data-correct>The failure is in the return type, so callers must handle it; a throw is invisible in the type</button>
+            <button class="opt">You can't catch errors in async code</button>
+            <button class="opt">Results print better in the console</button>
+          </div>
+          <div class="explain">TypeScript can't express "this function throws X". With <code>Result&lt;User, EmailTaken&gt;</code> the caller can't read <code>.value</code> until it checks <code>ok</code>. Keep throws for bugs and infrastructure failures.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You're migrating a big JS project. Which file should you convert to TypeScript first?</p>
+          <div class="opts">
+            <button class="opt">The main entry file (<code>index.js</code>)</button>
+            <button class="opt">The biggest file</button>
+            <button class="opt" data-correct>A leaf file that imports nothing from the project, like <code>utils/format.js</code></button>
+            <button class="opt">All of them at once over a weekend</button>
+          </div>
+          <div class="explain">Leaves first: once a util is typed, every file that imports it gets good types. Work up the import tree, in small pull requests.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your Vitest tests pass, but the test file has a type error. How is that possible?</p>
+          <div class="opts">
+            <button class="opt">Vitest ignores test files that have errors</button>
+            <button class="opt" data-correct>Vitest strips types without checking them; run <code>tsc --noEmit</code> (or <code>vitest --typecheck</code>) too</button>
+            <button class="opt">It isn't possible</button>
+            <button class="opt">Vitest converts the error into a warning</button>
+          </div>
+          <div class="explain">Like <code>tsx</code> and <code>node</code>, test runners only remove types. Type checking is a separate step: put <code>tsc --noEmit</code> in CI.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">11</span> Exercise 1: Build a Mini Zod</h2>
+
+      <p>Build your own small schema library, then use it to validate a sign-up request. This practises sections 1 and 6, and the type tools of Chapter 14 (<code>infer</code>, mapped types, key remapping).</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><code>string()</code> is done. Write <code>number()</code> (reject <code>NaN</code>) and <code>boolean()</code>.</li>
+          <li>Write <code>literal(value)</code>: accepts only that exact value. Its type must be the literal (<code>literal("admin")</code> → <code>Schema&lt;"admin"&gt;</code>). Hint: a <code>const</code> type parameter (Chapter 6).</li>
+          <li>Write <code>array(item)</code>: checks every element, with paths like <code>tags[2]</code>.</li>
+          <li>Write <code>object(shape)</code>: checks every key, with paths like <code>address.city</code>, and <b>drops</b> unknown keys.</li>
+          <li><code>.optional()</code> is done. Make sure optional keys become <b>optional properties</b> (<code>age?: number</code>) in the inferred object type: the <code>ObjectOut</code> type is there to help.</li>
+          <li><code>safeParse</code> must collect <b>all</b> issues, not stop at the first one.</li>
+          <li>Run the tests at the bottom. The bonus: write <code>union(a, b)</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="mini-zod-starter.ts"><code>type Issue = { path: string; message: string };
+type SafeResult&lt;T&gt; = { success: true; data: T } | { success: false; issues: Issue[] };
+
+interface Schema&lt;T&gt; {
+  check(input: unknown, path: string, issues: Issue[]): T; // pushes issues, never throws
+  parse(input: unknown): T;
+  safeParse(input: unknown): SafeResult&lt;T&gt;;
+  optional(): Schema&lt;T | undefined&gt;;
+}
+type Infer&lt;S&gt; = S extends Schema&lt;infer T&gt; ? T : never;
+
+// Optional keys (their type includes undefined) become "key?:"
+type Simplify&lt;T&gt; = { [K in keyof T]: T[K] } &amp; {};
+type ObjectOut&lt;Shape extends Record&lt;string, Schema&lt;any&gt;&gt;&gt; = Simplify&lt;
+  { [K in keyof Shape as undefined extends Infer&lt;Shape[K]&gt; ? never : K]: Infer&lt;Shape[K]&gt; } &amp;
+  { [K in keyof Shape as undefined extends Infer&lt;Shape[K]&gt; ? K : never]?: Infer&lt;Shape[K]&gt; }
+&gt;;
+
+// builds parse / safeParse / optional around one check function
+function make&lt;T&gt;(check: Schema&lt;T&gt;["check"]): Schema&lt;T&gt; {
+  const schema: Schema&lt;T&gt; = {
+    check,
+    safeParse(input) {
+      const issues: Issue[] = [];
+      const data = check(input, "", issues);
+      return issues.length ? { success: false, issues } : { success: true, data };
+    },
+    parse(input) {
+      const r = schema.safeParse(input);
+      if (!r.success) throw new Error(r.issues.map((i) =&gt; `${i.path}: ${i.message}`).join("; "));
+      return r.data;
+    },
+    optional() {
+      return make&lt;T | undefined&gt;((input, path, issues) =&gt; (input === undefined ? undefined : check(input, path, issues)));
+    },
+  };
+  return schema;
+}
+const at = (path: string) =&gt; path || "(root)";
+
+const z = {
+  string: () =&gt; make&lt;string&gt;((input, path, issues) =&gt; {
+    if (typeof input !== "string") issues.push({ path: at(path), message: `expected string, got ${typeof input}` });
+    return input as string;
+  }),
+  number: (): Schema&lt;number&gt; =&gt; { throw new Error("TODO number()"); },
+  boolean: (): Schema&lt;boolean&gt; =&gt; { throw new Error("TODO boolean()"); },
+  literal: &lt;const L extends string | number | boolean&gt;(value: L): Schema&lt;L&gt; =&gt; { throw new Error("TODO literal()"); },
+  array: &lt;T&gt;(item: Schema&lt;T&gt;): Schema&lt;T[]&gt; =&gt; { throw new Error("TODO array()"); },
+  object: &lt;Shape extends Record&lt;string, Schema&lt;any&gt;&gt;&gt;(shape: Shape): Schema&lt;ObjectOut&lt;Shape&gt;&gt; =&gt; { throw new Error("TODO object()"); },
+};
+
+// ---------------- tests ----------------
+try {
+  const SignUp = z.object({
+    email: z.string(),
+    age: z.number().optional(),
+    role: z.literal("member"),
+    tags: z.array(z.string()),
+    terms: z.boolean(),
+  });
+  type SignUp = Infer&lt;typeof SignUp&gt;;
+  // want: { email: string; role: "member"; tags: string[]; terms: boolean; age?: number | undefined }
+
+  console.log(SignUp.safeParse({ email: "a@x.in", role: "member", tags: ["ts"], terms: true, extra: 1 }));
+  console.log(SignUp.safeParse({ email: 5, role: "admin", tags: ["ts", 7], terms: "yes" }));
+} catch (e) {
+  console.log((e as Error).message);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="mini-zod-solution.ts"><code>type Issue = { path: string; message: string };
+type SafeResult&lt;T&gt; = { success: true; data: T } | { success: false; issues: Issue[] };
+
+interface Schema&lt;T&gt; {
+  check(input: unknown, path: string, issues: Issue[]): T;
+  parse(input: unknown): T;
+  safeParse(input: unknown): SafeResult&lt;T&gt;;
+  optional(): Schema&lt;T | undefined&gt;;
+}
+type Infer&lt;S&gt; = S extends Schema&lt;infer T&gt; ? T : never;
+
+type Simplify&lt;T&gt; = { [K in keyof T]: T[K] } &amp; {};
+type ObjectOut&lt;Shape extends Record&lt;string, Schema&lt;any&gt;&gt;&gt; = Simplify&lt;
+  { [K in keyof Shape as undefined extends Infer&lt;Shape[K]&gt; ? never : K]: Infer&lt;Shape[K]&gt; } &amp;
+  { [K in keyof Shape as undefined extends Infer&lt;Shape[K]&gt; ? K : never]?: Infer&lt;Shape[K]&gt; }
+&gt;;
+
+function make&lt;T&gt;(check: Schema&lt;T&gt;["check"]): Schema&lt;T&gt; {
+  const schema: Schema&lt;T&gt; = {
+    check,
+    safeParse(input) {
+      const issues: Issue[] = [];
+      const data = check(input, "", issues);
+      return issues.length ? { success: false, issues } : { success: true, data };
+    },
+    parse(input) {
+      const r = schema.safeParse(input);
+      if (!r.success) throw new Error(r.issues.map((i) =&gt; `${i.path}: ${i.message}`).join("; "));
+      return r.data;
+    },
+    optional() {
+      return make&lt;T | undefined&gt;((input, path, issues) =&gt; (input === undefined ? undefined : check(input, path, issues)));
+    },
+  };
+  return schema;
+}
+const at = (path: string) =&gt; path || "(root)";
+const join = (path: string, key: string) =&gt; (path ? `${path}.${key}` : key);
+
+// one helper for all "typeof" schemas
+function primitive&lt;T&gt;(name: "string" | "number" | "boolean", extra?: (v: T) =&gt; string | null): Schema&lt;T&gt; {
+  return make&lt;T&gt;((input, path, issues) =&gt; {
+    if (typeof input !== name) {
+      issues.push({ path: at(path), message: `expected ${name}, got ${input === null ? "null" : typeof input}` });
+    } else {
+      const problem = extra?.(input as T);
+      if (problem) issues.push({ path: at(path), message: problem });
+    }
+    return input as T;
+  });
+}
+
+const z = {
+  string: () =&gt; primitive&lt;string&gt;("string"),
+  number: () =&gt; primitive&lt;number&gt;("number", (n) =&gt; (Number.isNaN(n) ? "NaN is not a number" : null)),
+  boolean: () =&gt; primitive&lt;boolean&gt;("boolean"),
+
+  literal: &lt;const L extends string | number | boolean&gt;(value: L): Schema&lt;L&gt; =&gt;
+    make&lt;L&gt;((input, path, issues) =&gt; {
+      if (input !== value) issues.push({ path: at(path), message: `expected ${JSON.stringify(value)}, got ${JSON.stringify(input)}` });
+      return input as L;
+    }),
+
+  array: &lt;T&gt;(item: Schema&lt;T&gt;): Schema&lt;T[]&gt; =&gt;
+    make&lt;T[]&gt;((input, path, issues) =&gt; {
+      if (!Array.isArray(input)) {
+        issues.push({ path: at(path), message: "expected array" });
+        return [];
+      }
+      return input.map((el, i) =&gt; item.check(el, `${path}[${i}]`, issues));
+    }),
+
+  object: &lt;Shape extends Record&lt;string, Schema&lt;any&gt;&gt;&gt;(shape: Shape): Schema&lt;ObjectOut&lt;Shape&gt;&gt; =&gt;
+    make&lt;ObjectOut&lt;Shape&gt;&gt;((input, path, issues) =&gt; {
+      if (typeof input !== "object" || input === null || Array.isArray(input)) {
+        issues.push({ path: at(path), message: "expected object" });
+        return {} as ObjectOut&lt;Shape&gt;;
+      }
+      const src = input as Record&lt;string, unknown&gt;;
+      const out: Record&lt;string, unknown&gt; = {};
+      for (const key in shape) {               // only known keys: extra keys are dropped
+        const value = shape[key].check(src[key], join(path, key), issues);
+        if (value !== undefined) out[key] = value;
+      }
+      return out as ObjectOut&lt;Shape&gt;;
+    }),
+
+  // bonus
+  union: &lt;A, B&gt;(a: Schema&lt;A&gt;, b: Schema&lt;B&gt;): Schema&lt;A | B&gt; =&gt;
+    make&lt;A | B&gt;((input, path, issues) =&gt; {
+      const first: Issue[] = [];
+      const va = a.check(input, path, first);
+      if (first.length === 0) return va;
+      const second: Issue[] = [];
+      const vb = b.check(input, path, second);
+      if (second.length === 0) return vb;
+      issues.push({ path: at(path), message: "matched none of the union members" });
+      return vb;
+    }),
+};
+
+// ---------------- tests ----------------
+const SignUp = z.object({
+  email: z.string(),
+  age: z.number().optional(),
+  role: z.literal("member"),
+  tags: z.array(z.string()),
+  terms: z.boolean(),
+  contact: z.object({ city: z.string(), pin: z.union(z.string(), z.number()) }).optional(),
+});
+type SignUp = Infer&lt;typeof SignUp&gt;;
+
+const good = SignUp.safeParse({ email: "a@x.in", role: "member", tags: ["ts"], terms: true, extra: 1 });
+if (good.success) console.log("✓", good.data); // no "extra", no "age"
+
+const bad = SignUp.safeParse({ email: 5, role: "admin", tags: ["ts", 7], terms: "yes", contact: { city: "Pune", pin: null } });
+if (!bad.success) for (const i of bad.issues) console.log("✗", i.path, "→", i.message);
+
+// type checks on the inferred type
+const ok1: SignUp = { email: "x", role: "member", tags: [], terms: false };          // age and contact are optional
+const no1: SignUp = { email: "x", role: "admin", tags: [], terms: false };           // ❌ role must be "member"
+const no2: SignUp = { email: "x", role: "member", tags: [1], terms: false };         // ❌ tags are strings</code></pre>
+          <p><b>The interesting parts:</b></p>
+          <ul>
+            <li><b>Collecting all issues</b>: <code>check</code> pushes into a shared <code>issues</code> array and keeps going; <code>safeParse</code> decides at the end. Zod works the same way, so a form can show every mistake at once.</li>
+            <li><b>Optional keys</b>: <code>ObjectOut</code> uses key remapping (<code>as</code>, Chapter 14) to split keys into two groups by asking <code>undefined extends Infer&lt;Shape[K]&gt;</code>, then joins them; <code>Simplify</code> makes the hover show one clean object type.</li>
+            <li><b>Literal types</b>: <code>&lt;const L&gt;</code> keeps <code>"member"</code> instead of widening it to <code>string</code>.</li>
+            <li><b>Dropping unknown keys</b>: the loop walks the <b>schema's</b> keys, not the input's. That protects you from extra fields like <code>isAdmin: true</code> sneaking into your database.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">12</span> Exercise 2: Migrate a JavaScript Module</h2>
+
+      <p>Here is a small to-do store written in JavaScript, the kind you built in the Basics course. It saves to <code>localStorage</code> (here a fake one). Run it: it works, mostly. Your job is to migrate it to TypeScript the right way, finding its hidden bugs as you go. This practises sections 1, 6, 7 and 8.</p>
+
+<pre data-run data-title="todo-store.js (the old code)"><code data-lang="js">function createTodoStore(storage) {
+  let todos = JSON.parse(storage.getItem("todos") || "[]");
+  let nextId = todos.length + 1;
+
+  function save() {
+    storage.setItem("todos", JSON.stringify(todos));
+  }
+
+  return {
+    add(title, due) {
+      if (!title) throw new Error("title required");
+      const todo = { id: nextId++, title: title, done: false, due: due || null };
+      todos.push(todo);
+      save();
+      return todo;
+    },
+    toggle(id) {
+      const todo = todos.find((t) =&gt; t.id == id);
+      todo.done = !todo.done; // 💥 when the id doesn't exist
+      save();
+      return todo;
+    },
+    list(filter) {
+      if (filter === "done") return todos.filter((t) =&gt; t.done);
+      if (filter === "open") return todos.filter((t) =&gt; !t.done);
+      return todos;
+    },
+    overdue(today) {
+      return todos.filter((t) =&gt; !t.done &amp;&amp; t.due &amp;&amp; t.due &lt; today);
+    },
+  };
+}
+
+// a fake localStorage
+const data = new Map([["todos", '[{"id":1,"title":"Learn TS","done":false,"due":"2026-01-10"}]']]);
+const storage = { getItem: (k) =&gt; data.get(k) ?? null, setItem: (k, v) =&gt; data.set(k, v) };
+
+const store = createTodoStore(storage);
+store.add("Write tests", "2026-02-01");
+store.toggle("1");                        // "1" == 1 works by luck
+console.log(store.list("open"));
+console.log(store.list("finished"));      // typo: silently returns everything
+console.log(store.overdue("2026-01-15"));
+store.list("all").push({ hacked: true }); // callers can change the inside list!
+console.log(store.list().length);</code></pre>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write the types: <code>Todo</code>, <code>Filter = "all" | "open" | "done"</code>, and a <code>KeyValueStorage</code> interface with only <code>getItem</code> and <code>setItem</code> (so the real <code>localStorage</code> <b>and</b> a fake both fit).</li>
+          <li>The saved JSON is <b>outside data</b> (a user can edit <code>localStorage</code>). Read it as <code>unknown</code> and validate it. If it is broken, start with an empty list instead of crashing.</li>
+          <li><code>add</code> and <code>toggle</code> can fail in normal use. Make them return a <code>Result</code> with typed errors (<code>"emptyTitle"</code>, <code>"notFound"</code>) instead of throwing.</li>
+          <li>Make <code>id</code> a <code>number</code> everywhere (no more <code>==</code> luck), and <code>due</code> a <code>string | null</code> in <code>YYYY-MM-DD</code> form.</li>
+          <li><code>list()</code> must return a <code>ReadonlyArray&lt;Readonly&lt;Todo&gt;&gt;</code> so callers can't change the store's inside.</li>
+          <li>Bug hunt: <code>nextId = todos.length + 1</code> is wrong after a delete or with saved ids like <code>[1, 5]</code>. Fix it.</li>
+          <li>Add a few type tests with <code>Expect&lt;Equal&lt;…&gt;&gt;</code> and some <code>// ❌</code> lines that must stay errors.</li>
+        </ol>
+      </div>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="todo-store.ts (migrated)"><code>// ---------- types ----------
+export type Todo = { id: number; title: string; done: boolean; due: string | null };
+export type Filter = "all" | "open" | "done";
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+type Result&lt;T, E&gt; = { ok: true; value: T } | { ok: false; error: E };
+const ok = &lt;T&gt;(value: T): Result&lt;T, never&gt; =&gt; ({ ok: true, value });
+const err = &lt;E&gt;(error: E): Result&lt;never, E&gt; =&gt; ({ ok: false, error });
+
+// ---------- validation at the boundary (localStorage is outside data) ----------
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isTodo(x: unknown): x is Todo {
+  if (typeof x !== "object" || x === null) return false;
+  const t = x as Record&lt;string, unknown&gt;;
+  return typeof t.id === "number" &amp;&amp; typeof t.title === "string" &amp;&amp; typeof t.done === "boolean"
+    &amp;&amp; (t.due === null || (typeof t.due === "string" &amp;&amp; DATE.test(t.due)));
+}
+
+function loadTodos(storage: KeyValueStorage): Todo[] {
+  try {
+    const data: unknown = JSON.parse(storage.getItem("todos") ?? "[]");
+    return Array.isArray(data) ? data.filter(isTodo) : [];
+  } catch {
+    return []; // broken JSON: start fresh instead of crashing
+  }
+}
+
+// ---------- the store ----------
+export function createTodoStore(storage: KeyValueStorage) {
+  const todos: Todo[] = loadTodos(storage);
+  let nextId = Math.max(0, ...todos.map((t) =&gt; t.id)) + 1; // bug fix: was todos.length + 1
+
+  const save = () =&gt; storage.setItem("todos", JSON.stringify(todos));
+
+  return {
+    add(title: string, due: string | null = null): Result&lt;Todo, "emptyTitle" | "badDate"&gt; {
+      if (title.trim() === "") return err("emptyTitle");
+      if (due !== null &amp;&amp; !DATE.test(due)) return err("badDate");
+      const todo: Todo = { id: nextId++, title: title.trim(), done: false, due };
+      todos.push(todo);
+      save();
+      return ok(todo);
+    },
+    toggle(id: number): Result&lt;Todo, "notFound"&gt; {
+      const todo = todos.find((t) =&gt; t.id === id);
+      if (!todo) return err("notFound");
+      todo.done = !todo.done;
+      save();
+      return ok(todo);
+    },
+    list(filter: Filter = "all"): ReadonlyArray&lt;Readonly&lt;Todo&gt;&gt; {
+      switch (filter) {
+        case "done": return todos.filter((t) =&gt; t.done);
+        case "open": return todos.filter((t) =&gt; !t.done);
+        case "all": return [...todos];
+      }
+    },
+    overdue(today: string): ReadonlyArray&lt;Readonly&lt;Todo&gt;&gt; {
+      return todos.filter((t) =&gt; !t.done &amp;&amp; t.due !== null &amp;&amp; t.due &lt; today);
+    },
+  };
+}
+
+// ---------- try it ----------
+const data = new Map([["todos", '[{"id":1,"title":"Learn TS","done":false,"due":"2026-01-10"},{"id":5,"title":"x","done":"no"}]']]);
+const storage: KeyValueStorage = { getItem: (k) =&gt; data.get(k) ?? null, setItem: (k, v) =&gt; { data.set(k, v); } };
+
+const store = createTodoStore(storage);         // the broken saved todo (done: "no") is dropped
+const added = store.add("Write tests", "2026-02-01");
+if (added.ok) console.log("added id", added.value.id);
+console.log(store.add("   "));                   // { ok: false, error: "emptyTitle" }
+console.log(store.toggle(99));                   // { ok: false, error: "notFound" }
+store.toggle(1);
+console.log(store.list("open").map((t) =&gt; t.title));
+console.log(store.overdue("2026-03-01").map((t) =&gt; t.title));
+
+// ---------- type tests ----------
+type Equal&lt;A, B&gt; = (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+type Store = ReturnType&lt;typeof createTodoStore&gt;;
+type tests = [
+  Expect&lt;Equal&lt;Parameters&lt;Store["list"]&gt;, [filter?: Filter]&gt;&gt;,
+  Expect&lt;Equal&lt;ReturnType&lt;Store["toggle"]&gt;, Result&lt;Todo, "notFound"&gt;&gt;&gt;,
+];
+
+function mistakes() { // never called: these must stay errors
+  store.toggle("1");                     // ❌ ids are numbers now
+  store.list("finished");                // ❌ not a Filter
+  store.list().push(added);              // ❌ the list is read-only
+  const t = store.toggle(1); t.value;    // ❌ check t.ok first
+}</code></pre>
+          <p><b>What the migration found:</b> the <code>"finished"</code> typo, the <code>"1" == 1</code> luck, the crash in <code>toggle</code> for a missing id, the wrong <code>nextId</code>, callers mutating the inside array, and a corrupted saved todo that used to break <code>.filter</code> logic silently. None of them needed a debugger: the types pointed at each one.</p>
+          <p><b>Design choices:</b> <code>KeyValueStorage</code> only lists the two methods we use (Interface Segregation, Chapter 11), so tests pass a tiny fake. <code>list</code> returns a <b>copy</b> typed read-only: the type stops honest mistakes, the copy stops dishonest ones. Expected failures are Results; nothing in the store throws anymore.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 16 – Expert Topics</b> you'll publish your own typed npm library, extend the types of real libraries with module augmentation, learn what makes types slow and how to speed them up, and take a look inside the compiler itself.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

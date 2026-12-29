@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5. Union Types &amp; Narrowing — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t5">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 5 — Union Types &amp; Narrowing</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 05 · Part B: Core TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Union Types &amp; Narrowing</h1>
+      <p class="lead">Real values are often "one of a few things": an id that is a <b>number or a string</b>, a request that is <b>loading, done or failed</b>, a shape that is a <b>circle or a square</b>. TypeScript writes this as a <b>union type</b>. Then, before you use the value, you check which one it is, and TypeScript <b>narrows</b> the type for you. This is the most important chapter of the course: most everyday TypeScript code is about unions and narrowing.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 60+ runnable examples</span>
+        <span class="pill">🗺️ 9 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What a union type is, and what you may do with one</li>
+            <li>Every way to narrow: <code>typeof</code>, truthiness, <code>===</code>, <code>in</code>, <code>instanceof</code></li>
+            <li><b>Discriminated unions</b>: the best way to model "one of several states"</li>
+            <li>Making the compiler shout when you forget a case (<code>never</code>)</li>
+            <li>Writing your own checks: <code>value is User</code> and <code>asserts value is User</code></li>
+            <li>How TypeScript follows your <code>if</code>, <code>return</code> and <code>throw</code></li>
+            <li>The places where narrowing quietly stops working</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Basic types, <code>unknown</code>, <code>never</code> and literal types (<a href="02-basic-types.html">Chapter 2</a>)</li>
+            <li>Typing functions and their return values (<a href="03-functions.html">Chapter 3</a>)</li>
+            <li>Object types and interfaces (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+            <li>JavaScript <code>typeof</code>, <code>switch</code> and classes (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. UNION TYPES
+           ====================================================== -->
+      <h2 id="union-types"><span class="sec-num">01</span> Union Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>union type</b> says "this value is <b>one of</b> these types". You write it with a bar <code>|</code>, which you can read as <b>"or"</b>. <code>string | number</code> means "a string <b>or</b> a number". Each type inside the union is called a <b>member</b>.</p>
+      </div>
+
+      <p>Think of an order id. Old orders use numbers like <code>1042</code>. New orders use strings like <code>"ORD-7781"</code>. A function that prints an id must accept both:</p>
+
+<pre data-run data-title="union-basics.ts"><code>type OrderId = number | string;
+
+function showId(id: OrderId): void {
+  console.log("Order:", id);
+}
+
+showId(1042);       // ok: a number
+showId("ORD-7781"); // ok: a string
+showId(true);       // ❌ boolean is not a member of the union</code></pre>
+
+      <p>The union lets in <b>exactly</b> the listed types and nothing else. That's already more useful than <code>any</code>, which lets in everything.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="A union is the set of all values of every member type">
+          <g class="c-blue"><rect class="d-tint" x="30" y="40" width="200" height="170" rx="14"/></g>
+          <text class="d-strong d-center" x="130" y="70">number</text>
+          <text class="d-mono d-center" x="130" y="110">1042</text>
+          <text class="d-mono d-center" x="130" y="140">3.14</text>
+          <text class="d-mono d-center" x="130" y="170">-7</text>
+          <text class="d-strong d-center" x="260" y="130">|</text>
+          <g class="c-green"><rect class="d-tint" x="290" y="40" width="200" height="170" rx="14"/></g>
+          <text class="d-strong d-center" x="390" y="70">string</text>
+          <text class="d-mono d-center" x="390" y="110">"ORD-7781"</text>
+          <text class="d-mono d-center" x="390" y="140">"hi"</text>
+          <text class="d-mono d-center" x="390" y="170">""</text>
+          <path class="d-line d-arrow" d="M505,125 L555,125"/>
+          <g class="c-purple"><rect class="d-tint" x="565" y="40" width="175" height="170" rx="14"/></g>
+          <text class="d-strong d-center" x="652" y="70">number | string</text>
+          <text class="d-text d-center" x="652" y="110">all the numbers</text>
+          <text class="d-text d-center" x="652" y="135">+ all the strings</text>
+          <text class="d-muted d-center" x="652" y="175">bigger set,</text>
+          <text class="d-muted d-center" x="652" y="195">fewer safe actions</text>
+        </svg>
+        <figcaption>A type is a <b>set of values</b>. A union joins the sets. The set gets bigger, so the list of things you can safely <b>do</b> gets smaller.</figcaption>
+      </figure>
+
+      <h3>What can you do with a union value?</h3>
+      <p>Here is the key rule. On a union, TypeScript only lets you do what is safe for <b>every</b> member. A <code>number | string</code> could be either, so you may only use what numbers <b>and</b> strings both have:</p>
+
+<pre data-run data-title="union-safe-actions.ts"><code>function describe(id: number | string) {
+  console.log(id.toString());   // ok: both numbers and strings have toString()
+  console.log(id.toUpperCase()); // ❌ numbers have no toUpperCase()
+  console.log(id.toFixed(2));    // ❌ strings have no toFixed()
+}
+
+describe("ord-1");</code></pre>
+
+      <p>Read the error: <i>Property 'toUpperCase' does not exist on type 'string | number'. Property 'toUpperCase' does not exist on type 'number'.</i> TypeScript tells you which member is the problem. To call <code>toUpperCase()</code> you first have to <b>prove</b> the value is a string. That proof is called <b>narrowing</b>, and it fills the rest of this chapter.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="On a union you may only use the methods that all members share">
+          <g class="c-blue"><circle class="d-tint" cx="290" cy="100" r="85"/></g>
+          <g class="c-green"><circle class="d-tint" cx="470" cy="100" r="85"/></g>
+          <text class="d-strong d-center" x="240" y="35">number</text>
+          <text class="d-strong d-center" x="520" y="35">string</text>
+          <text class="d-mono d-center" x="245" y="95">toFixed()</text>
+          <text class="d-mono d-center" x="245" y="120">toPrecision()</text>
+          <text class="d-mono d-center" x="515" y="95">toUpperCase()</text>
+          <text class="d-mono d-center" x="515" y="120">slice() …</text>
+          <text class="d-mono d-center" x="380" y="95">toString()</text>
+          <text class="d-mono d-center" x="380" y="120">valueOf()</text>
+          <text class="d-muted d-center" x="380" y="190">only the middle is allowed on number | string</text>
+        </svg>
+        <figcaption>On <code>A | B</code> you can use only what <b>both</b> A and B have: the overlap in the middle.</figcaption>
+      </figure>
+
+      <h3>Unions of literal types</h3>
+      <p>You met literal types in <a href="02-basic-types.html">Chapter 2</a>. A union of literals is the TypeScript way to say "one of these exact values". It is like an enum, but lighter:</p>
+
+<pre data-run data-title="literal-unions.ts"><code>type Size = "S" | "M" | "L" | "XL";
+type Dice = 1 | 2 | 3 | 4 | 5 | 6;
+
+function priceFor(size: Size): number {
+  return size === "XL" ? 599 : 499;
+}
+
+console.log(priceFor("M"));
+console.log(priceFor("XXL")); // ❌ "XXL" is not one of the sizes
+
+const roll: Dice = 7; // ❌ 7 is not a dice value</code></pre>
+
+      <p>Your editor even suggests the four sizes when you type <code>priceFor("</code>. Literal unions are everywhere in real code: HTTP methods (<code>"GET" | "POST"</code>), statuses (<code>"active" | "banned"</code>), directions (<code>"up" | "down"</code>).</p>
+
+      <h3>Unions with null and undefined</h3>
+      <p>The most common union of all is "a value <b>or nothing</b>". With <code>strict</code> on (<a href="02-basic-types.html">Chapter 2</a>), <code>null</code> is not part of <code>string</code>. You must say it:</p>
+
+<pre data-run data-title="nullable.ts"><code>type User = { name: string; nickname: string | null };
+
+function findUser(id: number): User | undefined {
+  if (id === 1) return { name: "Asha", nickname: null };
+  return undefined;
+}
+
+const u = findUser(1);
+console.log(u.name); // ❌ u is possibly undefined</code></pre>
+
+      <p>A union return type like <code>User | undefined</code> is honest: it tells every caller "check before you use me". Without the union you would only learn that at runtime, from a crash.</p>
+
+      <h3>Arrays of unions vs unions of arrays</h3>
+      <p>Where you put the brackets matters. Read the types out loud:</p>
+
+<pre data-run data-title="array-unions.ts"><code>// an array where EACH item is a number or a string (mixed is fine)
+const mixed: (number | string)[] = [1, "two", 3];
+
+// EITHER an array of numbers OR an array of strings (never mixed)
+const pure: number[] | string[] = [1, 2, 3];
+
+const wrong: number[] | string[] = [1, "two"]; // ❌ mixed items are not allowed
+
+console.log(mixed, pure);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: number | string[] is not what you think</span>Without parentheses, <code>number | string[]</code> means "a number <b>or</b> an array of strings", because <code>[]</code> binds tighter than <code>|</code>. Write <code>(number | string)[]</code> for "an array of numbers and strings".</div>
+
+      <h3>A union is not an "and"</h3>
+      <p>People coming from other languages sometimes think <code>A | B</code> of two object types means "an object with the properties of A <b>and</b> B". It's the opposite: it's an object that is <b>one</b> of them, so you can only touch the properties they <b>share</b>:</p>
+
+<pre data-run data-title="union-of-objects.ts"><code>type Dog = { name: string; bark(): void };
+type Fish = { name: string; swim(): void };
+
+function greet(pet: Dog | Fish) {
+  console.log("Hi", pet.name); // ok: both have name
+  pet.bark();                  // ❌ a Fish cannot bark
+}
+
+greet({ name: "Rex", bark: () =&gt; console.log("Woof") });</code></pre>
+
+      <p>(For "has everything from A <b>and</b> B" you use an <b>intersection</b>, <code>A &amp; B</code>, from <a href="04-objects-interfaces.html">Chapter 4</a>.)</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>A | B</code> = "A <b>or</b> B". Each part is a <b>member</b>.</li>
+          <li>On a union you may only use what <b>every</b> member has.</li>
+          <li>Literal unions (<code>"S" | "M" | "L"</code>) are a light, safe alternative to enums.</li>
+          <li><code>T | undefined</code> and <code>T | null</code> say "maybe nothing" honestly.</li>
+          <li>To use a member's special features, you must <b>narrow</b> first.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. TYPEOF
+           ====================================================== -->
+      <h2 id="typeof-narrowing"><span class="sec-num">02</span> Narrowing with typeof</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Narrowing</b> means turning a wide type into a smaller, more exact type by <b>checking</b> the value. You write a normal JavaScript check, like <code>typeof id === "string"</code>. TypeScript reads your check and knows: "inside this <code>if</code>, <code>id</code> is a <code>string</code>". The check you write is called a <b>type guard</b>.</p>
+      </div>
+
+<pre data-run data-title="typeof-basic.ts"><code>function describe(id: number | string) {
+  if (typeof id === "string") {
+    // here id is: string
+    console.log("text id:", id.toUpperCase());
+  } else {
+    // here id is: number   (the only member left)
+    console.log("number id:", id.toFixed(0));
+  }
+}
+
+describe("ord-7781");
+describe(1042);</code></pre>
+
+      <p>Hover over <code>id</code> in your editor inside each branch: you'll see <code>string</code> in the first and <code>number</code> in the second. Nobody wrote those types. TypeScript worked them out from your <code>if</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="A typeof check splits number or string into a string branch and a number branch">
+          <g class="c-purple"><rect class="d-tint" x="270" y="15" width="220" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="46">id: number | string</text>
+          <path class="d-line d-arrow" d="M380,65 L380,95"/>
+          <rect class="d-box" x="220" y="100" width="320" height="50" rx="25"/>
+          <text class="d-mono d-center" x="380" y="131">typeof id === "string" ?</text>
+          <path class="d-line d-arrow" d="M290,150 L180,195"/>
+          <path class="d-line d-arrow" d="M470,150 L580,195"/>
+          <text class="d-text" x="200" y="172">yes</text>
+          <text class="d-text" x="535" y="172">no</text>
+          <g class="c-green"><rect class="d-tint" x="70" y="200" width="220" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="180" y="231">id: string</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="200" width="220" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="580" y="231">id: number</text>
+        </svg>
+        <figcaption>A type guard splits the union. Each branch gets the members that <b>can</b> reach it. The <code>else</code> gets "what is left".</figcaption>
+      </figure>
+
+      <h3>What typeof can tell you</h3>
+      <p>JavaScript's <code>typeof</code> returns one of eight strings. TypeScript understands all of them:</p>
+
+      <div class="table-wrap"><table>
+        <tr><th><code>typeof x === …</code></th><th>Narrows to</th><th>Note</th></tr>
+        <tr><td><code>"string"</code></td><td><code>string</code></td><td></td></tr>
+        <tr><td><code>"number"</code></td><td><code>number</code></td><td>includes <code>NaN</code> and <code>Infinity</code></td></tr>
+        <tr><td><code>"bigint"</code></td><td><code>bigint</code></td><td></td></tr>
+        <tr><td><code>"boolean"</code></td><td><code>boolean</code></td><td></td></tr>
+        <tr><td><code>"symbol"</code></td><td><code>symbol</code></td><td></td></tr>
+        <tr><td><code>"undefined"</code></td><td><code>undefined</code></td><td></td></tr>
+        <tr><td><code>"function"</code></td><td>the function members</td><td>classes count as functions too</td></tr>
+        <tr><td><code>"object"</code></td><td>objects, arrays <b>and <code>null</code></b></td><td>⚠ the famous JavaScript bug</td></tr>
+      </table></div>
+
+<pre data-run data-title="typeof-many.ts"><code>type Input = string | number | boolean | (() =&gt; string);
+
+function toText(input: Input): string {
+  if (typeof input === "string") return input;           // string
+  if (typeof input === "number") return input.toFixed(2); // number
+  if (typeof input === "boolean") return input ? "yes" : "no";
+  // only the function is left
+  return input();
+}
+
+console.log(toText("hello"));
+console.log(toText(3.14159));
+console.log(toText(false));
+console.log(toText(() =&gt; "from a function"));</code></pre>
+
+      <p>Notice the early <code>return</code>s. After <code>if (typeof input === "string") return input;</code> TypeScript knows that, on the next line, <code>input</code> is <b>no longer</b> a string. Each check removes one member, until only the function is left. You'll see how this works in <a href="#control-flow">section 9</a>.</p>
+
+      <h3>The typeof null trap</h3>
+      <p>In JavaScript, <code>typeof null</code> is <code>"object"</code>. This is a bug from 1995 that can never be fixed. TypeScript knows about it and protects you:</p>
+
+<pre data-run data-title="typeof-null.ts"><code>function countKeys(value: Record&lt;string, number&gt; | string[] | null) {
+  if (typeof value === "object") {
+    // value is: Record&lt;string, number&gt; | string[] | null   (null is still here!)
+    return Object.keys(value).length; // ❌ value is possibly null
+  }
+  return 0;
+}
+
+console.log(countKeys({ a: 1, b: 2 }));</code></pre>
+
+      <p>The fix is to check for <code>null</code> too. You'll often write the pair <code>typeof x === "object" &amp;&amp; x !== null</code>:</p>
+
+<pre data-run data-title="typeof-null-fixed.ts"><code>function countKeys(value: Record&lt;string, number&gt; | string[] | null) {
+  if (typeof value === "object" &amp;&amp; value !== null) {
+    return Object.keys(value).length; // ok: value is Record&lt;string, number&gt; | string[]
+  }
+  return 0;
+}
+
+console.log(countKeys({ a: 1, b: 2 }));
+console.log(countKeys(["x", "y", "z"]));
+console.log(countKeys(null));</code></pre>
+
+      <h3>Narrowing unknown with typeof</h3>
+      <p><code>unknown</code> (<a href="02-basic-types.html">Chapter 2</a>) is the "I don't know yet" type: you can't do <b>anything</b> with it until you narrow. <code>typeof</code> is the first tool you reach for:</p>
+
+<pre data-run data-title="typeof-unknown.ts"><code>function double(value: unknown): number {
+  if (typeof value === "number") return value * 2;
+  if (typeof value === "string") return Number(value) * 2;
+  throw new Error(`Can't double ${String(value)}`);
+}
+
+console.log(double(21));
+console.log(double("5"));
+
+const raw: unknown = JSON.parse('"hello"');
+raw.toUpperCase(); // ❌ unknown: you must narrow first</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Array.isArray for arrays</span><code>typeof [] === "object"</code>, so <code>typeof</code> can't tell arrays from objects. Use <code>Array.isArray(x)</code>: TypeScript narrows with it too. On a union like <code>string | string[]</code>, <code>Array.isArray(x)</code> gives you <code>string[]</code> in the <code>if</code> and <code>string</code> in the <code>else</code>.</div>
+
+<pre data-run data-title="is-array.ts"><code>function joinTags(tags: string | string[]): string {
+  if (Array.isArray(tags)) {
+    return tags.join(", "); // tags: string[]
+  }
+  return tags; // tags: string
+}
+
+console.log(joinTags("news"));
+console.log(joinTags(["news", "sport", "tech"]));</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Narrowing = a normal JS check that TypeScript understands.</li>
+          <li><code>typeof</code> works for primitives and functions.</li>
+          <li><code>typeof x === "object"</code> still lets <code>null</code> through: add <code>x !== null</code>.</li>
+          <li>Use <code>Array.isArray</code> for arrays.</li>
+          <li>Each <code>return</code> removes members for the lines below it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. TRUTHINESS AND EQUALITY
+           ====================================================== -->
+      <h2 id="truthiness-equality"><span class="sec-num">03</span> Narrowing with Truthiness and Equality</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A value is <b>truthy</b> if <code>if (value)</code> would run, and <b>falsy</b> if it would not. The falsy values in JavaScript are: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>NaN</code>, <code>""</code> (empty string), <code>null</code> and <code>undefined</code>. Everything else is truthy. TypeScript uses <code>if (value)</code> to remove <code>null</code> and <code>undefined</code> from a type.</p>
+      </div>
+
+<pre data-run data-title="truthy.ts"><code>function greet(name: string | undefined) {
+  if (name) {
+    console.log("Hello, " + name.toUpperCase()); // name: string
+  } else {
+    console.log("Hello, stranger");             // name: string | undefined
+  }
+}
+
+greet("asha");
+greet(undefined);
+greet(""); // the empty string is falsy too!</code></pre>
+
+      <p>Look at the <code>else</code> branch type: still <code>string | undefined</code>. Why? Because the empty string <code>""</code> is a <b>string</b> and it is falsy, so a string can end up in the <code>else</code>.</p>
+
+      <h3>The 0 and "" trap</h3>
+      <p>Truthiness checks are short and handy, but they treat <code>0</code> and <code>""</code> like "missing". Often that's a real bug:</p>
+
+<pre data-run data-title="zero-bug.ts"><code>function showDiscount(percent: number | undefined) {
+  if (percent) {
+    console.log(`Discount: ${percent}%`);
+  } else {
+    console.log("No discount set");
+  }
+}
+
+showDiscount(20);
+showDiscount(undefined);
+showDiscount(0); // 😬 prints "No discount set", but 0% IS a value</code></pre>
+
+      <p>TypeScript can't warn you here: the code is "type-correct", it just means something different from what you wanted. When <code>0</code> or <code>""</code> are valid values, compare with <code>undefined</code> or <code>null</code> directly:</p>
+
+<pre data-run data-title="zero-fixed.ts"><code>function showDiscount(percent: number | undefined) {
+  if (percent !== undefined) {
+    console.log(`Discount: ${percent}%`); // percent: number (0 included)
+  } else {
+    console.log("No discount set");
+  }
+}
+
+showDiscount(0);
+showDiscount(undefined);
+
+// ?? is the same idea for defaults: only null/undefined use the default
+const fromForm: number | undefined = 0;
+console.log(fromForm || 10); // 10  (0 is falsy, so || replaces it)
+console.log(fromForm ?? 10); // 0   (?? only replaces null / undefined)</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Check</th><th>Removes</th><th>Use when</th></tr>
+        <tr><td><code>if (x)</code></td><td><code>null</code>, <code>undefined</code>, and lets 0 / "" / false fall to else</td><td>objects, arrays, functions (they're never falsy)</td></tr>
+        <tr><td><code>if (x != null)</code></td><td><code>null</code> <b>and</b> <code>undefined</code></td><td>numbers, strings, booleans</td></tr>
+        <tr><td><code>if (x !== undefined)</code></td><td>only <code>undefined</code></td><td>optional values</td></tr>
+        <tr><td><code>if (x !== null)</code></td><td>only <code>null</code></td><td>"empty" from an API or the DOM</td></tr>
+      </table></div>
+
+      <h3>Equality narrowing: ===, !==, ==, !=</h3>
+      <p>When you compare with <code>===</code>, TypeScript narrows <b>both</b> sides to what they have in common:</p>
+
+<pre data-run data-title="equality.ts"><code>function compare(a: string | number, b: string | boolean) {
+  if (a === b) {
+    // the only type they share is string, so both are string here
+    console.log(a.toUpperCase(), b.toUpperCase());
+  } else {
+    console.log("different:", a, b);
+  }
+}
+
+compare("hi", "hi");
+compare(1, true);</code></pre>
+
+      <p>Comparing to a literal is the everyday case. It narrows a union of literals one value at a time:</p>
+
+<pre data-run data-title="equality-literal.ts"><code>type Direction = "up" | "down" | "left" | "right";
+
+function move(dir: Direction) {
+  if (dir === "up" || dir === "down") {
+    console.log("vertical:", dir);   // dir: "up" | "down"
+  } else {
+    console.log("horizontal:", dir); // dir: "left" | "right"
+  }
+}
+
+move("up");
+move("left");</code></pre>
+
+      <h3>The loose == null trick</h3>
+      <p>Normally you should always use <code>===</code>. There is one famous exception: <code>x == null</code> is <code>true</code> for <b>both</b> <code>null</code> and <code>undefined</code> (and nothing else). TypeScript understands this, so <code>x != null</code> removes both at once:</p>
+
+<pre data-run data-title="loose-null.ts"><code>function lengthOf(text: string | null | undefined): number {
+  if (text != null) {
+    return text.length; // text: string
+  }
+  return 0;
+}
+
+console.log(lengthOf("hello"), lengthOf(null), lengthOf(undefined), lengthOf(""));</code></pre>
+
+      <h3>Comparisons that can never be true</h3>
+      <p>Because TypeScript knows which values are possible, it also catches checks that make no sense. This often finds typos:</p>
+
+<pre data-run data-title="no-overlap.ts"><code>type Status = "active" | "banned";
+
+function check(status: Status) {
+  if (status === "actve") { // ❌ typo: this can never be true
+    console.log("never runs");
+  }
+}
+
+check("active");</code></pre>
+
+      <p>The message is <i>This comparison appears to be unintentional because the types 'Status' and '"actve"' have no overlap.</i> A plain JavaScript project would silently never run that branch.</p>
+
+      <h3>Narrowing with switch</h3>
+      <p>A <code>switch</code> is just many <code>===</code> checks in a row, so it narrows the same way. Inside each <code>case</code>, the value is that literal:</p>
+
+<pre data-run data-title="switch.ts"><code>type Method = "GET" | "POST" | "DELETE";
+
+function hasBody(method: Method): boolean {
+  switch (method) {
+    case "GET":
+    case "DELETE":
+      return false; // method: "GET" | "DELETE"
+    case "POST":
+      return true;  // method: "POST"
+  }
+}
+
+console.log(hasBody("GET"), hasBody("POST"));</code></pre>
+
+      <p>No <code>default</code>, and still no "not all code paths return a value" error. TypeScript knows that the three cases cover <b>every</b> member of <code>Method</code>, so the function can't fall off the end. That idea is called <b>exhaustiveness</b>, and it gets its own section soon.</p>
+
+      <div class="callout tip"><span class="callout-title">Boolean logic works too</span>TypeScript follows <code>&amp;&amp;</code>, <code>||</code> and <code>!</code>. In <code>user &amp;&amp; user.name</code>, the right side only runs when <code>user</code> is truthy, so it is narrowed. <code>if (!user) return;</code> narrows everything below it. And optional chaining <code>user?.name</code> is a short form of the same thing.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>if (x)</code> removes <code>null</code>/<code>undefined</code>, but also treats <code>0</code>, <code>""</code>, <code>false</code> as missing.</li>
+          <li>For numbers and strings, prefer <code>x !== undefined</code> or <code>x != null</code>.</li>
+          <li><code>===</code> narrows both sides; comparing to a literal narrows a literal union.</li>
+          <li><code>x == null</code> is the one good use of <code>==</code>: it means "null or undefined".</li>
+          <li>Impossible comparisons are errors, which catches typos.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. IN AND INSTANCEOF
+           ====================================================== -->
+      <h2 id="in-instanceof"><span class="sec-num">04</span> Narrowing with in and instanceof</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>"swim" in pet</code> asks "does this object <b>have</b> a property called <code>swim</code>?". <code>value instanceof Date</code> asks "was this object <b>made by</b> the class <code>Date</code>?". Both are plain JavaScript, and TypeScript narrows with both. Use <code>in</code> for plain object shapes and <code>instanceof</code> for classes.</p>
+      </div>
+
+      <h3>The in operator</h3>
+      <p><code>typeof</code> can't help with two object types: both are <code>"object"</code>. But they usually have different properties. Check for a property that only one member has:</p>
+
+<pre data-run data-title="in-operator.ts"><code>type Dog = { name: string; bark(): string };
+type Fish = { name: string; swim(): string };
+
+function play(pet: Dog | Fish) {
+  if ("bark" in pet) {
+    console.log(pet.bark()); // pet: Dog
+  } else {
+    console.log(pet.swim()); // pet: Fish
+  }
+}
+
+play({ name: "Rex", bark: () =&gt; "Woof!" });
+play({ name: "Nemo", swim: () =&gt; "splash splash" });</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="The in operator sorts union members by whether they declare the property">
+          <g class="c-purple"><rect class="d-tint" x="260" y="15" width="240" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="46">pet: Dog | Fish</text>
+          <path class="d-line d-arrow" d="M380,65 L380,90"/>
+          <rect class="d-box" x="250" y="95" width="260" height="46" rx="23"/>
+          <text class="d-mono d-center" x="380" y="124">"bark" in pet ?</text>
+          <path class="d-line d-arrow" d="M300,141 L190,170"/>
+          <path class="d-line d-arrow" d="M460,141 L570,170"/>
+          <g class="c-green"><rect class="d-tint" x="60" y="172" width="260" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="190" y="195">Dog</text>
+          <text class="d-muted d-center" x="190" y="213">has bark, so it's here</text>
+          <g class="c-blue"><rect class="d-tint" x="440" y="172" width="260" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="570" y="195">Fish</text>
+          <text class="d-muted d-center" x="570" y="213">no bark, so it's here</text>
+        </svg>
+        <figcaption>TypeScript looks at each member: if its type <b>declares</b> the property it goes to the "true" side, otherwise to the "false" side.</figcaption>
+      </figure>
+
+      <p>A member with an <b>optional</b> property goes to <b>both</b> sides, because the property may or may not be there:</p>
+
+<pre data-run data-title="in-optional.ts"><code>type Admin = { name: string; permissions: string[] };
+type Guest = { name: string; permissions?: never }; // a guest never has permissions
+
+function show(person: Admin | Guest) {
+  if ("permissions" in person) {
+    // person: Admin | Guest  (Guest MIGHT have the key, set to undefined)
+    console.log(person.name, person.permissions?.join(", "));
+  } else {
+    // person: Guest
+    console.log(person.name, "(guest)");
+  }
+}
+
+show({ name: "Asha", permissions: ["read", "write"] });
+show({ name: "Ravi" });</code></pre>
+
+      <h3>in on unknown objects</h3>
+      <p>Since TypeScript 4.9, <code>in</code> also works on a value whose type does not list the property at all. It <b>adds</b> the property to the type, with type <code>unknown</code>. That's exactly what you need for checking data from outside:</p>
+
+<pre data-run data-title="in-unknown.ts"><code>function readName(data: unknown): string {
+  if (typeof data === "object" &amp;&amp; data !== null &amp;&amp; "name" in data) {
+    // data: object &amp; Record&lt;"name", unknown&gt;
+    if (typeof data.name === "string") {
+      return data.name; // data.name: string
+    }
+  }
+  return "(no name)";
+}
+
+console.log(readName(JSON.parse('{"name":"Asha"}')));
+console.log(readName(JSON.parse('{"age":30}')));
+console.log(readName(42));</code></pre>
+
+      <p>You'll use this exact pattern in <a href="#type-guards">section 7</a> to write a full <code>isUser</code> check.</p>
+
+      <h3>instanceof for classes</h3>
+      <p><code>x instanceof C</code> is true when <code>x</code> was made with <code>new C(...)</code> (or a subclass of <code>C</code>). TypeScript narrows <code>x</code> to <code>C</code>. It's the natural check for classes, <code>Date</code>, <code>Map</code>, and errors:</p>
+
+<pre data-run data-title="instanceof-date.ts"><code>function formatDate(when: Date | string | number): string {
+  if (when instanceof Date) {
+    return when.toISOString().slice(0, 10); // when: Date
+  }
+  // when: string | number
+  return new Date(when).toISOString().slice(0, 10);
+}
+
+console.log(formatDate(new Date(2026, 0, 15)));
+console.log(formatDate("2026-03-01"));
+console.log(formatDate(0));</code></pre>
+
+      <p>The most common real use is in <code>catch</code>. A <code>catch</code> variable has type <code>unknown</code> (with <code>strict</code>), because JavaScript can throw <b>anything</b>, even a string or a number:</p>
+
+<pre data-run data-title="instanceof-error.ts"><code>class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+function load(id: number) {
+  if (id &lt; 0) throw new HttpError(404, "Not found");
+  if (id === 0) throw "oops, a string"; // legal JavaScript!
+  return { id };
+}
+
+for (const id of [1, -1, 0]) {
+  try {
+    console.log("loaded", load(id));
+  } catch (err) {
+    // err: unknown
+    if (err instanceof HttpError) {
+      console.log(`HTTP ${err.status}: ${err.message}`); // err: HttpError
+    } else if (err instanceof Error) {
+      console.log("Error:", err.message);               // err: Error
+    } else {
+      console.log("Something odd was thrown:", String(err));
+    }
+  }
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">instanceof does not work with interfaces or type aliases</span><code>x instanceof User</code> needs a real class that exists at <b>runtime</b>. An <code>interface User</code> or <code>type User = {…}</code> is erased (<a href="01-getting-started.html#type-erasure">Chapter 1</a>), so there is nothing to compare against. TypeScript gives the error <i>'User' only refers to a type, but is being used as a value here.</i> For plain objects, use <code>in</code>, a discriminant (next section) or a type guard (<a href="#type-guards">section 7</a>).</div>
+
+<pre data-run data-title="instanceof-interface.ts"><code>interface User { name: string }
+
+function check(x: unknown) {
+  if (x instanceof User) { // ❌ User is only a type
+    console.log("is it a User?");
+  }
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>You have…</th><th>Narrow with</th><th>Example</th></tr>
+        <tr><td>primitives (string, number, …)</td><td><code>typeof</code></td><td><code>typeof x === "string"</code></td></tr>
+        <tr><td>maybe null / undefined</td><td>equality or truthiness</td><td><code>x != null</code></td></tr>
+        <tr><td>arrays vs other things</td><td><code>Array.isArray</code></td><td><code>Array.isArray(x)</code></td></tr>
+        <tr><td>class instances, errors, dates</td><td><code>instanceof</code></td><td><code>err instanceof HttpError</code></td></tr>
+        <tr><td>plain objects with different keys</td><td><code>in</code></td><td><code>"bark" in pet</code></td></tr>
+        <tr><td>plain objects with a tag field</td><td>compare the tag</td><td><code>shape.kind === "circle"</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>"key" in obj</code> narrows object unions by which member declares <code>key</code>.</li>
+          <li>On <code>unknown</code> objects, <code>in</code> adds the key with type <code>unknown</code>; then check its type.</li>
+          <li><code>instanceof</code> narrows to a class; perfect for errors in <code>catch</code>.</li>
+          <li><code>instanceof</code> needs a real class, never an interface or type alias.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. DISCRIMINATED UNIONS
+           ====================================================== -->
+      <h2 id="discriminated-unions"><span class="sec-num">05</span> Discriminated Unions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>discriminated union</b> (also called a <b>tagged union</b>) is a union of object types that all have <b>the same property</b> with a <b>different literal value</b>, like <code>kind: "circle"</code> and <code>kind: "square"</code>. That shared property is the <b>discriminant</b> (or <b>tag</b>). Checking it tells TypeScript exactly which member you have.</p>
+      </div>
+
+      <h3>The problem: a bag of optional properties</h3>
+      <p>Say you load a user from a server. The request can be loading, finished or failed. A first try often looks like this:</p>
+
+<pre data-run data-title="bag-of-optionals.ts"><code>type UserState = {
+  isLoading: boolean;
+  data?: { name: string };
+  error?: string;
+};
+
+function render(state: UserState): string {
+  if (state.isLoading) return "Loading…";
+  if (state.error) return "Error: " + state.error;
+  return "Hello " + state.data.name; // ❌ data is possibly undefined
+}
+
+// and nothing stops these nonsense states:
+const weird1: UserState = { isLoading: true, error: "boom", data: { name: "Asha" } };
+const weird2: UserState = { isLoading: false }; // no data, no error?!
+console.log(weird1, weird2);</code></pre>
+
+      <p>Three properties that can each be there or not give <b>8 combinations</b>, but only 3 of them make sense. TypeScript can't help, because the type allows all 8. You end up writing <code>!</code> or <code>?.</code> everywhere and hoping.</p>
+
+      <h3>The fix: one member per state</h3>
+      <p>Describe each state <b>separately</b>, with only the properties that state really has, and give each one a tag:</p>
+
+<pre data-run data-title="discriminated.ts"><code>type UserState =
+  | { status: "loading" }
+  | { status: "success"; data: { name: string } }
+  | { status: "error"; error: string };
+
+function render(state: UserState): string {
+  switch (state.status) {
+    case "loading":
+      return "Loading…";
+    case "success":
+      return "Hello " + state.data.name; // state: { status: "success"; data: … }
+    case "error":
+      return "Error: " + state.error;    // state: { status: "error"; error: string }
+  }
+}
+
+console.log(render({ status: "loading" }));
+console.log(render({ status: "success", data: { name: "Asha" } }));
+console.log(render({ status: "error", error: "Network down" }));
+
+const weird: UserState = { status: "loading", error: "boom" }; // ❌ loading has no error</code></pre>
+
+      <p>Now the nonsense states <b>can't be written at all</b>, and inside each <code>case</code> you get exactly the right properties, with no <code>!</code> and no <code>?.</code>. This idea has a famous name: <b>make impossible states impossible</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Optional bag allows 8 combinations; the discriminated union allows exactly 3">
+          <text class="d-strong d-center" x="190" y="24">Bag of optionals</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="38" width="340" height="250" rx="12"/></g>
+          <text class="d-mono" x="38" y="66">{ isLoading, data?, error? }</text>
+          <text class="d-small d-mono" x="38" y="96">✓ loading</text>
+          <text class="d-small d-mono" x="38" y="118">✓ data</text>
+          <text class="d-small d-mono" x="38" y="140">✓ error</text>
+          <text class="d-small d-mono" x="190" y="96">✗ loading + data</text>
+          <text class="d-small d-mono" x="190" y="118">✗ loading + error</text>
+          <text class="d-small d-mono" x="190" y="140">✗ data + error</text>
+          <text class="d-small d-mono" x="190" y="162">✗ all three</text>
+          <text class="d-small d-mono" x="190" y="184">✗ nothing at all</text>
+          <text class="d-muted d-center" x="190" y="230">8 shapes allowed,</text>
+          <text class="d-muted d-center" x="190" y="252">5 of them are bugs</text>
+          <text class="d-strong d-center" x="570" y="24">Discriminated union</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="38" width="340" height="250" rx="12"/></g>
+          <g class="c-yellow"><rect class="d-tint" x="420" y="58" width="300" height="50" rx="8"/></g>
+          <text class="d-mono" x="436" y="88">status: "loading"</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="120" width="300" height="50" rx="8"/></g>
+          <text class="d-mono" x="436" y="150">status: "success" + data</text>
+          <g class="c-red"><rect class="d-tint" x="420" y="182" width="300" height="50" rx="8"/></g>
+          <text class="d-mono" x="436" y="212">status: "error" + error</text>
+          <text class="d-muted d-center" x="570" y="262">exactly 3 shapes, all valid</text>
+        </svg>
+        <figcaption>Each member of a discriminated union carries only the data that belongs to that state. Bad combinations can't even be typed.</figcaption>
+      </figure>
+
+      <h3>What makes a good discriminant</h3>
+      <ul>
+        <li>The <b>same property name</b> in every member (<code>kind</code>, <code>type</code>, <code>status</code> and <code>tag</code> are common).</li>
+        <li>Its type is a <b>literal</b> (<code>"circle"</code>, <code>404</code>, <code>true</code>), different in each member.</li>
+        <li>Members can have <b>totally different</b> other properties.</li>
+      </ul>
+
+<pre data-run data-title="shapes.ts"><code>type Circle = { kind: "circle"; radius: number };
+type Square = { kind: "square"; side: number };
+type Rect = { kind: "rect"; width: number; height: number };
+type Shape = Circle | Square | Rect;
+
+function area(shape: Shape): number {
+  if (shape.kind === "circle") {
+    return Math.PI * shape.radius ** 2;
+  }
+  if (shape.kind === "square") {
+    return shape.side ** 2;
+  }
+  return shape.width * shape.height; // only Rect is left
+}
+
+const shapes: Shape[] = [
+  { kind: "circle", radius: 1 },
+  { kind: "square", side: 3 },
+  { kind: "rect", width: 2, height: 5 },
+];
+for (const s of shapes) console.log(s.kind, area(s).toFixed(2));</code></pre>
+
+      <h3>Destructuring the tag</h3>
+      <p>You can pull the tag out into its own <code>const</code>, and narrowing still works (since TypeScript 4.6), as long as you destructure the whole object <b>with const</b>:</p>
+
+<pre data-run data-title="destructure-tag.ts"><code>type Action =
+  | { type: "add"; amount: number }
+  | { type: "reset" };
+
+function apply(total: number, action: Action): number {
+  const { type } = action;
+  if (type === "add") {
+    return total + action.amount; // action: { type: "add"; amount: number }
+  }
+  return 0;
+}
+
+console.log(apply(10, { type: "add", amount: 5 }));
+console.log(apply(10, { type: "reset" }));</code></pre>
+
+      <h3>Real-world examples</h3>
+      <p>Once you know this pattern, you see it everywhere: Redux actions, WebSocket messages, events, AST nodes, payment methods, form fields:</p>
+
+<pre data-run data-title="payments.ts"><code>type Payment =
+  | { method: "card"; cardNumber: string; expiry: string }
+  | { method: "upi"; upiId: string }
+  | { method: "cash" };
+
+function describePayment(p: Payment): string {
+  switch (p.method) {
+    case "card":
+      return `Card ending ${p.cardNumber.slice(-4)} (exp ${p.expiry})`;
+    case "upi":
+      return `UPI to ${p.upiId}`;
+    case "cash":
+      return "Cash on delivery";
+  }
+}
+
+console.log(describePayment({ method: "card", cardNumber: "4111111111111111", expiry: "08/29" }));
+console.log(describePayment({ method: "upi", upiId: "asha@bank" }));
+console.log(describePayment({ method: "cash" }));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">A simple rule of thumb</span>If you write a type with two or more optional properties that "go together" or "exclude each other", stop. It probably wants to be a discriminated union. The roadmap's goal for this chapter is exactly that: <b>use discriminated unions instead of many optional properties</b>.</div>
+
+      <div class="callout note"><span class="callout-title">The tag also survives at runtime</span>Unlike types, the tag is a real property, so it is still there in the JavaScript. You can log it, send it as JSON, save it in a database and check it after reading it back. That's why it works so well for messages between a server and a browser.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Discriminated union = object members that share a <b>literal tag</b> property.</li>
+          <li>Check the tag (<code>if</code> or <code>switch</code>) and you get exactly that member.</li>
+          <li>They make <b>impossible states impossible</b>; no more <code>!</code> and <code>?.</code> everywhere.</li>
+          <li>Prefer them over a type with many optional properties.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. EXHAUSTIVENESS
+           ====================================================== -->
+      <h2 id="exhaustiveness"><span class="sec-num">06</span> Exhaustiveness Checking with never</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A check is <b>exhaustive</b> when it handles <b>every</b> member of a union. <b>Exhaustiveness checking</b> means asking TypeScript to give you an error if you forgot one, for example when a teammate adds a new shape six months from now. The trick uses <code>never</code>, the type with <b>no values at all</b> (<a href="02-basic-types.html">Chapter 2</a>).</p>
+      </div>
+
+      <p>Here's the danger. Someone adds <code>Triangle</code> to <code>Shape</code>, but forgets to update <code>area</code>:</p>
+
+<pre data-run data-title="forgot-a-case.ts"><code>type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number }
+  | { kind: "triangle"; base: number; height: number }; // NEW
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.side ** 2;
+    default:
+      return 0; // 😬 triangles silently get area 0
+  }
+}
+
+console.log(area({ kind: "triangle", base: 4, height: 3 }));</code></pre>
+
+      <p>No error. The <code>default</code> swallowed the new case. The bug only shows up when a user sees a triangle with area 0.</p>
+
+      <h3>The never trick</h3>
+      <p>As the cases remove members one by one, what is left in <code>default</code>? If you handled <b>every</b> member, <b>nothing</b> is left: the type is <code>never</code>. And you can only assign <code>never</code> to a variable of type <code>never</code>. So put that in the <code>default</code>:</p>
+
+<pre data-run data-title="assert-never.ts"><code>type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number }
+  | { kind: "triangle"; base: number; height: number };
+
+function assertNever(value: never): never {
+  throw new Error("Unhandled case: " + JSON.stringify(value));
+}
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.side ** 2;
+    default:
+      return assertNever(shape); // ❌ shape is still the triangle here
+  }
+}</code></pre>
+
+      <p>Now the compiler says <i>Argument of type '{ kind: "triangle"; … }' is not assignable to parameter of type 'never'.</i> It even tells you <b>which</b> case you forgot. Add the case and the error disappears:</p>
+
+<pre data-run data-title="assert-never-fixed.ts"><code>type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number }
+  | { kind: "triangle"; base: number; height: number };
+
+function assertNever(value: never): never {
+  throw new Error("Unhandled case: " + JSON.stringify(value));
+}
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.side ** 2;
+    case "triangle":
+      return (shape.base * shape.height) / 2;
+    default:
+      return assertNever(shape); // shape: never ✓
+  }
+}
+
+console.log(area({ kind: "triangle", base: 4, height: 3 }));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Each case removes one member until never is left">
+          <g class="c-purple"><rect class="d-tint" x="10" y="70" width="190" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="105" y="100">circle | square</text>
+          <text class="d-mono d-center" x="105" y="122">| triangle</text>
+          <path class="d-line d-arrow" d="M200,105 L250,105"/>
+          <text class="d-muted d-center" x="225" y="92">−circle</text>
+          <g class="c-blue"><rect class="d-tint" x="255" y="70" width="170" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="340" y="110">square | triangle</text>
+          <path class="d-line d-arrow" d="M425,105 L475,105"/>
+          <text class="d-muted d-center" x="450" y="92">−square</text>
+          <g class="c-yellow"><rect class="d-tint" x="480" y="70" width="110" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="535" y="110">triangle</text>
+          <path class="d-line d-arrow" d="M590,105 L640,105"/>
+          <text class="d-muted d-center" x="615" y="92">−triangle</text>
+          <g class="c-green"><rect class="d-tint" x="645" y="70" width="105" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="697" y="110">never</text>
+          <text class="d-text d-center" x="380" y="180">Forget one case → something is left in default → not never → compile error</text>
+        </svg>
+        <figcaption>Each <code>case</code> subtracts a member. When every member is handled, <code>default</code> receives <code>never</code>.</figcaption>
+      </figure>
+
+      <h3>The short way: satisfies never</h3>
+      <p>Since TypeScript 4.9 you can skip the helper function and use <code>satisfies</code> (<a href="14-type-level.html">Chapter 14</a> explains it in depth). It checks the type without changing anything:</p>
+
+<pre data-run data-title="satisfies-never.ts"><code>type Light = "red" | "yellow" | "green";
+
+function next(light: Light): Light {
+  switch (light) {
+    case "red":
+      return "green";
+    case "green":
+      return "yellow";
+    case "yellow":
+      return "red";
+    default:
+      throw new Error(`Unknown light: ${light satisfies never}`);
+  }
+}
+
+console.log(next("red"), next("green"), next("yellow"));</code></pre>
+
+      <p>Add <code>"flashing"</code> to <code>Light</code> and that <code>satisfies never</code> line turns red. You also get a clear error message at runtime if bad data (for example from JSON) ever sneaks in.</p>
+
+      <h3>Exhaustiveness without default</h3>
+      <p>There is a third way that needs no extra code at all: give the function a <b>return type</b> and no <code>default</code>. If a case is missing, the function could "fall off the end" and return <code>undefined</code>, and TypeScript complains about that:</p>
+
+<pre data-run data-title="return-type-check.ts"><code>type Light = "red" | "yellow" | "green" | "flashing";
+
+function label(light: Light): string { // ❌ "flashing" is not handled, so this can return undefined
+  switch (light) {
+    case "red": return "Stop";
+    case "yellow": return "Wait";
+    case "green": return "Go";
+  }
+}</code></pre>
+
+      <p>The message (<i>Function lacks ending return statement and return type does not include 'undefined'</i>) is less clear than the <code>never</code> version, and it only works when every case <code>return</code>s. That's why many teams prefer the explicit <code>assertNever</code> or <code>satisfies never</code>.</p>
+
+      <h3>Exhaustive lookup objects</h3>
+      <p>Sometimes you don't need a <code>switch</code> at all. A <code>Record</code> keyed by the union (<a href="04-objects-interfaces.html#record">Chapter 4</a>) is also exhaustive: leave a key out and TypeScript complains.</p>
+
+<pre data-run data-title="record-exhaustive.ts"><code>type Light = "red" | "yellow" | "green";
+
+const labels: Record&lt;Light, string&gt; = {
+  red: "Stop",
+  yellow: "Wait",
+  green: "Go",
+};
+
+const colors: Record&lt;Light, string&gt; = { // ❌ "green" is missing
+  red: "#f00",
+  yellow: "#ff0",
+};
+
+console.log(labels.red, colors.red);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: default: return 0 hides new cases</span>A <code>default</code> that returns a "safe" value is the opposite of exhaustive. It quietly accepts every future member. If the union is <b>yours</b> and can grow, end with <code>assertNever</code> instead. Keep a plain default only for values you truly don't control (like a string from a user).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>After all members are handled, what's left is <code>never</code>.</li>
+          <li><code>assertNever(x)</code> or <code>x satisfies never</code> in <code>default</code> turns a forgotten case into a compile error.</li>
+          <li>A return type with no <code>default</code> also catches missing cases.</li>
+          <li><code>Record&lt;Union, V&gt;</code> lookups are exhaustive too.</li>
+          <li>Don't hide new members behind a "safe" <code>default</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. TYPE GUARDS
+           ====================================================== -->
+      <h2 id="type-guards"><span class="sec-num">07</span> Custom Type Guards: value is User</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>custom type guard</b> is your own function that checks a value and tells TypeScript what it found. Instead of <code>: boolean</code>, its return type is a <b>type predicate</b>: <code>value is User</code>. It means: "if I return <code>true</code>, then <code>value</code> is a <code>User</code>". Wherever you call it in an <code>if</code>, TypeScript narrows, just like with <code>typeof</code>.</p>
+      </div>
+
+      <h3>Why a plain boolean function isn't enough</h3>
+      <p>Long checks are worth moving into a function. But look what happens if the function returns a plain <code>boolean</code>:</p>
+
+<pre data-run data-title="boolean-not-enough.ts"><code>type User = { name: string; age: number };
+
+function isUser(value: unknown): boolean {
+  return typeof value === "object" &amp;&amp; value !== null &amp;&amp; "name" in value &amp;&amp; "age" in value;
+}
+
+const data: unknown = JSON.parse('{"name":"Asha","age":31}');
+if (isUser(data)) {
+  console.log(data.name); // ❌ data is still unknown
+}</code></pre>
+
+      <p>TypeScript doesn't look <b>inside</b> other functions when it narrows. From the outside, <code>isUser</code> just returns "some boolean". The check is lost.</p>
+
+      <h3>The fix: a type predicate</h3>
+
+<pre data-run data-title="is-user.ts"><code>type User = { name: string; age: number };
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp;
+    value !== null &amp;&amp;
+    "name" in value &amp;&amp;
+    typeof value.name === "string" &amp;&amp;
+    "age" in value &amp;&amp;
+    typeof value.age === "number"
+  );
+}
+
+const inputs: unknown[] = [
+  JSON.parse('{"name":"Asha","age":31}'),
+  JSON.parse('{"name":"Ravi"}'),
+  JSON.parse('"just a string"'),
+  null,
+];
+
+for (const data of inputs) {
+  if (isUser(data)) {
+    console.log(`${data.name} is ${data.age}`); // data: User
+  } else {
+    console.log("not a user:", data);
+  }
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="A type guard is a checkpoint: true means the value is a User">
+          <g class="c-purple"><rect class="d-tint" x="20" y="80" width="160" height="60" rx="10"/></g>
+          <text class="d-mono d-center" x="100" y="115">data: unknown</text>
+          <path class="d-line d-arrow" d="M180,110 L250,110"/>
+          <rect class="d-box" x="255" y="55" width="250" height="110" rx="14"/>
+          <text class="d-strong d-center" x="380" y="85">isUser(data)</text>
+          <text class="d-mono d-center" x="380" y="112">: data is User</text>
+          <text class="d-muted d-center" x="380" y="140">your checks inside</text>
+          <path class="d-line d-arrow" d="M505,90 L575,50"/>
+          <path class="d-line d-arrow" d="M505,130 L575,170"/>
+          <text class="d-text" x="520" y="58">true</text>
+          <text class="d-text" x="518" y="175">false</text>
+          <g class="c-green"><rect class="d-tint" x="580" y="20" width="160" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="660" y="53">data: User</text>
+          <g class="c-red"><rect class="d-tint" x="580" y="142" width="160" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="660" y="175">data: unknown</text>
+        </svg>
+        <figcaption>A type guard is a checkpoint you build. <code>true</code> means "it's a User" in the <code>if</code>. On a union, the <code>else</code> gets the remaining members.</figcaption>
+      </figure>
+
+      <h3>Type guards on unions</h3>
+      <p>On a union, a guard narrows <b>both</b> ways: the <code>else</code> gets what's left. Here's a guard for the shapes from before:</p>
+
+<pre data-run data-title="guard-union.ts"><code>type Circle = { kind: "circle"; radius: number };
+type Square = { kind: "square"; side: number };
+type Shape = Circle | Square;
+
+function isCircle(shape: Shape): shape is Circle {
+  return shape.kind === "circle";
+}
+
+function describe(shape: Shape) {
+  if (isCircle(shape)) {
+    console.log("circle with radius", shape.radius); // Circle
+  } else {
+    console.log("square with side", shape.side);     // Square
+  }
+}
+
+describe({ kind: "circle", radius: 2 });
+describe({ kind: "square", side: 4 });</code></pre>
+
+      <h3>Guards with filter</h3>
+      <p>Type guards shine with <code>array.filter</code>. When you pass a guard, <code>filter</code> returns an array of the <b>narrowed</b> type:</p>
+
+<pre data-run data-title="filter-guard.ts"><code>type Circle = { kind: "circle"; radius: number };
+type Square = { kind: "square"; side: number };
+type Shape = Circle | Square;
+
+const isCircle = (s: Shape): s is Circle =&gt; s.kind === "circle";
+
+const shapes: Shape[] = [
+  { kind: "circle", radius: 1 },
+  { kind: "square", side: 2 },
+  { kind: "circle", radius: 3 },
+];
+
+const circles: Circle[] = shapes.filter(isCircle); // Circle[], not Shape[]
+console.log(circles.map((c) =&gt; c.radius));</code></pre>
+
+      <p>Since <b>TypeScript 5.5</b>, TypeScript can even <b>infer</b> simple type predicates for you. An arrow like <code>x =&gt; x !== undefined</code> is understood as <code>x is string</code>:</p>
+
+<pre data-run data-title="inferred-predicate.ts"><code>const raw = ["a", undefined, "b", undefined, "c"];
+
+const words = raw.filter((x) =&gt; x !== undefined); // string[]  (TS 5.5+)
+console.log(words.map((w) =&gt; w.toUpperCase()));
+
+const shapes = [{ kind: "circle" as const, r: 1 }, { kind: "square" as const, side: 2 }];
+const rounds = shapes.filter((s) =&gt; s.kind === "circle"); // only circles
+console.log(rounds.map((c) =&gt; c.r));</code></pre>
+
+      <h3>The danger: TypeScript trusts your guard</h3>
+      <p>A type predicate is a <b>promise</b>. TypeScript does not check that the body really proves it. A wrong guard is worse than no guard, because it makes wrong code look safe:</p>
+
+<pre data-run data-title="lying-guard.ts"><code>type User = { name: string; age: number };
+
+// BUG: forgot to check age. TypeScript believes us anyway.
+function isUser(value: unknown): value is User {
+  return typeof value === "object" &amp;&amp; value !== null &amp;&amp; "name" in value;
+}
+
+const data: unknown = { name: "Ravi" };
+if (isUser(data)) {
+  console.log(data.age.toFixed(0)); // no type error… but it crashes at runtime
+}</code></pre>
+
+      <div class="callout danger"><span class="callout-title">A guard is only as good as its body</span>Check <b>every</b> property you promise, and its type. Keep guards small, test them, and prefer a validation library like Zod for big shapes (<a href="15-real-world.html">Chapter 15</a>): Zod builds the check and the type from <b>one</b> description, so they can't disagree.</div>
+
+      <div class="callout note"><span class="callout-title">There is also this is X</span>A class method can return <code>this is Something</code> to narrow the object it's called on, for example <code>node.isFile()</code> narrowing <code>node</code> to <code>FileNode</code>. You'll use it in <a href="10-advanced-classes.html">Chapter 10</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A function returning <code>boolean</code> doesn't narrow. Return <code>value is T</code> instead.</li>
+          <li>Guards narrow in <code>if</code>, in <code>else</code> (on unions) and in <code>filter</code>.</li>
+          <li>Since TS 5.5, simple predicates like <code>x =&gt; x !== undefined</code> are inferred.</li>
+          <li>TypeScript <b>trusts</b> the predicate: check everything you promise.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. ASSERTION FUNCTIONS
+           ====================================================== -->
+      <h2 id="assertion-functions"><span class="sec-num">08</span> Assertion Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>assertion function</b> checks a value and <b>throws</b> if the check fails. If it returns normally, the check passed. Its return type says what is true afterwards: <code>asserts value is User</code> ("after this call, <code>value</code> is a User") or <code>asserts condition</code> ("after this call, <code>condition</code> is truthy"). It narrows <b>all the code below the call</b>, without any <code>if</code>.</p>
+      </div>
+
+      <p>Compare the two styles. A type guard asks a question; an assertion makes a demand:</p>
+
+<pre data-run data-title="asserts-is.ts"><code>type User = { name: string; age: number };
+
+function assertIsUser(value: unknown): asserts value is User {
+  if (
+    typeof value !== "object" || value === null ||
+    !("name" in value) || typeof value.name !== "string" ||
+    !("age" in value) || typeof value.age !== "number"
+  ) {
+    throw new Error("Not a valid user: " + JSON.stringify(value));
+  }
+}
+
+const data: unknown = JSON.parse('{"name":"Asha","age":31}');
+assertIsUser(data);
+// from here on, data: User
+console.log(data.name.toUpperCase(), data.age + 1);
+
+try {
+  const bad: unknown = JSON.parse('{"name":"Ravi"}');
+  assertIsUser(bad);
+  console.log("never printed", bad.age);
+} catch (e) {
+  console.log((e as Error).message);
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Type guard versus assertion function">
+          <text class="d-strong d-center" x="190" y="25">Type guard  (value is T)</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="340" height="140" rx="12"/></g>
+          <text class="d-mono" x="40" y="72">if (isUser(x)) {</text>
+          <text class="d-mono" x="60" y="98">x: User</text>
+          <text class="d-mono" x="40" y="124">} else { … }</text>
+          <text class="d-muted" x="40" y="160">asks: returns true / false</text>
+          <text class="d-strong d-center" x="570" y="25">Assertion  (asserts value is T)</text>
+          <g class="c-orange"><rect class="d-tint" x="400" y="40" width="340" height="140" rx="12"/></g>
+          <text class="d-mono" x="420" y="72">assertIsUser(x);</text>
+          <text class="d-mono" x="420" y="98">x: User   ← every line below</text>
+          <text class="d-mono" x="420" y="124">x.name …</text>
+          <text class="d-muted" x="420" y="160">demands: throws if it's false</text>
+        </svg>
+        <figcaption>Use a guard when both answers are normal. Use an assertion when "no" is a bug and the program should stop.</figcaption>
+      </figure>
+
+      <h3>asserts condition</h3>
+      <p>The other form takes any condition. It's like Node's <code>assert()</code>, and it narrows whatever the condition checks:</p>
+
+<pre data-run data-title="asserts-condition.ts"><code>function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error("Assertion failed: " + message);
+}
+
+function getPort(env: Record&lt;string, string | undefined&gt;): number {
+  const raw = env.PORT;
+  assert(raw !== undefined, "PORT must be set");
+  // raw: string
+  const port = Number(raw);
+  assert(Number.isInteger(port) &amp;&amp; port &gt; 0, "PORT must be a positive integer");
+  return port;
+}
+
+console.log(getPort({ PORT: "8080" }));
+try {
+  getPort({});
+} catch (e) {
+  console.log((e as Error).message);
+}</code></pre>
+
+      <h3>The rule about explicit types</h3>
+      <p>Assertion functions have one strange rule. TypeScript only uses them for narrowing if the function's type is <b>written out</b>. An arrow function stored in a <code>const</code> without a type annotation doesn't count:</p>
+
+<pre data-run data-title="asserts-arrow.ts"><code>const assertString = (v: unknown): asserts v is string =&gt; {
+  if (typeof v !== "string") throw new Error("not a string");
+};
+
+const value: unknown = "hello";
+assertString(value); // ❌ the arrow's type must be written out explicitly
+
+// fix: a function declaration (or an explicit type on the const)
+function assertIsString(v: unknown): asserts v is string {
+  if (typeof v !== "string") throw new Error("not a string");
+}
+assertIsString(value);
+console.log(value.toUpperCase());</code></pre>
+
+      <p>The message is <i>Assertions require every name in the call target to be declared with an explicit type annotation.</i> The simple fix: write assertion functions as normal <code>function</code> declarations.</p>
+
+      <h3>Functions that return never</h3>
+      <p>A function that <b>always</b> throws has the return type <code>never</code>. After calling it, TypeScript knows the code below can't run, which narrows too:</p>
+
+<pre data-run data-title="fail-never.ts"><code>function fail(message: string): never {
+  throw new Error(message);
+}
+
+function parseAge(text: string | null): number {
+  if (text === null) fail("age is missing");
+  // text: string (fail never returns)
+  const age = Number(text);
+  if (Number.isNaN(age)) fail(`"${text}" is not a number`);
+  return age;
+}
+
+console.log(parseAge("42"));
+try { parseAge(null); } catch (e) { console.log((e as Error).message); }</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Tool</th><th>Return type</th><th>On failure</th><th>Narrows</th><th>Use for</th></tr>
+        <tr><td>Type guard</td><td><code>x is T</code></td><td>returns <code>false</code></td><td>inside the <code>if</code></td><td>"maybe it is, maybe not": both are fine</td></tr>
+        <tr><td>Assertion</td><td><code>asserts x is T</code></td><td>throws</td><td>every line after</td><td>"it must be, or it's a bug"</td></tr>
+        <tr><td>Condition assertion</td><td><code>asserts cond</code></td><td>throws</td><td>every line after</td><td>invariants, config checks, tests</td></tr>
+        <tr><td>Never function</td><td><code>never</code></td><td>always throws</td><td>every line after</td><td>"we should never get here"</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>asserts value is T</code>: throw if wrong; otherwise <code>value</code> is <code>T</code> for the rest of the scope.</li>
+          <li><code>asserts condition</code>: narrows by any condition, like <code>assert()</code>.</li>
+          <li>Write assertion functions as <code>function</code> declarations (explicit type needed).</li>
+          <li>Like guards, TypeScript <b>trusts</b> your body: check everything.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. CONTROL FLOW
+           ====================================================== -->
+      <h2 id="control-flow"><span class="sec-num">09</span> Control Flow Analysis</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Control flow analysis</b> is how TypeScript follows your code like a reader with a pencil. It walks every path through <code>if</code>, <code>else</code>, <code>return</code>, <code>throw</code>, <code>break</code>, loops and assignments, and at each line it knows which types a variable <b>can</b> have there. That type at one spot is called the <b>narrowed type</b>. The type you wrote when you declared the variable is the <b>declared type</b>.</p>
+      </div>
+
+<pre data-run data-title="control-flow.ts"><code>function welcome(name: string | null | undefined): string {
+  // name: string | null | undefined
+  if (name === undefined) {
+    return "Welcome!";
+  }
+  // name: string | null
+  if (name === null) {
+    throw new Error("name was cleared");
+  }
+  // name: string
+  return `Welcome, ${name.trim()}!`;
+}
+
+console.log(welcome(undefined));
+console.log(welcome("  Asha  "));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Control flow graph: each exit removes a member from the type">
+          <g class="c-purple"><rect class="d-tint" x="230" y="10" width="300" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="36">string | null | undefined</text>
+          <path class="d-line d-arrow" d="M380,50 L380,75"/>
+          <rect class="d-box" x="270" y="78" width="220" height="40" rx="20"/>
+          <text class="d-mono d-center" x="380" y="104">=== undefined ?</text>
+          <path class="d-line d-arrow" d="M490,98 L570,98"/>
+          <g class="c-yellow"><rect class="d-tint" x="575" y="78" width="170" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="660" y="104">return "Welcome!"</text>
+          <path class="d-line d-arrow" d="M380,118 L380,143"/>
+          <g class="c-blue"><rect class="d-tint" x="270" y="146" width="220" height="36" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="170">string | null</text>
+          <path class="d-line d-arrow" d="M380,182 L380,205"/>
+          <rect class="d-box" x="270" y="208" width="220" height="40" rx="20"/>
+          <text class="d-mono d-center" x="380" y="234">=== null ?</text>
+          <path class="d-line d-arrow" d="M490,228 L570,228"/>
+          <g class="c-red"><rect class="d-tint" x="575" y="208" width="170" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="660" y="234">throw</text>
+          <path class="d-line d-arrow" d="M380,248 L380,273"/>
+          <g class="c-green"><rect class="d-tint" x="270" y="276" width="220" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="301">string</text>
+          <text class="d-muted" x="20" y="110">each exit (return / throw)</text>
+          <text class="d-muted" x="20" y="130">takes a member away from</text>
+          <text class="d-muted" x="20" y="150">the paths that continue</text>
+        </svg>
+        <figcaption>TypeScript draws this graph for every function. The type on each line is "everything that can still reach this line".</figcaption>
+      </figure>
+
+      <h3>Assignments narrow too</h3>
+      <p>Assigning a value narrows a variable to the type of that value. The declared type stays the limit for what you may assign later:</p>
+
+<pre data-run data-title="assignment-narrowing.ts"><code>let id: string | number = "ord-1";
+console.log(id.toUpperCase()); // id: string (we just assigned a string)
+
+id = 42;
+console.log(id.toFixed(1));    // id: number now
+
+id = true; // ❌ the declared type is still string | number</code></pre>
+
+      <h3>Branches join back together</h3>
+      <p>When two paths meet again (after an <code>if</code>/<code>else</code>), the type is the union of both paths:</p>
+
+<pre data-run data-title="join.ts"><code>function pick(flag: boolean) {
+  let value: string | number | boolean;
+  if (flag) {
+    value = "yes";   // value: string
+  } else {
+    value = 0;       // value: number
+  }
+  // paths join: value is string | number (never boolean here)
+  return value;
+}
+
+console.log(pick(true), pick(false));</code></pre>
+
+      <h3>Saving a check in a variable</h3>
+      <p>Since TypeScript 4.4, you can store a check in a <code>const</code> and use it later. TypeScript remembers what it meant, as long as the checked value doesn't change (a <code>const</code>, a <code>readonly</code> property, or a parameter that is never reassigned):</p>
+
+<pre data-run data-title="aliased-condition.ts"><code>function show(value: string | number) {
+  const isText = typeof value === "string";
+  if (isText) {
+    console.log(value.toUpperCase()); // value: string
+  } else {
+    console.log(value.toFixed(2));    // value: number
+  }
+}
+
+show("hello");
+show(3.14159);</code></pre>
+
+      <h3>switch (true)</h3>
+      <p>Since TypeScript 5.3, a <code>switch (true)</code> narrows in each <code>case</code>. Some people find it cleaner than a long <code>if/else if</code> chain:</p>
+
+<pre data-run data-title="switch-true.ts"><code>function kind(x: string | number | string[]): string {
+  switch (true) {
+    case typeof x === "string":
+      return "text of length " + x.length;   // x: string
+    case typeof x === "number":
+      return "number " + x.toFixed(1);       // x: number
+    default:
+      return "list of " + x.join("+");       // x: string[]
+  }
+}
+
+console.log(kind("hey"));
+console.log(kind(7));
+console.log(kind(["a", "b"]));</code></pre>
+
+      <h3>Unreachable code</h3>
+      <p>Control flow also finds code that can <b>never</b> run, for example after a <code>return</code>. With the default settings TypeScript shows it faded out in your editor; the option <code>allowUnreachableCode: false</code> turns it into an error:</p>
+
+<pre data-run data-title="unreachable.ts" data-ts='{"allowUnreachableCode": false}'><code>function total(prices: number[]): number {
+  return prices.reduce((a, b) =&gt; a + b, 0);
+  console.log("done"); // ❌ this line can never run
+}
+
+console.log(total([1, 2, 3]));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Let your editor show you</span>The best way to learn control flow is to <b>hover</b>. Put your mouse on the same variable on different lines and watch the type change. If a type surprises you, the code probably has a path you forgot.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript follows every path: <code>if</code>, <code>return</code>, <code>throw</code>, loops, assignments.</li>
+          <li>The <b>declared</b> type limits what you may assign; the <b>narrowed</b> type is what's true on this line.</li>
+          <li>Paths that meet again join into a union.</li>
+          <li>A check saved in a <code>const</code> still narrows (TS 4.4+); <code>switch (true)</code> narrows (TS 5.3+).</li>
+          <li>Early <code>return</code> ("guard clauses") keeps the main code flat <b>and</b> narrowed.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. NARROWING PITFALLS
+           ====================================================== -->
+      <h2 id="narrowing-pitfalls"><span class="sec-num">10</span> Narrowing Pitfalls</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Narrowing is smart, but it has limits. Sometimes TypeScript <b>forgets</b> a check you made (and gives an error you don't expect). Sometimes it <b>keeps</b> a check that is no longer true (and gives no error when it should). Knowing these cases saves hours of confusion.</p>
+      </div>
+
+      <h3>Pitfall 1: callbacks and later assignments</h3>
+      <p>A callback (like the function you pass to <code>setTimeout</code>) may run <b>later</b>. If the variable can be reassigned after the callback is created, TypeScript can't know its value at that later time, so it drops the narrowing:</p>
+
+<pre data-run data-title="pitfall-callback.ts"><code>function later(name: string | undefined) {
+  if (name) {
+    setTimeout(() =&gt; console.log(name.toUpperCase())); // ❌ name could be changed before this runs
+  }
+  name = undefined;
+}
+
+later("asha");</code></pre>
+
+      <p>Since TypeScript 5.4, if the variable is <b>never</b> reassigned after that point, the narrowing is kept. The cleanest fix is to copy the narrowed value into a <code>const</code>, which can never change:</p>
+
+<pre data-run data-title="pitfall-callback-fixed.ts"><code>function later(name: string | undefined) {
+  if (name) {
+    const safeName = name; // const: can never change
+    setTimeout(() =&gt; console.log(safeName.toUpperCase()));
+  }
+  name = undefined;
+}
+
+later("asha");</code></pre>
+
+      <h3>Pitfall 2: function calls don't reset narrowing</h3>
+      <p>The opposite problem. When you call a function, TypeScript does <b>not</b> assume that it changed your objects. That's usually what you want (otherwise every call would undo all your checks), but it can hide a real bug:</p>
+
+<pre data-run data-title="pitfall-mutation.ts"><code>type Box = { value: string | null };
+
+function clear(box: Box) {
+  box.value = null;
+}
+
+const box: Box = { value: "hello" };
+if (box.value !== null) {
+  clear(box);
+  // TypeScript still thinks box.value is string here…
+  console.log(box.value.toUpperCase()); // …so no error, but it crashes at runtime
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">How to stay safe</span>Narrow a <b>local copy</b> (<code>const value = box.value; if (value !== null) …</code>), or check again after calls that might change the object. Code that avoids mutating shared objects (more in <a href="13-architecture-di.html">Chapter 13</a>) doesn't have this problem at all.</div>
+
+      <h3>Pitfall 3: filter(Boolean) doesn't narrow</h3>
+      <p>A popular JavaScript trick is <code>list.filter(Boolean)</code> to drop empty values. But <code>Boolean</code> is not a type guard, so the type keeps <code>undefined</code>:</p>
+
+<pre data-run data-title="pitfall-filter-boolean.ts"><code>const raw: (string | undefined)[] = ["a", undefined, "b"];
+
+const a: string[] = raw.filter(Boolean); // ❌ still (string | undefined)[]
+
+const b: string[] = raw.filter((x) =&gt; x !== undefined); // ok: inferred guard (TS 5.5+)
+const c: string[] = raw.filter((x): x is string =&gt; x !== undefined); // ok on any version
+
+console.log(a, b, c);</code></pre>
+
+      <h3>Pitfall 4: as is not narrowing</h3>
+      <p><code>value as User</code> (<a href="02-basic-types.html#assertions">Chapter 2</a>) does <b>no check at all</b>. It just tells TypeScript to stop asking. If you need <code>as</code> to get past an <code>if</code>, your check is probably not one TypeScript understands. Rewrite it with <code>typeof</code>, <code>in</code>, a tag or a guard:</p>
+
+<pre data-run data-title="pitfall-as.ts"><code>type Cat = { kind: "cat"; meow(): string };
+type Dog = { kind: "dog"; bark(): string };
+
+function speak(pet: Cat | Dog): string {
+  // 🚫 bad habit: (pet as Cat).meow()  → compiles even when pet is a Dog!
+  // ✅ narrowing: the compiler checks you
+  return pet.kind === "cat" ? pet.meow() : pet.bark();
+}
+
+console.log(speak({ kind: "dog", bark: () =&gt; "Woof" }));</code></pre>
+
+      <h3>Pitfall 5: checking a copy narrows only the copy</h3>
+      <p>Narrowing belongs to one <b>reference</b> (one variable or one property path). Checking <code>user.address</code> narrows <code>user.address</code>, not some other variable that points to the same thing:</p>
+
+<pre data-run data-title="pitfall-reference.ts"><code>type User = { address?: { city: string } };
+
+function city(user: User): string {
+  const addr = user.address;
+  if (user.address) {
+    return addr.city; // ❌ we checked user.address, not addr
+  }
+  return "unknown";
+}
+
+console.log(city({ address: { city: "Pune" } }));</code></pre>
+
+      <h3>Pitfall 6: the 0 / "" / NaN trap</h3>
+      <p>We met it in section 3, but it's the most common narrowing bug in real code, so once more: <code>if (count)</code> drops <code>0</code>, <code>if (name)</code> drops <code>""</code>. For numbers and strings, compare with <code>undefined</code> / <code>null</code>.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Symptom</th><th>Probable cause</th><th>Fix</th></tr>
+        <tr><td>"possibly undefined" inside a callback, after you checked</td><td>the variable is reassigned later</td><td>copy into a <code>const</code></td></tr>
+        <tr><td>crash on a value TypeScript said was safe</td><td>a function changed the object, or a guard lied</td><td>narrow a local copy; fix the guard</td></tr>
+        <tr><td><code>filter</code> result still has <code>undefined</code></td><td><code>filter(Boolean)</code></td><td><code>filter(x =&gt; x !== undefined)</code></td></tr>
+        <tr><td>you "need" <code>as</code> after an <code>if</code></td><td>the check isn't one TS understands</td><td><code>typeof</code>, <code>in</code>, tag or guard</td></tr>
+        <tr><td>0 or "" treated as missing</td><td>truthiness check</td><td><code>!== undefined</code> / <code>!= null</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Callbacks lose narrowing if the variable can change later: use a <code>const</code> copy.</li>
+          <li>Function calls don't undo narrowing, even when they should.</li>
+          <li><code>filter(Boolean)</code> doesn't narrow; <code>x =&gt; x !== undefined</code> does.</li>
+          <li>If you need <code>as</code> after an <code>if</code>, change the check, not the type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">11</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🔀 Unions</h4>
+<pre><code>type Id = number | string;
+type Size = "S" | "M" | "L";
+type Maybe = User | undefined;
+(number | string)[] // mixed array
+number[] | string[] // one kind only</code></pre>
+          <ul><li>Only what <b>every</b> member has is allowed</li></ul></div>
+        <div class="card"><h4>🔍 Narrowing tools</h4><ul>
+          <li><code>typeof x === "string"</code> primitives</li>
+          <li><code>x != null</code> drop null + undefined</li>
+          <li><code>Array.isArray(x)</code> arrays</li>
+          <li><code>"key" in x</code> object shapes</li>
+          <li><code>x instanceof Cls</code> classes, errors</li>
+          <li><code>x.kind === "circle"</code> tags</li>
+        </ul></div>
+        <div class="card"><h4>🏷️ Discriminated union</h4>
+<pre><code>type State =
+  | { status: "loading" }
+  | { status: "ok"; data: User }
+  | { status: "error"; error: string };
+
+switch (s.status) {
+  case "ok": s.data; // narrowed
+}</code></pre></div>
+        <div class="card"><h4>🧱 Exhaustiveness</h4>
+<pre><code>function assertNever(x: never): never {
+  throw new Error("Unhandled: " + x);
+}
+default: return assertNever(shape);
+// or
+default: throw new Error(`${x satisfies never}`);</code></pre></div>
+        <div class="card"><h4>🛡️ Guards &amp; assertions</h4>
+<pre><code>function isUser(v: unknown): v is User {…}
+function assertUser(v: unknown): asserts v is User {…}
+function assert(c: unknown, m: string): asserts c {…}
+function fail(m: string): never { throw … }</code></pre>
+          <ul><li>TypeScript <b>trusts</b> the body: check it all</li><li>Assertions: use <code>function</code> declarations</li></ul></div>
+        <div class="card"><h4>⚠️ Pitfalls</h4><ul>
+          <li><code>typeof null === "object"</code></li>
+          <li><code>if (n)</code> drops <code>0</code> and <code>""</code></li>
+          <li>callbacks + later reassignment → lost narrowing</li>
+          <li>function calls don't reset narrowing</li>
+          <li><code>filter(Boolean)</code> doesn't narrow</li>
+          <li>never use <code>as</code> to get past an <code>if</code></li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">12</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title"><code>id</code> has type <code>number | string</code>. Which call is allowed without narrowing?</p>
+          <div class="opts">
+            <button class="opt">id.toUpperCase()</button>
+            <button class="opt">id.toFixed(2)</button>
+            <button class="opt" data-correct>id.toString()</button>
+            <button class="opt">id.length</button>
+          </div>
+          <div class="explain">On a union you may only use what <b>every</b> member has. Both numbers and strings have <code>toString()</code>. The others exist on only one member.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>value: string[] | null</code>. Inside <code>if (typeof value === "object") { … }</code>, what is the type of <code>value</code>?</p>
+          <div class="opts">
+            <button class="opt">string[]</button>
+            <button class="opt" data-correct>string[] | null</button>
+            <button class="opt">object</button>
+            <button class="opt">never</button>
+          </div>
+          <div class="explain"><code>typeof null</code> is <code>"object"</code> in JavaScript, so <code>null</code> survives the check. Add <code>&amp;&amp; value !== null</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>showDiscount(0)</code> print? <code>function showDiscount(p: number | undefined) { if (p) console.log(p + "%"); else console.log("none"); }</code></p>
+          <div class="opts">
+            <button class="opt">0%</button>
+            <button class="opt" data-correct>none</button>
+            <button class="opt">A compile error</button>
+            <button class="opt">undefined%</button>
+          </div>
+          <div class="explain"><code>0</code> is falsy, so it goes to <code>else</code>. TypeScript can't warn you, because the code is type-correct. Use <code>p !== undefined</code> when <code>0</code> is a valid value.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which check removes <b>both</b> <code>null</code> and <code>undefined</code>, but keeps <code>0</code> and <code>""</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>if (x)</code></button>
+            <button class="opt"><code>if (x !== null)</code></button>
+            <button class="opt" data-correct><code>if (x != null)</code></button>
+            <button class="opt"><code>if (typeof x === "object")</code></button>
+          </div>
+          <div class="explain">The loose <code>x != null</code> is false only for <code>null</code> and <code>undefined</code>. It's the one common, good use of <code>!=</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You want to narrow <code>err: unknown</code> in a <code>catch</code> to your class <code>HttpError</code>. What do you use?</p>
+          <div class="opts">
+            <button class="opt"><code>typeof err === "HttpError"</code></button>
+            <button class="opt" data-correct><code>err instanceof HttpError</code></button>
+            <button class="opt"><code>"HttpError" in err</code></button>
+            <button class="opt"><code>err as HttpError</code></button>
+          </div>
+          <div class="explain"><code>instanceof</code> checks the class at runtime and narrows. <code>typeof</code> only returns <code>"object"</code>, and <code>as</code> checks nothing.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why can't you write <code>x instanceof User</code> when <code>User</code> is an <code>interface</code>?</p>
+          <div class="opts">
+            <button class="opt">Interfaces are private</button>
+            <button class="opt" data-correct>Interfaces are erased: nothing exists at runtime to compare with</button>
+            <button class="opt">You need <code>implements</code> first</button>
+            <button class="opt">You can; it just doesn't narrow</button>
+          </div>
+          <div class="explain"><code>instanceof</code> is a runtime check that needs a real constructor. Types and interfaces vanish when compiled. Use <code>in</code>, a tag, or a type guard.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What makes a union a <b>discriminated</b> union?</p>
+          <div class="opts">
+            <button class="opt">All members are classes</button>
+            <button class="opt">All members have optional properties</button>
+            <button class="opt" data-correct>All members share a property whose type is a different literal in each</button>
+            <button class="opt">It uses the <code>enum</code> keyword</button>
+          </div>
+          <div class="explain">A shared tag like <code>kind: "circle"</code> / <code>kind: "square"</code>. Checking the tag tells TypeScript exactly which member you have.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>default: return assertNever(shape);</code> you get <i>"… is not assignable to parameter of type 'never'"</i>. What does it mean?</p>
+          <div class="opts">
+            <button class="opt"><code>assertNever</code> is written wrong</button>
+            <button class="opt" data-correct>A member of the union has no <code>case</code> yet</button>
+            <button class="opt">The switch has too many cases</button>
+            <button class="opt">You must add <code>as never</code></button>
+          </div>
+          <div class="explain">If all members were handled, <code>shape</code> would be <code>never</code> in <code>default</code>. Something is left over: the error even names it. Add the missing case (never cast to <code>never</code>: that hides the bug).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the return type of a custom type guard for <code>User</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>boolean</code></button>
+            <button class="opt"><code>User</code></button>
+            <button class="opt" data-correct><code>value is User</code></button>
+            <button class="opt"><code>asserts User</code></button>
+          </div>
+          <div class="explain">A <b>type predicate</b> <code>value is User</code>. With plain <code>boolean</code>, TypeScript forgets what the function checked.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your guard <code>isUser</code> only checks <code>"name" in value</code> but promises <code>value is User</code> (with <code>age</code>). What does TypeScript do?</p>
+          <div class="opts">
+            <button class="opt">It reports that age isn't checked</button>
+            <button class="opt" data-correct>Nothing: it trusts the predicate, so bugs can slip through</button>
+            <button class="opt">It adds the missing check</button>
+            <button class="opt">It narrows to <code>{ name: unknown }</code> instead</button>
+          </div>
+          <div class="explain">Type predicates and assertions are promises that TypeScript does not verify. A lying guard makes wrong code look safe.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>assertIsUser(data);</code> (returns <code>asserts data is User</code>), what is <code>data</code> on the next line?</p>
+          <div class="opts">
+            <button class="opt">unknown, until you write an <code>if</code></button>
+            <button class="opt" data-correct>User, for the rest of the scope</button>
+            <button class="opt">User only on that one line</button>
+            <button class="opt">never</button>
+          </div>
+          <div class="explain">An assertion function throws if the check fails, so any code after a normal return knows the check passed. No <code>if</code> needed.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const words: string[] = raw.filter(Boolean)</code> with <code>raw: (string | undefined)[]</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">It works: Boolean removes undefined</button>
+            <button class="opt" data-correct>A type error: the result is still <code>(string | undefined)[]</code></button>
+            <button class="opt">A runtime error</button>
+            <button class="opt">It returns <code>boolean[]</code></button>
+          </div>
+          <div class="explain">At runtime it does drop the <code>undefined</code>s, but <code>Boolean</code> isn't a type guard. Use <code>raw.filter(x =&gt; x !== undefined)</code>, which TS 5.5+ understands as a guard.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">13</span> Exercise 1: Model API States</h2>
+
+      <p>A profile page loads a user from a server. Right now its state is a "bag of optionals". Rewrite it as a <b>discriminated union</b> and add a proper <b>type guard</b> for the server data. This practises sections 5, 6 and 7.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Replace <code>ProfileState</code> with a discriminated union of four states: <code>idle</code>, <code>loading</code>, <code>success</code> (with <code>user: User</code>) and <code>error</code> (with <code>message: string</code>).</li>
+          <li>Rewrite <code>render</code> with a <code>switch</code> on the tag. No <code>!</code>, no <code>?.</code>, no <code>as</code>.</li>
+          <li>Make <code>render</code> exhaustive with <code>assertNever</code> (or <code>satisfies never</code>).</li>
+          <li>Write <code>isUser(value: unknown): value is User</code>. It must check every property and its type.</li>
+          <li>In <code>loadProfile</code>, parse the JSON as <code>unknown</code>, use <code>isUser</code>, and return a <code>success</code> or <code>error</code> state.</li>
+          <li><b>Bonus:</b> add a fifth state <code>"empty"</code> (user not found). See the compiler point at <code>render</code>, then handle it.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="profile-starter.ts"><code>type User = { id: number; name: string; email: string };
+
+// TODO 1: turn this into a discriminated union
+type ProfileState = {
+  isLoading: boolean;
+  user?: User;
+  error?: string;
+};
+
+// TODO 2 + 3: switch on the tag, make it exhaustive
+function render(state: ProfileState): string {
+  if (state.isLoading) return "⏳ Loading…";
+  if (state.error) return "❗ " + state.error;
+  if (state.user) return `👤 ${state.user.name} &lt;${state.user.email}&gt;`;
+  return "Press the button to load";
+}
+
+// a fake server: returns JSON text after a short wait
+function fakeServer(id: number): Promise&lt;string&gt; {
+  const bodies: Record&lt;number, string&gt; = {
+    1: '{"id":1,"name":"Asha","email":"asha@example.com"}',
+    2: '{"id":2,"name":"Ravi"}',
+  };
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(bodies[id] ?? "null"), 50));
+}
+
+// TODO 4: isUser(value: unknown): value is User
+
+// TODO 5: use unknown + isUser, return the right state
+async function loadProfile(id: number): Promise&lt;ProfileState&gt; {
+  const data = JSON.parse(await fakeServer(id)); // data is any! dangerous
+  return { isLoading: false, user: data };
+}
+
+console.log(render({ isLoading: false }));
+console.log(render({ isLoading: true }));
+for (const id of [1, 2, 3]) {
+  console.log(render(await loadProfile(id)));
+}</code></pre>
+
+      <p>Run the starter. User 2 has no email, yet the page prints <code>&lt;undefined&gt;</code> and no one notices. User 3 doesn't exist, and the page shows the "press the button" text. Both bugs come from the loose types.</p>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="profile-solution.ts"><code>type User = { id: number; name: string; email: string };
+
+type ProfileState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "empty" }
+  | { status: "error"; message: string };
+
+function assertNever(value: never): never {
+  throw new Error("Unhandled state: " + JSON.stringify(value));
+}
+
+function render(state: ProfileState): string {
+  switch (state.status) {
+    case "idle":
+      return "Press the button to load";
+    case "loading":
+      return "⏳ Loading…";
+    case "success":
+      return `👤 ${state.user.name} &lt;${state.user.email}&gt;`;
+    case "empty":
+      return "🤷 No such user";
+    case "error":
+      return "❗ " + state.message;
+    default:
+      return assertNever(state);
+  }
+}
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp;
+    value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string" &amp;&amp;
+    "email" in value &amp;&amp; typeof value.email === "string"
+  );
+}
+
+function fakeServer(id: number): Promise&lt;string&gt; {
+  const bodies: Record&lt;number, string&gt; = {
+    1: '{"id":1,"name":"Asha","email":"asha@example.com"}',
+    2: '{"id":2,"name":"Ravi"}',
+  };
+  return new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(bodies[id] ?? "null"), 50));
+}
+
+async function loadProfile(id: number): Promise&lt;ProfileState&gt; {
+  try {
+    const data: unknown = JSON.parse(await fakeServer(id));
+    if (data === null) return { status: "empty" };
+    if (isUser(data)) return { status: "success", user: data };
+    return { status: "error", message: `Server sent a bad user for id ${id}` };
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+console.log(render({ status: "idle" }));
+console.log(render({ status: "loading" }));
+for (const id of [1, 2, 3]) {
+  console.log(render(await loadProfile(id)));
+}</code></pre>
+          <p><b>What changed and why:</b></p>
+          <ol>
+            <li><b>Five states, five members.</b> A loading state can't carry an error, and a success state <b>must</b> carry a user. The 8 "bag" combinations are gone.</li>
+            <li><b>No <code>!</code> or <code>?.</code>.</b> Inside <code>case "success"</code>, <code>state.user</code> is simply there.</li>
+            <li><b><code>JSON.parse</code> returns <code>any</code>.</b> Writing <code>const data: unknown = …</code> turns off the danger: you can't use it until <code>isUser</code> says so. That's how user 2 (no email) became a clear error instead of <code>&lt;undefined&gt;</code>.</li>
+            <li><b>The bonus:</b> adding <code>{ status: "empty" }</code> made <code>assertNever(state)</code> red until <code>render</code> had a <code>case "empty"</code>. The compiler found every place to update.</li>
+          </ol>
+          <p>In <a href="06-generics.html">Chapter 6</a> you'll make this reusable for any data: <code>type RemoteData&lt;T&gt; = … | { status: "success"; data: T }</code>.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">14</span> Exercise 2: Shapes That Refuse to Compile</h2>
+
+      <p>Your goal: a shape library where adding a new shape <b>refuses to compile</b> until every function handles it. It practises sections 5, 6 and 10.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>The starter uses <code>kind: string</code> and optional sizes, so it needs <code>!</code> everywhere. Turn <code>Shape</code> into a discriminated union of <code>circle</code>, <code>square</code> and <code>rect</code>.</li>
+          <li>Rewrite <code>area</code> and <code>perimeter</code> with <code>switch</code>, ending each with an exhaustiveness check. Remove every <code>!</code>.</li>
+          <li>Add a <code>Record&lt;Shape["kind"], string&gt;</code> of emoji icons for each kind. (<code>Shape["kind"]</code> reads "the type of the <code>kind</code> property": the union of all tags.)</li>
+          <li>Now add <code>triangle</code> (<code>a</code>, <code>b</code>, <code>c</code> side lengths). <b>Before</b> updating anything else, count the compile errors: you should get one per place to update.</li>
+          <li>Fix them all. (Area of a triangle from three sides: Heron's formula, <code>s = (a+b+c)/2</code>, <code>area = √(s(s−a)(s−b)(s−c))</code>.)</li>
+          <li>Find the bug in the starter's <code>describe</code> that a typo makes possible, and explain why your version can't have it.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="shapes-starter.ts"><code>type Shape = {
+  kind: string;
+  radius?: number;
+  side?: number;
+  width?: number;
+  height?: number;
+};
+
+function area(s: Shape): number {
+  if (s.kind === "circle") return Math.PI * s.radius! ** 2;
+  if (s.kind === "square") return s.side! ** 2;
+  if (s.kind === "rect") return s.width! * s.height!;
+  return 0;
+}
+
+function perimeter(s: Shape): number {
+  if (s.kind === "circle") return 2 * Math.PI * s.radius!;
+  if (s.kind === "square") return 4 * s.side!;
+  return 2 * (s.width! + s.height!);
+}
+
+function describe(s: Shape): string {
+  return `${s.kind}: area ${area(s).toFixed(1)}, perimeter ${perimeter(s).toFixed(1)}`;
+}
+
+const shapes: Shape[] = [
+  { kind: "circle", radius: 1 },
+  { kind: "square", side: 2 },
+  { kind: "rect", width: 2, height: 3 },
+  { kind: "sqaure", side: 5 }, // a typo nobody notices
+];
+shapes.forEach((s) =&gt; console.log(describe(s)));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p><b>Step 4 first: what the compiler says.</b> With the union done and <code>triangle</code> added to <code>Shape</code> only, you get one error per function plus one for the icon table:</p>
+
+<pre data-run data-title="shapes-step4.ts"><code>type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number }
+  | { kind: "rect"; width: number; height: number }
+  | { kind: "triangle"; a: number; b: number; c: number }; // just added
+
+function assertNever(x: never): never {
+  throw new Error("Unhandled shape: " + JSON.stringify(x));
+}
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.radius ** 2;
+    case "square": return s.side ** 2;
+    case "rect": return s.width * s.height;
+    default: return assertNever(s); // ❌ triangle not handled
+  }
+}
+
+function perimeter(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return 2 * Math.PI * s.radius;
+    case "square": return 4 * s.side;
+    case "rect": return 2 * (s.width + s.height);
+    default: return assertNever(s); // ❌ triangle not handled
+  }
+}
+
+const icons: Record&lt;Shape["kind"], string&gt; = { // ❌ no icon for triangle
+  circle: "⚪",
+  square: "🟥",
+  rect: "▭",
+};</code></pre>
+
+          <p><b>The finished version:</b></p>
+<pre data-run data-title="shapes-solution.ts"><code>type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; side: number }
+  | { kind: "rect"; width: number; height: number }
+  | { kind: "triangle"; a: number; b: number; c: number };
+
+function assertNever(x: never): never {
+  throw new Error("Unhandled shape: " + JSON.stringify(x));
+}
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.radius ** 2;
+    case "square": return s.side ** 2;
+    case "rect": return s.width * s.height;
+    case "triangle": {
+      const half = (s.a + s.b + s.c) / 2;
+      return Math.sqrt(half * (half - s.a) * (half - s.b) * (half - s.c));
+    }
+    default: return assertNever(s);
+  }
+}
+
+function perimeter(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return 2 * Math.PI * s.radius;
+    case "square": return 4 * s.side;
+    case "rect": return 2 * (s.width + s.height);
+    case "triangle": return s.a + s.b + s.c;
+    default: return assertNever(s);
+  }
+}
+
+const icons: Record&lt;Shape["kind"], string&gt; = {
+  circle: "⚪",
+  square: "🟥",
+  rect: "▭",
+  triangle: "🔺",
+};
+
+function describe(s: Shape): string {
+  return `${icons[s.kind]} ${s.kind}: area ${area(s).toFixed(1)}, perimeter ${perimeter(s).toFixed(1)}`;
+}
+
+const shapes: Shape[] = [
+  { kind: "circle", radius: 1 },
+  { kind: "square", side: 2 },
+  { kind: "rect", width: 2, height: 3 },
+  { kind: "triangle", a: 3, b: 4, c: 5 },
+];
+shapes.forEach((s) =&gt; console.log(describe(s)));
+
+const typo: Shape = { kind: "sqaure", side: 5 }; // ❌ the typo is now a compile error</code></pre>
+
+          <p><b>About step 6:</b> in the starter, <code>{ kind: "sqaure", side: 5 }</code> is a valid <code>Shape</code> because <code>kind</code> is any string. <code>area</code> returns <code>0</code> and <code>perimeter</code> falls to the rect formula, giving <code>NaN</code> (<code>undefined + undefined</code>). Two silent bugs from one typo. With literal tags, the typo is a compile error, and the editor even offers the four real kinds as you type.</p>
+          <p><b>What you practised:</b> replacing optional properties with a discriminated union, removing every <code>!</code>, exhaustive <code>switch</code> with <code>never</code>, and exhaustive <code>Record</code> tables. That's the roadmap's goal: adding a shape now <b>refuses to compile</b> until you've handled it everywhere.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 6 – Generics</b> you'll write one function that works for many types without losing them: <code>first&lt;T&gt;(list: T[]): T | undefined</code>, a reusable <code>RemoteData&lt;T&gt;</code> for the API states you just built, constraints with <code>extends</code>, and <code>keyof</code>.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

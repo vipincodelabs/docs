@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>05 · Nested routes, layouts and route groups — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="05">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 05 · Part 1 — Foundations</p>
+      <h1>Nested routes, layouts and route groups</h1>
+      <p class="lead">Real apps don't have one layout. Login pages look different from the app; the app has a sidebar; a project has tabs. In this chapter you build all of TaskBoard's layouts and learn exactly when to use a layout route, a pathless layout, a route group, or an un-nested route.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: step 3</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Nesting = boxes inside boxes</h2>
+    <p>Every route renders inside its parent's <code>&lt;Outlet /&gt;</code>. A chain of matches becomes a chain of boxes. When you navigate, the router compares the old chain with the new one and only swaps the boxes that changed.</p>
+    <div class="tree">/projects/42/tasks
+  __root           → &lt;Outlet/&gt;
+  _app             → sidebar + topbar + &lt;Outlet/&gt;
+  projects         → "Projects" header + &lt;Outlet/&gt;
+  $projectId       → project title + tabs + &lt;Outlet/&gt;
+  tasks            → the task list
+
+go to /projects/42   → only the last box changes (tasks → overview)
+go to /projects/7    → the $projectId box re-renders with new params; _app stays
+go to /dashboard     → projects + $projectId + tasks leave, dashboard comes in; _app stays</div>
+    <p>This is why nested routing feels fast: the sidebar never re-mounts, never loses its scroll position or its open menus, and its data isn't fetched again.</p>
+
+    <h2>A layout route</h2>
+    <p>A <strong>layout route</strong> is just a route whose component renders shared UI around an <code>&lt;Outlet /&gt;</code>. Let's give <code>/projects</code> a header that all project pages share:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/route.tsx">
+      import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects')({
+        component: ProjectsLayout,
+      });
+
+      function ProjectsLayout() {
+        return (
+          <div>
+            <header className="flex items-center justify-between">
+              <h1>Projects</h1>
+              <Link to="/projects/new">New project</Link>
+            </header>
+            <Outlet /> {/* index.tsx, new.tsx or $projectId/… render here */}
+          </div>
+        );
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/')({
+        component: () => <p>Pick a project (the list comes in chapter 7).</p>,
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/new.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/new')({
+        component: () => <p>New project form</p>,
+      });
+    </script>
+
+    <h2>Pathless layouts: _public, _app, _link</h2>
+    <p>Now the big one. TaskBoard has three kinds of pages that look completely different:</p>
+    <div class="grid">
+      <div class="card"><h4>_public</h4><p>Login, register. A centered card, a logo, no sidebar. Logged-in users should be sent away.</p></div>
+      <div class="card"><h4>_app</h4><p>Dashboard, projects, admin. Sidebar + top bar. Logged-out users should be sent to login.</p></div>
+      <div class="card"><h4>_link</h4><p>A shared project opened from a link with a token. No login, no shell, a slim header.</p></div>
+    </div>
+    <p>We want those groups, but we do <strong>not</strong> want them in the URL. Nobody should see <code>/app/dashboard</code> or <code>/public/login</code>. That is exactly what a pathless layout (underscore prefix) does: <em>it's a real route with a component and options, but it adds nothing to the URL.</em></p>
+    <div class="tree">routes/
+├── __root.tsx
+├── <span class="hl">_public/</span>
+│   ├── route.tsx        <span class="c">AuthCard layout (+ later: "must be logged out")</span>
+│   ├── login.tsx        <span class="c">/login</span>
+│   └── register.tsx     <span class="c">/register</span>
+├── <span class="hl">_app/</span>
+│   ├── route.tsx        <span class="c">AppShell layout (+ later: "must be logged in")</span>
+│   ├── dashboard.tsx    <span class="c">/dashboard</span>
+│   └── projects/…       <span class="c">/projects…</span>
+└── <span class="hl">_link/</span>
+    ├── route.tsx        <span class="c">no shell, no guard</span>
+    └── share.$token.tsx <span class="c">/share/abc123</span></div>
+
+    <h3>_public: the sign-in layout</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_public/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+
+      // Pathless: id '/_public', adds nothing to the URL.
+      export const Route = createFileRoute('/_public')({
+        // chapter 13 adds:  beforeLoad: requireLoggedOut,
+        component: PublicLayout,
+      });
+
+      function PublicLayout() {
+        return (
+          <div className="min-h-screen grid place-items-center bg-slate-100">
+            <div className="w-full max-w-md rounded-xl bg-white p-8 shadow">
+              <p className="mb-6 text-center font-bold">TaskBoard</p>
+              <Outlet />
+            </div>
+          </div>
+        );
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_public/login.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_public/login')({
+        component: () => <h1>Log in</h1>,
+      });
+    </script>
+
+    <h3>_app: the logged-in shell</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx">
+      import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app')({
+        // chapter 13 adds:  beforeLoad: requireLogin,
+        component: AppShell,
+      });
+
+      function AppShell() {
+        const linkClass = { className: 'font-semibold text-teal-700' };
+        return (
+          <div className="flex min-h-screen">
+            <aside className="w-56 border-r p-4 flex flex-col gap-2">
+              <strong>TaskBoard</strong>
+              <Link to="/dashboard" activeProps={linkClass}>Dashboard</Link>
+              <Link to="/projects" activeProps={linkClass}>Projects</Link>
+              <Link to="/admin/users" activeProps={linkClass}>Admin</Link>
+            </aside>
+            <main className="flex-1 p-6">
+              <Outlet />
+            </main>
+          </div>
+        );
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/dashboard')({
+        component: () => <h1>Dashboard</h1>,
+      });
+    </script>
+
+    <h3>_link: no layout at all</h3>
+    <p>A pathless route doesn't even need a component. If it has none, the router just renders its children. Why create it then? It gives the token pages a <em>home</em>: one place to add options later (error page, analytics opt-out), and it makes the folder tell the story "these pages work without login".</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_link/route.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      // No component: children render directly. No guard: anyone with the link may open it.
+      export const Route = createFileRoute('/_link')({});
+    </script>
+
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>This is exactly norevia's top level. <code>_public/route.tsx</code> wraps the login screens in <code>&lt;AuthLayout&gt;</code>. <code>_app/route.tsx</code> has <code>beforeLoad: requireLogin</code> and wraps everything in <code>&lt;AppShell&gt;</code>. <code>_link/route.tsx</code> is literally <code>createFileRoute('/_link')({})</code>, with the comment "Adds nothing to the URL and draws nothing". And notice <code>auth/route.tsx</code> <em>without</em> underscore: that folder is a real URL (<code>/auth/callback</code>), because the login server redirects back to that address.</p>
+    </div>
+
+    <h3>Why not just put the shell in __root?</h3>
+    <p>Because then <em>every</em> page gets the sidebar, including login. You'd end up writing <code>if (pathname === '/login') return children</code> in the root. That's the bug pathless layouts prevent: each area declares its own frame and guard, and the root stays neutral.</p>
+
+    <h3>Why not use a real folder like /app/…?</h3>
+    <p>You could, and some apps do. But then every URL carries a word that means nothing to the user, and moving a page from "public" to "private" changes its URL (breaking bookmarks). With pathless layouts, <strong>the URL describes the content, the folder describes the behavior.</strong></p>
+
+    <h2>Nested pathless layouts</h2>
+    <p>Pathless layouts can be nested, and you can have several at the same level. Say some app pages are wide (a board) and most are narrow (forms):</p>
+    <div class="tree">routes/_app/
+├── route.tsx                <span class="c">shell + login guard</span>
+├── <span class="hl">_narrow/</span>route.tsx        <span class="c">max-width 720px container</span>
+├── _narrow/settings.tsx     <span class="c">/settings   → shell › narrow › page</span>
+├── <span class="hl">_wide/</span>route.tsx          <span class="c">full-width container</span>
+└── _wide/board.tsx          <span class="c">/board      → shell › wide › page</span></div>
+    <p>Matches for <code>/settings</code>: <code>__root → /_app → /_app/_narrow → /_app/_narrow/settings</code>. Each one can render a wrapper and run a check. Use this sparingly: every extra layer is something to read when debugging. Two levels of pathless layouts is usually plenty.</p>
+
+    <h2>Route groups: (marketing)</h2>
+    <p>The marketing pages (<code>/about</code>, <code>/pricing</code>) share nothing at runtime, but you'd like them together in the file tree. That's a route group:</p>
+    <div class="tree">routes/
+└── <span class="hl">(marketing)/</span>
+    ├── about.tsx      <span class="c">/about    parent: __root</span>
+    └── pricing.tsx    <span class="c">/pricing  parent: __root</span></div>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/(marketing)/about.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/(marketing)/about')({
+        component: () => <h1>About TaskBoard</h1>,
+      });
+    </script>
+    <p>There is no <code>(marketing)/route.tsx</code>: a group is not a route. The parent of <code>about.tsx</code> is still <code>__root</code>.</p>
+
+    <h3>Route group vs pathless layout</h3>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>(group)</code></th><th><code>_pathless</code></th></tr>
+      <tr><td>In the URL?</td><td>No</td><td>No</td></tr>
+      <tr><td>Is a route in the tree?</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Can render a layout?</td><td>No</td><td>Yes (with <code>&lt;Outlet /&gt;</code>)</td></tr>
+      <tr><td>Can have <code>beforeLoad</code>, <code>loader</code>, <code>validateSearch</code>?</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Shows in matches / devtools?</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Use it for</td><td>Tidy file tree</td><td>Shared frame, shared guard, shared data</td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="callout-title">When groups shine in big apps</span>
+      <p>Inside a big area, groups keep the folder readable without touching URLs: <code>_app/(billing)/invoices.tsx</code>, <code>_app/(billing)/plans.tsx</code>, <code>_app/(content)/posts/…</code>. If later the billing pages need a shared check, rename <code>(billing)</code> to <code>_billing</code> and add a <code>route.tsx</code>. The URLs don't change.</p>
+    </div>
+
+    <h2>The project layout with tabs</h2>
+    <p>Now a layout that sits on a <em>dynamic</em> segment. Every page under <code>/projects/42</code> shows the project's name and tabs:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const { projectId } = Route.useParams(); // chapter 6
+        const tab = { className: 'border-b-2 border-teal-600 font-semibold' };
+
+        return (
+          <section>
+            <h2>Project #{projectId}</h2>
+            <nav className="flex gap-4 border-b">
+              <Link to="/projects/$projectId" params={{ projectId }}
+                    activeOptions={{ exact: true }} activeProps={tab}>
+                Overview
+              </Link>
+              <Link to="/projects/$projectId/tasks" params={{ projectId }} activeProps={tab}>
+                Tasks
+              </Link>
+            </nav>
+            <Outlet />
+          </section>
+        );
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/')({
+        component: () => <p>Overview of the project.</p>,
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks')({
+        component: () => (
+          <div className="grid grid-cols-2 gap-6">
+            <p>Task list…</p>
+            <Outlet /> {/* tasks.$taskId.tsx shows the detail on the right */}
+          </div>
+        ),
+      });
+    </script>
+    <p>Note how <code>tasks.tsx</code> has an outlet: the task detail (<code>tasks.$taskId.tsx</code>) is its child, so the list stays on the left while the detail opens on the right. A master–detail view, for free.</p>
+    <p>The project layout is matched for <code>/projects/42</code> and <code>/projects/42/tasks/7</code>, but <em>not</em> for <code>/projects</code> or <code>/projects/new</code>. Later (chapter 11) it gets a <code>loader</code> that loads the project once for all its tabs.</p>
+
+    <h2>Escaping a layout: projects_.$projectId.edit</h2>
+    <p>The project editor should be full-screen: no "Projects" header, no tabs. But its URL should still be <code>/projects/42/edit</code>. Put a trailing underscore after the segment whose layout you want to escape:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects_.$projectId.edit.tsx">
+      import { createFileRoute, Link } from '@tanstack/react-router';
+
+      // URL: /projects/$projectId/edit
+      // Parent: /_app   (NOT /_app/projects, NOT /_app/projects/$projectId)
+      export const Route = createFileRoute('/_app/projects_/$projectId/edit')({
+        component: EditProject,
+      });
+
+      function EditProject() {
+        const { projectId } = Route.useParams();
+        return (
+          <div className="fixed inset-0 bg-white p-10">
+            <Link to="/projects/$projectId" params={{ projectId }}>← Back</Link>
+            <h1>Editing project #{projectId}</h1>
+          </div>
+        );
+      }
+    </script>
+    <div class="tree">/projects/42/tasks   __root → _app → projects → $projectId → tasks
+/projects/42/edit    __root → _app → <span class="hl">projects_/$projectId/edit</span>     <span class="c">(skips two layouts)</span></div>
+    <div class="callout warn">
+      <span class="callout-title">Re-check what you skipped</span>
+      <p>The edit page still gets the <code>_app</code> shell and login guard (it's still under <code>_app</code>). But anything the <code>projects</code> or <code>$projectId</code> routes did (load the project, check access, validate search) does not run for it. Do it again in the edit route if you need it.</p>
+    </div>
+
+    <h2>What re-mounts, what re-renders</h2>
+    <p>Knowing this saves you from "why did my form reset?" bugs.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Navigation</th><th><code>_app</code> shell</th><th><code>$projectId</code> layout</th><th>Leaf page</th></tr>
+      <tr><td><code>/projects/42</code> → <code>/projects/42/tasks</code></td><td>stays</td><td>stays</td><td>overview unmounts, tasks mounts</td></tr>
+      <tr><td><code>/projects/42/tasks</code> → <code>/projects/7/tasks</code></td><td>stays</td><td>stays mounted, re-renders with new params</td><td>stays mounted, re-renders</td></tr>
+      <tr><td><code>/projects?page=1</code> → <code>?page=2</code></td><td>stays</td><td>—</td><td>stays mounted, re-renders</td></tr>
+      <tr><td><code>/projects/42</code> → <code>/dashboard</code></td><td>stays</td><td>unmounts</td><td>unmounts</td></tr>
+    </table></div>
+    <p>The second row surprises people: going from project 42 to project 7 does <em>not</em> remount the component (same route, different params), so local <code>useState</code> keeps its old value. If you need a fresh component per id, use a <code>key</code> or the route option <code>remountDeps</code>:</p>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        remountDeps: ({ params }) => params.projectId, // new id → fresh component, fresh state
+        component: ProjectLayout,
+      });
+    </script>
+
+    <h2>TaskBoard so far</h2>
+    <div class="tree">src/routes/
+├── __root.tsx
+├── index.tsx
+├── (marketing)/about.tsx
+├── (marketing)/pricing.tsx
+├── _public/route.tsx            <span class="c">centered card</span>
+├── _public/login.tsx            <span class="c">/login</span>
+├── _public/register.tsx         <span class="c">/register</span>
+├── _app/route.tsx               <span class="c">sidebar shell</span>
+├── _app/dashboard.tsx           <span class="c">/dashboard</span>
+├── _app/projects/route.tsx      <span class="c">"Projects" header</span>
+├── _app/projects/index.tsx      <span class="c">/projects</span>
+├── _app/projects/new.tsx        <span class="c">/projects/new</span>
+├── _app/projects/$projectId/route.tsx   <span class="c">title + tabs</span>
+├── _app/projects/$projectId/index.tsx   <span class="c">/projects/42</span>
+├── _app/projects/$projectId/tasks.tsx   <span class="c">/projects/42/tasks</span>
+├── _app/projects_.$projectId.edit.tsx   <span class="c">/projects/42/edit (full screen)</span>
+├── _link/route.tsx
+└── _link/share.$token.tsx       <span class="c">chapter 6</span></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Open <code>/login</code> and <code>/dashboard</code>. Confirm each has its own frame and neither has the other's.</li>
+        <li>Type something in an <code>&lt;input&gt;</code> inside the <code>_app</code> sidebar, then navigate between pages. Does it keep its value? Why?</li>
+        <li>Add <code>_app/(billing)/invoices.tsx</code>. Check its URL. Then rename the folder to <code>_billing</code> and add a <code>route.tsx</code> with a yellow banner. What changed in the URL? In the devtools matches?</li>
+        <li>Make <code>_app/projects_.$projectId.print.tsx</code>. Confirm it has the shell but not the tabs.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>16 · Advanced features — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="16">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 16 · Part 4 — Real-world app</p>
+      <h1>Advanced features</h1>
+      <p class="lead">The core is done: routes, params, search, loaders, auth, errors. This chapter is the toolbox you reach for when an app gets real: page titles and breadcrumbs from the route tree, scroll that behaves, "you have unsaved changes" warnings, modals with their own URL, smooth transitions and more.</p>
+      <div class="meta">
+        <span class="chip">⏱ 40 min</span>
+        <span class="chip">TaskBoard: titles, breadcrumbs, edit page, task modal</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>staticData: facts about a route that never change</h2>
+    <p>Sometimes a route needs to carry a small fact that <em>other</em> parts of the app want to read: "my page title is Projects", "the sidebar item <em>projects</em> is active here", "my breadcrumb label is Tasks". These facts don't depend on data, they are fixed. That is what <code>staticData</code> is for.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      export const Route = createFileRoute('/_app/projects/')({
+        staticData: { title: 'Projects', nav: 'projects', crumb: 'Projects' },
+        validateSearch: projectsSearchSchema,
+        component: ProjectsPage,
+      });
+    </script>
+    <p>Why not just a constant in the page? Because the <strong>shell</strong> (sidebar, top bar, document title) is not inside the page. The shell sits in <code>_app/route.tsx</code> and has to know about the page that is open <em>below</em> it. The route tree is the one place that knows both. Anyone can read the staticData of every current match.</p>
+
+    <h3>Give staticData a type</h3>
+    <p>By default <code>staticData</code> is an empty object type. Tell TypeScript what fields you allow, once, next to the router:</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      export type NavKey = 'dashboard' | 'projects' | 'admin';
+
+      declare module '@tanstack/react-router' {
+        interface Register {
+          router: typeof router;
+        }
+        interface StaticDataRouteOption {
+          /** Text for the browser tab. */
+          title?: string;
+          /** Which sidebar item is active. */
+          nav?: NavKey;
+          /** Label of this route in the breadcrumb trail. */
+          crumb?: string;
+        }
+      }
+    </script>
+    <p>Now a typo like <code>staticData: { titel: 'x' }</code> is a compile error, and readers get real types.</p>
+
+    <h3>Read it: "the deepest match that has one wins"</h3>
+    <p>For <code>/projects/42/tasks</code> the matches are root → <code>_app</code> → <code>projects</code> → <code>$projectId</code> → <code>tasks</code>. Several of them may set a <code>title</code>. The innermost (the most specific page) should win. So: reverse the matches and take the first one that has it.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/use-active-nav.ts">
+      import { useMatches } from '@tanstack/react-router';
+      import type { NavKey } from '@/router';
+
+      export function useActiveNav(): NavKey | undefined {
+        return useMatches({
+          // select: only re-render when THIS value changes, not on every router update
+          select: (matches) => [...matches].reverse().find((m) => m.staticData.nav)?.staticData.nav,
+        });
+      }
+    </script>
+
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>src/router.ts</code> declares <code>StaticDataRouteOption { titleKey, nav }</code>. Every route file sets e.g. <code>staticData: { titleKey: 'nav.assets', nav: 'assets' }</code>. Then <code>components/shared/document-title.tsx</code> and <code>useActiveNavKey()</code> in <code>components/layout/use-current-area.ts</code> both do exactly the "reverse + find" trick above. Norevia stores a translation key instead of plain text; the idea is the same.</p>
+    </div>
+
+    <h2>The document title</h2>
+    <p>The browser tab title should follow the page. There are two good ways.</p>
+    <h3>Way 1: a tiny component that reads staticData</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/document-title.tsx">
+      import { useMatches } from '@tanstack/react-router';
+      import { useEffect } from 'react';
+
+      export function DocumentTitle() {
+        const title = useMatches({
+          select: (matches) => [...matches].reverse().find((m) => m.staticData.title)?.staticData.title,
+        });
+        useEffect(() => {
+          document.title = title ? `${title} · TaskBoard` : 'TaskBoard';
+        }, [title]);
+        return null;
+      }
+    </script>
+    <p>Put <code>&lt;DocumentTitle /&gt;</code> in <code>__root.tsx</code>. Done. Works for any number of routes.</p>
+
+    <h3>Way 2: the route's <code>head</code> option</h3>
+    <p>A fixed title is fine, but a project page should say "Website redesign · TaskBoard", which comes from <em>data</em>. The <code>head</code> option receives the loader data and returns meta tags. The router renders them with <code>&lt;HeadContent /&gt;</code>. This works in a plain SPA too, not only with SSR.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: ({ context, params }) =>
+          context.queryClient.ensureQueryData(projectQuery(params.projectId)),
+        head: ({ loaderData }) => ({
+          meta: [{ title: loaderData ? `${loaderData.name} · TaskBoard` : 'Project · TaskBoard' }],
+        }),
+        component: ProjectLayout,
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import { createRootRouteWithContext, HeadContent, Outlet } from '@tanstack/react-router';
+
+      export const Route = createRootRouteWithContext<RouterContext>()({
+        head: () => ({ meta: [{ title: 'TaskBoard' }] }), // fallback
+        component: () => (
+          <>
+            <HeadContent />   {/* writes <title> and <meta> for the deepest matches */}
+            <Outlet />
+          </>
+        ),
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Which one should I pick?</span>
+      <p>Static titles: <code>staticData</code> + a component is simple and also gives you the value for breadcrumbs and placeholder pages. Titles from data (project name): <code>head</code>. You can mix them. Don't put personal data (a user's name or email) in the title: tab titles end up in browser history and screen-sharing.</p>
+    </div>
+
+    <h2>Breadcrumbs from the route tree</h2>
+    <p>Breadcrumbs are just "the matches, drawn as links". For <code>/projects/42/tasks/7</code>: <em>Projects › Website redesign › Tasks › Task 7</em>. Some labels are fixed (<code>staticData.crumb</code>), some come from data (the project name). Let's support both.</p>
+    <p>Fixed labels go in <code>staticData</code>. For data labels, return them from the loader. The project loader already returns the project, so a breadcrumb can read <code>match.loaderData</code>.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/breadcrumbs.tsx">
+      import { Link, useMatches, isMatch } from '@tanstack/react-router';
+
+      export function Breadcrumbs() {
+        const matches = useMatches();
+
+        const crumbs = matches
+          .map((match) => {
+            // 1) data label: the project route's loader returned a Project
+            if (isMatch(match, 'loaderData.name')) {
+              return { label: match.loaderData.name, to: match.pathname };
+            }
+            // 2) fixed label from staticData
+            if (match.staticData.crumb) {
+              return { label: match.staticData.crumb, to: match.pathname };
+            }
+            return null;
+          })
+          .filter((c) => c !== null);
+
+        return (
+          <nav aria-label="Breadcrumb">
+            <ol className="crumbs">
+              {crumbs.map((c, i) => (
+                <li key={c.to}>
+                  {i < crumbs.length - 1 ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        );
+      }
+    </script>
+    <ul>
+      <li><code>match.pathname</code> is the real URL of that level (<code>/projects/42</code>), so the link is right without building it yourself.</li>
+      <li><code>isMatch(match, 'loaderData.name')</code> is a type-safe check: "does this match have loaderData with a <code>name</code>?" It narrows the type for you.</li>
+      <li>Pathless layouts like <code>_app</code> set no crumb, so they simply don't appear.</li>
+      <li>Several matches can share one URL (a layout and its index route). Set <code>crumb</code> on only one of them, or de-duplicate by <code>to</code>.</li>
+    </ul>
+
+    <h2>Scroll restoration, in depth</h2>
+    <p>Users expect two things: clicking a link to a new page starts at the <strong>top</strong>, and pressing <strong>back</strong> returns to <strong>where they were</strong>. A plain SPA gets both wrong by default. One option fixes it:</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      createRouter({
+        routeTree,
+        scrollRestoration: true,
+        // optional: how to scroll ('instant' is the default; 'smooth' feels slow on long jumps)
+        scrollRestorationBehavior: 'instant',
+        // optional: scroll to #hash targets automatically
+        defaultHashScrollIntoView: { behavior: 'smooth' },
+      });
+    </script>
+    <p>The router remembers the scroll position of each history entry (in <code>sessionStorage</code>) and restores it on back/forward. Things to know:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Situation</th><th>What to do</th></tr>
+      <tr><td>Changing a tab or filter (search param) should <em>not</em> jump to the top</td><td><code>&lt;Link search={...} resetScroll={false}&gt;</code> or <code>navigate({ search, resetScroll: false })</code></td></tr>
+      <tr><td>Your page scrolls inside a <code>div</code>, not the window (app shell with a scrolling main area)</td><td>Give that element <code>data-scroll-restoration-id="main"</code> so it is remembered too</td></tr>
+      <tr><td>Virtualized list (TanStack Virtual) that needs the position before it renders</td><td><code>useElementScrollRestoration({ id: 'tasks-list' })</code> returns the saved entry; pass <code>scrollEntry?.scrollY</code> as the virtualizer's initial offset</td></tr>
+      <tr><td>Two URLs should share one scroll position (e.g. only search changed)</td><td><code>getScrollRestorationKey: (location) => location.pathname</code> on the router</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/app-shell.tsx (scrolling main area)">
+      <main className="app-main" data-scroll-restoration-id="app-main">
+        <Outlet />
+      </main>
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Common mistake</span>
+      <p>Restoration happens after the page renders. If the page shows a spinner first and the list appears later, there is nothing to scroll to yet. Load the list's data in the <code>loader</code> (chapter 11–12) so the page renders complete, and restoration just works.</p>
+    </div>
+
+    <h2>Navigation blocking: "You have unsaved changes"</h2>
+    <p>TaskBoard's edit page (<code>/projects/42/edit</code>) has a form. If the user changed something and clicks a sidebar link or the back button, we should ask first. <code>useBlocker</code> does this for both in-app navigation and closing/reloading the tab.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/pages/project-edit.page.tsx">
+      import { useBlocker } from '@tanstack/react-router';
+      import { useForm } from 'react-hook-form';
+
+      export function ProjectEditPage() {
+        const form = useForm({ defaultValues: { name: project.name } });
+        const isDirty = form.formState.isDirty;
+        const isSaving = form.formState.isSubmitting;
+
+        const blocker = useBlocker({
+          // called on every attempt to leave; return true to BLOCK
+          shouldBlockFn: () => isDirty && !isSaving,
+          // also warn on reload / closing the tab (browser's own dialog, text can't be changed)
+          enableBeforeUnload: () => isDirty,
+          // give me a status + proceed/reset so I can draw my own dialog
+          withResolver: true,
+        });
+
+        return (
+          <>
+            <form onSubmit={form.handleSubmit(save)}>{/* fields */}</form>
+
+            {blocker.status === 'blocked' && (
+              <dialog open>
+                <p>You have unsaved changes. Leave anyway?</p>
+                <button onClick={blocker.reset}>Stay</button>
+                <button onClick={blocker.proceed}>Leave</button>
+              </dialog>
+            )}
+          </>
+        );
+      }
+    </script>
+    <ul>
+      <li><code>shouldBlockFn</code> also receives <code>{ current, next, action }</code>. Use it to allow some moves, e.g. don't block when going from <code>edit</code> to <code>edit?step=2</code>: <code>shouldBlockFn: ({ next }) =&gt; isDirty &amp;&amp; next.pathname !== current.pathname</code>.</li>
+      <li>Without <code>withResolver</code>, <code>shouldBlockFn</code> can itself ask: <code>shouldBlockFn: () =&gt; isDirty &amp;&amp; !window.confirm('Leave?')</code>. Quick, but ugly.</li>
+      <li>There is also a <code>&lt;Block shouldBlockFn={...} withResolver&gt;{({status, proceed, reset}) =&gt; ...}&lt;/Block&gt;</code> component form.</li>
+      <li>After a <strong>successful save</strong> you navigate away yourself. Make sure the form is no longer dirty first (reset it with the saved values), or the blocker stops your own redirect.</li>
+    </ul>
+
+    <h2>Route masking: a modal with a URL</h2>
+    <p>On the tasks list, clicking a task should open it in a <strong>modal</strong> over the list. But if the user copies the URL or reloads, they should land on the full task page <code>/projects/42/tasks/7</code>. Route masking lets the browser bar <em>show</em> one URL while the router is <em>actually</em> on another.</p>
+    <p>Plan: the real route is the list with a search param <code>?task=7</code> (so the list stays on screen and a modal renders on top). The URL bar is masked to look like <code>/projects/42/tasks/7</code>.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/components/task-row.tsx">
+      <Link
+        // where the router really goes: the list, with the modal open
+        to="/projects/$projectId/tasks"
+        params={{ projectId }}
+        search={(prev) => ({ ...prev, task: task.id })}
+        // what the address bar shows
+        mask={{ to: '/projects/$projectId/tasks/$taskId', params: { projectId, taskId: task.id } }}
+        resetScroll={false}
+      >
+        {task.title}
+      </Link>
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/modules/projects/pages/tasks.page.tsx">
+      const route = getRouteApi('/_app/projects/$projectId/tasks');
+
+      export function TasksPage() {
+        const { task } = route.useSearch();       // validateSearch: { task?: number }
+        const navigate = route.useNavigate();
+        return (
+          <>
+            <TaskList />
+            {task && (
+              <TaskModal
+                taskId={task}
+                onClose={() => navigate({ search: (prev) => ({ ...prev, task: undefined }), resetScroll: false })}
+              />
+            )}
+          </>
+        );
+      }
+    </script>
+    <p>What happens on reload? The mask is stored in history state. By default (<code>unmaskOnReload: false</code>) the router keeps the real location on reload within the same tab. Set <code>unmaskOnReload: true</code> on the Link (or mask) if a reload should go to the URL the user <em>sees</em>, the full task page. That is usually what you want for shareable modals. A <em>copied</em> URL always opens the masked URL, since that's all the other person has.</p>
+    <p>You can also declare masks centrally on the router, so every navigation to a route gets masked. This fits best when the modal is its own route, for example a file <code>tasks.$taskId.modal.tsx</code> that renders the list plus the modal:</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      import { createRouteMask } from '@tanstack/react-router';
+
+      const taskModalMask = createRouteMask({
+        routeTree,
+        from: '/projects/$projectId/tasks/$taskId/modal', // the real route
+        to: '/projects/$projectId/tasks/$taskId',         // what the address bar shows
+        params: (prev) => ({ projectId: prev.projectId, taskId: prev.taskId }),
+        unmaskOnReload: true,
+      });
+
+      createRouter({ routeTree, routeMasks: [taskModalMask] });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Keep it simple</span>
+      <p>Masking is powerful but adds a "two URLs" mental load. If a plain <code>?task=7</code> in the visible URL is fine for you, skip the mask. Use masking when you really want pretty, shareable URLs for modals (photo galleries, task boards).</p>
+    </div>
+
+    <h2>View transitions</h2>
+    <p>Modern browsers can animate between two screens with the View Transitions API. The router can wrap a navigation in <code>document.startViewTransition</code> for you:</p>
+    <script type="text/code" data-lang="tsx">
+      // one link
+      <Link to="/projects/$projectId" params={{ projectId }} viewTransition>Open</Link>
+
+      // one navigate
+      navigate({ to: '/dashboard', viewTransition: true });
+
+      // everywhere
+      createRouter({ routeTree, defaultViewTransition: true });
+
+      // only some kinds of moves, with transition "types" you can target in CSS
+      <Link to="/projects/$projectId/tasks" params={{ projectId }} viewTransition={{ types: ['slide-left'] }} />
+    </script>
+    <p>The default animation is a cross-fade. Style it with CSS (<code>::view-transition-old(root)</code>, <code>::view-transition-new(root)</code>, and <code>view-transition-name</code> on elements that should morph). Browsers without support simply navigate normally, so it's safe. Respect <code>prefers-reduced-motion</code> in your CSS.</p>
+
+    <h2>remountDeps: when a page should start fresh</h2>
+    <p>Go from <code>/projects/1</code> to <code>/projects/2</code>. Same route, different param. React <strong>reuses</strong> the component: local <code>useState</code> (an open accordion, a half-typed comment) stays from project 1. Usually that's fine and fast. When it's wrong, tell the router to remount when the params change:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        // a new projectId = a brand-new component (fresh state, effects run again)
+        remountDeps: ({ params }) => params,
+        component: ProjectLayout,
+      });
+    </script>
+    <p>The function returns any value; when it changes (compared deeply), the route's component remounts. You can return only part of it, e.g. <code>({ search }) =&gt; search.view</code>. There's also <code>defaultRemountDeps</code> on the router. The old trick <code>&lt;Form key={projectId} /&gt;</code> still works for a single child.</p>
+
+    <h2>History state: data that rides along, but not in the URL</h2>
+    <p>Sometimes you want to pass a small hint to the next page that should <em>not</em> be in the URL: "show the 'Project created' banner once". Use history <code>state</code>:</p>
+    <script type="text/code" data-lang="tsx">
+      // after creating a project
+      navigate({ to: '/projects/$projectId', params: { projectId: String(p.id) }, state: { justCreated: true } });
+
+      // on the project page
+      const justCreated = useRouterState({ select: (s) => s.location.state.justCreated });
+    </script>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx (type the state)">
+      declare module '@tanstack/history' {
+        interface HistoryState {
+          justCreated?: boolean;
+        }
+      }
+    </script>
+    <p>State survives back/forward and reload of that entry, but a <strong>copied link doesn't have it</strong>. So only use it for "nice to have" hints, never for something the page needs to work. And never put secrets or personal data in it (it is stored by the browser).</p>
+
+    <h2>Custom search param serialization</h2>
+    <p>By default the router stores search params as JSON-ish strings: <code>?page=2&amp;tags=%5B%22a%22%5D</code>. Numbers and booleans keep their types, arrays/objects become JSON. Usually that's what you want. If you need a different format (shorter URLs, compatibility with an old backend), replace the parser and stringifier on the router:</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      import { parseSearchWith, stringifySearchWith } from '@tanstack/react-router';
+      import qs from 'query-string';   // example library
+
+      createRouter({
+        routeTree,
+        // tell the router how to turn ONE value into a string and back
+        parseSearch: parseSearchWith(JSON.parse),
+        stringifySearch: stringifySearchWith(JSON.stringify),
+        // or replace the whole thing:
+        // parseSearch: (s) => qs.parse(s, { arrayFormat: 'comma', parseNumbers: true }),
+        // stringifySearch: (o) => { const s = qs.stringify(o, { arrayFormat: 'comma' }); return s ? `?${s}` : ''; },
+      });
+    </script>
+    <p>Your <code>validateSearch</code> schemas still run after parsing, so types stay safe. Change this early: changing it later breaks every bookmarked URL.</p>
+
+    <h2>The route <code>context</code> option</h2>
+    <p>You know <code>beforeLoad</code> can return extra context (chapter 10). There is also a lighter <code>context</code> option. Differences:</p>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>context: (opts) =&gt; ({...})</code></th><th><code>beforeLoad: (opts) =&gt; ({...})</code></th></tr>
+      <tr><td>When it runs</td><td>When the route is first matched, and again when its params/loaderDeps change</td><td>On every navigation and preload that includes this route</td></tr>
+      <tr><td>Async</td><td>No (synchronous)</td><td>Yes</td></tr>
+      <tr><td>Can redirect</td><td>No</td><td>Yes (guards live here)</td></tr>
+      <tr><td>Good for</td><td>Cheap helpers derived from params (e.g. a pre-built query options object)</td><td>Auth checks, loading the session, anything async</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        context: ({ params }) => ({
+          projectQueryOptions: projectQuery(params.projectId),
+        }),
+        loader: ({ context }) => context.queryClient.ensureQueryData(context.projectQueryOptions),
+      });
+    </script>
+
+    <h2>Devtools, and keeping them out of production</h2>
+    <p>The Router Devtools panel shows: the current matches, each match's params, search, loader data, status, the cache, and pending navigations. Use it whenever "why does this page load twice?" or "why is this param a string?" comes up.</p>
+    <p>In chapter 2 we imported it directly. In production you don't want to ship it. Load it lazily, only in development:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/router-devtools.tsx">
+      import { lazy, Suspense } from 'react';
+
+      const Devtools = import.meta.env.PROD
+        ? () => null // nothing in production builds
+        : lazy(() =>
+            import('@tanstack/react-router-devtools').then((m) => ({ default: m.TanStackRouterDevtools })),
+          );
+
+      export function RouterDevtools() {
+        return (
+          <Suspense fallback={null}>
+            <Devtools position="bottom-right" />
+          </Suspense>
+        );
+      }
+    </script>
+    <p>Because <code>import.meta.env.PROD</code> is a constant at build time, Vite removes the import from the production bundle entirely. TanStack Query has its own devtools (<code>@tanstack/react-query-devtools</code>); treat them the same way.</p>
+
+    <h2>Virtual file routes (when folders aren't enough)</h2>
+    <p>Pure file-based routing is the best default. Rarely, you need the route tree to <em>not</em> match the folder tree: a big legacy app with pages spread over feature folders, or two products sharing a codebase. "Virtual file routes" let you describe the tree in code, while each route is still a normal file:</p>
+    <script type="text/code" data-lang="ts" data-file="routes.ts">
+      import { rootRoute, route, index, layout, physical } from '@tanstack/virtual-file-routes';
+
+      export const routes = rootRoute('root.tsx', [
+        index('home.tsx'),
+        layout('app-layout', 'app/layout.tsx', [
+          route('/dashboard', 'app/dashboard.tsx'),
+          route('/projects/$projectId', 'projects/detail.tsx'),
+        ]),
+        // mount a normal file-based folder at /docs
+        physical('/docs', 'docs-pages'),
+      ]);
+    </script>
+    <script type="text/code" data-lang="ts" data-file="vite.config.ts">
+      tanstackRouter({ target: 'react', virtualRouteConfig: './routes.ts' })
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Don't reach for it too early</span>
+      <p>You lose the "the folder is the map" benefit that makes big teams fast. For a new app, stay with plain folders plus thin route files (chapter 18). Norevia does exactly that.</p>
+    </div>
+
+    <h2>Recap</h2>
+    <div class="table-wrap"><table>
+      <tr><th>I want…</th><th>Use</th></tr>
+      <tr><td>Fixed facts the shell reads (title, nav item, crumb)</td><td><code>staticData</code> + <code>useMatches({ select })</code></td></tr>
+      <tr><td>Title/meta from data</td><td><code>head</code> + <code>&lt;HeadContent /&gt;</code></td></tr>
+      <tr><td>Breadcrumbs</td><td><code>useMatches()</code> → <code>staticData.crumb</code> / <code>loaderData</code> → <code>match.pathname</code></td></tr>
+      <tr><td>Top on new page, same spot on back</td><td><code>scrollRestoration: true</code>, <code>resetScroll={false}</code> for filters</td></tr>
+      <tr><td>Warn before losing a form</td><td><code>useBlocker({ shouldBlockFn, enableBeforeUnload, withResolver })</code></td></tr>
+      <tr><td>Modal with a pretty URL</td><td><code>mask</code> on Link / <code>routeMasks</code></td></tr>
+      <tr><td>Animated page changes</td><td><code>viewTransition</code> / <code>defaultViewTransition</code></td></tr>
+      <tr><td>Fresh state when params change</td><td><code>remountDeps</code></td></tr>
+      <tr><td>A one-time hint, not in the URL</td><td>history <code>state</code></td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add <code>staticData.crumb</code> to <code>projects/index.tsx</code> and <code>tasks.tsx</code>, return the project from the <code>$projectId</code> loader, and render <code>&lt;Breadcrumbs /&gt;</code> in the app shell. Visit <code>/projects/3/tasks</code>.</li>
+        <li>On the edit page, type in the name field and click "Dashboard" in the sidebar. Your dialog should appear. Then press <kbd>F5</kbd> and see the browser's own dialog.</li>
+        <li>Make the task list open tasks in a masked modal. Reload the page with and without <code>unmaskOnReload</code> and compare.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

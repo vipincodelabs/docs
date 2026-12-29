@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4. Objects &amp; Interfaces — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t4">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 4 — Objects &amp; Interfaces</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 04 · Part A: Foundations</span>
+      <h1 style="border:0;margin-top:8px">Objects &amp; Interfaces</h1>
+      <p class="lead">Almost everything in a real JavaScript app is an <b>object</b>: a user, an order, a settings file, the answer from an API. In this chapter you learn to describe the <b>shape</b> of an object with a type: which properties it has, which ones are optional, which ones must never change. You'll learn the two ways to name a shape (<code>interface</code> and <code>type</code>) and when to pick each one, and the big idea behind it all: TypeScript compares objects by their <b>shape</b>, not by their name.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Beginner</span>
+        <span class="pill">▶ 40+ runnable examples</span>
+        <span class="pill">🗺️ 9 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to write object types, with optional and <code>readonly</code> properties</li>
+            <li>The real differences between <code>interface</code> and <code>type</code></li>
+            <li>Building bigger types from smaller ones: <code>extends</code> and <code>&amp;</code></li>
+            <li>Objects used as dictionaries: index signatures and <code>Record</code></li>
+            <li>Why object literals get an extra "no unknown properties" check</li>
+            <li>Structural typing: "if it has the right shape, it fits"</li>
+            <li>Typing nested data and JSON that comes from an API</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>JavaScript objects, arrays and destructuring (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+            <li>Type annotations, <code>type</code> aliases and <code>unknown</code> (<a href="02-basic-types.html">Chapter 2</a>)</li>
+            <li>Typing function parameters and return values (<a href="03-functions.html">Chapter 3</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Every code box runs in this page. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</p>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           1. OBJECT TYPES
+           ====================================================== -->
+      <h2 id="object-types"><span class="sec-num">01</span> Object Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>object type</b> is a description of an object's <b>shape</b>: the list of property names, and the type of each property. It looks almost like an object, but after each name comes a <b>type</b> instead of a value: <code>{ name: string; age: number }</code>.</p>
+      </div>
+
+      <p>In JavaScript you can make an object with any properties you like, and nothing checks that the rest of your code uses the right names. With an object type, you write the shape <b>once</b>, and TypeScript checks every place that makes or reads such an object.</p>
+
+<pre data-run data-title="object-type.ts"><code>// an object type written right after the variable name
+const user: { name: string; age: number } = { name: "Asha", age: 28 };
+
+console.log(user.name.toUpperCase()); // TypeScript knows name is a string
+console.log(user.age + 1);            // and age is a number
+
+user.age = "twenty-nine"; // ❌ age must be a number
+console.log(user.email);  // ❌ there is no property 'email'</code></pre>
+
+      <p>Writing the whole shape every time is tiring, so you usually give it a <b>name</b> with <code>type</code> (you met type aliases in <a href="02-basic-types.html">Chapter 2</a>) or with <code>interface</code> (new in this chapter). Both do the same job here:</p>
+
+<pre data-run data-title="named-shapes.ts"><code>// way 1: a type alias
+type Product = {
+  id: number;
+  title: string;
+  price: number;
+};
+
+// way 2: an interface (no "=" sign)
+interface Customer {
+  id: number;
+  name: string;
+  email: string;
+}
+
+const pen: Product = { id: 1, title: "Blue pen", price: 12 };
+const asha: Customer = { id: 7, name: "Asha", email: "asha@example.com" };
+
+function describe(p: Product): string {
+  return `${p.title} costs ₹${p.price}`;
+}
+
+console.log(describe(pen));
+console.log(asha.email);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="An object type is a stencil; objects that match the stencil pass">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="230" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">type Product (the shape)</text>
+          <text class="d-mono" x="36" y="100">id:    number</text>
+          <text class="d-mono" x="36" y="125">title: string</text>
+          <text class="d-mono" x="36" y="150">price: number</text>
+          <text class="d-muted" x="36" y="190">only types, no values</text>
+
+          <path class="d-line d-arrow" d="M255,95 L330,70"/>
+          <path class="d-line d-arrow" d="M255,155 L330,180"/>
+
+          <g class="c-green"><rect class="d-tint" x="335" y="20" width="400" height="95" rx="12"/></g>
+          <text class="d-strong" x="351" y="46">✓ fits</text>
+          <text class="d-mono" x="351" y="74">{ id: 1, title: "Pen", price: 12 }</text>
+          <text class="d-muted" x="351" y="100">every property is there, every type matches</text>
+
+          <g class="c-red"><rect class="d-tint" x="335" y="135" width="400" height="95" rx="12"/></g>
+          <text class="d-strong" x="351" y="161">✗ does not fit</text>
+          <text class="d-mono" x="351" y="189">{ id: 1, title: "Pen", price: "12" }</text>
+          <text class="d-muted" x="351" y="215">price is a string, the shape says number</text>
+        </svg>
+        <figcaption>An object type is like a <b>stencil</b>. TypeScript holds each object against it and checks every property.</figcaption>
+      </figure>
+
+      <h3>Commas or semicolons?</h3>
+      <p>Inside an object type you can separate properties with <code>;</code>, with <code>,</code>, or with just a new line. All three are fine. Most code uses semicolons (or new lines), because that makes a type look different from an object value.</p>
+
+<pre data-run data-title="separators.ts"><code>type A = { x: number; y: number };   // semicolons (most common)
+type B = { x: number, y: number };   // commas work too
+type C = {
+  x: number
+  y: number
+};                                   // new lines only
+
+const point: A = { x: 1, y: 2 };
+const same: B = point; // A, B and C are the same shape
+const also: C = same;
+console.log(also);</code></pre>
+
+      <h3>Methods inside an object type</h3>
+      <p>A property can hold a function. There are two ways to write it. They mean almost the same thing (Chapter 10 shows the one small difference, called <a href="10-advanced-classes.html">method variance</a>):</p>
+
+<pre data-run data-title="methods.ts"><code>type Counter = {
+  count: number;
+  increment(): void;              // method style
+  add: (amount: number) =&gt; void;  // property-holding-a-function style
+};
+
+const counter: Counter = {
+  count: 0,
+  increment() { this.count++; },
+  add(amount) { this.count += amount; }, // amount is inferred as number
+};
+
+counter.increment();
+counter.add(10);
+console.log(counter.count); // 11</code></pre>
+
+      <h3>Inferred object types</h3>
+      <p>You don't always need to write the type. When you create an object, TypeScript <b>infers</b> its shape. Hover <code>book</code> in your editor and you see <code>{ title: string; pages: number }</code>.</p>
+
+<pre data-run data-title="inferred.ts"><code>const book = { title: "Dune", pages: 412 };
+// TypeScript inferred: { title: string; pages: number }
+
+book.pages = 500;      // fine
+book.author = "Frank"; // ❌ the shape was fixed when the object was made
+console.log(book);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When to write the type yourself</span>Let TypeScript infer the type of a small local object. <b>Write and name</b> the type when the shape is used in more than one place: function parameters, return values, arrays of them, data from an API. A named type is documentation, and when the shape changes you fix it in one place.</div>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: the type <code>{}</code> and the type <code>object</code></span><code>{}</code> does <b>not</b> mean "an empty object". It means "any value that is not <code>null</code> or <code>undefined</code>", so even <code>5</code> and <code>"hi"</code> fit. The type <code>object</code> means "any non-primitive" (an object, array or function). Neither is useful for describing data. Write the real shape instead.</div>
+
+<pre data-run data-title="empty-object-type.ts"><code>const a: {} = 5;          // allowed! {} means "not null / undefined"
+const b: {} = "hello";    // allowed too
+const c: object = { x: 1 };
+const d: object = 5;      // ❌ object means "not a primitive"
+const e: {} = null;       // ❌ null is not allowed
+console.log(a, b, c, d, e);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An object type lists property names and their types: <code>{ name: string; age: number }</code>.</li>
+          <li>Name a shape with <code>type X = { … }</code> or <code>interface X { … }</code>.</li>
+          <li>Methods are written <code>name(): T</code> or <code>name: () =&gt; T</code>.</li>
+          <li>Let small local objects be inferred; name shapes that are shared.</li>
+          <li><code>{}</code> means "anything but null/undefined", not "empty object".</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. OPTIONAL AND READONLY
+           ====================================================== -->
+      <h2 id="optional-readonly"><span class="sec-num">02</span> Optional and readonly Properties</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>optional</b> property (<code>name?: string</code>) may be missing from the object. A <b>readonly</b> property (<code>readonly id: number</code>) can be set when the object is made, but can't be changed later.</p>
+      </div>
+
+      <h3>Optional properties: <code>?</code></h3>
+      <p>Real data often has fields that are sometimes there and sometimes not: a middle name, a phone number, a discount. Put a <code>?</code> after the name:</p>
+
+<pre data-run data-title="optional.ts"><code>interface User {
+  name: string;
+  phone?: string; // may be missing
+}
+
+const a: User = { name: "Asha" };                    // ok without phone
+const b: User = { name: "Ravi", phone: "98765 43210" };
+
+function callText(u: User): string {
+  // phone has the type: string | undefined
+  if (u.phone === undefined) return `${u.name} has no phone`;
+  return `Call ${u.name} on ${u.phone}`;  // here TypeScript knows it's a string
+}
+
+console.log(callText(a));
+console.log(callText(b));
+console.log(a.phone.length); // ❌ phone might be undefined</code></pre>
+
+      <p>Inside the code, an optional property has the type <code>T | undefined</code>. TypeScript makes you check for <code>undefined</code> before you use it. The <code>if</code> check above is called <b>narrowing</b>; Chapter 5 is all about it. Two short ways to handle a missing value:</p>
+
+<pre data-run data-title="optional-shortcuts.ts"><code>interface Settings {
+  theme?: "light" | "dark";
+  fontSize?: number;
+}
+
+const s: Settings = { fontSize: 18 };
+
+// ?? gives a default when the value is null or undefined
+const theme = s.theme ?? "light";
+const size = s.fontSize ?? 14;
+
+// ?. stops and gives undefined when the value is missing
+const upper = s.theme?.toUpperCase();
+
+console.log(theme, size, upper); // light 18 undefined</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="phone?: string means the property can be absent, which reads as undefined">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="220" height="160" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">interface User</text>
+          <text class="d-mono" x="36" y="92">name:   string</text>
+          <text class="d-mono" x="36" y="120">phone?: string</text>
+          <text class="d-muted" x="36" y="160">"?" = may be left out</text>
+
+          <path class="d-line d-arrow" d="M245,110 L320,110"/>
+
+          <g class="c-purple"><rect class="d-tint" x="325" y="30" width="410" height="160" rx="12"/></g>
+          <text class="d-strong" x="341" y="58">reading u.phone gives…</text>
+          <g class="c-green"><rect class="d-tint" x="341" y="75" width="180" height="90" rx="10"/></g>
+          <text class="d-strong d-center" x="431" y="105">string</text>
+          <text class="d-muted d-center" x="431" y="130">when it was given</text>
+          <text class="d-strong d-center" x="540" y="125">or</text>
+          <g class="c-orange"><rect class="d-tint" x="560" y="75" width="160" height="90" rx="10"/></g>
+          <text class="d-strong d-center" x="640" y="105">undefined</text>
+          <text class="d-muted d-center" x="640" y="130">when left out</text>
+        </svg>
+        <figcaption>An optional property reads as <code>string | undefined</code>. You must handle both cases.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title"><code>phone?: string</code> vs <code>phone: string | undefined</code></span>They look the same, but they are not. With <code>phone?: string</code> you may <b>leave the property out</b>. With <code>phone: string | undefined</code> the property must be <b>written</b>, even if its value is <code>undefined</code>. Use <code>?</code> for "may be missing". Use <code>| undefined</code> when you want people to think about it and write it every time.</div>
+
+<pre data-run data-title="optional-vs-undefined.ts"><code>interface A { phone?: string }
+interface B { phone: string | undefined }
+
+const a: A = {};                     // ok: left out
+const b1: B = { phone: undefined };  // ok: written as undefined
+const b2: B = {};                    // ❌ phone must be written
+console.log(a, b1, b2);</code></pre>
+
+      <h3>readonly properties</h3>
+      <p>Some values should never change after an object is made: an id, a creation date, a price that was already charged. Mark them <code>readonly</code> and TypeScript refuses every assignment to them:</p>
+
+<pre data-run data-title="readonly.ts"><code>interface Order {
+  readonly id: string;
+  readonly createdAt: Date;
+  status: "new" | "paid" | "shipped";
+}
+
+const order: Order = { id: "A-17", createdAt: new Date(), status: "new" };
+
+order.status = "paid";   // fine: status is not readonly
+order.id = "B-99";       // ❌ id is readonly
+console.log(order.id, order.status);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">readonly is shallow, and only a compile-time rule</span>
+        <p><b>1. Shallow:</b> <code>readonly</code> protects only the property itself. If the property holds an object or array, you can still change <b>what is inside</b> it.</p>
+        <p><b>2. Erased:</b> like all types, <code>readonly</code> disappears in the JavaScript. It does not freeze anything at runtime. If you need a real runtime freeze, use <code>Object.freeze()</code>.</p>
+      </div>
+
+<pre data-run data-title="readonly-shallow.ts"><code>interface Team {
+  readonly name: string;
+  readonly members: string[]; // the ARRAY can't be replaced…
+}
+
+const team: Team = { name: "Blue", members: ["Asha"] };
+
+team.members.push("Ravi");    // …but you can still change what's inside it!
+console.log(team.members);    // [ 'Asha', 'Ravi' ]
+
+team.members = [];            // ❌ replacing the array is blocked
+
+// for a fully read-only list, use readonly string[] (or ReadonlyArray&lt;string&gt;)
+interface SafeTeam {
+  readonly name: string;
+  readonly members: readonly string[];
+}
+const safe: SafeTeam = { name: "Red", members: ["Meera"] };
+safe.members.push("Kiran");   // ❌ no push on a readonly array</code></pre>
+
+      <h3>Making every property readonly or optional at once</h3>
+      <p>TypeScript has built-in helper types (called <b>utility types</b>; Chapter 14 shows how they are built). Two of them are useful right now:</p>
+
+<pre data-run data-title="readonly-partial.ts"><code>interface Profile {
+  name: string;
+  city: string;
+  age: number;
+}
+
+// Readonly&lt;T&gt;: every property becomes readonly
+const frozen: Readonly&lt;Profile&gt; = { name: "Asha", city: "Pune", age: 28 };
+frozen.city = "Delhi"; // ❌ all properties are readonly now
+
+// Partial&lt;T&gt;: every property becomes optional (great for "update" objects)
+function updateProfile(p: Profile, changes: Partial&lt;Profile&gt;): Profile {
+  return { ...p, ...changes };
+}
+
+console.log(updateProfile(frozen, { city: "Delhi" }));</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>prop?: T</code> may be missing; reading it gives <code>T | undefined</code>.</li>
+          <li>Handle missing values with an <code>if</code>, <code>??</code> or <code>?.</code>.</li>
+          <li><code>readonly prop: T</code> can't be reassigned, but it is <b>shallow</b> and erased at runtime.</li>
+          <li>Use <code>readonly T[]</code> for a list nobody may change.</li>
+          <li><code>Readonly&lt;T&gt;</code> and <code>Partial&lt;T&gt;</code> change every property at once.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. INTERFACE VS TYPE
+           ====================================================== -->
+      <h2 id="interface-vs-type"><span class="sec-num">03</span> interface vs type</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>interface</b> is a named <b>object shape</b>. A <b>type alias</b> is a name for <b>any</b> type at all: an object shape, a union, a tuple, a function, a primitive. For plain object shapes they do almost the same job, and you can mostly use either one.</p>
+      </div>
+
+<pre data-run data-title="same-thing.ts"><code>interface PointI {
+  x: number;
+  y: number;
+}
+
+type PointT = {
+  x: number;
+  y: number;
+};
+
+// for an object shape, they are interchangeable
+const a: PointI = { x: 1, y: 2 };
+const b: PointT = a;
+const c: PointI = b;
+console.log(c);</code></pre>
+
+      <h3>What only <code>type</code> can do</h3>
+      <p>An interface can only describe an object (or a function/class shape). A type alias can name <b>anything</b>:</p>
+
+<pre data-run data-title="only-type.ts"><code>type Status = "active" | "banned" | "pending"; // a union of literals
+type Id = string | number;                     // a union of primitives
+type Pair = [string, number];                  // a tuple
+type Formatter = (value: number) =&gt; string;    // a function type
+type Name = string;                            // a primitive with a nicer name
+
+const s: Status = "active";
+const id: Id = 42;
+const p: Pair = ["age", 28];
+const money: Formatter = (v) =&gt; `₹${v.toFixed(2)}`;
+const n: Name = "Asha";
+
+console.log(s, id, p, money(9.5), n);
+
+// you can't write a union with interface:
+// interface Status2 = "active" | "banned"   ← not valid syntax</code></pre>
+
+      <h3>What only <code>interface</code> can do</h3>
+      <p>An interface can be <b>opened again</b> and added to. Two interfaces with the same name join into one. This is called <b>declaration merging</b> (section 5). A type alias can't do this: two types with the same name are an error.</p>
+
+<pre data-run data-title="only-interface.ts"><code>interface Car { brand: string }
+interface Car { year: number }   // adds to the first one
+
+const car: Car = { brand: "Tata", year: 2024 }; // needs both
+console.log(car);
+
+type Bike = { brand: string };  // ❌ duplicate identifier (both lines are flagged)
+type Bike = { year: number };    // ❌ duplicate identifier</code></pre>
+
+      <h3>The full comparison</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Feature</th><th><code>interface</code></th><th><code>type</code></th></tr>
+        <tr><td>Describe an object shape</td><td>✅</td><td>✅</td></tr>
+        <tr><td>Union, tuple, primitive, function alias</td><td>❌</td><td>✅</td></tr>
+        <tr><td>Build from another shape</td><td><code>extends</code></td><td><code>&amp;</code> (intersection)</td></tr>
+        <tr><td>Declaration merging (open again)</td><td>✅</td><td>❌ (error)</td></tr>
+        <tr><td>A class can <code>implements</code> it</td><td>✅</td><td>✅ (if it's an object shape)</td></tr>
+        <tr><td>Mapped / conditional types (Chapter 14)</td><td>❌</td><td>✅</td></tr>
+        <tr><td>Name shown in error messages</td><td>always the name</td><td>sometimes expanded</td></tr>
+        <tr><td>Speed on huge projects</td><td>slightly faster for <code>extends</code></td><td><code>&amp;</code> can be slower</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="type covers everything; interface covers only object shapes, plus merging">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="720" height="220" rx="16"/></g>
+          <text class="d-strong" x="40" y="48">type can name anything</text>
+          <text class="d-mono" x="40" y="90">"a" | "b"</text>
+          <text class="d-mono" x="40" y="120">[string, number]</text>
+          <text class="d-mono" x="40" y="150">(x: number) =&gt; string</text>
+          <text class="d-mono" x="40" y="180">string | number</text>
+          <text class="d-mono" x="40" y="210">mapped &amp; conditional types</text>
+
+          <g class="c-blue"><rect class="d-tint" x="320" y="60" width="400" height="160" rx="14"/></g>
+          <text class="d-strong" x="340" y="88">object shapes: both work</text>
+          <text class="d-mono" x="340" y="120">{ name: string; age: number }</text>
+          <g class="c-green"><rect class="d-tint" x="340" y="140" width="360" height="62" rx="10"/></g>
+          <text class="d-strong" x="356" y="166">only interface: merging</text>
+          <text class="d-muted" x="356" y="188">interface X {…} interface X {…} → one X</text>
+        </svg>
+        <figcaption>Object shapes are where the two overlap. Outside that area, only <code>type</code> works; merging is the one thing only <code>interface</code> does.</figcaption>
+      </figure>
+
+      <h3>So which one should I use?</h3>
+      <p>There is no single right answer, and big projects use both. A simple, common rule that works well:</p>
+
+      <ol class="steps">
+        <li><strong>Object shapes that describe "a thing" → <code>interface</code></strong>A <code>User</code>, an <code>Order</code>, a contract that a class implements. Clear error messages, <code>extends</code> is fast, and others can extend it.</li>
+        <li><strong>Everything else → <code>type</code></strong>Unions (<code>"a" | "b"</code>), tuples, function types, and anything built with type-level tricks.</li>
+        <li><strong>Be consistent inside one project</strong>If your team says "always <code>type</code>", that's fine too. Consistency matters more than the choice. typescript-eslint has a rule (<code>consistent-type-definitions</code>) that enforces it.</li>
+      </ol>
+
+      <div class="callout note"><span class="callout-title">Why the TypeScript team leans to interface for objects</span>The official handbook says: use <code>interface</code> until you need a feature of <code>type</code>. The main reasons: error messages show the interface's name instead of a long expanded shape, and <code>interface extends</code> is checked faster than <code>&amp;</code> on very large code bases. For small projects, you won't feel any difference.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>For object shapes, <code>interface</code> and <code>type</code> are almost the same.</li>
+          <li>Only <code>type</code> can name unions, tuples, primitives and function types.</li>
+          <li>Only <code>interface</code> can merge (be declared twice).</li>
+          <li>Common rule: <code>interface</code> for object shapes, <code>type</code> for everything else. Be consistent.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. EXTENDING AND INTERSECTIONS
+           ====================================================== -->
+      <h2 id="extending"><span class="sec-num">04</span> Extending Interfaces and Intersections (&amp;)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Extending</b> means: "make a new shape that has <b>everything</b> the old shape has, <b>plus</b> some more". With interfaces you write <code>extends</code>. With type aliases you use an <b>intersection</b>, written <code>A &amp; B</code>, which means "a value that is A <b>and</b> B at the same time".</p>
+      </div>
+
+      <p>Many shapes share fields. Every row in a database has an <code>id</code> and a <code>createdAt</code>. Instead of copying them into every shape, write them once and build on top:</p>
+
+<pre data-run data-title="extends.ts"><code>interface Entity {
+  id: number;
+  createdAt: Date;
+}
+
+interface User extends Entity {
+  name: string;
+  email: string;
+}
+
+interface Admin extends User {
+  permissions: string[];
+}
+
+const boss: Admin = {
+  id: 1,
+  createdAt: new Date("2024-01-01"),
+  name: "Meera",
+  email: "meera@example.com",
+  permissions: ["delete-users"],
+};
+
+// an Admin can be used wherever a User or an Entity is expected
+function greet(u: User): string { return `Hi ${u.name}`; }
+function age(e: Entity): number { return new Date().getFullYear() - e.createdAt.getFullYear(); }
+
+console.log(greet(boss), age(boss) &gt;= 0);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Admin extends User extends Entity; each adds properties">
+          <g class="c-blue"><rect class="d-tint" x="20" y="80" width="200" height="110" rx="12"/></g>
+          <text class="d-strong" x="36" y="108">Entity</text>
+          <text class="d-mono" x="36" y="138">id</text>
+          <text class="d-mono" x="36" y="162">createdAt</text>
+
+          <g class="c-green"><rect class="d-tint" x="270" y="60" width="210" height="150" rx="12"/></g>
+          <text class="d-strong" x="286" y="88">User extends Entity</text>
+          <text class="d-muted" x="286" y="116">id, createdAt</text>
+          <text class="d-mono" x="286" y="146">+ name</text>
+          <text class="d-mono" x="286" y="170">+ email</text>
+
+          <g class="c-purple"><rect class="d-tint" x="530" y="40" width="210" height="190" rx="12"/></g>
+          <text class="d-strong" x="546" y="68">Admin extends User</text>
+          <text class="d-muted" x="546" y="96">id, createdAt,</text>
+          <text class="d-muted" x="546" y="118">name, email</text>
+          <text class="d-mono" x="546" y="150">+ permissions</text>
+
+          <path class="d-line d-arrow" d="M222,135 L266,135"/>
+          <path class="d-line d-arrow" d="M482,135 L526,135"/>
+          <text class="d-muted d-center" x="380" y="245">each step keeps everything and adds more</text>
+        </svg>
+        <figcaption>Every <code>Admin</code> is also a <code>User</code>, and every <code>User</code> is also an <code>Entity</code>.</figcaption>
+      </figure>
+
+      <h3>Extending several interfaces at once</h3>
+<pre data-run data-title="extends-many.ts"><code>interface HasName { name: string }
+interface HasPrice { price: number }
+interface HasStock { inStock: boolean }
+
+// one interface can extend many, separated by commas
+interface ShopItem extends HasName, HasPrice, HasStock {
+  sku: string;
+}
+
+const item: ShopItem = { name: "Mug", price: 250, inStock: true, sku: "MUG-01" };
+console.log(item);</code></pre>
+
+      <h3>Intersections with <code>&amp;</code></h3>
+      <p>With type aliases, you join shapes with <code>&amp;</code>. The result has <b>all</b> properties of both sides:</p>
+
+<pre data-run data-title="intersection.ts"><code>type Entity = { id: number; createdAt: Date };
+type UserData = { name: string; email: string };
+
+type User = Entity &amp; UserData; // has all four properties
+
+const u: User = { id: 1, createdAt: new Date(), name: "Ravi", email: "ravi@example.com" };
+console.log(Object.keys(u));
+
+// you can also add a shape right there
+type Admin = User &amp; { permissions: string[] };
+const a: Admin = { ...u, permissions: [] };
+const broken: Admin = { ...u };  // ❌ permissions is missing
+console.log(a, broken);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Why the name "intersection" feels backwards</span>Think of a type as a <b>set of values</b>. <code>Entity</code> is "all objects with id and createdAt". <code>UserData</code> is "all objects with name and email". The values that are in <b>both</b> sets (the intersection) are the objects that have <b>all four</b> properties. So more properties, but fewer values fit. That's why <code>&amp;</code> "adds" properties.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Two overlapping circles; the overlap holds objects that have all properties">
+          <g class="c-blue"><circle class="d-tint" cx="300" cy="120" r="100"/></g>
+          <g class="c-green"><circle class="d-tint" cx="460" cy="120" r="100"/></g>
+          <text class="d-strong d-center" x="250" y="90">Entity</text>
+          <text class="d-muted d-center" x="250" y="112">has id,</text>
+          <text class="d-muted d-center" x="250" y="130">createdAt</text>
+          <text class="d-strong d-center" x="510" y="90">UserData</text>
+          <text class="d-muted d-center" x="510" y="112">has name,</text>
+          <text class="d-muted d-center" x="510" y="130">email</text>
+          <text class="d-strong d-center" x="380" y="115">A &amp; B</text>
+          <text class="d-muted d-center" x="380" y="135">has all 4</text>
+          <text class="d-muted d-center" x="380" y="232">the overlap = values that fit BOTH shapes</text>
+        </svg>
+        <figcaption><code>Entity &amp; UserData</code> is the overlap: only objects with all four properties are in both sets.</figcaption>
+      </figure>
+
+      <h3><code>extends</code> vs <code>&amp;</code> when properties clash</h3>
+      <p>This is the one real difference. If both sides have the <b>same property with different types</b>, <code>extends</code> gives you a clear error right away. <code>&amp;</code> quietly makes the property <code>never</code> (a type with no values), and you only find out later when nothing fits.</p>
+
+<pre data-run data-title="clash.ts"><code>interface Base { id: number }
+
+interface WithStringId extends Base { // ❌ id can't change from number to string
+  id: string;
+}
+
+type Mixed = Base &amp; { id: string };   // no error here...
+const m: Mixed = { id: 5 };           // ❌ ...but now id is "number &amp; string" = never
+console.log(m);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Rule of thumb</span>When you build object shapes from other object shapes, prefer <code>interface … extends</code>: clearer errors, faster checks. Use <code>&amp;</code> when you need to combine type aliases, unions, or types you get from somewhere else (like a library), or for a quick one-off "this plus one more field".</div>
+
+<pre data-run data-title="mix-and-match.ts"><code>// interface can extend a type alias (if it's an object shape)...
+type Timestamps = { createdAt: Date; updatedAt: Date };
+interface Post extends Timestamps {
+  title: string;
+}
+
+// ...and a type alias can intersect an interface
+type DraftPost = Post &amp; { draft: true };
+
+const d: DraftPost = { title: "Hello", createdAt: new Date(), updatedAt: new Date(), draft: true };
+console.log(d.title, d.draft);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>interface B extends A</code> = everything in A, plus more. You can extend several at once.</li>
+          <li><code>A &amp; B</code> = a value that is both A and B, so it has all properties of both.</li>
+          <li>On a property clash, <code>extends</code> errors at once; <code>&amp;</code> makes the property <code>never</code>.</li>
+          <li>Prefer <code>extends</code> for object shapes; <code>&amp;</code> for combining aliases and library types.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. DECLARATION MERGING
+           ====================================================== -->
+      <h2 id="declaration-merging"><span class="sec-num">05</span> Declaration Merging</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Declaration merging</b> means: when you write two <code>interface</code>s with the <b>same name</b> in the same scope, TypeScript does not complain. It <b>joins</b> them into one interface that has the properties of both.</p>
+      </div>
+
+<pre data-run data-title="merging.ts"><code>interface Box {
+  height: number;
+  width: number;
+}
+
+interface Box {
+  scale: number;
+}
+
+// TypeScript now sees ONE Box with height, width and scale
+const box: Box = { height: 5, width: 6, scale: 10 };
+const half: Box = { height: 5, width: 6 }; // ❌ scale is missing now
+console.log(box, half);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Two Box interfaces merge into one">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="220" height="80" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">interface Box (1)</text>
+          <text class="d-mono" x="36" y="76">height, width</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="115" width="220" height="80" rx="12"/></g>
+          <text class="d-strong" x="36" y="141">interface Box (2)</text>
+          <text class="d-mono" x="36" y="171">scale</text>
+          <path class="d-line d-arrow" d="M245,60 L360,100"/>
+          <path class="d-line d-arrow" d="M245,155 L360,115"/>
+          <g class="c-green"><rect class="d-tint" x="365" y="45" width="370" height="120" rx="12"/></g>
+          <text class="d-strong" x="381" y="73">what TypeScript sees: one Box</text>
+          <text class="d-mono" x="381" y="105">height, width, scale</text>
+          <text class="d-muted" x="381" y="140">same name + same scope = merged</text>
+        </svg>
+        <figcaption>Two interface declarations with one name become a single interface.</figcaption>
+      </figure>
+
+      <h3>Why would anyone want this?</h3>
+      <p>In your own app code you almost never write the same interface twice on purpose. Merging exists for <b>adding to types you don't own</b>. Examples you will meet:</p>
+      <ul>
+        <li><b>Browser globals.</b> Your app puts something on <code>window</code>. You add a property to the built-in <code>Window</code> interface.</li>
+        <li><b>Libraries.</b> Express lets you add <code>req.user</code>: you merge a property into its <code>Request</code> interface (Chapter 7 and Chapter 16 show how, with <code>declare module</code>).</li>
+        <li><b>New JavaScript features.</b> TypeScript's own <code>lib.d.ts</code> files use merging: each new version of JavaScript adds methods to <code>Array</code> by opening the same <code>interface Array&lt;T&gt;</code> again.</li>
+      </ul>
+
+<pre data-run data-title="merge-window.ts"><code>// tell TypeScript about a global your app creates
+declare global {
+  interface Window {
+    appVersion: string;
+  }
+}
+
+window.appVersion = "1.4.2";           // now allowed and typed
+console.log(window.appVersion.length);
+window.appVerson = "oops";             // ❌ typo is still caught</code></pre>
+
+      <div class="callout note"><span class="callout-title">What's <code>declare global</code>?</span>Each code box in these docs is a <b>module</b> (its own file scope). To add to a <b>global</b> interface like <code>Window</code> from inside a module, you wrap it in <code>declare global { … }</code>. In a non-module <code>.d.ts</code> file you could write <code>interface Window { … }</code> directly. Chapter 7 explains <code>declare</code> in detail.</div>
+
+      <h3>Merging rules</h3>
+      <ul>
+        <li>Properties with different names are simply joined.</li>
+        <li>The same property may appear in both only if it has the <b>same type</b>. Otherwise it's an error.</li>
+        <li>Methods with the same name become <b>overloads</b> (Chapter 3).</li>
+      </ul>
+
+<pre data-run data-title="merge-conflict.ts"><code>interface Config { port: number }
+interface Config { port: number }  // same type: fine
+interface Config { port: string }  // ❌ must have the same type as before
+
+const cfg: Config = { port: 8080 };
+console.log(cfg);</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Gotcha: accidental merging</span>Because interfaces merge silently, you can merge by <b>accident</b>: you write <code>interface Event { … }</code> in a script file and it merges with the browser's built-in <code>Event</code>. Strange errors follow. Modules (files with <code>import</code>/<code>export</code>) protect you: an interface in a module is local to that file. This is one reason some teams prefer <code>type</code>: a duplicate <code>type</code> is always a loud error.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Two interfaces with the same name in the same scope merge into one.</li>
+          <li><code>type</code> aliases never merge; a duplicate is an error.</li>
+          <li>Merging is for <b>extending types you don't own</b>: globals, libraries, lib files.</li>
+          <li>Same property in both declarations must have the same type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. INDEX SIGNATURES
+           ====================================================== -->
+      <h2 id="index-signatures"><span class="sec-num">06</span> Index Signatures</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Sometimes you don't know the property <b>names</b> in advance, only the <b>type</b> of the values. For example, a word count: <code>{ apple: 3, banana: 5, … }</code>. An <b>index signature</b> says "any string key is allowed, and every value is a number": <code>{ [key: string]: number }</code>.</p>
+      </div>
+
+<pre data-run data-title="index-signature.ts"><code>interface WordCount {
+  [word: string]: number; // "word" is just a label; any name works
+}
+
+function countWords(text: string): WordCount {
+  const counts: WordCount = {};
+  for (const word of text.toLowerCase().split(/\s+/)) {
+    counts[word] = (counts[word] ?? 0) + 1;
+  }
+  return counts;
+}
+
+const c = countWords("the cat and the hat and the bat");
+console.log(c);
+console.log(c["the"]);    // 3
+c.dog = 1;                // any key is fine
+c.cat = "many";           // ❌ values must be numbers</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="An index signature is like a dictionary: unknown keys, known value type">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="270" height="140" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">{ [word: string]: number }</text>
+          <text class="d-muted" x="36" y="92">keys: any string</text>
+          <text class="d-muted" x="36" y="116">(you don't know them yet)</text>
+          <text class="d-muted" x="36" y="148">values: always a number</text>
+          <path class="d-line d-arrow" d="M295,100 L360,100"/>
+          <g class="c-green"><rect class="d-tint" x="365" y="20" width="370" height="160" rx="12"/></g>
+          <text class="d-strong" x="381" y="46">a dictionary / lookup table</text>
+          <text class="d-mono" x="381" y="78">"the"  → 3</text>
+          <text class="d-mono" x="381" y="104">"cat"  → 1</text>
+          <text class="d-mono" x="381" y="130">"and"  → 2</text>
+          <text class="d-mono" x="381" y="156">…any key → number</text>
+        </svg>
+        <figcaption>Normal object types list known keys. An index signature describes a <b>dictionary</b>: many unknown keys, one value type.</figcaption>
+      </figure>
+
+      <h3>The big danger: missing keys</h3>
+      <p>Look at the type of <code>c["zebra"]</code>. TypeScript says <code>number</code>. But "zebra" was never counted, so the real value is <code>undefined</code>! An index signature <b>promises</b> that every key has a value, and TypeScript believes the promise.</p>
+
+<pre data-run data-title="missing-key.ts"><code>const prices: { [item: string]: number } = { tea: 20, coffee: 40 };
+
+const juice = prices["juice"];   // TypeScript thinks: number
+console.log(juice.toFixed(2));   // 💥 crashes at runtime: juice is undefined</code></pre>
+
+      <p>The fix is a compiler option called <code>noUncheckedIndexedAccess</code>. With it on, reading a key from an index signature gives <code>number | undefined</code>, so TypeScript makes you check first. This box turns it on:</p>
+
+<pre data-run data-title="unchecked-index.ts" data-ts='{"noUncheckedIndexedAccess": true}'><code>const prices: { [item: string]: number } = { tea: 20, coffee: 40 };
+
+const juice = prices["juice"];   // now: number | undefined
+console.log(juice.toFixed(2));   // ❌ juice is possibly undefined
+
+if (juice !== undefined) {
+  console.log(juice.toFixed(2)); // ok after the check
+} else {
+  console.log("no juice today");
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Turn on noUncheckedIndexedAccess</span>It is <b>not</b> part of <code>strict</code>, so you must add it to <code>tsconfig.json</code> yourself (<code>tsc --init</code> adds it for you in new projects). It also makes <code>array[i]</code> return <code>T | undefined</code>. It costs a few extra checks, and it catches a very common crash. Chapter 7 lists it among the extra safety flags.</div>
+
+      <h3>Mixing known keys with an index signature</h3>
+      <p>You can list some known properties next to an index signature, but every known property must fit the index signature's value type:</p>
+
+<pre data-run data-title="mixed-index.ts"><code>interface Headers {
+  [name: string]: string;
+  "content-type": string;     // fine: string fits string
+}
+
+interface Scores {
+  [player: string]: number;
+  total: number;              // fine
+  winner: string;             // ❌ every property must be a number here
+}
+
+const h: Headers = { "content-type": "text/html", "x-id": "7" };
+console.log(h);</code></pre>
+
+      <p>If you need one or two properties of another type, widen the index signature with a union: <code>[key: string]: number | string</code>. Often the cleaner fix is to put the dictionary in its own property: <code>{ winner: string; scores: { [player: string]: number } }</code>.</p>
+
+      <h3>Number keys</h3>
+      <p>You can also write <code>[index: number]: T</code>. JavaScript turns number keys into strings anyway, so this is mostly for array-like objects. In daily work you'll use <code>string</code> keys, or the nicer <code>Record</code> from the next section.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>{ [key: string]: T }</code> = a dictionary with unknown keys and values of type T.</li>
+          <li>By default, reading any key gives <code>T</code>, even if the key is missing. That can crash.</li>
+          <li>Turn on <code>noUncheckedIndexedAccess</code> to get <code>T | undefined</code> and safe code.</li>
+          <li>Known properties next to an index signature must fit its value type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. RECORD
+           ====================================================== -->
+      <h2 id="record"><span class="sec-num">07</span> Record&lt;K, V&gt;</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>Record&lt;K, V&gt;</code> is a built-in helper type for "an object whose keys are <code>K</code> and whose values are <code>V</code>". <code>Record&lt;string, number&gt;</code> is the same as <code>{ [key: string]: number }</code>, just shorter. Its real power shows when <code>K</code> is a <b>union of exact keys</b>.</p>
+      </div>
+
+<pre data-run data-title="record-basic.ts"><code>// the same as { [city: string]: number }
+const population: Record&lt;string, number&gt; = {
+  Mumbai: 20_700_000,
+  Pune: 7_400_000,
+};
+population.Delhi = 33_800_000;
+console.log(population);</code></pre>
+
+      <h3>Record with a union of keys: "every key must be there"</h3>
+      <p>Here is where <code>Record</code> shines. When the keys are a union of literals, TypeScript checks that you wrote <b>every</b> key, and <b>no</b> extra ones:</p>
+
+<pre data-run data-title="record-union.ts"><code>type Plan = "free" | "pro" | "team";
+
+const monthlyPrice: Record&lt;Plan, number&gt; = {
+  free: 0,
+  pro: 499,
+  team: 1999,
+};
+
+const labels: Record&lt;Plan, string&gt; = { // ❌ 'team' is missing
+  free: "Free",
+  pro: "Pro",
+};
+
+function price(plan: Plan): number {
+  return monthlyPrice[plan]; // always a number: every plan has a price
+}
+
+console.log(price("pro"), labels);</code></pre>
+
+      <p>Now imagine next month someone adds <code>"enterprise"</code> to <code>Plan</code>. TypeScript immediately shows an error on <code>monthlyPrice</code>: you <b>can't forget</b> to give the new plan a price. That is a whole class of bugs gone.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Record of Plan to number needs exactly one entry per plan">
+          <g class="c-purple"><rect class="d-tint" x="20" y="30" width="200" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">type Plan</text>
+          <text class="d-mono" x="36" y="96">"free"</text>
+          <text class="d-mono" x="36" y="126">"pro"</text>
+          <text class="d-mono" x="36" y="156">"team"</text>
+          <path class="d-line d-arrow" d="M120,91 L420,71"/>
+          <path class="d-line d-arrow" d="M120,121 L420,116"/>
+          <path class="d-line d-arrow" d="M120,151 L420,161"/>
+          <g class="c-green"><rect class="d-tint" x="425" y="30" width="310" height="170" rx="12"/></g>
+          <text class="d-strong" x="441" y="52">Record&lt;Plan, number&gt;</text>
+          <text class="d-mono" x="441" y="76">free: 0</text>
+          <text class="d-mono" x="441" y="121">pro:  499</text>
+          <text class="d-mono" x="441" y="166">team: 1999</text>
+          <text class="d-muted d-center" x="270" y="222">one arrow per key: none missing, none extra</text>
+        </svg>
+        <figcaption>With a union of keys, <code>Record</code> is a complete lookup table. Add a plan and TypeScript lists every table that needs a new row.</figcaption>
+      </figure>
+
+      <h3>Record vs index signature vs Map</h3>
+      <div class="table-wrap"><table>
+        <tr><th>You want…</th><th>Use</th></tr>
+        <tr><td>A lookup table for a <b>fixed set</b> of keys (plans, statuses, colors)</td><td><code>Record&lt;"a" | "b", V&gt;</code></td></tr>
+        <tr><td>A dictionary with <b>any</b> string keys, written as a plain object</td><td><code>Record&lt;string, V&gt;</code> or <code>{ [k: string]: V }</code> (same thing)</td></tr>
+        <tr><td>A dictionary where keys come and go a lot, or keys aren't strings</td><td><code>Map&lt;K, V&gt;</code>: it has <code>.has()</code>, <code>.size</code>, any key type, and <code>.get()</code> returns <code>V | undefined</code></td></tr>
+      </table></div>
+
+<pre data-run data-title="record-vs-map.ts"><code>// a Map is honest: get() can return undefined
+const stock = new Map&lt;string, number&gt;([["pen", 10], ["mug", 3]]);
+
+const pens = stock.get("pen");     // number | undefined
+console.log(pens?.toFixed(0));
+console.log(stock.has("cup"), stock.size);
+
+// Partial&lt;Record&lt;…&gt;&gt; = some keys from a fixed set
+type Color = "red" | "green" | "blue";
+const favorites: Partial&lt;Record&lt;Color, string[]&gt;&gt; = { red: ["Asha"] };
+console.log(favorites.blue ?? "nobody likes blue");</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Record&lt;K, V&gt;</code> = object with keys K and values V.</li>
+          <li><code>Record&lt;string, V&gt;</code> equals <code>{ [k: string]: V }</code>.</li>
+          <li><code>Record&lt;"a" | "b", V&gt;</code> forces <b>every</b> key to be present: great for lookup tables.</li>
+          <li>Use <code>Partial&lt;Record&lt;…&gt;&gt;</code> for "some of these keys", and <code>Map</code> for changing dictionaries.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. EXCESS PROPERTY CHECKS
+           ====================================================== -->
+      <h2 id="excess-property"><span class="sec-num">08</span> Excess Property Checks</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When you write an object <b>literal</b> (an object written right there with <code>{ … }</code>) and give it straight to a typed place, TypeScript checks it extra strictly: it must not have <b>any property the type doesn't know</b>. This is the <b>excess property check</b>. It exists to catch typos.</p>
+      </div>
+
+<pre data-run data-title="excess.ts"><code>interface Options {
+  color?: string;
+  width?: number;
+}
+
+function draw(o: Options): void {
+  console.log(`drawing with ${o.color ?? "black"}, width ${o.width ?? 1}`);
+}
+
+draw({ color: "red", width: 3 });
+draw({ colour: "red" }); // ❌ typo: 'colour' does not exist on Options</code></pre>
+
+      <p>Without this check, the typo would be silent: all properties of <code>Options</code> are optional, so <code>{ colour: "red" }</code> "fits", and the line would draw in black. The excess property check catches it.</p>
+
+      <h3>The surprise: from a variable, extra properties are fine</h3>
+      <p>Now the strange part. Put the same object in a variable first, then pass the variable. <b>No error!</b></p>
+
+<pre data-run data-title="excess-variable.ts"><code>interface Point { x: number; y: number }
+
+function show(p: Point): void {
+  console.log(`(${p.x}, ${p.y})`);
+}
+
+const p3 = { x: 1, y: 2, z: 3 };
+show(p3);                   // ✅ no error: p3 has x and y, the extra z is OK
+
+show({ x: 1, y: 2, z: 3 }); // ❌ but a fresh literal with z is an error</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Fresh object literals get the extra check; objects from variables only need the required properties">
+          <g class="c-orange"><rect class="d-tint" x="20" y="20" width="350" height="210" rx="12"/></g>
+          <text class="d-strong" x="36" y="48">🆕 fresh object literal</text>
+          <text class="d-mono" x="36" y="80">show({ x: 1, y: 2, z: 3 })</text>
+          <text class="d-text" x="36" y="116">Nobody else can ever read "z".</text>
+          <text class="d-text" x="36" y="140">It's surely a mistake (a typo?).</text>
+          <text class="d-strong" x="36" y="186">→ extra check: ❌ error</text>
+
+          <g class="c-blue"><rect class="d-tint" x="390" y="20" width="350" height="210" rx="12"/></g>
+          <text class="d-strong" x="406" y="48">📦 existing variable</text>
+          <text class="d-mono" x="406" y="80">show(p3)</text>
+          <text class="d-text" x="406" y="116">p3 may be used elsewhere,</text>
+          <text class="d-text" x="406" y="140">where z matters.</text>
+          <text class="d-strong" x="406" y="186">→ shape check only: ✅ fine</text>
+        </svg>
+        <figcaption>The extra check only applies to <b>fresh</b> object literals. Normal assignments use structural typing (section 9): having <b>more</b> properties is allowed.</figcaption>
+      </figure>
+
+      <p>Why the difference? A fresh literal is written <b>only for this call</b>: if it has a property the type doesn't know, nothing will ever read it, so it's almost surely a bug. An object in a variable may be used in other places too, where the extra properties are useful. That's the normal rule of TypeScript, called <b>structural typing</b>: an object with <b>at least</b> the required properties fits. Section 9 is all about it.</p>
+
+      <h3>Ways around the check (and when they're OK)</h3>
+
+<pre data-run data-title="excess-escape.ts"><code>interface Options { color?: string; width?: number }
+
+// 1. a type assertion: "trust me" (hides typos too, so use with care)
+const a = { colour: "red" } as Options;
+
+// 2. say that extra keys are allowed, with an index signature
+interface FlexibleOptions {
+  color?: string;
+  width?: number;
+  [extra: string]: unknown; // anything else is allowed
+}
+const b: FlexibleOptions = { color: "red", dataTestId: "btn-1" };
+
+// 3. the honest fix, most of the time: fix the typo!
+const c: Options = { color: "red" };
+
+console.log(a, b, c);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: "weak types"</span>A type whose properties are <b>all optional</b>, like <code>Options</code>, is called a <b>weak type</b>. TypeScript adds one more safety rule for it: you can't assign a value that shares <b>no</b> properties with it at all. So <code>const p = { colour: "red" }; draw(p);</code> is an error too (<i>Type has no properties in common with type 'Options'</i>), even from a variable.</div>
+
+<pre data-run data-title="weak-type.ts"><code>interface Options { color?: string; width?: number }
+
+const wrong = { colour: "red" };
+const options: Options = wrong;  // ❌ no properties in common with Options
+console.log(options);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <b>fresh</b> object literal passed to a type can't have unknown properties: this catches typos.</li>
+          <li>An object from a variable may have extra properties: only the required ones are checked.</li>
+          <li>Escape with <code>as</code> or an index signature, but usually the error is a real typo.</li>
+          <li>All-optional ("weak") types reject values with no matching property at all.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. STRUCTURAL TYPING
+           ====================================================== -->
+      <h2 id="structural-typing"><span class="sec-num">09</span> Structural Typing</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Structural typing</b> means TypeScript decides if a value fits a type by looking at its <b>shape</b> (its properties and their types), <b>not</b> at its <b>name</b>. If an object has every property a type needs, it fits, even if it was never "declared" as that type. People call this <b>duck typing</b>: "if it walks like a duck and quacks like a duck, it's a duck".</p>
+      </div>
+
+<pre data-run data-title="duck.ts"><code>interface Duck {
+  name: string;
+  quack(): string;
+}
+
+function makeItQuack(d: Duck): void {
+  console.log(`${d.name} says ${d.quack()}`);
+}
+
+// never mentions "Duck" anywhere, but it has the right shape
+const robot = {
+  name: "RoboDuck 3000",
+  quack: () =&gt; "beep-quack",
+  batteryLevel: 87,   // extra properties are fine (it's a variable, not a fresh literal)
+};
+
+makeItQuack(robot); // ✅ fits: it has name and quack()</code></pre>
+
+      <h3>Two types with different names, same shape = the same type</h3>
+      <p>In languages like Java or C#, two classes with the same fields are still <b>different</b> types, because they have different names. That is called <b>nominal typing</b> (from Latin <i>nomen</i>, "name"). TypeScript does the opposite:</p>
+
+<pre data-run data-title="same-shape.ts"><code>interface Celsius { value: number }
+interface Kilograms { value: number }
+
+const temp: Celsius = { value: 37 };
+const weight: Kilograms = temp; // ✅ no error! Same shape, so TypeScript is happy
+
+console.log(weight.value); // 37 "kilograms"… a real bug that TypeScript can't see</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Nominal typing compares names; structural typing compares shapes">
+          <g class="c-red"><rect class="d-tint" x="20" y="20" width="350" height="220" rx="12"/></g>
+          <text class="d-strong" x="36" y="48">Nominal (Java, C#)</text>
+          <text class="d-text" x="36" y="76">"Is it called Duck?"</text>
+          <g class="c-blue"><rect class="d-tint" x="36" y="96" width="140" height="60" rx="8"/></g>
+          <text class="d-strong d-center" x="106" y="122">class Duck</text>
+          <text class="d-muted d-center" x="106" y="142">name, quack</text>
+          <g class="c-blue"><rect class="d-tint" x="214" y="96" width="140" height="60" rx="8"/></g>
+          <text class="d-strong d-center" x="284" y="122">class Robot</text>
+          <text class="d-muted d-center" x="284" y="142">name, quack</text>
+          <text class="d-strong d-center" x="195" y="200">≠ different names → no fit</text>
+
+          <g class="c-green"><rect class="d-tint" x="390" y="20" width="350" height="220" rx="12"/></g>
+          <text class="d-strong" x="406" y="48">Structural (TypeScript)</text>
+          <text class="d-text" x="406" y="76">"Does it have name and quack?"</text>
+          <g class="c-blue"><rect class="d-tint" x="406" y="96" width="140" height="60" rx="8"/></g>
+          <text class="d-strong d-center" x="476" y="122">Duck</text>
+          <text class="d-muted d-center" x="476" y="142">name, quack</text>
+          <g class="c-blue"><rect class="d-tint" x="584" y="96" width="140" height="60" rx="8"/></g>
+          <text class="d-strong d-center" x="654" y="122">robot</text>
+          <text class="d-muted d-center" x="654" y="142">name, quack, battery</text>
+          <text class="d-strong d-center" x="565" y="200">= same shape → fits ✓</text>
+        </svg>
+        <figcaption>Nominal typing asks "what is your name?". Structural typing asks "what can you do?".</figcaption>
+      </figure>
+
+      <h3>The assignability rule: "at least these properties"</h3>
+      <p>A value of type <code>A</code> can go where type <code>B</code> is expected if <code>A</code> has <b>every property</b> that <code>B</code> needs, each with a compatible type. More properties is fine. Fewer is not.</p>
+
+<pre data-run data-title="assignability.ts"><code>interface Named { name: string }
+interface Person { name: string; age: number }
+
+const asha: Person = { name: "Asha", age: 28 };
+const someone: Named = { name: "Ravi" };
+
+const n: Named = asha;    // ✅ Person has name (and more)
+const p: Person = someone; // ❌ Named has no age
+
+console.log(n, p);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Person has more properties so it fits where Named is needed, not the other way">
+          <g class="c-green"><rect class="d-tint" x="20" y="40" width="240" height="140" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">Person</text>
+          <text class="d-mono" x="36" y="102">name: string</text>
+          <text class="d-mono" x="36" y="130">age:  number</text>
+          <g class="c-blue"><rect class="d-tint" x="500" y="40" width="240" height="140" rx="12"/></g>
+          <text class="d-strong" x="516" y="68">Named</text>
+          <text class="d-mono" x="516" y="102">name: string</text>
+          <path class="d-line d-arrow" style="stroke:var(--green)" d="M265,80 L495,80"/>
+          <text class="d-text d-center" x="380" y="70">✓ Person → Named</text>
+          <text class="d-muted d-center" x="380" y="100">has everything needed</text>
+          <path class="d-line d-arrow" style="stroke:var(--red)" d="M495,145 L265,145"/>
+          <text class="d-text d-center" x="380" y="135">✗ Named → Person</text>
+          <text class="d-muted d-center" x="380" y="168">age is missing</text>
+        </svg>
+        <figcaption>The type with <b>more</b> properties can be used where <b>fewer</b> are needed. Never the other way.</figcaption>
+      </figure>
+
+      <h3>Why TypeScript works this way</h3>
+      <p>JavaScript code uses objects in a free, "duck-typed" way all the time: you pass an object literal, a class instance, or the result of <code>JSON.parse</code> to the same function. Structural typing lets TypeScript describe <b>real JavaScript</b> without forcing you to declare "this object implements that interface" everywhere. It also means you can write a small interface that asks only for what a function needs:</p>
+
+<pre data-run data-title="small-interface.ts"><code>// the function asks ONLY for what it uses
+interface HasLength { length: number }
+
+function isLong(x: HasLength): boolean {
+  return x.length &gt; 5;
+}
+
+console.log(isLong("hello world"));      // a string has length
+console.log(isLong([1, 2, 3]));          // an array has length
+console.log(isLong({ length: 10 }));     // a plain object too
+console.log(isLong(42));                 // ❌ a number has no length</code></pre>
+
+      <h3>Classes are structural too</h3>
+      <p>Even classes are compared by shape. A plain object with the same public properties fits a class type. (Chapter 8 covers this, and the one exception: <code>private</code> members make a class behave nominally.)</p>
+
+<pre data-run data-title="class-structural.ts"><code>class Point {
+  constructor(public x: number, public y: number) {}
+}
+
+function length(p: Point): number {
+  return Math.hypot(p.x, p.y);
+}
+
+console.log(length(new Point(3, 4)));   // 5
+console.log(length({ x: 6, y: 8 }));    // 10, a plain object works too!</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When you DO want names to matter</span>For values like <code>UserId</code> vs <code>OrderId</code> (both strings), or <code>Celsius</code> vs <code>Kilograms</code>, mixing them up is a real bug, and structural typing won't catch it. The fix is a trick called a <b>branded type</b>: you add a fake, invisible property so the shapes differ. Chapter 14 teaches it. For now, just know that "same shape = same type".</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript compares <b>shapes</b>, not names. This is structural ("duck") typing.</li>
+          <li>A value fits a type if it has <b>at least</b> the required properties with matching types.</li>
+          <li>More properties → fits where fewer are needed. Fewer → never fits where more are needed.</li>
+          <li>Two types with the same shape are interchangeable, even with different names.</li>
+          <li>Write small interfaces that ask only for what a function really uses.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. NESTED
+           ====================================================== -->
+      <h2 id="nested"><span class="sec-num">10</span> Nested Objects and Arrays of Objects</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Real data is <b>nested</b>: a user has an address (an object inside an object), an order has a list of items (an array of objects). In TypeScript a property's type can be <b>any</b> type, including another object type or an array type. You build big shapes from small named ones.</p>
+      </div>
+
+<pre data-run data-title="nested-inline.ts"><code>// nested, all in one type (works, but hard to read and reuse)
+type Order = {
+  id: string;
+  customer: {
+    name: string;
+    address: { city: string; pin: string };
+  };
+  items: { sku: string; qty: number; price: number }[];
+};
+
+const order: Order = {
+  id: "A-17",
+  customer: { name: "Asha", address: { city: "Pune", pin: "411001" } },
+  items: [
+    { sku: "PEN", qty: 3, price: 12 },
+    { sku: "MUG", qty: 1, price: 250 },
+  ],
+};
+
+console.log(order.customer.address.city);
+console.log(order.items[1].price);</code></pre>
+
+      <p>That works, but you can't talk about "an address" or "an order line" on their own. Better: give each piece a name, and build the big type from the small ones.</p>
+
+<pre data-run data-title="nested-named.ts"><code>interface Address {
+  city: string;
+  pin: string;
+}
+
+interface Customer {
+  name: string;
+  address: Address;      // an object inside an object
+}
+
+interface OrderLine {
+  sku: string;
+  qty: number;
+  price: number;
+}
+
+interface Order {
+  id: string;
+  customer: Customer;
+  items: OrderLine[];    // an array of objects
+}
+
+// now small functions can take just the piece they need
+function lineTotal(line: OrderLine): number {
+  return line.qty * line.price;
+}
+
+function orderTotal(order: Order): number {
+  return order.items.reduce((sum, line) =&gt; sum + lineTotal(line), 0);
+}
+
+function shippingLabel(c: Customer): string {
+  return `${c.name}, ${c.address.city} ${c.address.pin}`;
+}
+
+const order: Order = {
+  id: "A-17",
+  customer: { name: "Asha", address: { city: "Pune", pin: "411001" } },
+  items: [{ sku: "PEN", qty: 3, price: 12 }, { sku: "MUG", qty: 1, price: 250 }],
+};
+
+console.log(orderTotal(order));         // 286
+console.log(shippingLabel(order.customer));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Order has a Customer which has an Address, and many OrderLines">
+          <g class="c-purple"><rect class="d-tint" x="280" y="20" width="200" height="90" rx="12"/></g>
+          <text class="d-strong" x="296" y="46">Order</text>
+          <text class="d-mono" x="296" y="72">id: string</text>
+          <text class="d-mono" x="296" y="94">customer, items</text>
+
+          <g class="c-blue"><rect class="d-tint" x="40" y="160" width="200" height="90" rx="12"/></g>
+          <text class="d-strong" x="56" y="186">Customer</text>
+          <text class="d-mono" x="56" y="212">name: string</text>
+          <text class="d-mono" x="56" y="234">address</text>
+
+          <g class="c-orange"><rect class="d-tint" x="280" y="160" width="200" height="90" rx="12"/></g>
+          <text class="d-strong" x="296" y="186">Address</text>
+          <text class="d-mono" x="296" y="212">city: string</text>
+          <text class="d-mono" x="296" y="234">pin:  string</text>
+
+          <g class="c-green"><rect class="d-tint" x="530" y="160" width="200" height="90" rx="12"/></g>
+          <text class="d-strong" x="546" y="186">OrderLine</text>
+          <text class="d-mono" x="546" y="212">sku, qty, price</text>
+          <text class="d-muted" x="546" y="234">many of them</text>
+
+          <path class="d-line d-arrow" d="M330,112 L180,156"/>
+          <text class="d-muted" x="190" y="128">customer: Customer</text>
+          <path class="d-line d-arrow" d="M242,205 L276,205"/>
+          <path class="d-line d-arrow" d="M440,112 L600,156"/>
+          <text class="d-muted" x="530" y="128">items: OrderLine[]</text>
+        </svg>
+        <figcaption>Name each piece. The big type is a <b>tree</b> of small types, like an ER diagram for your data.</figcaption>
+      </figure>
+
+      <h3>Optional nested data: <code>?.</code> all the way down</h3>
+<pre data-run data-title="optional-chain.ts"><code>interface Company {
+  name: string;
+  ceo?: {
+    name: string;
+    twitter?: string;
+  };
+}
+
+const startup: Company = { name: "TinyCo" };
+const bigco: Company = { name: "BigCo", ceo: { name: "Meera", twitter: "@meera" } };
+
+function ceoTwitter(c: Company): string {
+  return c.ceo?.twitter ?? "(no twitter)";
+}
+
+console.log(ceoTwitter(startup), ceoTwitter(bigco));
+console.log(startup.ceo.name); // ❌ ceo is possibly undefined</code></pre>
+
+      <h3>Arrays of objects: map, filter, find</h3>
+      <p>With a typed array, every array method knows the item type. Watch what <code>find</code> returns: it can fail to find, so the result type includes <code>undefined</code>.</p>
+
+<pre data-run data-title="array-of-objects.ts"><code>interface Student {
+  name: string;
+  marks: number;
+  house: "red" | "blue";
+}
+
+const students: Student[] = [
+  { name: "Asha", marks: 91, house: "red" },
+  { name: "Ravi", marks: 64, house: "blue" },
+  { name: "Meera", marks: 78, house: "red" },
+];
+
+const names = students.map((s) =&gt; s.name);               // string[]
+const red = students.filter((s) =&gt; s.house === "red");   // Student[]
+const top = students.find((s) =&gt; s.marks &gt; 90);          // Student | undefined
+
+console.log(names, red.length);
+console.log(top?.name ?? "nobody");
+console.log(top.marks); // ❌ top is possibly undefined</code></pre>
+
+      <h3>Reading one piece of a big type</h3>
+      <p>Sometimes you have a big inline type and need just one piece of it. You can "look up" a property type with square brackets, called an <b>indexed access type</b>. It's a preview of Chapter 14:</p>
+
+<pre data-run data-title="indexed-preview.ts"><code>type ApiOrder = {
+  id: string;
+  customer: { name: string; address: { city: string; pin: string } };
+  items: { sku: string; qty: number }[];
+};
+
+type Customer = ApiOrder["customer"];             // { name: …; address: … }
+type Address = ApiOrder["customer"]["address"];   // { city: string; pin: string }
+type Line = ApiOrder["items"][number];            // one item of the array
+
+const addr: Address = { city: "Goa", pin: "403001" };
+const line: Line = { sku: "PEN", qty: 2 };
+const c: Customer = { name: "Ravi", address: addr };
+console.log(c, line);</code></pre>
+
+      <div class="callout note"><span class="callout-title">How deep should types go?</span>As deep as the data. But once a nested object is used in more than one place (an address appears in a customer <b>and</b> a warehouse), give it its own named interface. A good test: if you'd draw it as its own box in a diagram, it deserves its own name.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A property's type can be another object type or an array type: <code>items: OrderLine[]</code>.</li>
+          <li>Name each piece of nested data; build big types from small ones.</li>
+          <li>Use <code>?.</code> and <code>??</code> for optional nested properties.</li>
+          <li><code>find</code> returns <code>T | undefined</code>: always handle "not found".</li>
+          <li><code>T["prop"]</code> and <code>T[number]</code> pull a piece out of a bigger type.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. JSON API
+           ====================================================== -->
+      <h2 id="json-api"><span class="sec-num">11</span> Typing JSON Data from an API</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When your app gets data from a server, it arrives as <b>JSON text</b>. <code>JSON.parse</code> and <code>response.json()</code> turn it into objects, but TypeScript has <b>no idea</b> what's inside: their return type is <code>any</code>. Typing API data means: <b>describe</b> the shape you expect with interfaces, and (for safety) <b>check</b> that the data really has that shape.</p>
+      </div>
+
+      <h3>Step 1: describe the shape</h3>
+      <p>Look at a real response (in the browser's Network tab, or the API's docs) and write interfaces for it. Here is a post from the free test API <a href="https://jsonplaceholder.typicode.com/posts/1">JSONPlaceholder</a>:</p>
+
+<pre data-title="GET https://jsonplaceholder.typicode.com/posts/1"><code data-lang="json">{
+  "userId": 1,
+  "id": 1,
+  "title": "sunt aut facere repellat provident…",
+  "body": "quia et suscipit\nsuscipit recusandae…"
+}</code></pre>
+
+<pre data-run data-title="describe-shape.ts"><code>interface Post {
+  userId: number;
+  id: number;
+  title: string;
+  body: string;
+}
+
+// pretend this text came from the server
+const text = '{"userId":1,"id":1,"title":"Hello","body":"First post"}';
+
+const post: Post = JSON.parse(text); // JSON.parse returns any, so this is a PROMISE, not a check
+console.log(post.title.toUpperCase());</code></pre>
+
+      <h3>Step 2: understand the danger</h3>
+      <p>Writing <code>const post: Post = JSON.parse(text)</code> compiles because <code>JSON.parse</code> returns <code>any</code>, and <code>any</code> fits everything. TypeScript just <b>believes</b> you. If the server sends something else (an error object, a renamed field, a <code>null</code>), your code crashes later, far from the real cause.</p>
+
+<pre data-run data-title="api-lie.ts"><code>interface Post { userId: number; id: number; title: string; body: string }
+
+// the server changed: "title" is now called "heading"
+const text = '{"userId":1,"id":1,"heading":"Hello","body":"First post"}';
+
+const post: Post = JSON.parse(text); // no error: any fits anything
+console.log(post.title.toUpperCase()); // 💥 TypeError at runtime: post.title is undefined</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Data from outside is unknown until a check turns it into a typed value">
+          <g class="c-red"><rect class="d-tint" x="20" y="60" width="190" height="110" rx="12"/></g>
+          <text class="d-strong" x="36" y="88">🌐 server JSON</text>
+          <text class="d-muted" x="36" y="116">could be anything:</text>
+          <text class="d-muted" x="36" y="138">changed, broken, null</text>
+          <path class="d-line d-arrow" d="M215,115 L270,115"/>
+          <g class="c-orange"><rect class="d-tint" x="275" y="60" width="190" height="110" rx="12"/></g>
+          <text class="d-strong" x="291" y="88">unknown</text>
+          <text class="d-muted" x="291" y="116">TypeScript forces</text>
+          <text class="d-muted" x="291" y="138">you to check it</text>
+          <path class="d-line d-arrow" d="M470,115 L525,115"/>
+          <g class="c-green"><rect class="d-tint" x="530" y="60" width="210" height="110" rx="12"/></g>
+          <text class="d-strong" x="546" y="88">Post ✓</text>
+          <text class="d-muted" x="546" y="116">checked once, then</text>
+          <text class="d-muted" x="546" y="138">safe everywhere</text>
+          <text class="d-text d-center" x="497" y="200">the check is the border guard</text>
+          <path class="d-line d-dash" d="M497,40 L497,185"/>
+        </svg>
+        <figcaption>Treat outside data as <code>unknown</code>. Check it <b>once</b> at the border, then use the typed value everywhere inside your app.</figcaption>
+      </figure>
+
+      <h3>Step 3: check it at the border</h3>
+      <p>Start from <code>unknown</code> (from <a href="02-basic-types.html">Chapter 2</a>) and write a small function that checks the shape. If the check passes, the data <b>really</b> is a <code>Post</code>. The <code>value is Post</code> return type is a <b>type guard</b>; Chapter 5 explains it fully.</p>
+
+<pre data-run data-title="check-at-border.ts"><code>interface Post { userId: number; id: number; title: string; body: string }
+
+function isPost(value: unknown): value is Post {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record&lt;string, unknown&gt;;
+  return (
+    typeof v.userId === "number" &amp;&amp;
+    typeof v.id === "number" &amp;&amp;
+    typeof v.title === "string" &amp;&amp;
+    typeof v.body === "string"
+  );
+}
+
+function parsePost(text: string): Post {
+  const data: unknown = JSON.parse(text);
+  if (!isPost(data)) throw new Error("Server sent something that is not a Post");
+  return data; // TypeScript now knows: data is a Post
+}
+
+const good = parsePost('{"userId":1,"id":1,"title":"Hello","body":"First post"}');
+console.log("ok:", good.title);
+
+try {
+  parsePost('{"userId":1,"id":1,"heading":"Hello","body":"First post"}');
+} catch (e) {
+  console.log("caught early:", (e as Error).message);
+}</code></pre>
+
+      <h3>Typing <code>fetch</code></h3>
+      <p>In a real app, the JSON comes from <code>fetch</code>. <code>response.json()</code> returns <code>Promise&lt;any&gt;</code>. Wrap it in one small typed function, and the rest of your code gets a real <code>Post</code>. (This box uses a fake <code>fetch</code> so it works offline.)</p>
+
+<pre data-run data-title="typed-fetch.ts"><code>interface Post { userId: number; id: number; title: string; body: string }
+interface User { id: number; name: string; email: string; address: { city: string } }
+
+// a fake fetch so the example runs without the internet
+const fakeServer: Record&lt;string, unknown&gt; = {
+  "/posts/1": { userId: 1, id: 1, title: "Hello", body: "First post" },
+  "/users/1": { id: 1, name: "Leanne Graham", email: "Sincere@april.biz", address: { city: "Gwenborough" } },
+};
+async function fakeFetch(url: string): Promise&lt;{ ok: boolean; json(): Promise&lt;unknown&gt; }&gt; {
+  return { ok: url in fakeServer, json: async () =&gt; fakeServer[url] };
+}
+
+// ONE place that talks to the server
+async function getJson(url: string): Promise&lt;unknown&gt; {
+  const res = await fakeFetch(url);
+  if (!res.ok) throw new Error(`HTTP error for ${url}`);
+  return res.json();
+}
+
+async function getPostWithAuthor(id: number): Promise&lt;{ post: Post; author: User }&gt; {
+  // "as" here is a promise; section above shows how to check instead
+  const post = (await getJson(`/posts/${id}`)) as Post;
+  const author = (await getJson(`/users/${post.userId}`)) as User;
+  return { post, author };
+}
+
+const { post, author } = await getPostWithAuthor(1);
+console.log(`"${post.title}" by ${author.name} from ${author.address.city}`);</code></pre>
+
+      <div class="callout warn"><span class="callout-title"><code>as Post</code> vs a real check</span><code>as Post</code> (and <code>: Post = JSON.parse(…)</code>) is a <b>promise</b> to TypeScript, not a check. It's fine for quick scripts and trusted APIs you control. For data from users, other companies or the internet, check it. Writing checks by hand gets long, so real projects use a validation library like <b>Zod</b>: you write the shape once and get <b>both</b> the type and the check. <a href="15-real-world.html">Chapter 15</a> shows it.</div>
+
+      <h3>Tips for modelling API data</h3>
+      <ul>
+        <li><b>Copy the API's names exactly</b>, even if they're ugly (<code>user_id</code>, <code>createdAt</code>). Convert to nicer names in one place, if you want.</li>
+        <li><b>Dates arrive as strings</b> in JSON. Type them as <code>string</code>, not <code>Date</code>, then convert with <code>new Date(…)</code>.</li>
+        <li><b>Mark fields that can be missing</b> with <code>?</code>, and fields that can be <code>null</code> with <code>| null</code>. Read the API docs carefully: these are where the crashes are.</li>
+        <li><b>Model only what you use.</b> Thanks to structural typing, extra fields in the response don't hurt. You don't need to type all 40 fields.</li>
+        <li><b>Tools can generate types</b> from an OpenAPI/Swagger spec or a sample JSON (for example <code>openapi-typescript</code>, or "Paste JSON as Code" in VS Code). Always read what they produce.</li>
+      </ul>
+
+<pre data-run data-title="api-model.ts"><code>// what the server really sends (JSON has no Date type)
+interface CommentDto {
+  id: number;
+  post_id: number;
+  author: string | null;        // null for deleted accounts
+  created_at: string;           // ISO date string
+  edited_at?: string;           // missing if never edited
+}
+
+// what the app likes to use
+interface Comment {
+  id: number;
+  postId: number;
+  author: string;
+  createdAt: Date;
+  edited: boolean;
+}
+
+function toComment(dto: CommentDto): Comment {
+  return {
+    id: dto.id,
+    postId: dto.post_id,
+    author: dto.author ?? "[deleted]",
+    createdAt: new Date(dto.created_at),
+    edited: dto.edited_at !== undefined,
+  };
+}
+
+const raw: CommentDto[] = [
+  { id: 1, post_id: 1, author: "asha", created_at: "2026-01-05T10:00:00Z" },
+  { id: 2, post_id: 1, author: null, created_at: "2026-01-06T12:30:00Z", edited_at: "2026-01-06T12:31:00Z" },
+];
+
+for (const c of raw.map(toComment)) {
+  console.log(c.id, c.author, c.createdAt.getUTCFullYear(), c.edited ? "(edited)" : "");
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>JSON.parse</code> and <code>res.json()</code> give <code>any</code>: writing a type on the result is a promise, not a check.</li>
+          <li>Treat outside data as <code>unknown</code>; check it once at the border, then it's safely typed.</li>
+          <li>Put all server calls in one small typed function.</li>
+          <li>JSON dates are strings; <code>null</code> and missing fields need <code>| null</code> and <code>?</code>.</li>
+          <li>For serious apps, use a validation library like Zod (Chapter 15).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">12</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📐 Object types</h4>
+<pre><code>type Product = {
+  id: number;
+  title: string;
+  tags?: string[];       // optional
+  readonly sku: string;  // can't change
+  total(): number;       // method
+};</code></pre></div>
+        <div class="card"><h4>🤝 interface vs type</h4><ul>
+          <li><code>interface</code>: object shapes, <code>extends</code>, merging</li>
+          <li><code>type</code>: unions, tuples, functions, anything</li>
+          <li>Rule: interface for objects, type for the rest</li>
+          <li>Be consistent in one project</li>
+        </ul></div>
+        <div class="card"><h4>🧱 Building shapes</h4>
+<pre><code>interface Admin extends User, HasPerms {
+  level: number;
+}
+type Admin2 = User &amp; { level: number };
+// clash: extends errors, &amp; gives never</code></pre></div>
+        <div class="card"><h4>📖 Dictionaries</h4>
+<pre><code>type A = { [key: string]: number };
+type B = Record&lt;string, number&gt;; // same
+type C = Record&lt;"free" | "pro", number&gt;;
+// C needs BOTH keys
+// tsconfig: "noUncheckedIndexedAccess": true</code></pre></div>
+        <div class="card"><h4>🔒 Helpers</h4>
+<pre><code>Readonly&lt;T&gt;   // all readonly
+Partial&lt;T&gt;    // all optional
+readonly string[]  // no push/pop
+T["address"]       // a piece of T
+T["items"][number] // one array item</code></pre></div>
+        <div class="card"><h4>🦆 Structural typing</h4><ul>
+          <li>Shape matters, name doesn't</li>
+          <li>More properties → fits where fewer needed</li>
+          <li>Fresh literal + unknown property → error (typo check)</li>
+          <li>Same shape, different names → interchangeable</li>
+        </ul></div>
+        <div class="card"><h4>🌐 API data</h4>
+<pre><code>const data: unknown = await res.json();
+if (!isPost(data)) throw new Error("bad");
+data.title; // Post, checked
+// JSON dates are strings!
+// null → | null, missing → ?</code></pre></div>
+        <div class="card"><h4>⚠️ Gotchas</h4><ul>
+          <li><code>readonly</code> is shallow and erased</li>
+          <li><code>{}</code> = anything except null/undefined</li>
+          <li><code>prop?: T</code> ≠ <code>prop: T | undefined</code></li>
+          <li>Interfaces merge silently, even by accident</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">13</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Given <code>interface User { name: string; phone?: string }</code>, what is the type of <code>user.phone</code>?</p>
+          <div class="opts">
+            <button class="opt">string</button>
+            <button class="opt" data-correct>string | undefined</button>
+            <button class="opt">string | null</button>
+            <button class="opt">any</button>
+          </div>
+          <div class="explain">An optional property may be missing, and reading a missing property gives <code>undefined</code>. So you must handle both cases, for example with <code>??</code> or an <code>if</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>interface Team { readonly members: string[] }</code>. Which line compiles?</p>
+          <div class="opts">
+            <button class="opt"><code>team.members = []</code></button>
+            <button class="opt" data-correct><code>team.members.push("Ravi")</code></button>
+            <button class="opt">Neither</button>
+            <button class="opt">Both</button>
+          </div>
+          <div class="explain"><code>readonly</code> is <b>shallow</b>: it stops you from replacing the array, but not from changing what is inside it. Write <code>readonly string[]</code> to block <code>push</code> too.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which of these can ONLY be written with <code>type</code>, not with <code>interface</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>{ x: number; y: number }</code></button>
+            <button class="opt">An object shape with a method</button>
+            <button class="opt" data-correct><code>"small" | "medium" | "large"</code></button>
+            <button class="opt">A shape that extends another shape</button>
+          </div>
+          <div class="explain">A union of literals is not an object shape, so only a type alias can name it. Object shapes, methods and extending all work with <code>interface</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You write <code>interface Car { brand: string }</code> and later <code>interface Car { year: number }</code> in the same file. What happens?</p>
+          <div class="opts">
+            <button class="opt">Error: duplicate identifier</button>
+            <button class="opt">The second one replaces the first</button>
+            <button class="opt" data-correct>They merge: Car needs both brand and year</button>
+            <button class="opt">Only the first one is used</button>
+          </div>
+          <div class="explain">This is <b>declaration merging</b>. Interfaces with the same name merge. Two <code>type</code> aliases with the same name would be an error.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>interface A { id: number }</code>. What is different about <code>interface B extends A { id: string }</code> vs <code>type C = A &amp; { id: string }</code>?</p>
+          <div class="opts">
+            <button class="opt">Nothing, both work and id becomes string</button>
+            <button class="opt" data-correct>B is an error right away; C compiles but id becomes never</button>
+            <button class="opt">C is an error right away; B makes id never</button>
+            <button class="opt">Both make id a <code>number | string</code></button>
+          </div>
+          <div class="explain"><code>extends</code> checks that the new property fits the old one, and reports the clash. An intersection quietly combines them into <code>number &amp; string</code>, which is <code>never</code>, so no value can ever fit.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const prices: Record&lt;string, number&gt; = { tea: 20 }</code>. Without extra flags, what is the type of <code>prices["juice"]</code>?</p>
+          <div class="opts">
+            <button class="opt" data-correct>number (even though it's really undefined)</button>
+            <button class="opt">number | undefined</button>
+            <button class="opt">undefined</button>
+            <button class="opt">It's a compile error</button>
+          </div>
+          <div class="explain">An index signature promises every key has a value. To get the honest <code>number | undefined</code>, turn on <code>noUncheckedIndexedAccess</code> in tsconfig.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>type Plan = "free" | "pro"</code>. Why use <code>Record&lt;Plan, number&gt;</code> for a price table?</p>
+          <div class="opts">
+            <button class="opt">It's faster at runtime</button>
+            <button class="opt">It makes the object readonly</button>
+            <button class="opt" data-correct>TypeScript forces a price for every plan, and errors when a new plan is added</button>
+            <button class="opt">It allows any string key</button>
+          </div>
+          <div class="explain">With a union of keys, <code>Record</code> requires <b>exactly</b> those keys. Add <code>"team"</code> to <code>Plan</code> and every incomplete table becomes a compile error.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>interface Point { x: number; y: number }</code>. Which call is an error?</p>
+          <div class="opts">
+            <button class="opt"><code>const p = { x: 1, y: 2, z: 3 }; show(p);</code></button>
+            <button class="opt" data-correct><code>show({ x: 1, y: 2, z: 3 });</code></button>
+            <button class="opt"><code>show({ x: 1, y: 2 });</code></button>
+            <button class="opt">All of them</button>
+          </div>
+          <div class="explain">Only a <b>fresh object literal</b> gets the excess property check. From a variable, extra properties are fine because of structural typing.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>interface Celsius { value: number }</code> and <code>interface Kg { value: number }</code>. Is <code>const k: Kg = someCelsius</code> an error?</p>
+          <div class="opts">
+            <button class="opt">Yes, the names are different</button>
+            <button class="opt" data-correct>No: same shape means same type in TypeScript</button>
+            <button class="opt">Only with strict on</button>
+            <button class="opt">Only at runtime</button>
+          </div>
+          <div class="explain">TypeScript uses <b>structural</b> typing: it compares shapes, not names. To make such types different on purpose, use a branded type (Chapter 14).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>Person</code> has <code>name</code> and <code>age</code>. <code>Named</code> has only <code>name</code>. Which assignment is allowed?</p>
+          <div class="opts">
+            <button class="opt" data-correct>A Person value into a Named variable</button>
+            <button class="opt">A Named value into a Person variable</button>
+            <button class="opt">Both</button>
+            <button class="opt">Neither</button>
+          </div>
+          <div class="explain">A value fits if it has <b>at least</b> the needed properties. Person has everything Named needs. Named lacks <code>age</code>, so it can't be a Person.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>const post: Post = JSON.parse(text)</code> really do?</p>
+          <div class="opts">
+            <button class="opt">Checks at runtime that the data is a Post</button>
+            <button class="opt">Converts the data into a Post</button>
+            <button class="opt" data-correct>Nothing at runtime: JSON.parse returns any, so TypeScript just trusts you</button>
+            <button class="opt">It's a compile error</button>
+          </div>
+          <div class="explain">Types are erased. <code>any</code> fits every type, so this compiles, but nothing is checked. Parse into <code>unknown</code> and check it (or use Zod) for real safety.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">An API sends <code>"created_at": "2026-01-05T10:00:00Z"</code>. What is the right type for this field in your DTO interface?</p>
+          <div class="opts">
+            <button class="opt">Date</button>
+            <button class="opt" data-correct>string</button>
+            <button class="opt">number</button>
+            <button class="opt">object</button>
+          </div>
+          <div class="explain">JSON has no date type. The value arrives as a string. Type it as <code>string</code>, then convert with <code>new Date(…)</code> in one mapping function.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">14</span> Exercise 1: Model a Blog (User, Post, Comment)</h2>
+
+      <p>You're building the data layer of a small blog. Model it with interfaces, then write a few functions that use the types. This practises sections 1–5, 7 and 10.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write an interface <code>Entity</code> with <code>readonly id: number</code> and <code>createdAt: string</code>.</li>
+          <li>Write <code>User</code>, <code>Post</code> and <code>Comment</code>, each <b>extending</b> <code>Entity</code>:
+            <ul>
+              <li><code>User</code>: <code>name</code>, <code>email</code>, an optional <code>bio</code>, and <code>role</code> which is <code>"reader" | "author" | "admin"</code> (make <code>Role</code> a type alias).</li>
+              <li><code>Post</code>: <code>authorId</code> (links to a User), <code>title</code>, <code>body</code>, <code>tags</code> (a <b>readonly</b> list of strings), <code>status</code> which is <code>"draft" | "published"</code>.</li>
+              <li><code>Comment</code>: <code>postId</code>, <code>authorId</code>, <code>text</code>.</li>
+            </ul>
+          </li>
+          <li>Write a <code>Blog</code> interface with three arrays: <code>users</code>, <code>posts</code>, <code>comments</code>.</li>
+          <li>Write <code>postsBy(blog, userId)</code> that returns the <b>published</b> posts of one user.</li>
+          <li>Write <code>commentCount(blog)</code> that returns a <code>Record&lt;number, number&gt;</code>: post id → number of comments.</li>
+          <li>Write a <code>Record&lt;Role, string&gt;</code> called <code>roleBadge</code> (e.g. admin → "🛡️"). Use it in <code>byline(user)</code>, which returns <code>"🛡️ Meera"</code>.</li>
+          <li>Write <code>PostView</code>: a post <b>plus</b> its <code>author: User</code> and <code>comments: Comment[]</code> (use <code>extends</code> or <code>&amp;</code>), and a function <code>viewPost(blog, postId)</code> that returns <code>PostView | undefined</code>.</li>
+          <li><b>Check yourself:</b> try to change a post's <code>id</code>, push to its <code>tags</code>, and give a user the role <code>"owner"</code>. All three must be errors.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="blog-starter.ts"><code>// TODO: write Entity, Role, User, Post, Comment and Blog here
+
+
+
+// sample data (give it your Blog type: const blog: Blog = …)
+const blog = {
+  users: [
+    { id: 1, createdAt: "2026-01-01", name: "Meera", email: "meera@example.com", role: "admin" },
+    { id: 2, createdAt: "2026-01-03", name: "Ravi", email: "ravi@example.com", role: "author", bio: "I write about tea." },
+  ],
+  posts: [
+    { id: 10, createdAt: "2026-02-01", authorId: 2, title: "Masala chai", body: "…", tags: ["tea"], status: "published" },
+    { id: 11, createdAt: "2026-02-05", authorId: 2, title: "Green tea", body: "…", tags: ["tea", "health"], status: "draft" },
+    { id: 12, createdAt: "2026-02-07", authorId: 1, title: "Welcome!", body: "…", tags: [], status: "published" },
+  ],
+  comments: [
+    { id: 100, createdAt: "2026-02-02", postId: 10, authorId: 1, text: "Lovely!" },
+    { id: 101, createdAt: "2026-02-03", postId: 10, authorId: 2, text: "Thanks :)" },
+    { id: 102, createdAt: "2026-02-08", postId: 12, authorId: 2, text: "Hello!" },
+  ],
+};
+
+// TODO: postsBy, commentCount, roleBadge, byline, PostView, viewPost
+
+console.log(blog.posts.length, "posts");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="blog-solution.ts"><code>interface Entity {
+  readonly id: number;
+  createdAt: string; // ISO date string, as it comes from JSON
+}
+
+type Role = "reader" | "author" | "admin";
+
+interface User extends Entity {
+  name: string;
+  email: string;
+  bio?: string;
+  role: Role;
+}
+
+interface Post extends Entity {
+  authorId: number;            // "foreign key" → User.id
+  title: string;
+  body: string;
+  tags: readonly string[];
+  status: "draft" | "published";
+}
+
+interface Comment extends Entity {
+  postId: number;              // → Post.id
+  authorId: number;            // → User.id
+  text: string;
+}
+
+interface Blog {
+  users: User[];
+  posts: Post[];
+  comments: Comment[];
+}
+
+const blog: Blog = {
+  users: [
+    { id: 1, createdAt: "2026-01-01", name: "Meera", email: "meera@example.com", role: "admin" },
+    { id: 2, createdAt: "2026-01-03", name: "Ravi", email: "ravi@example.com", role: "author", bio: "I write about tea." },
+  ],
+  posts: [
+    { id: 10, createdAt: "2026-02-01", authorId: 2, title: "Masala chai", body: "…", tags: ["tea"], status: "published" },
+    { id: 11, createdAt: "2026-02-05", authorId: 2, title: "Green tea", body: "…", tags: ["tea", "health"], status: "draft" },
+    { id: 12, createdAt: "2026-02-07", authorId: 1, title: "Welcome!", body: "…", tags: [], status: "published" },
+  ],
+  comments: [
+    { id: 100, createdAt: "2026-02-02", postId: 10, authorId: 1, text: "Lovely!" },
+    { id: 101, createdAt: "2026-02-03", postId: 10, authorId: 2, text: "Thanks :)" },
+    { id: 102, createdAt: "2026-02-08", postId: 12, authorId: 2, text: "Hello!" },
+  ],
+};
+
+function postsBy(b: Blog, userId: number): Post[] {
+  return b.posts.filter((p) =&gt; p.authorId === userId &amp;&amp; p.status === "published");
+}
+
+function commentCount(b: Blog): Record&lt;number, number&gt; {
+  const counts: Record&lt;number, number&gt; = {};
+  for (const c of b.comments) counts[c.postId] = (counts[c.postId] ?? 0) + 1;
+  return counts;
+}
+
+const roleBadge: Record&lt;Role, string&gt; = { reader: "📖", author: "✍️", admin: "🛡️" };
+
+function byline(u: User): string {
+  return `${roleBadge[u.role]} ${u.name}`;
+}
+
+interface PostView extends Post {
+  author: User;
+  comments: Comment[];
+}
+
+function viewPost(b: Blog, postId: number): PostView | undefined {
+  const post = b.posts.find((p) =&gt; p.id === postId);
+  if (!post) return undefined;
+  const author = b.users.find((u) =&gt; u.id === post.authorId);
+  if (!author) return undefined;
+  return { ...post, author, comments: b.comments.filter((c) =&gt; c.postId === postId) };
+}
+
+console.log(postsBy(blog, 2).map((p) =&gt; p.title));   // [ 'Masala chai' ]
+console.log(commentCount(blog));                     // { '10': 2, '12': 1 }
+const view = viewPost(blog, 10);
+if (view) console.log(`${view.title} by ${byline(view.author)}, ${view.comments.length} comments`);
+
+// step 8: all three are errors
+blog.posts[0].id = 99;            // ❌ id is readonly
+blog.posts[0].tags.push("chai");  // ❌ tags is a readonly array
+const owner: User = { id: 3, createdAt: "2026-03-01", name: "X", email: "x@y.z", role: "owner" }; // ❌ not a Role
+console.log(owner);</code></pre>
+          <p><b>Design notes:</b></p>
+          <ul>
+            <li><b>Relations by id.</b> A <code>Post</code> stores <code>authorId</code>, not a whole <code>User</code>. That's how databases and APIs usually send data. <code>PostView</code> is the "joined" shape for the screen.</li>
+            <li><b><code>createdAt: string</code></b> because data from JSON has no <code>Date</code>. Converting is a separate step (section 11).</li>
+            <li><b><code>Record&lt;Role, string&gt;</code></b> means adding a new role (say <code>"editor"</code>) makes <code>roleBadge</code> an error until you add its badge.</li>
+            <li><b><code>viewPost</code> returns <code>PostView | undefined</code></b>, because the id might not exist. The caller must handle that.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">15</span> Exercise 2: Type a Real API Response</h2>
+
+      <p>JSONPlaceholder's <code>/users</code> endpoint returns nested data. Below is one real user from <a href="https://jsonplaceholder.typicode.com/users/1">https://jsonplaceholder.typicode.com/users/1</a>. Type it, check it, and use it. This practises sections 9–11.</p>
+
+<pre data-title="GET /users/1"><code data-lang="json">{
+  "id": 1,
+  "name": "Leanne Graham",
+  "username": "Bret",
+  "email": "Sincere@april.biz",
+  "address": {
+    "street": "Kulas Light",
+    "suite": "Apt. 556",
+    "city": "Gwenborough",
+    "zipcode": "92998-3874",
+    "geo": { "lat": "-37.3159", "lng": "81.1496" }
+  },
+  "phone": "1-770-736-8031 x56442",
+  "website": "hildegard.org",
+  "company": {
+    "name": "Romaguera-Crona",
+    "catchPhrase": "Multi-layered client-server neural-net",
+    "bs": "harness real-time e-markets"
+  }
+}</code></pre>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write named interfaces <code>Geo</code>, <code>Address</code>, <code>Company</code> and <code>ApiUser</code>. Notice: <code>lat</code> and <code>lng</code> are <b>strings</b> in the JSON.</li>
+          <li>Write <code>isApiUser(value: unknown): value is ApiUser</code>. Check at least <code>id</code>, <code>name</code>, <code>email</code> and that <code>address.geo.lat</code> is a string.</li>
+          <li>Write <code>loadUsers(json: string): ApiUser[]</code>: parse, check that it's an array, keep only the items that pass <code>isApiUser</code>, and log how many were dropped.</li>
+          <li>Write a nicer app type <code>Contact</code> with <code>name</code>, <code>email</code>, <code>city</code> and <code>location: { lat: number; lng: number }</code>, and a function <code>toContact(u: ApiUser): Contact</code>.</li>
+          <li>Print one line per contact: <code>Leanne Graham (Gwenborough) at -37.32, 81.15</code>.</li>
+          <li><b>Bonus:</b> on your own computer, replace the sample text with a real <code>fetch("https://jsonplaceholder.typicode.com/users")</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="users-starter.ts"><code>// one good user, one broken user (geo is missing), and one that's not even an object
+const json = `[
+  {"id":1,"name":"Leanne Graham","username":"Bret","email":"Sincere@april.biz",
+   "address":{"street":"Kulas Light","suite":"Apt. 556","city":"Gwenborough","zipcode":"92998-3874",
+              "geo":{"lat":"-37.3159","lng":"81.1496"}},
+   "phone":"1-770-736-8031 x56442","website":"hildegard.org",
+   "company":{"name":"Romaguera-Crona","catchPhrase":"Multi-layered client-server neural-net","bs":"harness real-time e-markets"}},
+  {"id":2,"name":"Broken Bob","username":"bob","email":"bob@example.com",
+   "address":{"street":"?","suite":"?","city":"Nowhere","zipcode":"0"},
+   "phone":"0","website":"-","company":{"name":"-","catchPhrase":"-","bs":"-"}},
+  "not a user"
+]`;
+
+// TODO: Geo, Address, Company, ApiUser
+// TODO: isApiUser, loadUsers, Contact, toContact
+
+const data: unknown = JSON.parse(json);
+console.log(Array.isArray(data) ? `${data.length} items received` : "not an array");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="users-solution.ts"><code>interface Geo { lat: string; lng: string }
+
+interface Address {
+  street: string;
+  suite: string;
+  city: string;
+  zipcode: string;
+  geo: Geo;
+}
+
+interface Company { name: string; catchPhrase: string; bs: string }
+
+interface ApiUser {
+  id: number;
+  name: string;
+  username: string;
+  email: string;
+  address: Address;
+  phone: string;
+  website: string;
+  company: Company;
+}
+
+// a small helper: is this a non-null object? (then we may read its keys)
+function isObject(v: unknown): v is Record&lt;string, unknown&gt; {
+  return typeof v === "object" &amp;&amp; v !== null;
+}
+
+function isApiUser(value: unknown): value is ApiUser {
+  if (!isObject(value)) return false;
+  const { address } = value;
+  return (
+    typeof value.id === "number" &amp;&amp;
+    typeof value.name === "string" &amp;&amp;
+    typeof value.email === "string" &amp;&amp;
+    isObject(address) &amp;&amp;
+    typeof address.city === "string" &amp;&amp;
+    isObject(address.geo) &amp;&amp;
+    typeof address.geo.lat === "string" &amp;&amp;
+    typeof address.geo.lng === "string"
+  );
+}
+
+function loadUsers(json: string): ApiUser[] {
+  const data: unknown = JSON.parse(json);
+  if (!Array.isArray(data)) throw new Error("expected an array of users");
+  const users = data.filter(isApiUser);
+  const dropped = data.length - users.length;
+  if (dropped &gt; 0) console.log(`⚠ dropped ${dropped} bad item(s)`);
+  return users;
+}
+
+interface Contact {
+  name: string;
+  email: string;
+  city: string;
+  location: { lat: number; lng: number };
+}
+
+function toContact(u: ApiUser): Contact {
+  return {
+    name: u.name,
+    email: u.email.toLowerCase(),
+    city: u.address.city,
+    location: { lat: Number(u.address.geo.lat), lng: Number(u.address.geo.lng) },
+  };
+}
+
+const json = `[
+  {"id":1,"name":"Leanne Graham","username":"Bret","email":"Sincere@april.biz",
+   "address":{"street":"Kulas Light","suite":"Apt. 556","city":"Gwenborough","zipcode":"92998-3874",
+              "geo":{"lat":"-37.3159","lng":"81.1496"}},
+   "phone":"1-770-736-8031 x56442","website":"hildegard.org",
+   "company":{"name":"Romaguera-Crona","catchPhrase":"Multi-layered client-server neural-net","bs":"harness real-time e-markets"}},
+  {"id":2,"name":"Broken Bob","username":"bob","email":"bob@example.com",
+   "address":{"street":"?","suite":"?","city":"Nowhere","zipcode":"0"},
+   "phone":"0","website":"-","company":{"name":"-","catchPhrase":"-","bs":"-"}},
+  "not a user"
+]`;
+
+for (const c of loadUsers(json).map(toContact)) {
+  console.log(`${c.name} (${c.city}) at ${c.location.lat.toFixed(2)}, ${c.location.lng.toFixed(2)}`);
+}</code></pre>
+          <p><b>Things to notice:</b></p>
+          <ul>
+            <li><b><code>data.filter(isApiUser)</code></b> returns <code>ApiUser[]</code>, not <code>any[]</code>: when you pass a type guard to <code>filter</code>, TypeScript narrows the result.</li>
+            <li><b>The check is not complete</b> (it skips <code>phone</code>, <code>company</code>…). Hand-written checks get long fast. That's exactly why libraries like Zod exist (<a href="15-real-world.html">Chapter 15</a>).</li>
+            <li><b><code>ApiUser</code> vs <code>Contact</code>:</b> one type for the wire format, one for your app. The mapping function is the only place that knows both. If the API changes, you fix one function.</li>
+            <li><b>Bonus with real fetch:</b> <code>const res = await fetch(url); const users = loadUsersFromData(await res.json());</code>. Split <code>loadUsers</code> so the parsing step is separate from the checking step.</li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 5 – Union Types &amp; Narrowing</b> (<a href="05-unions-narrowing.html">05-unions-narrowing.html</a>), the most important chapter of the course: values that can be one of several types, every way to narrow them down, discriminated unions, and type guards like the <code>value is Post</code> you just used.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

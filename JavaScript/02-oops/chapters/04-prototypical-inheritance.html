@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4. Prototypical Inheritance — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch4">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--orange)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 4 — Prototypical Inheritance</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 04</span>
+      <h1 style="border:0;margin-top:8px">Prototypical Inheritance</h1>
+      <p class="lead">In Chapter 3 you saw that objects are <b>linked</b> to other objects. Now you will <b>build those links yourself</b>: make a <code>Circle</code> that inherits from a <code>Shape</code>, fix the bugs this creates, override methods, use polymorphism, and learn the most important skill of all: knowing <b>when not to inherit</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 35+ runnable examples</span>
+        <span class="pill">🗺️ 13 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to link one constructor's prototype to another's (the <b>4-step recipe</b>)</li>
+            <li>Why the <code>constructor</code> property breaks, and how to <b>reset</b> it</li>
+            <li>How a child runs its parent's constructor (the "<b>super</b>" call)</li>
+            <li>A reusable <code>extend()</code> helper, and what <code>class extends</code> really does</li>
+            <li><b>Method overriding</b> and <b>polymorphism</b></li>
+            <li>When inheritance hurts, and how <b>composition</b> and <b>mixins</b> help</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapters 2 &amp; 3</h4>
+          <ul>
+            <li>Constructor functions, <code>new</code>, and <code>fn.call(obj)</code></li>
+            <li><code>Circle.prototype</code> and the <code>constructor</code> property</li>
+            <li>The prototype chain and shadowing ("first match wins")</li>
+            <li><code>Object.create</code>, <code>Object.defineProperty</code>, <code>instanceof</code></li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Chapter 3 promised two things for this chapter: "resetting the constructor" and composition. Both are here. 🙂</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 300" role="img" aria-label="Circle and Square prototypes both linked to Shape.prototype">
+          <g class="c-purple"><rect class="d-tint" x="300" y="20" width="260" height="74" rx="12"/></g>
+          <text class="d-strong d-center" x="430" y="46">Shape.prototype</text>
+          <text class="d-mono d-small d-center" x="430" y="72">duplicate()   describe()</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="90" y="130" width="230" height="64" rx="12"/>
+            <rect class="d-tint" x="540" y="130" width="230" height="64" rx="12"/>
+          </g>
+          <text class="d-strong d-center" x="205" y="156">Circle.prototype</text>
+          <text class="d-mono d-small d-center" x="205" y="178">draw() ⚪</text>
+          <text class="d-strong d-center" x="655" y="156">Square.prototype</text>
+          <text class="d-mono d-small d-center" x="655" y="178">draw() ⬛</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="120" y="230" width="170" height="54" rx="12"/>
+            <rect class="d-tint" x="570" y="230" width="170" height="54" rx="12"/>
+          </g>
+          <text class="d-strong d-center" x="205" y="252">circle</text>
+          <text class="d-mono d-small d-center" x="205" y="272">radius: 1</text>
+          <text class="d-strong d-center" x="655" y="252">square</text>
+          <text class="d-mono d-small d-center" x="655" y="272">size: 2</text>
+
+          <path d="M240,128 L340,98" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path d="M620,128 L520,98" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path class="d-line d-arrow" d="M205,228 L205,198"/>
+          <path class="d-line d-arrow" d="M655,228 L655,198"/>
+          <text class="d-muted d-center" x="430" y="140">the link YOU build</text>
+          <text class="d-muted d-center" x="430" y="158">in this chapter</text>
+          <text class="d-muted d-small" x="215" y="218">made by new</text>
+          <text class="d-muted d-small" x="665" y="218">made by new</text>
+        </svg>
+        <figcaption><b>The goal of this chapter.</b> Circles and squares each have their own <code>draw()</code>, but share <code>duplicate()</code> and <code>describe()</code> from <code>Shape</code>. The purple links are what we will build by hand.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. CREATING YOUR OWN PROTOTYPICAL INHERITANCE
+           ====================================================== -->
+      <h2 id="own-inheritance"><span class="sec-num">01</span> Creating Your Own Prototypical Inheritance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>To make <code>Circle</code> inherit from <code>Shape</code>, we make <b><code>Circle.prototype</code> link to <code>Shape.prototype</code></b>. Then every circle can use Shape's methods, because the lookup goes: circle → Circle.prototype → Shape.prototype.</p>
+      </div>
+
+      <p>Let's start with two separate constructors. Right now they don't know each other:</p>
+
+<pre data-run data-title="not-linked-yet.js"><code>function Shape() {}
+Shape.prototype.duplicate = function () { return "duplicating..."; };
+
+function Circle(radius) { this.radius = radius; }
+Circle.prototype.draw = function () { return "drawing a circle"; };
+
+const c = new Circle(1);
+console.log(typeof c.draw);       // "function"
+console.log(typeof c.duplicate);  // "undefined": circles are NOT linked to Shape yet
+
+// Where does Circle.prototype point right now?
+console.log(Object.getPrototypeOf(Circle.prototype) === Object.prototype); // true</code></pre>
+
+      <p>Every <code>Circle.prototype</code> starts life as a plain object, so its parent is <code>Object.prototype</code>. We need to put <code>Shape.prototype</code> <b>in the middle</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 250" role="img" aria-label="The chain of a circle before and after linking to Shape.prototype">
+          <text class="d-strong" x="20" y="30">Before</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="120" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="80" y="74">c</text>
+          <g class="c-green"><rect class="d-tint" x="190" y="44" width="170" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="275" y="74">Circle.prototype</text>
+          <g class="c-orange"><rect class="d-tint" x="410" y="44" width="170" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="495" y="74">Object.prototype</text>
+          <g class="c-red"><rect class="d-tint" x="630" y="44" width="80" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="670" y="74">null</text>
+          <path class="d-line d-arrow" d="M142,69 L186,69"/>
+          <path class="d-line d-arrow" d="M362,69 L406,69"/>
+          <path class="d-line d-arrow" d="M582,69 L626,69"/>
+          <text class="d-muted" x="730" y="74">c.duplicate ✗</text>
+
+          <path class="d-line d-dash d-thin" d="M20,120 L860,120"/>
+
+          <text class="d-strong" x="20" y="152">After</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="166" width="110" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="75" y="196">c</text>
+          <g class="c-green"><rect class="d-tint" x="170" y="166" width="160" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="250" y="196">Circle.prototype</text>
+          <g class="c-purple"><rect class="d-tint" x="370" y="166" width="160" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="450" y="196">Shape.prototype</text>
+          <g class="c-orange"><rect class="d-tint" x="570" y="166" width="160" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="650" y="196">Object.prototype</text>
+          <g class="c-red"><rect class="d-tint" x="770" y="166" width="80" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="810" y="196">null</text>
+          <path class="d-line d-arrow" d="M132,191 L166,191"/>
+          <path d="M332,191 L366,191" style="stroke:var(--purple);stroke-width:2.4;fill:none;marker-end:url(#arrow-purple)"/>
+          <path class="d-line d-arrow" d="M532,191 L566,191"/>
+          <path class="d-line d-arrow" d="M732,191 L766,191"/>
+          <text class="d-muted d-center" x="450" y="240">c.duplicate → found here ✓</text>
+        </svg>
+        <figcaption><b>One new link changes everything.</b> We don't touch <code>c</code>. We only change where <code>Circle.prototype</code> points.</figcaption>
+      </figure>
+
+      <p>The best tool for "make a new object linked to X" is <code>Object.create(X)</code> from Chapter 3. So we <b>replace</b> <code>Circle.prototype</code> with a fresh object linked to <code>Shape.prototype</code>:</p>
+
+<pre data-run data-title="first-inheritance.js"><code>function Shape() {}
+Shape.prototype.duplicate = function () {
+  return `duplicating a ${this.constructor.name}`;
+};
+
+function Circle(radius) { this.radius = radius; }
+
+// 🔗 THE key line: a brand-new object whose parent is Shape.prototype
+Circle.prototype = Object.create(Shape.prototype);
+
+// Add Circle's own methods AFTER replacing the prototype
+Circle.prototype.draw = function () { return `drawing a circle, r=${this.radius}`; };
+
+const c = new Circle(1);
+console.log(c.draw());                // own prototype method
+console.log(c.duplicate());           // from Shape.prototype ✓ ... but it says "Shape"? 🤔
+console.log(c instanceof Circle, c instanceof Shape);                    // true true
+console.log(Object.getPrototypeOf(Circle.prototype) === Shape.prototype); // true</code></pre>
+
+      <p>It works! But look closely at the second line: the circle says it is a <b>Shape</b>. That is a real bug, and Section 02 fixes it. First, one more trap:</p>
+
+      <div class="callout warn"><span class="callout-title">Order matters: replace first, then add methods</span>Assigning <code>Circle.prototype = …</code> <b>throws away</b> the old prototype object, together with every method you already put on it:
+<pre data-run data-title="order-matters.js"><code>function Shape() {}
+function Circle() {}
+
+Circle.prototype.draw = function () { return "⚪"; };   // added first...
+Circle.prototype = Object.create(Shape.prototype);      // ...then thrown away!
+
+console.log(typeof new Circle().draw); // "undefined" 😱</code></pre>
+      <b>Rule:</b> set up the link right after the constructor, before any <code>Circle.prototype.x = …</code> lines.</div>
+
+      <h3 id="three-ways">Three ways people try it (only one is right)</h3>
+      <p>When you read older code or Stack Overflow answers, you'll see different ways to make the link. Let's test each one.</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Code</th><th>Verdict</th><th>What goes wrong</th></tr>
+          <tr><td><code>Circle.prototype = Shape.prototype</code></td><td>❌ Wrong</td><td>Not a link: both names point to the <b>same object</b>. A circle method becomes a method of every shape.</td></tr>
+          <tr><td><code>Circle.prototype = new Shape()</code></td><td>⚠️ Old way</td><td>Runs the Shape constructor <b>during setup</b>, with no arguments, and puts its instance data on the prototype (shared by all circles).</td></tr>
+          <tr><td><code>Circle.prototype = Object.create(Shape.prototype)</code></td><td>✅ Right</td><td>A new, empty object linked to <code>Shape.prototype</code>. Needs a constructor reset (Section 02).</td></tr>
+          <tr><td><code>Object.setPrototypeOf(Circle.prototype, Shape.prototype)</code></td><td>✅ Also fine</td><td>Changes the link of the <b>existing</b> prototype, so <code>constructor</code> stays correct. Fine here because it runs once, at setup time.</td></tr>
+        </table>
+      </div>
+
+      <p><b>Wrong way 1: sharing the same object.</b> Two variables pointing to one object is "reference" behavior from Chapter 2:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="Circle.prototype and Square.prototype both point to the same Shape.prototype object">
+          <g class="c-green">
+            <rect class="d-tint" x="20" y="20" width="200" height="44" rx="10"/>
+            <rect class="d-tint" x="20" y="100" width="200" height="44" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="120" y="47">Circle.prototype</text>
+          <text class="d-mono d-center" x="120" y="127">Square.prototype</text>
+
+          <g class="c-red"><rect class="d-tint" x="380" y="40" width="250" height="84" rx="12"/></g>
+          <text class="d-strong d-center" x="505" y="66">ONE object (Shape.prototype)</text>
+          <text class="d-mono d-small d-center" x="505" y="92">draw: ⚪ … then overwritten ⬛</text>
+          <text class="d-muted d-small d-center" x="505" y="112">every shape now has draw() too</text>
+
+          <path d="M222,42 L376,70" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M222,122 L376,96" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <text class="d-muted d-center" x="300" y="160">same reference, not a link</text>
+        </svg>
+        <figcaption><b>Not inheritance, just aliasing.</b> Nothing is "between" Circle and Shape, so there is no place to put circle-only methods.</figcaption>
+      </figure>
+
+<pre data-run data-title="wrong-way-same-object.js"><code>function Shape() {}
+function Circle() {}
+function Square() {}
+
+Circle.prototype = Shape.prototype;   // ❌ the SAME object, not a link
+Square.prototype = Shape.prototype;
+
+Circle.prototype.draw = function () { return "⚪ circle"; };
+Square.prototype.draw = function () { return "⬛ square"; }; // overwrites the circle one!
+
+console.log(new Circle().draw());                    // ⬛ square 😱
+console.log(Circle.prototype === Square.prototype);  // true
+console.log(typeof new Shape().draw);                // "function": even plain shapes got it</code></pre>
+
+      <p><b>Wrong way 2: <code>new Shape()</code>.</b> This was common before <code>Object.create</code> existed (before 2009). It does make a link, but it <b>creates a real shape</b> just to use as a prototype:</p>
+
+<pre data-run data-title="old-way-new-shape.js"><code>let shapesCreated = 0;
+function Shape(color) {
+  shapesCreated++;
+  this.color = color;
+  this.tags = [];          // instance data, meant for ONE shape
+}
+
+function Circle() {}
+Circle.prototype = new Shape();   // ⚠️ runs Shape right now, with no color
+
+console.log("shapes created during setup:", shapesCreated); // 1 (side effect!)
+
+const a = new Circle();
+const b = new Circle();
+a.tags.push("big");
+console.log(b.tags);    // [ 'big' ] 😱 the tags array lives on the prototype, shared
+console.log(a.color);   // undefined: Shape never ran for a or b</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why <code>Object.create</code> wins</span>It makes the link <b>without running any constructor</b>. No side effects, no shared data, no need for fake arguments. Constructors should run when you create a <b>real</b> object, and we'll make that happen in Section 03.</div>
+
+      <!-- ======================================================
+           2. RESETTING THE CONSTRUCTOR
+           ====================================================== -->
+      <h2 id="reset-constructor"><span class="sec-num">02</span> Resetting the Constructor</h2>
+
+      <p>Remember the "triangle" from Chapter 2: every <code>X.prototype</code> starts with a <code>constructor</code> property pointing back to <code>X</code>. When we <b>replaced</b> <code>Circle.prototype</code>, the old object (and its <code>constructor</code>) was thrown away. The new object from <code>Object.create</code> is <b>empty</b>.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Resetting the constructor</b> means putting <code>constructor: Circle</code> back on the new <code>Circle.prototype</code>, so circles correctly report who made them.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="c.constructor is not found on Circle.prototype, so lookup finds Shape on Shape.prototype">
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="150" height="80" rx="12"/></g>
+          <text class="d-strong" x="36" y="78">c</text>
+          <text class="d-mono d-small" x="36" y="104">radius: 1</text>
+
+          <g class="c-green"><rect class="d-tint" x="240" y="50" width="250" height="80" rx="12"/></g>
+          <text class="d-strong" x="256" y="78">Circle.prototype</text>
+          <text class="d-mono d-small" x="256" y="104">draw()</text>
+          <text class="d-mono d-small" x="256" y="122" style="fill:var(--red)">constructor: (missing!)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="560" y="50" width="280" height="80" rx="12"/></g>
+          <text class="d-strong" x="576" y="78">Shape.prototype</text>
+          <text class="d-mono d-small" x="576" y="104">duplicate()</text>
+          <text class="d-mono d-small" x="576" y="122" style="fill:var(--red)">constructor: Shape  ← found</text>
+
+          <path class="d-line d-arrow" d="M172,90 L236,90"/>
+          <path class="d-line d-arrow" d="M492,90 L556,90"/>
+
+          <path d="M95,150 L95,180 L365,180 L365,150" style="stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:6 5"/>
+          <path d="M365,180 L700,180 L700,136" style="stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-red)"/>
+          <text class="d-mono d-small" x="20" y="206" style="fill:var(--red)">c.constructor → not on c → not on Circle.prototype → found on Shape.prototype → Shape ✗</text>
+          <text class="d-muted d-small" x="20" y="228">Lookup does exactly what Chapter 3 taught. The problem is that the right answer (Circle) is no longer anywhere in the chain.</text>
+        </svg>
+        <figcaption><b>Why circles say "Shape".</b> The lookup goes up the chain and finds the <b>parent's</b> constructor.</figcaption>
+      </figure>
+
+<pre data-run data-title="constructor-lost.js"><code>function Shape() {}
+function Circle(radius) { this.radius = radius; }
+Circle.prototype = Object.create(Shape.prototype);
+
+const c = new Circle(1);
+console.log(Object.hasOwn(Circle.prototype, "constructor")); // false: it's gone
+console.log(c.constructor === Circle);                        // false 😱
+console.log(c.constructor.name);                              // "Shape"
+
+// Why it matters: code that says "make another one like this" breaks
+const copy = new c.constructor(5);
+console.log(copy instanceof Circle, copy.radius);             // false undefined</code></pre>
+
+      <p>The fix is one line. There is a simple version and a "perfect" version:</p>
+
+<pre data-run data-title="reset-constructor.js"><code>function Shape() {}
+function Circle(radius) { this.radius = radius; }
+Circle.prototype = Object.create(Shape.prototype);
+
+// ✅ Simple fix: put it back
+Circle.prototype.constructor = Circle;
+
+const c = new Circle(1);
+console.log(c.constructor === Circle);       // true
+console.log(new c.constructor(5).radius);    // 5: "another one like this" works
+
+// 🤏 One small difference from the original: it shows up in for...in
+for (const key in c) console.log("for...in sees:", key); // radius, constructor</code></pre>
+
+      <p>The original <code>constructor</code> was <b>non-enumerable</b> (hidden from loops). A plain assignment creates an enumerable one. To copy the original exactly, use a property descriptor (Chapter 3):</p>
+
+<pre data-run data-title="reset-constructor-perfect.js"><code>function Shape() {}
+function Circle(radius) { this.radius = radius; }
+
+// Option A: defineProperty after Object.create
+Circle.prototype = Object.create(Shape.prototype);
+Object.defineProperty(Circle.prototype, "constructor", {
+  value: Circle,
+  writable: true,
+  configurable: true,   // enumerable is left out → false → hidden ✓
+});
+
+// Option B: Object.create's 2nd argument does both steps at once
+function Square(size) { this.size = size; }
+Square.prototype = Object.create(Shape.prototype, {
+  constructor: { value: Square, writable: true, configurable: true },
+});
+
+const c = new Circle(1), s = new Square(2);
+console.log(c.constructor.name, s.constructor.name); // Circle Square
+for (const key in c) console.log("for...in sees:", key); // only radius ✓</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The rule to remember</span><b>Every time you replace a prototype, reset the constructor.</b> If you use <code>Object.setPrototypeOf(Circle.prototype, Shape.prototype)</code> instead, the original prototype object is kept, so the constructor is never lost.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: does <code>instanceof</code> care?</span>No. <code>c instanceof Circle</code> was <code>true</code> even when <code>c.constructor</code> said "Shape", because <code>instanceof</code> walks the chain looking for <code>Circle.prototype</code> (Chapter 3). It never reads <code>constructor</code>. That's why <code>instanceof</code> is the safer type check.</div>
+
+      <!-- ======================================================
+           3. CALLING THE SUPER CONSTRUCTOR
+           ====================================================== -->
+      <h2 id="super-constructor"><span class="sec-num">03</span> Calling the Super Constructor</h2>
+
+      <p>So far <code>Shape</code> had an empty constructor. Real parents set up data. Let's give every shape a <code>color</code>:</p>
+
+<pre data-run data-title="missing-color.js"><code>function Shape(color) {
+  this.color = color;           // every shape should have a color
+}
+Shape.prototype.describe = function () { return `a ${this.color} shape`; };
+
+function Circle(radius, color) {
+  this.radius = radius;         // ...but nobody runs Shape for circles!
+}
+Circle.prototype = Object.create(Shape.prototype);
+Circle.prototype.constructor = Circle;
+
+const c = new Circle(1, "red");
+console.log(c.color);           // undefined 😱
+console.log(c.describe());      // "a undefined shape"</code></pre>
+
+      <p>The link gives circles Shape's <b>methods</b> (on the prototype). But Shape's <b>data</b> is created inside the Shape <b>function</b>, and <code>new Circle</code> only runs the Circle function. We need Circle to run Shape on the new object.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>super constructor</b> is the parent's constructor (<code>Shape</code>). "Calling the super constructor" means running it <b>on the child object being built</b>, with <code>Shape.call(this, color)</code>, so the parent can add its own properties.</p>
+      </div>
+
+      <p>First, the tempting mistake. Calling <code>Shape(color)</code> like a normal function does <b>not</b> touch our circle:</p>
+
+<pre data-run data-title="plain-call-mistake.js"><code>function Shape(color) { this.color = color; }
+
+function Circle(radius, color) {
+  Shape(color);          // ❌ plain call: `this` inside Shape is NOT our circle
+  this.radius = radius;
+}
+
+const c = new Circle(1, "red");
+console.log(c.color);           // undefined
+console.log(globalThis.color);  // "red" 😱 it leaked onto the global object
+delete globalThis.color;        // clean up
+
+// (In strict mode, `this` would be undefined and Shape would throw a TypeError.)</code></pre>
+
+      <p>Remember Chapter 2's <code>this</code> rules: a plain call <code>fn()</code> does not set <code>this</code> to anything useful. <code>fn.call(obj, …)</code> runs <code>fn</code> with <code>this = obj</code>. That's exactly what we need:</p>
+
+<pre data-run data-title="super-constructor.js"><code>function Shape(color) {
+  this.color = color;
+}
+Shape.prototype.describe = function () { return `a ${this.color} shape`; };
+
+function Circle(radius, color) {
+  Shape.call(this, color);   // ✅ 1. let the parent set up ITS part, on THIS circle
+  this.radius = radius;      //    2. then add the child's own part
+}
+Circle.prototype = Object.create(Shape.prototype);
+Circle.prototype.constructor = Circle;
+
+const c = new Circle(1, "red");
+console.log(c.color, c.radius);   // red 1
+console.log(c.describe());        // a red shape
+console.log(Object.keys(c));      // [ 'color', 'radius' ]: BOTH are own properties</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 270" role="img" aria-label="Steps of new Circle: an empty object is filled by Shape.call and then by Circle">
+          <text class="d-mono" x="20" y="26" style="font-weight:700">new Circle(1, "red")</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="180" height="110" rx="12"/></g>
+          <text class="d-strong" x="34" y="76">① new makes</text>
+          <text class="d-mono" x="34" y="104">{ }</text>
+          <text class="d-muted d-small" x="34" y="130">linked to</text>
+          <text class="d-mono d-small" x="34" y="148">Circle.prototype</text>
+
+          <g class="c-purple"><rect class="d-tint" x="250" y="50" width="250" height="110" rx="12"/></g>
+          <text class="d-strong" x="264" y="76">② Shape.call(this, "red")</text>
+          <text class="d-mono" x="264" y="104">{ color: "red" }</text>
+          <text class="d-muted d-small" x="264" y="130">the parent adds ITS part,</text>
+          <text class="d-muted d-small" x="264" y="148">on the SAME object</text>
+
+          <g class="c-green"><rect class="d-tint" x="550" y="50" width="310" height="110" rx="12"/></g>
+          <text class="d-strong" x="564" y="76">③ this.radius = 1</text>
+          <text class="d-mono" x="564" y="104">{ color: "red", radius: 1 }</text>
+          <text class="d-muted d-small" x="564" y="130">the child adds its part,</text>
+          <text class="d-muted d-small" x="564" y="148">then new returns it</text>
+
+          <path class="d-line d-arrow" d="M202,105 L246,105"/>
+          <path class="d-line d-arrow" d="M502,105 L546,105"/>
+
+          <rect class="d-box" x="20" y="190" width="840" height="64" rx="12"/>
+          <text class="d-text" x="40" y="216"><tspan style="font-weight:700">Data</tspan> is built by running constructors → it is <tspan style="font-weight:700">copied onto each object</tspan> (own properties).</text>
+          <text class="d-text" x="40" y="240"><tspan style="font-weight:700">Methods</tspan> come from the prototype chain → they are <tspan style="font-weight:700">shared</tspan>, never copied.</text>
+        </svg>
+        <figcaption><b>One object, two builders.</b> The parent and the child both write into the same <code>this</code>. Inheritance needs both halves: <code>Shape.call</code> for data, and the prototype link for methods.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Call the parent first</span>Put <code>Shape.call(this, …)</code> as the <b>first line</b>. Then the child can use or change what the parent set up. (In Chapter 5's classes, JavaScript forces this order: you <b>must</b> call <code>super()</code> before using <code>this</code>.)</div>
+
+      <p>When the parent takes many arguments, you can pass them all along with rest/spread:</p>
+
+<pre data-run data-title="pass-all-args.js"><code>function Shape(color, x, y) {
+  this.color = color;
+  this.x = x;
+  this.y = y;
+}
+
+function Circle(radius, ...shapeArgs) {
+  Shape.call(this, ...shapeArgs);  // forward everything else to the parent
+  this.radius = radius;
+}
+Circle.prototype = Object.create(Shape.prototype);
+Circle.prototype.constructor = Circle;
+
+console.log(new Circle(5, "blue", 10, 20)); // { color, x, y, radius }
+
+// Older code does the same with: Shape.apply(this, arguments)</code></pre>
+
+      <div class="callout note"><span class="callout-title">Coming in Chapter 5</span><code>Shape.call(this, color)</code> becomes <code>super(color)</code>. Same idea, nicer syntax.</div>
+
+      <!-- ======================================================
+           4. INTERMEDIATE FUNCTION INHERITANCE
+           ====================================================== -->
+      <h2 id="intermediate-function"><span class="sec-num">04</span> Intermediate Function Inheritance</h2>
+
+      <p>Look at what we type for every child: <code>Object.create</code>, then reset the constructor. With five shapes, that's ten lines of copy-paste, and it's easy to forget the reset. Let's put the steps in <b>one helper function</b>.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>intermediate function</b> is a small helper, usually called <code>extend</code> or <code>inherits</code>, that sits <b>between</b> a child and a parent and does the linking steps for you.</p>
+      </div>
+
+<pre data-run data-title="extend-helper.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Shape(color) { this.color = color; }
+Shape.prototype.duplicate = function () { return `duplicating a ${this.constructor.name}`; };
+
+function Circle(radius, color) { Shape.call(this, color); this.radius = radius; }
+extend(Circle, Shape);   // ← one line instead of two (and you can't forget the reset)
+
+function Square(size, color) { Shape.call(this, color); this.size = size; }
+extend(Square, Shape);
+
+console.log(new Circle(1, "red").duplicate());   // duplicating a Circle ✓
+console.log(new Square(2, "blue").duplicate());  // duplicating a Square ✓</code></pre>
+
+      <div class="callout note"><span class="callout-title">You've seen this before (maybe without knowing)</span>Node.js has a built-in helper that does exactly this: <code>util.inherits(Child, Parent)</code>. It was widely used before <code>class</code> existed. Today Node's docs recommend <code>class … extends</code> instead, which does the same work for you.</div>
+
+      <h3 id="static-inheritance">Bonus: inheriting "static" members</h3>
+      <p>Sometimes you put a function directly <b>on the constructor</b>, not on its prototype. These are called <b>static</b> members (Chapter 5 covers them fully). For example, <code>Shape.isShape(x)</code>. Does <code>Circle.isShape</code> exist? Not yet, because only the <b>prototypes</b> are linked, not the constructors themselves.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 270" role="img" aria-label="Two chains: Circle to Shape for statics, and Circle.prototype to Shape.prototype for instance methods">
+          <text class="d-muted" x="20" y="22">chain 1: the constructor functions (for static members)</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="20" y="34" width="170" height="54" rx="10"/>
+            <rect class="d-tint" x="330" y="34" width="190" height="54" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="105" y="60" style="font-weight:700">Circle</text>
+          <text class="d-muted d-small d-center" x="105" y="78">a function</text>
+          <text class="d-mono d-center" x="425" y="60" style="font-weight:700">Shape</text>
+          <text class="d-mono d-small d-center" x="425" y="78">isShape()</text>
+          <rect class="d-box-plain" x="660" y="34" width="200" height="54" rx="10"/>
+          <text class="d-mono d-center" x="760" y="66">Function.prototype</text>
+          <path d="M192,61 L326,61" style="stroke:var(--orange);stroke-width:2.2;fill:none;marker-end:url(#arrow-orange)"/>
+          <text class="d-mono d-small d-center" x="259" y="52">setPrototypeOf</text>
+          <path class="d-line d-arrow" d="M522,61 L656,61"/>
+
+          <path class="d-line d-dash d-thin" d="M105,90 L105,166"/>
+          <text class="d-mono d-small" x="112" y="132">.prototype</text>
+          <path class="d-line d-dash d-thin" d="M425,90 L425,166"/>
+          <text class="d-mono d-small" x="432" y="132">.prototype</text>
+
+          <text class="d-muted" x="20" y="262">chain 2: the prototypes (for instance methods), what we built so far</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="168" width="170" height="54" rx="10"/></g>
+          <text class="d-mono d-center" x="105" y="200">Circle.prototype</text>
+          <g class="c-purple"><rect class="d-tint" x="330" y="168" width="190" height="54" rx="10"/></g>
+          <text class="d-mono d-center" x="425" y="192">Shape.prototype</text>
+          <text class="d-mono d-small d-center" x="425" y="211">duplicate()</text>
+          <rect class="d-box-plain" x="660" y="168" width="200" height="54" rx="10"/>
+          <text class="d-mono d-center" x="760" y="200">Object.prototype</text>
+          <path d="M192,195 L326,195" style="stroke:var(--purple);stroke-width:2.2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-mono d-small d-center" x="259" y="186">Object.create</text>
+          <path class="d-line d-arrow" d="M522,195 L656,195"/>
+        </svg>
+        <figcaption><b>Full inheritance has two chains.</b> The bottom one gives instances their methods. The top one (orange) lets <code>Circle.isShape</code> find <code>Shape.isShape</code>. <code>class extends</code> builds <b>both</b> for you.</figcaption>
+      </figure>
+
+<pre data-run data-title="extend-with-statics.js"><code>function extend(Child, Parent) {
+  // chain 2: instances → for methods like duplicate()
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+  // chain 1: constructors → for static members like isShape()
+  Object.setPrototypeOf(Child, Parent);
+}
+
+function Shape(color) { this.color = color; }
+Shape.isShape = function (x) { return x instanceof Shape; };   // a static member
+
+function Circle(radius, color) { Shape.call(this, color); this.radius = radius; }
+extend(Circle, Shape);
+
+console.log(typeof Circle.isShape);         // "function": inherited through chain 1
+console.log(Circle.isShape(new Circle(1)));  // true
+console.log(Circle.isShape({}));             // false</code></pre>
+
+      <h3 id="class-preview">Sneak peek: this is what <code>class extends</code> does</h3>
+      <p>Here is the same hierarchy written with Chapter 5's class syntax. Run it and see: the chains are <b>exactly</b> the ones you just built by hand.</p>
+
+<pre data-run data-title="class-does-the-same.js"><code>class Shape {
+  constructor(color) { this.color = color; }
+  duplicate() { return `duplicating a ${this.constructor.name}`; }
+  static isShape(x) { return x instanceof Shape; }
+}
+
+class Circle extends Shape {          // ← extend(Circle, Shape)
+  constructor(radius, color) {
+    super(color);                     // ← Shape.call(this, color)
+    this.radius = radius;
+  }
+}
+
+const c = new Circle(1, "red");
+console.log(c.duplicate());                                                // duplicating a Circle
+console.log(Object.getPrototypeOf(Circle.prototype) === Shape.prototype);  // chain 2 ✓
+console.log(Object.getPrototypeOf(Circle) === Shape);                      // chain 1 ✓
+console.log(c.constructor === Circle);                                     // reset for you ✓</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">Why learn the hard way first?</span>It's like learning to do long division before using a calculator. You will write <code>class</code> 99% of the time, but when something strange happens (a lost <code>constructor</code>, a <code>this</code> that is <code>undefined</code>, an <code>instanceof</code> that says false), you'll know exactly which link is broken.</div>
+
+      <!-- ======================================================
+           5. METHOD OVERRIDING
+           ====================================================== -->
+      <h2 id="method-overriding"><span class="sec-num">05</span> Method Overriding</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Method overriding</b> means a child provides <b>its own version</b> of a method that the parent already has, with the <b>same name</b>. The child's version wins for the child's objects.</p>
+      </div>
+
+      <p>There is nothing new to learn here: it's <b>shadowing</b> from Chapter 3. The lookup stops at the <b>first</b> match, and the child's prototype is checked before the parent's.</p>
+
+<pre data-run data-title="override.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Shape() {}
+Shape.prototype.duplicate = function () { return "Shape: generic duplicate"; };
+
+function Circle() {}
+extend(Circle, Shape);                     // link FIRST...
+Circle.prototype.duplicate = function () {  // ...then override
+  return "Circle: duplicate with the same radius ⚪";
+};
+
+console.log(new Circle().duplicate());  // the Circle version wins
+console.log(new Shape().duplicate());   // shapes still use the original</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="Lookup of duplicate stops at Circle.prototype, so Shape.prototype.duplicate is shadowed">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="150" height="74" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">c</text>
+          <text class="d-muted d-small" x="36" y="94">no duplicate here</text>
+
+          <g class="c-green"><rect class="d-tint" x="240" y="40" width="260" height="74" rx="12"/></g>
+          <text class="d-strong" x="256" y="68">Circle.prototype</text>
+          <text class="d-mono d-small" x="256" y="94" style="fill:var(--green)">duplicate()  ✓ found first, used</text>
+
+          <g class="c-purple"><rect class="d-tint" x="570" y="40" width="270" height="74" rx="12"/></g>
+          <text class="d-strong" x="586" y="68">Shape.prototype</text>
+          <text class="d-mono d-small" x="586" y="94" style="opacity:.55">duplicate()  never reached</text>
+
+          <path class="d-line d-arrow" d="M172,77 L236,77"/>
+          <path class="d-line d-arrow d-dash" d="M502,77 L566,77"/>
+
+          <text class="d-mono" x="20" y="158">c.duplicate()</text>
+          <text class="d-muted" x="140" y="158">→ c? no → Circle.prototype? yes → STOP.</text>
+          <text class="d-muted" x="20" y="184">The parent's method is not deleted. It is only hidden behind the child's one (shadowed).</text>
+        </svg>
+        <figcaption><b>Overriding = shadowing on purpose.</b> The parent's version still exists, and you can still reach it on purpose.</figcaption>
+      </figure>
+
+      <h3 id="calling-parent">Calling the parent's version</h3>
+      <p>Often you don't want to <b>replace</b> the parent's method, but <b>extend</b> it: "do what the parent does, then add a bit more". The parent's method is still sitting on <code>Shape.prototype</code>, so you call it with <code>.call(this)</code>:</p>
+
+<pre data-run data-title="call-parent-method.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Shape(color) { this.color = color; }
+Shape.prototype.describe = function () {
+  return `a ${this.color} shape`;
+};
+
+function Circle(radius, color) { Shape.call(this, color); this.radius = radius; }
+extend(Circle, Shape);
+Circle.prototype.describe = function () {
+  const base = Shape.prototype.describe.call(this);  // 1. ask the parent
+  return `${base}, round, radius ${this.radius}`;     // 2. add to its answer
+};
+
+console.log(new Circle(2, "green").describe()); // a green shape, round, radius 2</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't forget <code>.call(this)</code></span><code>Shape.prototype.describe()</code> without <code>.call</code> runs with <code>this = Shape.prototype</code> (the object before the dot), which has no <code>color</code>. You'd get <code>"a undefined shape"</code>. With <code>class</code> (Chapter 5) you write <code>super.describe()</code> and JavaScript passes the right <code>this</code> for you.</div>
+
+      <h3 id="override-builtins">Overriding methods from <code>Object.prototype</code></h3>
+      <p>Your objects already inherit methods from <code>Object.prototype</code>, such as <code>toString()</code>. You can override those too. It's a common and useful trick:</p>
+
+<pre data-run data-title="override-tostring.js"><code>function Circle(radius) { this.radius = radius; }
+
+const before = new Circle(2);
+console.log(`${before}`);        // [object Object] 😐 the default from Object.prototype
+
+Circle.prototype.toString = function () { return `Circle(r=${this.radius})`; };
+
+console.log(`${before}`);        // Circle(r=2) ✓ (live prototype: old objects see it too)
+console.log("Shape: " + new Circle(7));  // Circle(r=7): + also calls toString</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Overriding is not "Never extend built-ins"</span>Chapter 3 said "never add methods to <code>Object.prototype</code>". Here we don't touch <code>Object.prototype</code> at all: we add <code>toString</code> to <b>our own</b> <code>Circle.prototype</code>, which shadows the built-in one only for circles. That's safe.</div>
+
+      <!-- ======================================================
+           6. POLYMORPHISM
+           ====================================================== -->
+      <h2 id="polymorphism"><span class="sec-num">06</span> Polymorphism</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Polymorphism</b> means "many forms" (Greek: <i>poly</i> = many, <i>morph</i> = form). You call <b>the same method</b> on different objects, and <b>each object does its own thing</b>. The caller doesn't need to know which kind of object it has.</p>
+      </div>
+
+      <p>Let's see the problem it solves. Without polymorphism, code has to check the type of every object:</p>
+
+<pre data-run data-title="without-polymorphism.js"><code>const shapes = [
+  { type: "circle", radius: 1 },
+  { type: "square", size: 2 },
+  { type: "triangle", base: 3, height: 2 },
+];
+
+for (const s of shapes) {
+  // 😩 every new shape means editing this if/else (and every copy of it in your app)
+  if (s.type === "circle")        console.log("area:", Math.PI * s.radius ** 2);
+  else if (s.type === "square")   console.log("area:", s.size ** 2);
+  else if (s.type === "triangle") console.log("area:", (s.base * s.height) / 2);
+}</code></pre>
+
+      <p>With polymorphism, each kind of shape <b>knows how to do its own work</b>. The loop just says "area, please" to each one:</p>
+
+<pre data-run data-title="with-polymorphism.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Shape(name) { this.name = name; }
+Shape.prototype.area = function () { return 0; };            // a safe default
+Shape.prototype.report = function () {
+  return `${this.name}: ${this.area().toFixed(2)}`;           // calls the RIGHT area()
+};
+
+function Circle(r) { Shape.call(this, "circle ⚪"); this.r = r; }
+extend(Circle, Shape);
+Circle.prototype.area = function () { return Math.PI * this.r ** 2; };
+
+function Square(size) { Shape.call(this, "square ⬛"); this.size = size; }
+extend(Square, Shape);
+Square.prototype.area = function () { return this.size ** 2; };
+
+function Triangle(b, h) { Shape.call(this, "triangle 🔺"); this.b = b; this.h = h; }
+extend(Triangle, Shape);
+Triangle.prototype.area = function () { return (this.b * this.h) / 2; };
+
+const shapes = [new Circle(1), new Square(2), new Triangle(3, 2)];
+
+// ✨ No if/else. Same call, three different behaviors.
+for (const s of shapes) console.log(s.report());
+console.log("total area:", shapes.reduce((sum, s) =&gt; sum + s.area(), 0).toFixed(2));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="One call s.area() leads to three different area methods">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="85" width="210" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="125" y="112">one call</text>
+          <text class="d-mono d-center" x="125" y="136">s.area()</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="340" y="20" width="200" height="54" rx="10"/>
+            <rect class="d-tint" x="340" y="93" width="200" height="54" rx="10"/>
+            <rect class="d-tint" x="340" y="166" width="200" height="54" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="440" y="52">s is a Circle</text>
+          <text class="d-strong d-center" x="440" y="125">s is a Square</text>
+          <text class="d-strong d-center" x="440" y="198">s is a Triangle</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="610" y="20" width="230" height="54" rx="10"/>
+            <rect class="d-tint" x="610" y="93" width="230" height="54" rx="10"/>
+            <rect class="d-tint" x="610" y="166" width="230" height="54" rx="10"/>
+          </g>
+          <text class="d-mono d-small d-center" x="725" y="52">π × r²</text>
+          <text class="d-mono d-small d-center" x="725" y="125">size²</text>
+          <text class="d-mono d-small d-center" x="725" y="198">b × h ÷ 2</text>
+
+          <path class="d-line d-arrow" d="M232,108 L336,50"/>
+          <path class="d-line d-arrow" d="M232,120 L336,120"/>
+          <path class="d-line d-arrow" d="M232,132 L336,190"/>
+          <path class="d-line d-arrow" d="M542,47 L606,47"/>
+          <path class="d-line d-arrow" d="M542,120 L606,120"/>
+          <path class="d-line d-arrow" d="M542,193 L606,193"/>
+        </svg>
+        <figcaption><b>Many forms behind one name.</b> The prototype chain of each object picks the right <code>area()</code> at the moment of the call.</figcaption>
+      </figure>
+
+      <p>Now the real win. Adding a new shape means writing <b>one new constructor</b>. The loop, <code>report()</code> and the total don't change at all:</p>
+
+<pre data-run data-title="add-a-shape.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+function Shape(name) { this.name = name; }
+Shape.prototype.area = function () { return 0; };
+
+function Circle(r) { Shape.call(this, "circle"); this.r = r; }
+extend(Circle, Shape);
+Circle.prototype.area = function () { return Math.PI * this.r ** 2; };
+
+// 🆕 A new shape, added later. Nothing else in the program changes.
+function Rectangle(w, h) { Shape.call(this, "rectangle"); this.w = w; this.h = h; }
+extend(Rectangle, Shape);
+Rectangle.prototype.area = function () { return this.w * this.h; };
+
+const printAreas = (list) =&gt; list.forEach((s) =&gt; console.log(s.name, s.area().toFixed(2)));
+printAreas([new Circle(1), new Rectangle(2, 5)]);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Duck typing: JavaScript doesn't even need the chain</span>"If it walks like a duck and quacks like a duck, it's a duck." JavaScript never checks that an object inherits from <code>Shape</code> before calling <code>area()</code>. Any object with an <code>area</code> method works in <code>printAreas</code>, even a plain literal: <code>{ name: "blob", area() { return 42; } }</code>. Inheritance is <b>one way</b> to give objects the same methods, not the only way. Sections 08 and 09 show two more.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: polymorphism and the 4 pillars</span>Chapter 1 listed polymorphism as one of the four pillars of OOP. Its classic benefit is <b>removing long <code>if/else</code> or <code>switch</code> blocks</b> that check object types. Chapter 8 names the idea behind "add a shape without changing the loop": the <b>Open/Closed Principle</b> (open for extension, closed for modification).</div>
+
+      <!-- ======================================================
+           7. WHEN TO USE INHERITANCE
+           ====================================================== -->
+      <h2 id="when-to-use"><span class="sec-num">07</span> When to Use Inheritance</h2>
+
+      <p>Inheritance is powerful, and that's the danger: it's easy to use it everywhere. Many experienced developers say: <b>"Avoid creating inheritance hierarchies; they are fragile."</b> Let's see why with a story.</p>
+
+      <h3 id="animal-story">A hierarchy that falls apart</h3>
+      <p>You build an animal app. Animals can walk, fly or swim, so you create three parents. It looks clean, until real animals arrive:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 310" role="img" aria-label="Animal hierarchy where Duck needs three parents and Penguin inherits fly but cannot fly">
+          <g class="c-purple"><rect class="d-tint" x="340" y="16" width="180" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="44">Animal</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="60" y="110" width="200" height="56" rx="10"/>
+            <rect class="d-tint" x="330" y="110" width="200" height="56" rx="10"/>
+            <rect class="d-tint" x="600" y="110" width="200" height="56" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="160" y="134">Mammal</text>
+          <text class="d-mono d-small d-center" x="160" y="154">walk()</text>
+          <text class="d-strong d-center" x="430" y="134">Bird</text>
+          <text class="d-mono d-small d-center" x="430" y="154">fly()</text>
+          <text class="d-strong d-center" x="700" y="134">Fish</text>
+          <text class="d-mono d-small d-center" x="700" y="154">swim()</text>
+
+          <path class="d-line d-arrow" d="M200,108 L370,64"/>
+          <path class="d-line d-arrow" d="M430,108 L430,64"/>
+          <path class="d-line d-arrow" d="M660,108 L490,64"/>
+
+          <g class="c-blue"><rect class="d-tint" x="60" y="230" width="150" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="135" y="254">Dog</text>
+          <text class="d-muted d-small d-center" x="135" y="274">walks ✓ fine</text>
+          <path class="d-line d-arrow" d="M135,228 L150,168"/>
+
+          <g class="c-red"><rect class="d-tint" x="300" y="230" width="170" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="385" y="254">Penguin</text>
+          <text class="d-muted d-small d-center" x="385" y="274">inherits fly()… can't fly ✗</text>
+          <path class="d-line d-arrow" d="M400,228 L420,168"/>
+
+          <g class="c-red"><rect class="d-tint" x="620" y="230" width="210" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="725" y="254">Duck</text>
+          <text class="d-muted d-small d-center" x="725" y="274">walks, flies AND swims ✗</text>
+          <path d="M650,228 L250,168" style="stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-red)"/>
+          <path d="M690,228 L500,168" style="stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-red)"/>
+          <path d="M730,228 L710,168" style="stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-red)"/>
+          <text class="d-mono d-small" x="520" y="206" style="fill:var(--red)">which ONE parent?</text>
+        </svg>
+        <figcaption><b>Trees are too strict for real life.</b> A prototype chain is a single line, so each object gets exactly <b>one</b> parent. A Duck needs three. A Penguin gets a method it must not have.</figcaption>
+      </figure>
+
+      <p>Here is the Penguin problem in code. The child is forced to <b>break the parent's promise</b>:</p>
+
+<pre data-run data-title="penguin-problem.js"><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Bird(name) { this.name = name; }
+Bird.prototype.fly = function () { return `${this.name} flies away 🕊️`; };
+
+function Penguin(name) { Bird.call(this, name); }
+extend(Penguin, Bird);
+Penguin.prototype.fly = function () {          // override... to refuse?!
+  throw new Error(`${this.name} can't fly!`);
+};
+
+// Code written for Birds trusts that every bird can fly():
+const birds = [new Bird("Sparrow"), new Penguin("Pingu")];
+for (const b of birds) {
+  try { console.log(b.fly()); }
+  catch (e) { console.error("💥", e.message); }
+}</code></pre>
+
+      <h3 id="inheritance-problems">The three classic problems</h3>
+      <div class="grid two">
+        <div class="card accent-top" style="--c:var(--red)"><h4>🧱 Fragile base class</h4><p>A small change in the parent can break children you have never seen. Every child depends on <b>how</b> the parent works inside, not only on what it promises.</p></div>
+        <div class="card accent-top" style="--c:var(--orange)"><h4>🦍 Gorilla &amp; banana</h4><p>"You wanted a banana, but you got a gorilla holding the banana, and the whole jungle." (Joe Armstrong). Inheriting gives you <b>everything</b> the parent has, even what you don't want (Penguin's <code>fly</code>).</p></div>
+        <div class="card accent-top" style="--c:var(--purple)"><h4>🌳 Rigid trees</h4><p>One parent per object. Things that belong to two groups (a Duck, or an <code>Admin</code> who is also a <code>Customer</code>) don't fit, so people create odd classes like <code>WalkingSwimmingFlyingAnimal</code>.</p></div>
+        <div class="card accent-top" style="--c:var(--blue)"><h4>🔭 Deep chains</h4><p>5 levels deep, you must read 5 files to understand one object. To find where a method comes from, you climb the whole tree.</p></div>
+      </div>
+
+      <h3 id="decision">So when IS inheritance the right tool?</h3>
+      <p>Inheritance is still great when the relationship is <b>real, stable and shallow</b>. Ask these questions in order:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 380" role="img" aria-label="Decision flowchart: is-a, all behavior, short chain; otherwise use composition">
+          <g class="c-orange">
+            <rect class="d-tint" x="20" y="20" width="360" height="62" rx="12"/>
+            <rect class="d-tint" x="20" y="122" width="360" height="62" rx="12"/>
+            <rect class="d-tint" x="20" y="224" width="360" height="62" rx="12"/>
+          </g>
+          <text class="d-strong" x="40" y="46">① Is it a true IS-A?</text>
+          <text class="d-muted d-small" x="40" y="68">A Circle IS a Shape ✓   A Car IS an Engine ✗</text>
+          <text class="d-strong" x="40" y="148">② Does the child want ALL parent behavior?</text>
+          <text class="d-muted d-small" x="40" y="170">If you'd override a method just to "turn it off" → no</text>
+          <text class="d-strong" x="40" y="250">③ Is the chain short (1–2 levels)?</text>
+          <text class="d-muted d-small" x="40" y="272">And unlikely to need a "second parent" later?</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="470" y="20" width="370" height="62" rx="12"/>
+            <rect class="d-tint" x="470" y="122" width="370" height="62" rx="12"/>
+            <rect class="d-tint" x="470" y="224" width="370" height="62" rx="12"/>
+          </g>
+          <text class="d-strong" x="490" y="46">Use composition (HAS-A)</text>
+          <text class="d-muted d-small" x="490" y="68">a Car HAS an Engine → Section 08</text>
+          <text class="d-strong" x="490" y="148">Use composition or mixins</text>
+          <text class="d-muted d-small" x="490" y="170">give only the abilities it needs → Sections 08–09</text>
+          <text class="d-strong" x="490" y="250">Flatten it</text>
+          <text class="d-muted d-small" x="490" y="272">keep 1–2 levels, build the rest from parts</text>
+
+          <path class="d-line d-arrow" d="M382,51 L466,51"/>
+          <path class="d-line d-arrow" d="M382,153 L466,153"/>
+          <path class="d-line d-arrow" d="M382,255 L466,255"/>
+          <text class="d-mono d-small d-center" x="424" y="43">no</text>
+          <text class="d-mono d-small d-center" x="424" y="145">no</text>
+          <text class="d-mono d-small d-center" x="424" y="247">no</text>
+
+          <path class="d-line d-arrow" d="M200,84 L200,118"/>
+          <path class="d-line d-arrow" d="M200,186 L200,220"/>
+          <path class="d-line d-arrow" d="M200,288 L200,316"/>
+          <text class="d-mono d-small" x="208" y="106">yes</text>
+          <text class="d-mono d-small" x="208" y="208">yes</text>
+          <text class="d-mono d-small" x="208" y="308">yes</text>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="320" width="360" height="50" rx="12"/></g>
+          <text class="d-strong d-center" x="200" y="350">✓ Inheritance is a good fit</text>
+        </svg>
+        <figcaption><b>Three yeses, or don't inherit.</b> Most "no" answers lead to the same place: build objects from smaller parts.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Good fits for inheritance ✅</th><th>Bad fits ❌</th></tr>
+          <tr><td><code>Circle</code>, <code>Square</code> → <code>Shape</code></td><td><code>Car</code> → <code>Engine</code> (a car <b>has</b> an engine)</td></tr>
+          <tr><td><code>ValidationError</code> → <code>Error</code></td><td><code>Stack</code> → <code>Array</code> (a stack should <b>not</b> allow <code>splice</code> in the middle)</td></tr>
+          <tr><td>A <code>SavingsAccount</code> → <code>BankAccount</code> (one level)</td><td><code>Duck</code> → <code>FlyingSwimmingWalkingAnimal</code></td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">The famous rule</span><b>"Favor composition over inheritance."</b> It comes from the classic 1994 book <i>Design Patterns</i>. "Favor" means "prefer", not "never". Use inheritance for clear, shallow IS-A families; use composition for everything else.</div>
+
+      <!-- ======================================================
+           8. COMPOSITION OVER INHERITANCE
+           ====================================================== -->
+      <h2 id="composition"><span class="sec-num">08</span> Composition over Inheritance <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Composition</b> means building an object <b>out of smaller parts</b>, where each part does one job. Instead of asking "what <b>is</b> it?" (IS-A), you ask "what does it <b>have</b>?" (HAS-A) or "what <b>can</b> it do?" (CAN-DO).</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: LEGO vs a family tree</span>Inheritance is a family tree: you're born into one family and you get everything it has. Composition is LEGO: you pick the bricks you need (wheels, a motor, a window) and snap them together. Need a different motor? Pull one brick out and push another in.</div>
+
+      <h3 id="has-a">HAS-A: an object that owns parts</h3>
+      <p>A car is not an engine, but it <b>has</b> one. The car keeps the engine inside and <b>passes work to it</b>. Passing work to a part is called <b>delegation</b>.</p>
+
+<pre data-run data-title="has-a-car.js"><code>// Small parts: each one does ONE job
+function createEngine(hp) {
+  return { start: () =&gt; `petrol engine (${hp} hp) roars 🔥` };
+}
+function createElectricMotor(kw) {
+  return { start: () =&gt; `electric motor (${kw} kW) hums 🔋` };
+}
+
+// The car HAS an engine and delegates "start" to it
+function createCar(model, engine) {
+  return {
+    model,
+    start() { return `${model}: ${engine.start()}`; },  // delegation
+    swapEngine(newEngine) { engine = newEngine; },        // change a part at run time!
+  };
+}
+
+const car = createCar("Mini", createEngine(90));
+console.log(car.start());
+
+car.swapEngine(createElectricMotor(135));   // impossible with inheritance:
+console.log(car.start());                   // an object can't change its "parent class" safely</code></pre>
+
+      <h3 id="can-do">CAN-DO: fixing the Duck and the Penguin</h3>
+      <p>Now let's fix Section 07's animal mess. Instead of a family tree, we write each <b>ability</b> as a tiny function, and every creature takes exactly the abilities it needs:</p>
+
+<pre data-run data-title="can-do-abilities.js"><code>// Abilities: small, independent, reusable
+const walker  = (name) =&gt; ({ walk: () =&gt; `${name} walks 🚶` });
+const swimmer = (name) =&gt; ({ swim: () =&gt; `${name} swims 🏊` });
+const flyer   = (name) =&gt; ({ fly:  () =&gt; `${name} flies 🕊️` });
+
+// Creatures: pick the abilities you need (object spread joins them)
+const createDuck    = (name) =&gt; ({ name, ...walker(name), ...swimmer(name), ...flyer(name) });
+const createPenguin = (name) =&gt; ({ name, ...walker(name), ...swimmer(name) });
+const createDrone   = (name) =&gt; ({ name, ...flyer(name) });  // not even an animal!
+
+const donald = createDuck("Donald");
+const pingu  = createPenguin("Pingu");
+const zippy  = createDrone("Zippy");
+
+console.log(donald.walk(), "|", donald.swim(), "|", donald.fly());
+console.log(pingu.swim());
+console.log(typeof pingu.fly);   // "undefined": no fake fly() that throws 🎉
+
+// Polymorphism still works: anything with fly() can fly
+for (const thing of [donald, zippy]) console.log(thing.fly());</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Duck, Penguin and Drone built from walk, swim and fly parts">
+          <text class="d-muted" x="20" y="24">the parts</text>
+          <g class="c-green"><rect class="d-tint" x="110" y="36" width="160" height="44" rx="22"/></g>
+          <text class="d-mono d-center" x="190" y="63">walk</text>
+          <g class="c-blue"><rect class="d-tint" x="350" y="36" width="160" height="44" rx="22"/></g>
+          <text class="d-mono d-center" x="430" y="63">swim</text>
+          <g class="c-purple"><rect class="d-tint" x="590" y="36" width="160" height="44" rx="22"/></g>
+          <text class="d-mono d-center" x="670" y="63">fly</text>
+
+          <text class="d-muted" x="20" y="134">the objects</text>
+          <rect class="d-box" x="20" y="150" width="270" height="94" rx="12"/>
+          <text class="d-strong" x="36" y="176">Duck</text>
+          <g class="c-green"><rect class="d-tint" x="36" y="192" width="70" height="30" rx="15"/></g>
+          <g class="c-blue"><rect class="d-tint" x="114" y="192" width="70" height="30" rx="15"/></g>
+          <g class="c-purple"><rect class="d-tint" x="192" y="192" width="70" height="30" rx="15"/></g>
+          <text class="d-mono d-small d-center" x="71" y="211">walk</text>
+          <text class="d-mono d-small d-center" x="149" y="211">swim</text>
+          <text class="d-mono d-small d-center" x="227" y="211">fly</text>
+
+          <rect class="d-box" x="310" y="150" width="250" height="94" rx="12"/>
+          <text class="d-strong" x="326" y="176">Penguin</text>
+          <g class="c-green"><rect class="d-tint" x="326" y="192" width="70" height="30" rx="15"/></g>
+          <g class="c-blue"><rect class="d-tint" x="404" y="192" width="70" height="30" rx="15"/></g>
+          <text class="d-mono d-small d-center" x="361" y="211">walk</text>
+          <text class="d-mono d-small d-center" x="439" y="211">swim</text>
+          <text class="d-muted d-small" x="482" y="211">no fly ✓</text>
+
+          <rect class="d-box" x="580" y="150" width="260" height="94" rx="12"/>
+          <text class="d-strong" x="596" y="176">Drone</text>
+          <g class="c-purple"><rect class="d-tint" x="596" y="192" width="70" height="30" rx="15"/></g>
+          <text class="d-mono d-small d-center" x="631" y="211">fly</text>
+          <text class="d-muted d-small" x="676" y="211">not an animal, still flies</text>
+
+          <path class="d-line d-dash d-thin" d="M190,82 L190,146"/>
+          <path class="d-line d-dash d-thin" d="M430,82 L430,146"/>
+          <path class="d-line d-dash d-thin" d="M670,82 L670,146"/>
+        </svg>
+        <figcaption><b>Pick and mix.</b> No tree, no "which parent?" question, no unwanted methods. Each object is exactly the sum of its parts.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Inheritance (IS-A)</th><th>Composition (HAS-A / CAN-DO)</th></tr>
+          <tr><td><b>Relationship</b></td><td>Fixed when you write the code</td><td>Can change while the program runs</td></tr>
+          <tr><td><b>Parents</b></td><td>Exactly one per level</td><td>Any number of parts</td></tr>
+          <tr><td><b>You get</b></td><td>Everything the parent has</td><td>Only what you pick</td></tr>
+          <tr><td><b>Coupling</b></td><td>Tight: child depends on parent's insides</td><td>Loose: parts only need to keep their promises</td></tr>
+          <tr><td><b>Sharing memory</b></td><td>Methods shared on the prototype ✓</td><td>Closure style makes copies per object (fine for most apps)</td></tr>
+          <tr><td><b>Best for</b></td><td>Small, stable families (Shape, Error)</td><td>Most everything else</td></tr>
+        </table>
+      </div>
+
+      <div class="callout note"><span class="callout-title">A fair trade-off</span>In the closure style above, every duck gets its <b>own</b> copies of <code>walk</code>, <code>swim</code> and <code>fly</code> (the Chapter 3 memory trade-off). For thousands of objects you may want shared methods. The next section, mixins, gives you composition <b>and</b> sharing.</div>
+
+      <!-- ======================================================
+           9. MIXINS
+           ====================================================== -->
+      <h2 id="mixins"><span class="sec-num">09</span> Mixins</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>mixin</b> is a plain object full of methods that you <b>copy into</b> another object, usually a prototype. Like mixing chocolate chips into ice cream: the ice cream doesn't become a chocolate chip, it just <b>gets</b> them.</p>
+      </div>
+
+      <p>The copying tool is <code>Object.assign(target, ...sources)</code>, which copies every own enumerable property from the sources onto the target. Mixed into a <b>prototype</b>, the methods are shared by all instances again:</p>
+
+<pre data-run data-title="mixins-basic.js"><code>// Mixins: plain objects with methods that use `this`
+const canEat = {
+  eat() {
+    this.hunger = Math.max(0, this.hunger - 1);
+    return `${this.name} eats 🍎 (hunger: ${this.hunger})`;
+  },
+};
+const canWalk = { walk() { return `${this.name} walks 🚶`; } };
+const canSwim = { swim() { return `${this.name} swims 🏊`; } };
+
+// A tiny helper, so the intention is clear
+function mixin(target, ...sources) {
+  Object.assign(target, ...sources);
+}
+
+function Person(name) { this.name = name; this.hunger = 2; }
+mixin(Person.prototype, canEat, canWalk);
+
+function Goldfish(name) { this.name = name; this.hunger = 5; }
+mixin(Goldfish.prototype, canEat, canSwim);
+
+const asha = new Person("Asha");
+const nemo = new Goldfish("Nemo");
+console.log(asha.eat(), "|", asha.walk());
+console.log(nemo.eat(), "|", nemo.swim());
+console.log(typeof asha.swim);                         // "undefined" ✓
+console.log(asha.eat === new Person("Ravi").eat);      // true: shared on the prototype ✓</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Mixin objects canEat, canWalk and canSwim are copied into Person.prototype and Goldfish.prototype">
+          <text class="d-muted d-center" x="370" y="20">Object.assign COPIES (no link is made)</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="20" y="30" width="190" height="50" rx="10"/>
+            <rect class="d-tint" x="20" y="110" width="190" height="50" rx="10"/>
+            <rect class="d-tint" x="20" y="190" width="190" height="50" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="115" y="60">canEat { eat }</text>
+          <text class="d-mono d-center" x="115" y="140">canWalk { walk }</text>
+          <text class="d-mono d-center" x="115" y="220">canSwim { swim }</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="530" y="36" width="230" height="84" rx="12"/>
+            <rect class="d-tint" x="530" y="150" width="230" height="84" rx="12"/>
+          </g>
+          <text class="d-strong" x="546" y="62">Person.prototype</text>
+          <text class="d-mono d-small" x="546" y="86">eat()   (copy)</text>
+          <text class="d-mono d-small" x="546" y="106">walk()  (copy)</text>
+          <text class="d-strong" x="546" y="176">Goldfish.prototype</text>
+          <text class="d-mono d-small" x="546" y="200">eat()   (copy)</text>
+          <text class="d-mono d-small" x="546" y="220">swim()  (copy)</text>
+
+          <path d="M212,52 L526,70" style="stroke:var(--orange);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-orange)"/>
+          <path d="M212,62 L526,180" style="stroke:var(--orange);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-orange)"/>
+          <path d="M212,135 L526,98" style="stroke:var(--orange);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-orange)"/>
+          <path d="M212,215 L526,212" style="stroke:var(--orange);stroke-width:1.8;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow-orange)"/>
+          <text class="d-muted d-small" x="776" y="82">shared by</text>
+          <text class="d-muted d-small" x="776" y="98">all people</text>
+          <text class="d-muted d-small" x="776" y="196">shared by</text>
+          <text class="d-muted d-small" x="776" y="212">all fish</text>
+        </svg>
+        <figcaption><b>Mixins copy, prototypes link.</b> After mixing, <code>Person.prototype</code> owns its own <code>eat</code> property, pointing to the same function as <code>canEat.eat</code>.</figcaption>
+      </figure>
+
+      <h3 id="copy-not-link">Copy, not link: what that means</h3>
+      <p>Prototypes are <b>live</b> (Chapter 3): add a method later and every object sees it. Mixins are a <b>snapshot</b>: changes to the mixin object after mixing don't reach the target.</p>
+
+<pre data-run data-title="copy-not-link.js"><code>const canWalk = { walk() { return "walks (version 1)"; } };
+
+function Person() {}
+Object.assign(Person.prototype, canWalk);   // copied NOW
+
+canWalk.walk = function () { return "walks (version 2)"; };  // changed later
+console.log(new Person().walk());           // walks (version 1): the copy didn't change
+
+console.log(Object.getPrototypeOf(Person.prototype) === canWalk); // false: no link
+console.log(new Person() instanceof Object);  // true, but there's no "instanceof canWalk"</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Checking "can it do X?"</span>Because there is no link, <code>instanceof</code> can't tell you whether something can walk. Check the ability itself instead (duck typing): <code>typeof obj.walk === "function"</code>.</div>
+
+      <h3 id="mixin-pitfalls">Two pitfalls (and how to avoid them)</h3>
+      <p><b>Pitfall 1: name clashes.</b> If two mixins have a method with the same name, <code>Object.assign</code> silently keeps the <b>last</b> one. No error, no warning:</p>
+
+<pre data-run data-title="mixin-clash.js"><code>const canSwim = { move() { return "swims 🏊"; } };
+const canFly  = { move() { return "flies 🕊️"; } };
+
+function Duck() {}
+Object.assign(Duck.prototype, canSwim, canFly);
+console.log(new Duck().move());   // "flies": canSwim.move was silently overwritten 😶
+
+// ✅ A safer helper: refuse to overwrite
+function safeMixin(target, ...sources) {
+  for (const source of sources) {
+    for (const key of Object.keys(source)) {
+      if (Object.hasOwn(target, key)) throw new Error(`Name clash: "${key}"`);
+      target[key] = source[key];
+    }
+  }
+}
+
+function Goose() {}
+try { safeMixin(Goose.prototype, canSwim, canFly); }
+catch (e) { console.error(e.message); }   // Name clash: "move" ✓ found early</code></pre>
+
+      <p><b>Pitfall 2: getters become frozen values.</b> <code>Object.assign</code> <b>reads</b> each property (running the getter once) and writes the <b>result</b>. The getter is gone:</p>
+
+<pre data-run data-title="mixin-getter-trap.js"><code>const hasFullName = {
+  get fullName() { return `${this.first} ${this.last}`; },
+};
+
+function Person(first, last) { this.first = first; this.last = last; }
+Object.assign(Person.prototype, hasFullName);
+// The getter ran ONCE, on hasFullName itself (no first/last there):
+console.log(new Person("Asha", "Rao").fullName);   // "undefined undefined" 😱
+
+// ✅ Fix: copy the property DESCRIPTORS (Chapter 3), so getters stay getters
+function User(first, last) { this.first = first; this.last = last; }
+Object.defineProperties(User.prototype, Object.getOwnPropertyDescriptors(hasFullName));
+console.log(new User("Asha", "Rao").fullName);     // "Asha Rao" ✓</code></pre>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: <code>Object.assign</code> vs descriptors</span><code>Object.assign</code> (and object spread <code>{...obj}</code>) copy <b>values</b>: getters are called, and the copy is always a plain, writable, enumerable property. To copy properties <b>exactly</b> (getters, setters, read-only flags), use <code>Object.defineProperties(target, Object.getOwnPropertyDescriptors(source))</code>.</div>
+
+      <h3 id="inherit-and-mix">Mixing with inheritance</h3>
+      <p>The two tools work well together: use inheritance for the <b>one real IS-A</b> relationship, and mixins for <b>extra abilities</b>.</p>
+
+<pre data-run data-title="inherit-and-mix.js"><code>function Animal(name) { this.name = name; }
+Animal.prototype.eat = function () { return `${this.name} eats`; };
+
+const canFly  = { fly()  { return `${this.name} flies`; } };
+const canSwim = { swim() { return `${this.name} swims`; } };
+
+function Duck(name) { Animal.call(this, name); }        // IS-A Animal
+Duck.prototype = Object.create(Animal.prototype);
+Duck.prototype.constructor = Duck;
+Object.assign(Duck.prototype, canFly, canSwim);          // CAN fly and swim
+
+const d = new Duck("Donald");
+console.log(d.eat(), "|", d.fly(), "|", d.swim());
+console.log(d instanceof Animal);   // true: the real relationship is still checkable</code></pre>
+
+      <div class="callout note"><span class="callout-title">Coming in Chapter 5</span>With classes there's another mixin style: a function that takes a class and returns a new class that extends it, like <code>const Flying = (Base) =&gt; class extends Base { fly() {…} }</code>. You'll see it once you know <code>class</code> and <code>extends</code>.</div>
+
+      <!-- ======================================================
+           10. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">10</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧩 The 4-step recipe</h4>
+<pre><code>function Circle(r, color) {
+  Shape.call(this, color); // 1. super constructor
+  this.r = r;
+}
+// 2. link the prototypes
+Circle.prototype = Object.create(Shape.prototype);
+// 3. reset the constructor
+Circle.prototype.constructor = Circle;
+// 4. THEN add methods
+Circle.prototype.draw = function () {};</code></pre></div>
+        <div class="card"><h4>🔧 The extend() helper</h4>
+<pre><code>function extend(Child, Parent) {
+  Child.prototype = Object.create(
+    Parent.prototype,
+    { constructor: { value: Child,
+        writable: true, configurable: true } });
+  Object.setPrototypeOf(Child, Parent); // statics
+}</code></pre></div>
+        <div class="card"><h4>🚫 Wrong ways to link</h4><ul>
+          <li><code>Child.prototype = Parent.prototype</code> → same object</li>
+          <li><code>Child.prototype = new Parent()</code> → runs Parent, shares its data</li>
+          <li>Adding methods <b>before</b> replacing the prototype → lost</li>
+          <li><code>Parent(x)</code> without <code>.call(this, x)</code> → <code>this</code> is wrong</li>
+        </ul></div>
+        <div class="card"><h4>✏️ Overriding</h4>
+<pre><code>Circle.prototype.describe = function () {
+  const base =
+    Shape.prototype.describe.call(this);
+  return base + " (round)";
+};
+// class: super.describe()</code></pre></div>
+        <div class="card"><h4>🎭 Polymorphism</h4><ul>
+          <li>Same method name, different behavior per object</li>
+          <li>Replaces long <code>if/else</code> on types</li>
+          <li>New kinds = new code, not edited code</li>
+          <li>Duck typing: any object with the method works</li>
+        </ul></div>
+        <div class="card"><h4>🤔 Inherit or compose?</h4><ul>
+          <li>Inherit only if: true IS-A, wants <b>all</b> behavior, 1–2 levels</li>
+          <li>Otherwise compose: HAS-A (parts) or CAN-DO (abilities)</li>
+          <li>Overriding just to throw = wrong hierarchy</li>
+          <li>"Favor composition over inheritance"</li>
+        </ul></div>
+        <div class="card"><h4>🍫 Mixins</h4>
+<pre><code>Object.assign(Proto, canEat, canWalk);
+// copies (snapshot, no link)
+// last one wins on name clash!
+// keep getters:
+Object.defineProperties(Proto,
+  Object.getOwnPropertyDescriptors(mix));</code></pre></div>
+        <div class="card"><h4>🔮 Same thing in Chapter 5</h4><ul>
+          <li><code>extend(C, P)</code> → <code>class C extends P</code></li>
+          <li><code>P.call(this, x)</code> → <code>super(x)</code></li>
+          <li><code>P.prototype.m.call(this)</code> → <code>super.m()</code></li>
+          <li>constructor reset → automatic</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           11. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">11</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Which line correctly makes <code>Circle</code> inherit from <code>Shape</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>Circle.prototype = Shape.prototype</code></button>
+            <button class="opt" data-correct><code>Circle.prototype = Object.create(Shape.prototype)</code></button>
+            <button class="opt"><code>Circle = Object.create(Shape)</code></button>
+            <button class="opt"><code>Circle.prototype.__proto__ = Shape</code></button>
+          </div>
+          <div class="explain"><code>Object.create(Shape.prototype)</code> makes a new object <b>linked</b> to <code>Shape.prototype</code>. The first option makes both names point to the same object, so Circle methods would leak into every Shape.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>Circle.prototype = Object.create(Shape.prototype)</code>, what is <code>new Circle().constructor</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>Circle</code></button>
+            <button class="opt" data-correct><code>Shape</code></button>
+            <button class="opt"><code>Object</code></button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain">The new prototype object has no own <code>constructor</code>, so the lookup continues to <code>Shape.prototype</code> and finds <code>Shape</code>. That's why we reset it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Inside <code>function Circle(r, color) { … }</code>, how do you run the parent constructor on the new circle?</p>
+          <div class="opts">
+            <button class="opt"><code>Shape(color)</code></button>
+            <button class="opt"><code>new Shape(color)</code></button>
+            <button class="opt" data-correct><code>Shape.call(this, color)</code></button>
+            <button class="opt"><code>this.Shape(color)</code></button>
+          </div>
+          <div class="explain"><code>.call(this, …)</code> runs <code>Shape</code> with <code>this</code> = the circle being built. A plain call sets <code>this</code> wrongly, and <code>new Shape</code> builds a <b>different</b> object that is thrown away.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is <code>Circle.prototype = new Shape()</code> a poor way to inherit?</p>
+          <div class="opts">
+            <button class="opt">It's a syntax error</button>
+            <button class="opt">It doesn't create a link at all</button>
+            <button class="opt" data-correct>It runs Shape during setup and puts Shape's instance data on the prototype, shared by all circles</button>
+            <button class="opt">It only works in strict mode</button>
+          </div>
+          <div class="explain">It does create a link, but through a real Shape object. Side effects run early, arguments are missing, and arrays created in the constructor become shared.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>Object.setPrototypeOf(Circle, Shape)</code> add, on top of linking the prototypes?</p>
+          <div class="opts">
+            <button class="opt">Nothing, it's the same as linking the prototypes</button>
+            <button class="opt" data-correct>Static members: <code>Circle.isShape</code> finds <code>Shape.isShape</code></button>
+            <button class="opt">It resets the constructor</button>
+            <button class="opt">It calls the Shape constructor for every circle</button>
+          </div>
+          <div class="explain">It links the <b>constructor functions</b> themselves (chain 1). <code>class extends</code> sets up both chains.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A child overrides <code>describe()</code> but wants the parent's text too. Which call is right?</p>
+          <div class="opts">
+            <button class="opt"><code>Shape.describe()</code></button>
+            <button class="opt"><code>Shape.prototype.describe()</code></button>
+            <button class="opt" data-correct><code>Shape.prototype.describe.call(this)</code></button>
+            <button class="opt"><code>this.describe()</code></button>
+          </div>
+          <div class="explain">The method lives on <code>Shape.prototype</code>, and <code>.call(this)</code> makes it work on the current object. <code>this.describe()</code> would call the child's own version again, forever (stack overflow).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the best example of polymorphism?</p>
+          <div class="opts">
+            <button class="opt">A function with a long <code>switch (shape.type)</code></button>
+            <button class="opt" data-correct><code>shapes.forEach(s =&gt; s.draw())</code>, where each shape draws itself differently</button>
+            <button class="opt">Copying the same method into every object</button>
+            <button class="opt">Checking <code>instanceof</code> before every call</button>
+          </div>
+          <div class="explain">One call, many forms. The caller doesn't know or care which shape it has; each object's prototype chain chooses the right <code>draw</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A <code>Penguin</code> inherits from <code>Bird</code> and overrides <code>fly()</code> to throw an error. What does this tell you?</p>
+          <div class="opts">
+            <button class="opt">It's good overriding</button>
+            <button class="opt">You should add a deeper hierarchy</button>
+            <button class="opt" data-correct>The hierarchy is wrong: the child doesn't want all of the parent's behavior. Use composition.</button>
+            <button class="opt">You should use <code>new Bird()</code> as the prototype</button>
+          </div>
+          <div class="explain">Overriding a method just to turn it off breaks the promise the parent makes. Code that trusts "every bird can fly" will crash. Build birds from abilities instead.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which relationship is best modelled with composition?</p>
+          <div class="opts">
+            <button class="opt"><code>Square</code> and <code>Shape</code></button>
+            <button class="opt"><code>ValidationError</code> and <code>Error</code></button>
+            <button class="opt" data-correct><code>Car</code> and <code>Engine</code></button>
+            <button class="opt"><code>SavingsAccount</code> and <code>BankAccount</code></button>
+          </div>
+          <div class="explain">A car <b>has</b> an engine (HAS-A). The others are real IS-A relationships.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A mixin has a getter <code>get fullName()</code>. What happens with <code>Object.assign(Person.prototype, mixin)</code>?</p>
+          <div class="opts">
+            <button class="opt">The getter is copied and works normally</button>
+            <button class="opt">It throws a TypeError</button>
+            <button class="opt" data-correct>The getter runs once and its result is copied as a plain value</button>
+            <button class="opt">The getter becomes a setter</button>
+          </div>
+          <div class="explain"><code>Object.assign</code> reads values and writes values. To keep a getter, copy descriptors with <code>Object.getOwnPropertyDescriptors</code> and <code>Object.defineProperties</code>.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           12. EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">12</span> Exercise 1: UI Widgets</h2>
+
+      <p>You're building a tiny UI library. A base <code>Widget</code> is ready. Build two children, <code>Button</code> and <code>Select</code>, using <b>everything from Sections 01–06</b>: the link, the constructor reset, the super call, overriding and polymorphism.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>Button(id, label)</code> inherits from <code>Widget</code>. Its <code>render()</code> returns <code>&lt;button id="save"&gt;Save&lt;/button&gt;</code></li>
+          <li><code>Select(id, items)</code> inherits from <code>Widget</code>. It stores a <b>copy</b> of <code>items</code> (default <code>[]</code>)</li>
+          <li><code>Select</code> has <code>addItem(item)</code> and <code>removeItem(item)</code></li>
+          <li>Its <code>render()</code> returns <code>&lt;select id="size"&gt;&lt;option&gt;S&lt;/option&gt;&lt;option&gt;M&lt;/option&gt;&lt;/select&gt;</code></li>
+          <li><code>constructor</code> must be correct, and <code>Object.keys()</code> must not list it</li>
+          <li>Don't change <code>Widget</code> or the tests</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>The 4-step recipe: super call, link, reset, then methods (or write <code>extend</code>)</li>
+          <li><code>id</code> and <code>visible</code> come from <code>Widget.call(this, id)</code></li>
+          <li>Copy an array with <code>[...items]</code></li>
+          <li>Build the options with <code>map</code> and <code>join("")</code></li>
+          <li>You don't need to touch <code>toHTML()</code>: it calls <code>this.render()</code>, and polymorphism picks the right one</li>
+        </ul></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Widget prototype with show, hide, render and toHTML; Button and Select prototypes link to it and override render">
+          <g class="c-purple"><rect class="d-tint" x="280" y="16" width="300" height="86" rx="12"/></g>
+          <text class="d-strong" x="296" y="42">Widget.prototype</text>
+          <text class="d-mono d-small" x="296" y="66">show()   hide()   render()</text>
+          <text class="d-mono d-small" x="296" y="88">toHTML() → visible ? this.render() : ""</text>
+
+          <g class="c-green">
+            <rect class="d-tint" x="60" y="140" width="290" height="74" rx="12"/>
+            <rect class="d-tint" x="510" y="140" width="300" height="74" rx="12"/>
+          </g>
+          <text class="d-strong" x="76" y="166">Button.prototype</text>
+          <text class="d-mono d-small" x="76" y="192">render()  (override)</text>
+          <text class="d-strong" x="526" y="166">Select.prototype</text>
+          <text class="d-mono d-small" x="526" y="192">addItem()  removeItem()  render()</text>
+
+          <path d="M220,138 L330,104" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path d="M640,138 L530,104" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-small d-center" x="430" y="160">each instance owns:</text>
+          <text class="d-mono d-small d-center" x="430" y="180">id, visible (from Widget)</text>
+          <text class="d-mono d-small d-center" x="430" y="200">+ label / items</text>
+        </svg>
+        <figcaption><b>The target design.</b> <code>toHTML()</code> is written once in the parent, and calls whichever <code>render()</code> the object has.</figcaption>
+      </figure>
+
+<pre data-run data-title="ui-widgets-starter.js"><code>// ---------- given: do not change ----------
+function Widget(id) {
+  this.id = id;
+  this.visible = true;
+}
+Widget.prototype.show = function () { this.visible = true; };
+Widget.prototype.hide = function () { this.visible = false; };
+Widget.prototype.render = function () { return `&lt;div id="${this.id}"&gt;&lt;/div&gt;`; };
+Widget.prototype.toHTML = function () { return this.visible ? this.render() : ""; };
+
+// ---------- your code ----------
+// TODO 1: Button(id, label) inherits from Widget, overrides render()
+
+// TODO 2: Select(id, items = []) inherits from Widget,
+//         with addItem(item), removeItem(item) and render()
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =&gt;
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+try {
+  const save = new Button("save", "Save");
+  const sizes = ["S", "M"];
+  const size = new Select("size", sizes);
+  const empty = new Select("empty");
+
+  check("button render", save.toHTML(), '&lt;button id="save"&gt;Save&lt;/button&gt;');
+  check("select render", size.toHTML(), '&lt;select id="size"&gt;&lt;option&gt;S&lt;/option&gt;&lt;option&gt;M&lt;/option&gt;&lt;/select&gt;');
+  check("instanceof Widget", save instanceof Widget &amp;&amp; size instanceof Widget, true);
+  check("constructor reset", save.constructor === Button &amp;&amp; size.constructor === Select, true);
+  check("own keys", Object.keys(save).join(","), "id,visible,label");
+  check("shared show()", save.show === size.show, true);
+
+  size.addItem("L");
+  check("addItem", size.items.join(","), "S,M,L");
+  check("items copied", sizes.length, 2);
+  size.removeItem("M");
+  check("removeItem", size.items.join(","), "S,L");
+  check("own items list", empty.items.length, 0);
+
+  save.hide();
+  check("hidden → empty", save.toHTML(), "");
+  console.log("page:", [new Widget("box"), save, size].map((w) =&gt; w.toHTML()).join(" "));
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="ui-widgets-solution.js"><code>// ---------- given: do not change ----------
+function Widget(id) {
+  this.id = id;
+  this.visible = true;
+}
+Widget.prototype.show = function () { this.visible = true; };
+Widget.prototype.hide = function () { this.visible = false; };
+Widget.prototype.render = function () { return `&lt;div id="${this.id}"&gt;&lt;/div&gt;`; };
+Widget.prototype.toHTML = function () { return this.visible ? this.render() : ""; };
+
+// ---------- solution ----------
+function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true }, // hidden ✓
+  });
+}
+
+function Button(id, label) {
+  Widget.call(this, id);     // super constructor → id, visible
+  this.label = label;
+}
+extend(Button, Widget);      // link + reset, BEFORE adding methods
+Button.prototype.render = function () {
+  return `&lt;button id="${this.id}"&gt;${this.label}&lt;/button&gt;`;
+};
+
+function Select(id, items = []) {
+  Widget.call(this, id);
+  this.items = [...items];   // a copy: the caller's array stays untouched
+}
+extend(Select, Widget);
+Select.prototype.addItem = function (item) { this.items.push(item); };
+Select.prototype.removeItem = function (item) {
+  const index = this.items.indexOf(item);
+  if (index !== -1) this.items.splice(index, 1);
+};
+Select.prototype.render = function () {
+  const options = this.items.map((item) =&gt; `&lt;option&gt;${item}&lt;/option&gt;`).join("");
+  return `&lt;select id="${this.id}"&gt;${options}&lt;/select&gt;`;
+};
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =&gt;
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+try {
+  const save = new Button("save", "Save");
+  const sizes = ["S", "M"];
+  const size = new Select("size", sizes);
+  const empty = new Select("empty");
+
+  check("button render", save.toHTML(), '&lt;button id="save"&gt;Save&lt;/button&gt;');
+  check("select render", size.toHTML(), '&lt;select id="size"&gt;&lt;option&gt;S&lt;/option&gt;&lt;option&gt;M&lt;/option&gt;&lt;/select&gt;');
+  check("instanceof Widget", save instanceof Widget &amp;&amp; size instanceof Widget, true);
+  check("constructor reset", save.constructor === Button &amp;&amp; size.constructor === Select, true);
+  check("own keys", Object.keys(save).join(","), "id,visible,label");
+  check("shared show()", save.show === size.show, true);
+
+  size.addItem("L");
+  check("addItem", size.items.join(","), "S,M,L");
+  check("items copied", sizes.length, 2);
+  size.removeItem("M");
+  check("removeItem", size.items.join(","), "S,L");
+  check("own items list", empty.items.length, 0);
+
+  save.hide();
+  check("hidden → empty", save.toHTML(), "");
+  console.log("page:", [new Widget("box"), save, size].map((w) =&gt; w.toHTML()).join(" "));
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Linking</b> with <code>Object.create</code> and <b>resetting the constructor</b> (hidden, so <code>Object.keys</code> stays clean)</li>
+            <li><b>Super constructor</b>: <code>Widget.call(this, id)</code> gives every child <code>id</code> and <code>visible</code></li>
+            <li><b>Overriding</b>: each child has its own <code>render()</code></li>
+            <li><b>Polymorphism</b>: <code>toHTML()</code> was written once, yet produces three different outputs</li>
+            <li>Data per instance: each <code>Select</code> owns its own copied array (the Chapter 3 shared-array trap, avoided)</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           13. EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">13</span> Exercise 2: Abilities with Mixins</h2>
+
+      <p>Back to the animal problem from Section 07, solved properly this time. <b>Inherit</b> for the real IS-A (every creature is an <code>Animal</code>) and <b>mix in</b> abilities. You'll also write a safe <code>mixin()</code> helper that avoids both pitfalls from Section 09.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>mixin(target, ...sources)</code> copies <b>descriptors</b> (so getters keep working) and throws <code>Name clash: "walk"</code> if the target already <b>owns</b> that key</li>
+          <li><code>Duck(name)</code> is an <code>Animal</code> and can walk, fly and swim</li>
+          <li><code>Penguin(name)</code> is an <code>Animal</code> and can walk and swim (no <code>fly</code> at all)</li>
+          <li><code>abilitiesOf(animal)</code> returns which of <code>"fly"</code>, <code>"swim"</code>, <code>"walk"</code> it can do, sorted</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Loop with <code>Object.entries(Object.getOwnPropertyDescriptors(source))</code></li>
+          <li>Check with <code>Object.hasOwn(target, key)</code>, then <code>Object.defineProperty(target, key, descriptor)</code></li>
+          <li>Link the prototype <b>before</b> mixing in (replacing it later throws the copies away)</li>
+          <li>For <code>abilitiesOf</code>: <code>filter</code> with <code>typeof animal[name] === "function"</code></li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="abilities-starter.js"><code>// ---------- given: do not change ----------
+function Animal(name) { this.name = name; this.depth = 0; }
+Animal.prototype.eat = function () { return `${this.name} eats 🍞`; };
+
+const canWalk = { walk() { return `${this.name} waddles 🚶`; } };
+const canFly  = { fly()  { return `${this.name} flies 🕊️`; } };
+const canSwim = {
+  swim()       { return `${this.name} swims 🏊`; },
+  dive(meters) { this.depth = meters; return `${this.name} dives to ${meters} m 🤿`; },
+  surface()    { this.depth = 0; return `${this.name} is back up`; },
+  get isUnderwater() { return this.depth &gt; 0; },   // a getter: must survive mixing!
+};
+
+// ---------- your code ----------
+// TODO 1: function mixin(target, ...sources) { ... }
+
+// TODO 2: Duck(name): an Animal that can walk, fly and swim
+
+// TODO 3: Penguin(name): an Animal that can walk and swim
+
+// TODO 4: function abilitiesOf(animal) { ... }
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =&gt;
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+try {
+  const donald = new Duck("Donald");
+  const pingu = new Penguin("Pingu");
+
+  check("duck flies", donald.fly(), "Donald flies 🕊️");
+  check("duck eats (inherited)", donald.eat(), "Donald eats 🍞");
+  check("penguin has no fly", typeof pingu.fly, "undefined");
+  check("both are Animals", donald instanceof Animal &amp;&amp; pingu instanceof Animal, true);
+  check("constructors", `${donald.constructor.name},${pingu.constructor.name}`, "Duck,Penguin");
+
+  console.log(pingu.dive(5));
+  check("getter works", pingu.isUnderwater, true);
+  pingu.surface();
+  check("getter is live", pingu.isUnderwater, false);
+  check("shared walk()", Duck.prototype.walk === Penguin.prototype.walk, true);
+
+  check("abilities duck", abilitiesOf(donald).join(","), "fly,swim,walk");
+  check("abilities penguin", abilitiesOf(pingu).join(","), "swim,walk");
+
+  let message = "no error";
+  try { mixin(Duck.prototype, canWalk); } catch (e) { message = e.message; }
+  check("clash detected", message, 'Name clash: "walk"');
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="abilities-solution.js"><code>// ---------- given: do not change ----------
+function Animal(name) { this.name = name; this.depth = 0; }
+Animal.prototype.eat = function () { return `${this.name} eats 🍞`; };
+
+const canWalk = { walk() { return `${this.name} waddles 🚶`; } };
+const canFly  = { fly()  { return `${this.name} flies 🕊️`; } };
+const canSwim = {
+  swim()       { return `${this.name} swims 🏊`; },
+  dive(meters) { this.depth = meters; return `${this.name} dives to ${meters} m 🤿`; },
+  surface()    { this.depth = 0; return `${this.name} is back up`; },
+  get isUnderwater() { return this.depth &gt; 0; },   // a getter: must survive mixing!
+};
+
+// ---------- solution ----------
+function mixin(target, ...sources) {
+  for (const source of sources) {
+    const descriptors = Object.getOwnPropertyDescriptors(source);
+    for (const [key, descriptor] of Object.entries(descriptors)) {
+      if (Object.hasOwn(target, key)) throw new Error(`Name clash: "${key}"`);
+      Object.defineProperty(target, key, descriptor);   // getters stay getters ✓
+    }
+  }
+  return target;
+}
+
+function extend(Child, Parent) {
+  Child.prototype = Object.create(Parent.prototype, {
+    constructor: { value: Child, writable: true, configurable: true },
+  });
+}
+
+function Duck(name) { Animal.call(this, name); }   // IS-A Animal
+extend(Duck, Animal);                               // link first...
+mixin(Duck.prototype, canWalk, canFly, canSwim);    // ...then CAN-DO abilities
+
+function Penguin(name) { Animal.call(this, name); }
+extend(Penguin, Animal);
+mixin(Penguin.prototype, canWalk, canSwim);         // simply no canFly 🐧
+
+function abilitiesOf(animal) {
+  return ["fly", "swim", "walk"].filter((name) =&gt; typeof animal[name] === "function");
+}
+
+// ---------------- tests ----------------
+const check = (label, actual, expected) =&gt;
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+try {
+  const donald = new Duck("Donald");
+  const pingu = new Penguin("Pingu");
+
+  check("duck flies", donald.fly(), "Donald flies 🕊️");
+  check("duck eats (inherited)", donald.eat(), "Donald eats 🍞");
+  check("penguin has no fly", typeof pingu.fly, "undefined");
+  check("both are Animals", donald instanceof Animal &amp;&amp; pingu instanceof Animal, true);
+  check("constructors", `${donald.constructor.name},${pingu.constructor.name}`, "Duck,Penguin");
+
+  console.log(pingu.dive(5));
+  check("getter works", pingu.isUnderwater, true);
+  pingu.surface();
+  check("getter is live", pingu.isUnderwater, false);
+  check("shared walk()", Duck.prototype.walk === Penguin.prototype.walk, true);
+
+  check("abilities duck", abilitiesOf(donald).join(","), "fly,swim,walk");
+  check("abilities penguin", abilitiesOf(pingu).join(","), "swim,walk");
+
+  let message = "no error";
+  try { mixin(Duck.prototype, canWalk); } catch (e) { message = e.message; }
+  check("clash detected", message, 'Name clash: "walk"');
+} catch (e) {
+  console.error("Test failed:", e.message);
+}</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Inheritance</b> for the one real IS-A relationship (<code>eat</code> and <code>instanceof Animal</code>)</li>
+            <li><b>Mixins</b> for abilities, shared on each prototype</li>
+            <li><b>Property descriptors</b> to copy getters correctly</li>
+            <li><b>Defensive code</b>: name clashes fail loudly instead of silently</li>
+            <li><b>Duck typing</b>: <code>abilitiesOf</code> checks what an object can do, not what it is</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">Looking ahead</span>All of this took many lines of careful setup. In Chapter 5, <code>class Duck extends Animal</code> plus <code>super(name)</code> replaces the whole <code>extend</code> + <code>Animal.call</code> dance, and you'll finally get truly private <code>#fields</code>.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and both exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

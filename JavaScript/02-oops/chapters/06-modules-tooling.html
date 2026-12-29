@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6. Modules &amp; Tooling — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch6">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--orange)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 6 — Modules &amp; Tooling</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 06</span>
+      <h1 style="border:0;margin-top:8px">Modules &amp; Tooling</h1>
+      <p class="lead">So far, every example lived in <b>one file</b>. Real programs have hundreds of classes. In this chapter you learn how to split code into <b>modules</b>: small files that <b>hide</b> their inside parts and <b>share</b> only what they choose. Then you meet the <b>tools</b> (npm, Babel, Webpack, Vite) that turn many module files into fast code for the browser.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2.5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 30+ runnable examples</span>
+        <span class="pill">🗂️ multi-file playgrounds</span>
+        <span class="pill">🗺️ 16 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Why one big file (or many <code>&lt;script&gt;</code> tags) causes bugs</li>
+            <li><b>CommonJS</b>: <code>require</code>, <code>module.exports</code>, and the hidden <b>wrapper function</b></li>
+            <li><b>ES Modules</b>: <code>import</code> / <code>export</code>, default vs named, re-exports</li>
+            <li>How ES modules really load: <b>live bindings</b>, "runs once", the 3 phases</li>
+            <li>How to organize <b>classes</b> in files, and keep things private with modules</li>
+            <li><code>import()</code>, top-level <code>await</code>, ESM in <b>Node.js</b></li>
+            <li>What npm, Babel, Webpack and Vite do, and when you need each one</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on earlier chapters</h4>
+          <ul>
+            <li>Closures and the IIFE (Ch 2): the first "modules" were just functions</li>
+            <li>Private data with closures and WeakMaps (Ch 2, Ch 5)</li>
+            <li>Classes, <code>extends</code> and the TDZ (Ch 5)</li>
+            <li>Abstract classes with <code>new.target</code> (Ch 5)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Chapter 5 promised: "each class usually lives in its own file, and <code>import</code> takes care of the order". This chapter shows how. 🙂</p>
+        </div>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">New in this chapter: multi-file playgrounds</span>Some code boxes now have <b>tabs</b>, one per file. Click a tab to read a file. Press <b>▶ Run</b> to run the file marked with <span style="color:var(--accent-ink)">▶</span>. The ES module boxes run as <b>real</b> ES modules inside your browser, so what you see is exactly how modules behave. You can still <b>✎ Edit</b> any file and run again.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 300" role="img" aria-label="One big file becomes a group of small module files connected by import arrows">
+          <g class="c-red"><rect class="d-tint" x="20" y="30" width="230" height="240" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">app.js  (2,000 lines)</text>
+          <text class="d-mono d-small" x="38" y="88">class Shape {…}</text>
+          <text class="d-mono d-small" x="38" y="110">class Circle {…}</text>
+          <text class="d-mono d-small" x="38" y="132">class Square {…}</text>
+          <text class="d-mono d-small" x="38" y="154">function format() {…}</text>
+          <text class="d-mono d-small" x="38" y="176">let count = 0;  // who owns it?</text>
+          <text class="d-mono d-small" x="38" y="198">…</text>
+          <text class="d-muted d-small" x="38" y="250">everything can touch everything</text>
+
+          <path d="M262,150 L326,150" style="stroke:var(--accent-ink);stroke-width:3;fill:none;marker-end:url(#arrow-accent)"/>
+          <text class="d-muted d-small d-center" x="294" y="138">split</text>
+
+          <g class="c-blue"><rect class="d-tint" x="360" y="120" width="140" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="145">main.js</text>
+          <text class="d-mono d-small d-center" x="430" y="165">the start</text>
+
+          <g class="c-purple"><rect class="d-tint" x="560" y="30" width="140" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="630" y="55">circle.js</text>
+          <text class="d-mono d-small d-center" x="630" y="75">export Circle</text>
+          <g class="c-purple"><rect class="d-tint" x="560" y="210" width="140" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="630" y="235">square.js</text>
+          <text class="d-mono d-small d-center" x="630" y="255">export Square</text>
+          <g class="c-green"><rect class="d-tint" x="740" y="120" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="800" y="145">shape.js</text>
+          <text class="d-mono d-small d-center" x="800" y="165">export Shape</text>
+          <g class="c-orange"><rect class="d-tint" x="360" y="232" width="140" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="257">format.js</text>
+          <text class="d-mono d-small d-center" x="430" y="277">export format</text>
+
+          <path class="d-line d-arrow" d="M502,136 L556,72"/>
+          <path class="d-line d-arrow" d="M502,160 L556,226"/>
+          <path class="d-line d-arrow" d="M430,178 L430,228"/>
+          <path class="d-line d-arrow" d="M702,72 L760,118"/>
+          <path class="d-line d-arrow" d="M702,226 L760,178"/>
+          <text class="d-muted d-small" x="560" y="120">arrows = "imports"</text>
+        </svg>
+        <figcaption><b>The big idea of this chapter.</b> A module is one file with its own private space. It <b>exports</b> a few things and <b>imports</b> what it needs. The arrows form a <b>module graph</b>, and tools can read that graph to build your app.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. WHY MODULES
+           ====================================================== -->
+      <h2 id="why-modules"><span class="sec-num">01</span> Why Modules?</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>module</b> is a file of code that has its <b>own private space</b>. Variables made inside it stay inside it. The file decides what to share (<b>export</b>), and other files ask for what they need (<b>import</b>). Think of a module as a box with a small window: you only see what the box shows you.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a kitchen vs a restaurant</span>One big file is like a home kitchen where everyone cooks at the same time. Someone uses your pan, moves your salt, and eats your dish. A restaurant has <b>stations</b>: the baker, the grill, the salad station. Each station has its own tools and gives the others only the <b>finished plate</b>. Modules are stations.</div>
+
+      <p>Before modules, browsers had one way to use many files: many <code>&lt;script&gt;</code> tags. It looks fine, but all the files share <b>one global space</b>. That causes three problems:</p>
+
+<pre data-lang="html" data-title="index.html (the old way)"><code>&lt;script src="shapes.js"&gt;&lt;/script&gt;    &lt;!-- defines: count, Circle --&gt;
+&lt;script src="cart.js"&gt;&lt;/script&gt;      &lt;!-- also defines: count 💥 --&gt;
+&lt;script src="app.js"&gt;&lt;/script&gt;       &lt;!-- uses Circle: must come AFTER shapes.js --&gt;</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="Three script files all put their variables into the same global object, where names clash">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="46">shapes.js</text>
+          <text class="d-mono d-small d-center" x="120" y="68">var count = 3</text>
+          <g class="c-orange"><rect class="d-tint" x="330" y="20" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="46">cart.js</text>
+          <text class="d-mono d-small d-center" x="430" y="68">var count = 0</text>
+          <g class="c-green"><rect class="d-tint" x="640" y="20" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="740" y="46">app.js</text>
+          <text class="d-mono d-small d-center" x="740" y="68">print(count)  → ??</text>
+
+          <g class="c-red"><rect class="d-tint" x="170" y="140" width="520" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="430" y="168">ONE shared global space (window)</text>
+          <text class="d-mono d-small d-center" x="430" y="196">count: 0   ← cart.js overwrote shapes.js 💥</text>
+
+          <path d="M120,82 L300,138" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M430,82 L430,136" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M740,82 L560,138" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+        </svg>
+        <figcaption><b>Everyone writes on the same whiteboard.</b> With plain scripts, top-level variables from every file land in one shared global space.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Problem</th><th>What goes wrong</th><th>How modules fix it</th></tr>
+          <tr><td>1. Name clashes</td><td>Two files both make <code>count</code>; the last one wins and the first file breaks.</td><td>Each module has its <b>own</b> scope. Two modules can both have <code>count</code>.</td></tr>
+          <tr><td>2. Hidden order rules</td><td><code>app.js</code> must load <b>after</b> <code>shapes.js</code>, but nothing says so. Move one tag and it breaks.</td><td>Each file <b>says</b> what it needs with <code>import</code>. The order is worked out for you.</td></tr>
+          <tr><td>3. No privacy</td><td>Any file can change any other file's variables.</td><td>Only <b>exported</b> things can be seen. The rest is private.</td></tr>
+        </table>
+      </div>
+
+      <p>Let's see problem 1 happen. Each "file" below is a normal script, so they all share one space:</p>
+
+<pre data-run data-title="global-clash.js"><code>// Pretend these are 3 separate &lt;script&gt; files sharing one global space.
+// ---- shapes.js ----
+var count = 3;                         // "how many shapes"
+function describeShapes() { return `${count} shapes`; }
+
+// ---- cart.js (written by someone else) ----
+var count = 0;                         // "how many items in the cart" 💥 same name!
+
+// ---- app.js ----
+console.log(describeShapes());         // "0 shapes": cart.js broke shapes.js
+// No error, no warning. Just a wrong answer. These bugs are very hard to find.</code></pre>
+
+      <h3 id="module-benefits">What a module gives you</h3>
+      <ol class="steps">
+        <li><strong>Its own scope</strong>Top-level variables belong to the file, not to the whole page. No more clashes.</li>
+        <li><strong>Clear sharing</strong><code>export</code> is the file's <b>public API</b>. Everything else is private, like the <code>#fields</code> of a class, but for a whole file.</li>
+        <li><strong>Clear needs</strong><code>import</code> lines at the top say what the file depends on. You can read a file's needs in 5 seconds.</li>
+        <li><strong>Reuse</strong>A good module (a date helper, a <code>Stack</code> class) can be used in many projects, or shared on npm.</li>
+        <li><strong>Tools can help</strong>Because imports are written in a fixed way, tools can see the whole module graph and remove code you never use.</li>
+      </ol>
+
+      <div class="callout note"><span class="callout-title">Modules and OOP are good friends</span>OOP is about <b>encapsulation</b>: hide the details, show a small public API. A class does it for one kind of object. A module does it for a whole <b>file</b>: a class, plus its helpers, constants and private data. Good apps use both.</div>
+
+      <!-- ======================================================
+           2. HISTORY
+           ====================================================== -->
+      <h2 id="module-history"><span class="sec-num">02</span> A Short History: IIFE → CommonJS → AMD → ESM <span class="badge new">new</span></h2>
+
+      <p>JavaScript was made in 1995 for tiny scripts, so it had <b>no modules</b> for 20 years. Developers invented their own. You will still meet all of these in real code, so it helps to know them by sight.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 230" role="img" aria-label="Timeline: IIFE module pattern before 2009, CommonJS 2009, AMD 2011, UMD, ES Modules 2015, native in browsers 2018 and Node 2019">
+          <path class="d-line" d="M30,110 L850,110"/>
+          <g class="c-yellow"><circle class="d-tint" cx="90" cy="110" r="12"/></g>
+          <g class="c-orange"><circle class="d-tint" cx="250" cy="110" r="12"/></g>
+          <g class="c-pink"><circle class="d-tint" cx="410" cy="110" r="12"/></g>
+          <g class="c-green"><circle class="d-tint" cx="590" cy="110" r="12"/></g>
+          <g class="c-blue"><circle class="d-tint" cx="770" cy="110" r="12"/></g>
+
+          <text class="d-strong d-center" x="90" y="70">IIFE pattern</text>
+          <text class="d-mono d-small d-center" x="90" y="92">early 2000s</text>
+          <text class="d-muted d-small d-center" x="90" y="146">a function that</text>
+          <text class="d-muted d-small d-center" x="90" y="164">hides variables</text>
+
+          <text class="d-strong d-center" x="250" y="70">CommonJS</text>
+          <text class="d-mono d-small d-center" x="250" y="92">2009 · Node.js</text>
+          <text class="d-muted d-small d-center" x="250" y="146">require()</text>
+          <text class="d-muted d-small d-center" x="250" y="164">module.exports</text>
+
+          <text class="d-strong d-center" x="410" y="70">AMD / UMD</text>
+          <text class="d-mono d-small d-center" x="410" y="92">2011 · browsers</text>
+          <text class="d-muted d-small d-center" x="410" y="146">define([…], fn)</text>
+          <text class="d-muted d-small d-center" x="410" y="164">mostly gone now</text>
+
+          <text class="d-strong d-center" x="590" y="70">ES Modules</text>
+          <text class="d-mono d-small d-center" x="590" y="92">2015 · ES6 spec</text>
+          <text class="d-muted d-small d-center" x="590" y="146">import / export</text>
+          <text class="d-muted d-small d-center" x="590" y="164">part of the language</text>
+
+          <text class="d-strong d-center" x="770" y="70">Native everywhere</text>
+          <text class="d-mono d-small d-center" x="770" y="92">2018 browsers · 2019 Node</text>
+          <text class="d-muted d-small d-center" x="770" y="146">the standard today ✓</text>
+          <text class="d-muted d-small d-center" x="440" y="210">Today: write ES Modules. Read CommonJS (lots of Node code still uses it). Recognize the rest.</text>
+        </svg>
+        <figcaption><b>20 years in one line.</b> Each step fixed a problem of the step before it.</figcaption>
+      </figure>
+
+      <h3 id="iife-pattern">Step 1: the IIFE "module pattern"</h3>
+      <p>You met the <b>IIFE</b> (Immediately Invoked Function Expression) and closures in Chapter 2. A function has its own scope, so people wrapped each file in a function that runs at once, and <b>returned</b> only the public parts. This is called the <b>module pattern</b> (or the "revealing module pattern"):</p>
+
+<pre data-run data-title="iife-module-pattern.js"><code>// ---- counter.js, written the 2005 way ----
+var CounterModule = (function () {
+  // private: nobody outside this function can see these
+  var count = 0;
+  function log(msg) { return `[counter] ${msg}`; }
+
+  // public: only what we return
+  return {
+    increment() { count++; return log(`now ${count}`); },
+    get value() { return count; },
+  };
+})();                                  // () at the end: run it right now
+
+console.log(CounterModule.increment()); // [counter] now 1
+console.log(CounterModule.value);       // 1
+console.log(CounterModule.count);       // undefined: private ✓
+console.log(typeof log);                // "undefined": the helper is hidden too</code></pre>
+
+      <p>This solved privacy, but <b>not</b> the other problems. <code>CounterModule</code> itself is still a global name, and you still had to order the <code>&lt;script&gt;</code> tags by hand.</p>
+
+      <h3 id="amd-umd">AMD and UMD (just so you recognize them)</h3>
+      <p><b>AMD</b> (Asynchronous Module Definition, used by a tool called RequireJS) loaded files in the browser one by one. <b>UMD</b> (Universal Module Definition) was a wrapper that worked as AMD, CommonJS <b>or</b> a global, so one library file could run anywhere. You'll see them in old libraries and inside some <code>dist/</code> folders:</p>
+
+<pre data-title="amd-example.js (don't write this today)"><code>// AMD: "I need jquery and ./shape, then run my function with them"
+define(["jquery", "./shape"], function ($, Shape) {
+  class Circle extends Shape {}
+  return Circle;                       // the module's export
+});</code></pre>
+
+      <div class="callout tip"><span class="callout-title">What you actually need to know</span>Write <b>ES Modules</b> (Sections 04–05). Be able to <b>read</b> CommonJS (Section 03), because a lot of Node.js code and config files still use it. For IIFE, AMD and UMD, just recognize them when you see them.</div>
+
+      <!-- ======================================================
+           3. COMMONJS
+           ====================================================== -->
+      <h2 id="commonjs"><span class="sec-num">03</span> CommonJS Modules</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>CommonJS</b> (often written <b>CJS</b>) is the module system Node.js was built with. A file shares things by putting them on <code>module.exports</code>. Another file gets them by calling <code>require("./file")</code>. It's simple: <code>require</code> is just a function that runs the file and gives you back its <code>module.exports</code> object.</p>
+      </div>
+
+      <p>Here is a real CommonJS project with two files. This box runs the files with a small Node-style loader (you'll build one yourself in Exercise 2):</p>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="circle.js"><code>// circle.js: one class + one private helper
+const PI = Math.PI;                         // private: not exported
+
+function round(n) {                         // private helper
+  return Math.round(n * 100) / 100;
+}
+
+class Circle {
+  constructor(radius) { this.radius = radius; }
+  get area() { return round(PI * this.radius ** 2); }
+}
+
+module.exports = Circle;                    // share ONE thing: the class</code></pre>
+<pre data-file="math.js"><code>// math.js: share MANY things by adding properties
+exports.add = (a, b) =&gt; a + b;
+exports.double = (n) =&gt; n * 2;
+exports.VERSION = "1.0";</code></pre>
+<pre data-file="main.js"><code>// main.js: the entry file
+const Circle = require("./circle");         // ".js" can be left out in CommonJS
+const { add, double } = require("./math");  // destructuring picks what you need
+
+const c = new Circle(2);
+console.log(c.area);                        // 12.57
+console.log(add(2, 3), double(21));         // 5 42
+
+const math = require("./math");             // you can also keep the whole object
+console.log(math);                          // { add: ƒ, double: ƒ, VERSION: '1.0' }
+console.log(typeof PI, typeof round);       // undefined undefined: private ✓</code></pre>
+</div>
+
+      <h3 id="cjs-wrapper">The secret: every file is wrapped in a function</h3>
+      <p>Where do <code>require</code>, <code>module</code> and <code>exports</code> come from? You never created them. Before Node runs your file, it puts your code <b>inside a function</b>, like this:</p>
+
+<pre data-title="what Node really runs"><code>(function (exports, require, module, __filename, __dirname) {
+  // ...your whole file goes here...
+});</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Node wraps your file in a function and passes in exports, require, module, __filename and __dirname; at the end require returns module.exports">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="560" height="220" rx="14"/></g>
+          <text class="d-mono" x="40" y="50">function (exports, require, module, __filename, __dirname) {</text>
+          <g class="c-blue"><rect class="d-tint" x="60" y="70" width="480" height="120" rx="10"/></g>
+          <text class="d-strong" x="78" y="96">your file: circle.js</text>
+          <text class="d-mono d-small" x="78" y="122">const PI = Math.PI;   ← local to this function</text>
+          <text class="d-mono d-small" x="78" y="146">class Circle {…}</text>
+          <text class="d-mono d-small" x="78" y="170">module.exports = Circle;</text>
+          <text class="d-mono" x="40" y="222">}</text>
+
+          <g class="c-green"><rect class="d-tint" x="640" y="90" width="200" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="740" y="118">require("./circle")</text>
+          <text class="d-mono d-small d-center" x="740" y="146">returns module.exports</text>
+          <path d="M542,160 L636,140" style="stroke:var(--green);stroke-width:2.4;fill:none;marker-end:url(#arrow-green)"/>
+        </svg>
+        <figcaption><b>Modules from a plain old function.</b> Because your code is inside a function, its variables are local (that's the privacy). It's the IIFE idea from Section 02, done for you by Node.</figcaption>
+      </figure>
+
+      <p>You can prove the wrapper exists. Each of these lines only works because your file is a function body:</p>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="main.js"><code>console.log(typeof require, typeof module, typeof exports); // function object object
+console.log(__filename);                // /project/main.js
+console.log(__dirname);                 // /project
+console.log(this === module.exports);   // true: "this" at the top of a CJS file
+console.log(arguments.length);          // 6 here (5 in real Node): a FUNCTION's arguments!</code></pre>
+</div>
+
+      <div class="callout note"><span class="callout-title">Why 6 and not 5?</span>Our playground loader passes one extra argument: the fake <code>console</code> that prints into this page. Real Node passes exactly 5. The fact that <code>arguments</code> exists at all is the proof: only functions have <code>arguments</code>.</div>
+
+      <h3 id="exports-vs-module-exports"><code>module.exports</code> vs <code>exports</code>: the #1 CommonJS bug</h3>
+      <p>At the start, <code>exports</code> is just a <b>shortcut</b> variable that points to the <b>same object</b> as <code>module.exports</code>. But <code>require</code> always returns <code>module.exports</code>. So:</p>
+      <ul>
+        <li><b>Adding</b> properties to <code>exports</code> works (<code>exports.add = …</code>), because it's the same object.</li>
+        <li><b>Replacing</b> <code>exports</code> (<code>exports = …</code>) does <b>nothing</b>. You only moved the shortcut. <code>module.exports</code> is still the old, empty object.</li>
+      </ul>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="Before: exports and module.exports point to the same object. After exports = something: exports points to a new object, module.exports still points to the old empty object, and require returns the empty one">
+          <text class="d-strong" x="20" y="28">At the start</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="150" height="40" rx="8"/><rect class="d-tint" x="20" y="100" width="150" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="95" y="69">module.exports</text>
+          <text class="d-mono d-center" x="95" y="125">exports</text>
+          <g class="c-green"><rect class="d-tint" x="260" y="70" width="130" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="325" y="100">{ }</text>
+          <path class="d-line d-arrow" d="M172,64 L256,88"/>
+          <path class="d-line d-arrow" d="M172,120 L256,104"/>
+          <text class="d-muted d-small" x="20" y="170">exports.add = … → adds to the SAME object ✓</text>
+
+          <text class="d-strong" x="460" y="28">After  exports = { add }</text>
+          <g class="c-blue"><rect class="d-tint" x="460" y="44" width="150" height="40" rx="8"/><rect class="d-tint" x="460" y="140" width="150" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="535" y="69">module.exports</text>
+          <text class="d-mono d-center" x="535" y="165">exports</text>
+          <g class="c-green"><rect class="d-tint" x="700" y="40" width="140" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="770" y="70">{ }  ← returned</text>
+          <g class="c-red"><rect class="d-tint" x="700" y="136" width="140" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="770" y="166">{ add } lost 😢</text>
+          <path class="d-line d-arrow" d="M612,64 L696,64"/>
+          <path d="M612,160 L696,160" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <text class="d-muted d-small" x="460" y="220">require() returns module.exports, which is still empty.</text>
+        </svg>
+        <figcaption><b>Two arrows to one box.</b> Reassigning <code>exports</code> moves only one arrow. It's the same "variables point to objects" idea from Chapter 2.</figcaption>
+      </figure>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="broken.js"><code>// ❌ replaces the SHORTCUT only
+exports = {
+  add: (a, b) =&gt; a + b,
+};</code></pre>
+<pre data-file="fixed.js"><code>// ✅ replace the REAL object
+module.exports = {
+  add: (a, b) =&gt; a + b,
+};</code></pre>
+<pre data-file="main.js"><code>console.log(require("./broken")); // {}  : the add function is lost
+console.log(require("./fixed"));  // { add: ƒ }</code></pre>
+</div>
+
+      <div class="callout tip"><span class="callout-title">Simple rule</span>Use <code>exports.name = …</code> to add many things, <b>or</b> <code>module.exports = …</code> to share one thing (a class, a function, an object). Never write <code>exports = …</code>. Never mix both styles in one file.</div>
+
+      <h3 id="cjs-cache"><code>require</code> runs a file only once (the cache)</h3>
+      <p>The first <code>require("./x")</code> runs the file and <b>saves</b> its <code>module.exports</code> in a cache. Every later <code>require("./x")</code>, from any file, gets the <b>same saved object</b> without running the file again. This makes every module a natural <b>singleton</b> (only one copy exists):</p>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="config.js"><code>console.log("⚙️ config.js is running");   // printed only ONCE
+
+module.exports = {
+  theme: "dark",
+  loadedAt: Math.random(),
+};</code></pre>
+<pre data-file="header.js"><code>const config = require("./config");
+module.exports = () =&gt; `header uses ${config.theme} theme`;</code></pre>
+<pre data-file="main.js"><code>const config = require("./config");      // 1st time: runs config.js
+const header = require("./header");      // header.js requires config again → cached
+
+console.log(header());                   // header uses dark theme
+config.theme = "light";                  // change it here...
+console.log(header());                   // ...and header.js sees it: SAME object
+console.log(require("./config") === config); // true
+console.log(Object.keys(require.cache)); // [ 'main.js', 'config.js', 'header.js' ] (Node shows full paths)</code></pre>
+</div>
+
+      <h3 id="cjs-copies">CommonJS gives you a <b>copy</b> of simple values</h3>
+      <p><code>require</code> returns an object, and you usually take values out of it with destructuring. For numbers, strings and booleans, that makes a <b>copy</b> at that moment. If the module changes its own variable later, your copy does <b>not</b> update. Remember this, because ES modules work differently (Section 05):</p>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="counter.js"><code>let count = 0;
+
+module.exports = {
+  count,                                 // a COPY of 0, taken right now
+  increment() { count++; },
+  getCount() { return count; },          // a function always reads the real variable
+};</code></pre>
+<pre data-file="main.js"><code>const { count, increment, getCount } = require("./counter");
+
+increment();
+increment();
+console.log(count);                      // 0  : a snapshot from when the file ran 📸
+console.log(getCount());                 // 2  : the real value
+console.log(require("./counter").count); // 0  : the exported property never changed</code></pre>
+</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>require("./x")</code> runs <code>x.js</code> once, then returns its <code>module.exports</code> from a cache.</li>
+          <li>Node wraps each file in a function: that's where <code>require</code>, <code>module</code>, <code>exports</code>, <code>__dirname</code> come from.</li>
+          <li><code>exports</code> is a shortcut to <code>module.exports</code>. Add to it, never reassign it.</li>
+          <li><code>require</code> is a normal function call: <b>synchronous</b>, and it can go anywhere (inside an <code>if</code>, with a variable name).</li>
+          <li>Destructured values are <b>copies</b>: they don't follow later changes.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. ES MODULES
+           ====================================================== -->
+      <h2 id="es-modules"><span class="sec-num">04</span> ES Modules</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>ES Modules</b> (<b>ESM</b>) are the module system that is <b>built into the JavaScript language</b> (since ES6, 2015). You write <code>export</code> in front of things you want to share, and <code>import … from "./file.js"</code> to use them. It works the same way in browsers, Node.js, Deno and Bun. This is the one to use for new code.</p>
+      </div>
+
+      <p>Same project as before, now as ES modules. Press <b>▶ Run</b>, then click through the tabs:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="math.js"><code>// math.js: NAMED exports. Put "export" in front of each thing to share.
+export const VERSION = "1.0";
+
+export function add(a, b) {
+  return a + b;
+}
+
+export const double = (n) =&gt; n * 2;
+
+function secret() { return "🤫"; }     // no "export": private to this file</code></pre>
+<pre data-file="circle.js"><code>// circle.js: a DEFAULT export. "The main thing this file gives you."
+const PI = Math.PI;                    // private
+
+export default class Circle {
+  constructor(radius) { this.radius = radius; }
+  get area() { return Math.round(PI * this.radius ** 2 * 100) / 100; }
+}</code></pre>
+<pre data-file="main.js"><code>// main.js: imports go at the top
+import Circle from "./circle.js";          // default import: NO braces, you pick the name
+import { add, double, VERSION } from "./math.js"; // named imports: braces, exact names
+
+console.log(new Circle(2).area);           // 12.57
+console.log(add(2, 3), double(21), VERSION); // 5 42 1.0
+console.log(typeof secret, typeof PI);     // undefined undefined: private ✓</code></pre>
+</div>
+
+      <h3 id="named-vs-default">Named exports vs default export</h3>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="A module can have many named exports, each with a fixed name, and at most one default export whose name the importer chooses">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="330" height="220" rx="14"/></g>
+          <text class="d-strong" x="38" y="48">shapes.js  (the module)</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="38" y="64" width="140" height="40" rx="8"/>
+            <rect class="d-tint" x="38" y="112" width="140" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-center" x="108" y="89">Square</text>
+          <text class="d-mono d-center" x="108" y="137">PI2</text>
+          <text class="d-muted d-small" x="190" y="104">named exports:</text>
+          <text class="d-muted d-small" x="190" y="122">many allowed,</text>
+          <text class="d-muted d-small" x="190" y="140">fixed names</text>
+          <g class="c-orange"><rect class="d-tint" x="38" y="172" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="108" y="199">default</text>
+          <text class="d-muted d-small" x="190" y="192">default export:</text>
+          <text class="d-muted d-small" x="190" y="210">at most ONE</text>
+
+          <text class="d-mono d-small" x="420" y="70">import { Square, PI2 } from "./shapes.js"</text>
+          <text class="d-muted d-small" x="420" y="92">→ braces + the EXACT names</text>
+          <text class="d-mono d-small" x="420" y="134">import { Square as Box } from "./shapes.js"</text>
+          <text class="d-muted d-small" x="420" y="156">→ rename while importing with "as"</text>
+          <text class="d-mono d-small" x="420" y="198">import Circle from "./shapes.js"</text>
+          <text class="d-muted d-small" x="420" y="220">→ no braces; any name you like gets the default</text>
+          <path class="d-line d-arrow" d="M180,84 L410,66"/>
+          <path class="d-line d-arrow" d="M180,194 L410,194"/>
+        </svg>
+        <figcaption><b>Two kinds of exports.</b> Named exports are like labelled jars on a shelf: you ask for them by label. The default export is "the main jar": you can call it anything.</figcaption>
+      </figure>
+
+      <p>Every way to <b>export</b>, in one file:</p>
+
+<pre data-title="all-export-forms.js"><code>// 1. In front of a declaration
+export const PI2 = Math.PI * 2;
+export function area(r) { return Math.PI * r * r; }
+export class Square {}
+
+// 2. A list at the bottom (many people like this: the API is in ONE place)
+const RED = "#f00";
+function paint() {}
+export { RED, paint };
+export { paint as draw };        // export under a different name
+
+// 3. One default export (a class, a function, or any value)
+export default class Circle {}
+// or: export default function () {}
+// or: export default { RED, paint };    ← a value; no name needed</code></pre>
+
+      <p>Every way to <b>import</b>:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="shapes.js"><code>export const PI2 = Math.PI * 2;
+export class Square {
+  constructor(size) { this.size = size; }
+}
+export default class Circle {
+  constructor(radius) { this.radius = radius; }
+}</code></pre>
+<pre data-file="main.js"><code>import Circle from "./shapes.js";                 // 1. the default export
+import { Square, PI2 } from "./shapes.js";        // 2. named exports
+import { Square as Box } from "./shapes.js";     // 3. rename with "as"
+import Round, { Square as Sq } from "./shapes.js"; // 4. default + named together
+import * as shapes from "./shapes.js";            // 5. EVERYTHING as one object
+
+console.log(new Circle(1), new Square(2));
+console.log(Box === Square, Sq === Square, Round === Circle); // true true true
+console.log(Object.keys(shapes));   // [ 'PI2', 'Square', 'default' ]
+console.log(shapes.default === Circle); // the default export is just named "default"
+
+// The namespace object is READ-ONLY:
+try {
+  shapes.PI2 = 3;
+} catch (e) {
+  console.log(e.name + ":", e.message);
+}</code></pre>
+</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: what IS a default export?</span>It's a normal named export whose name is <code>default</code>. That's all. <code>import Circle from "./x.js"</code> is short for <code>import { default as Circle } from "./x.js"</code>. You can see it in the output above: <code>shapes.default</code>.</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Named export</th><th>Default export</th></tr>
+          <tr><td>How many per file</td><td>As many as you want</td><td>Zero or one</td></tr>
+          <tr><td>Import syntax</td><td><code>import { Circle } from …</code></td><td><code>import Circle from …</code></td></tr>
+          <tr><td>Name when importing</td><td>Must match (or rename with <code>as</code>)</td><td>Any name. Easy to be inconsistent</td></tr>
+          <tr><td>Editor auto-import &amp; "rename everywhere"</td><td>✅ Works well</td><td>⚠️ Weaker</td></tr>
+          <tr><td>Typo in the name</td><td>✅ Error at load time</td><td>❌ No error: any name is "valid"</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Which should you use?</span>Many teams prefer <b>named exports</b> everywhere: names stay the same across the whole project, and tools help you more. Use a <b>default</b> export when a file has one obvious main thing and your framework expects it (for example, a page component in some React frameworks). Either way, <b>be consistent</b>.</div>
+
+      <h3 id="esm-rules">Six rules that make ES modules different from scripts</h3>
+      <ol class="steps">
+        <li><strong>Strict mode is always on</strong>No <code>"use strict"</code> needed. Mistakes like using an undeclared variable throw errors (same as inside a class body, Chapter 5).</li>
+        <li><strong>Each file has its own top-level scope</strong>A top-level <code>var</code> or <code>function</code> does <b>not</b> become a property of <code>window</code> / <code>globalThis</code>.</li>
+        <li><strong>Top-level <code>this</code> is <code>undefined</code></strong>Not <code>window</code>, and not <code>module.exports</code> like in CommonJS.</li>
+        <li><strong><code>import</code> / <code>export</code> only at the top level</strong>Not inside an <code>if</code>, a function or a loop. The path must be a plain string, not a variable. (Need that? Use <code>import()</code>, Section 07.)</li>
+        <li><strong>Write the full path with the extension</strong>In browsers and in Node ESM, write <code>"./circle.js"</code>, not <code>"./circle"</code>. (Bundlers often let you skip it, but plain JavaScript does not.)</li>
+        <li><strong>A module runs once</strong>No matter how many files import it. All importers share the same module (Section 05).</li>
+      </ol>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="main.js"><code>var name = "main";                       // top-level var in a MODULE
+console.log("this:", this);              // undefined (rule 3)
+console.log("on globalThis?", "name" in globalThis &amp;&amp; globalThis.name === "main"); // false (rule 2)
+
+try {
+  oops = 5;                              // forgot let/const
+} catch (e) {
+  console.log(e.name + ":", e.message);  // rule 1: strict mode catches it
+}
+
+// Rule 4: this would be a SyntaxError for the whole file, so it's in a comment:
+// if (ready) { import { x } from "some-lib"; }   ❌</code></pre>
+</div>
+
+      <h3 id="esm-in-browser">Using ES modules in a web page</h3>
+      <p>Add <code>type="module"</code> to the script tag. That one attribute turns on all six rules above:</p>
+
+<pre data-lang="html" data-title="index.html"><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Shapes&lt;/h1&gt;
+    &lt;!-- only the ENTRY file goes here; it imports everything else --&gt;
+    &lt;script type="module" src="./main.js"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th><code>&lt;script&gt;</code></th><th><code>&lt;script type="module"&gt;</code></th></tr>
+          <tr><td>When it runs</td><td>Right away; blocks the page while loading</td><td>After the HTML is ready (like <code>defer</code>)</td></tr>
+          <tr><td>Scope</td><td>Shared global space</td><td>Its own module scope</td></tr>
+          <tr><td>Can use <code>import</code></td><td>❌ (only <code>import()</code>)</td><td>✅</td></tr>
+          <tr><td>Open as a file (<code>file://</code>)</td><td>✅ Works</td><td>❌ Blocked: needs a web server</td></tr>
+          <tr><td>Same file included twice</td><td>Runs twice</td><td>Runs once</td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">"CORS error" when you double-click index.html?</span>Browsers load modules with the same safety rules as <code>fetch</code>, and they don't allow that from <code>file://</code> pages. Start a small local server instead: run <code>npx serve</code> in the folder, use the "Live Server" extension in VS Code, or create the project with Vite (Section 12). Then open <code>http://localhost:…</code>.</div>
+
+      <h3 id="import-attributes">Importing JSON (import attributes)</h3>
+      <p>Modern JavaScript (ES2025) can import JSON files directly. You must <b>say</b> it's JSON with <code>with { type: "json" }</code>. This is a safety rule: a server can't trick your page into running code when you only asked for data.</p>
+
+<pre data-title="import-json.js"><code>import settings from "./settings.json" with { type: "json" };
+
+console.log(settings.theme);   // a plain object, parsed for you</code></pre>
+
+      <!-- ======================================================
+           5. HOW ESM WORKS
+           ====================================================== -->
+      <h2 id="how-esm-works"><span class="sec-num">05</span> How ES Modules Work: Live Bindings &amp; Loading <span class="badge new">new</span></h2>
+
+      <p>ES modules look like CommonJS with nicer words, but inside they work in a very different way. Knowing how will help you understand strange errors, and why tools like Vite and Webpack can do what they do.</p>
+
+      <h3 id="live-bindings">Live bindings: a window, not a photo</h3>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An ES <code>import</code> does <b>not</b> copy the value. It connects your name to the <b>exporting module's own variable</b>. This connection is called a <b>live binding</b>. If the exporting module changes the variable, every importer sees the new value right away. But importers may only <b>read</b> it, never change it.</p>
+      </div>
+
+      <p>Compare this with the CommonJS counter from Section 03, where we got a stale <code>0</code>:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="counter.js"><code>export let count = 0;
+
+export function increment() {
+  count++;                               // the module changes ITS OWN variable
+}</code></pre>
+<pre data-file="main.js"><code>import { count, increment } from "./counter.js";
+
+console.log(count);                      // 0
+increment();
+increment();
+console.log(count);                      // 2 🎉 live: no getter function needed
+
+try {
+  count = 100;                           // importers can only READ
+} catch (e) {
+  console.log(e.name + ":", e.message);  // TypeError: Assignment to constant variable.
+}</code></pre>
+</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="CommonJS gives the importer a photo copy of the value taken at require time; ES modules give a window that looks at the exporter's live variable">
+          <text class="d-strong" x="20" y="28">CommonJS: a photo 📸</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="44" width="170" height="70" rx="10"/></g>
+          <text class="d-mono d-small" x="34" y="70">counter.js</text>
+          <text class="d-mono" x="34" y="98">count: 2</text>
+          <g class="c-red"><rect class="d-tint" x="250" y="44" width="170" height="70" rx="10"/></g>
+          <text class="d-mono d-small" x="264" y="70">main.js</text>
+          <text class="d-mono" x="264" y="98">count: 0  (old)</text>
+          <path d="M192,79 L246,79" style="stroke:var(--red);stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-red)"/>
+          <text class="d-muted d-small" x="20" y="140">copied ONCE, when require() ran</text>
+
+          <text class="d-strong" x="460" y="28">ES modules: a window 🪟</text>
+          <g class="c-purple"><rect class="d-tint" x="460" y="44" width="170" height="70" rx="10"/></g>
+          <text class="d-mono d-small" x="474" y="70">counter.js</text>
+          <text class="d-mono" x="474" y="98">count: 2</text>
+          <g class="c-green"><rect class="d-tint" x="690" y="44" width="150" height="70" rx="10"/></g>
+          <text class="d-mono d-small" x="704" y="70">main.js</text>
+          <text class="d-mono" x="704" y="98">count → 2</text>
+          <path d="M686,79 L634,79" style="stroke:var(--green);stroke-width:2.4;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="460" y="140">always looks at the real variable</text>
+          <text class="d-muted d-small" x="460" y="160">(read-only from the outside)</text>
+
+          <text class="d-muted d-center" x="430" y="220">Same code, two module systems, two different answers. This is the biggest inside difference.</text>
+        </svg>
+        <figcaption><b>Photo vs window.</b> A CommonJS destructured value is a copy. An ES import is a live, read-only view of the exporter's variable.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Read-only binding ≠ frozen object</span>You can't <b>reassign</b> an imported name (<code>config = {}</code> throws). But if it points to an object, you <b>can</b> change the object's properties (<code>config.theme = "light"</code> works, and everyone sees it). Same as <code>const</code>: the arrow is fixed, the box it points to is not.</div>
+
+      <h3 id="three-phases">The three phases of loading</h3>
+      <p>A CommonJS <code>require</code> is a normal function call: it reads and runs the file <b>in the middle</b> of running your code. ES modules are loaded <b>before any of your code runs</b>, in three phases:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 270" role="img" aria-label="Phase 1 construction finds and parses all files; phase 2 linking connects every import to its export; phase 3 evaluation runs the code, dependencies first">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="260" height="150" rx="14"/></g>
+          <text class="d-strong" x="38" y="58">1. Construction</text>
+          <text class="d-mono d-small" x="38" y="86">read main.js</text>
+          <text class="d-mono d-small" x="38" y="108">find its import lines</text>
+          <text class="d-mono d-small" x="38" y="130">fetch + parse those files</text>
+          <text class="d-mono d-small" x="38" y="152">repeat until no new files</text>
+
+          <g class="c-purple"><rect class="d-tint" x="310" y="30" width="260" height="150" rx="14"/></g>
+          <text class="d-strong" x="328" y="58">2. Linking</text>
+          <text class="d-mono d-small" x="328" y="86">make a slot for every export</text>
+          <text class="d-mono d-small" x="328" y="108">connect every import to</text>
+          <text class="d-mono d-small" x="328" y="130">its export slot (live binding)</text>
+          <text class="d-mono d-small" x="328" y="152" style="fill:var(--red)">missing name? → SyntaxError</text>
+
+          <g class="c-green"><rect class="d-tint" x="600" y="30" width="260" height="150" rx="14"/></g>
+          <text class="d-strong" x="618" y="58">3. Evaluation</text>
+          <text class="d-mono d-small" x="618" y="86">run each file's code ONCE</text>
+          <text class="d-mono d-small" x="618" y="108">dependencies first,</text>
+          <text class="d-mono d-small" x="618" y="130">main.js last</text>
+          <text class="d-mono d-small" x="618" y="152">fill the slots with values</text>
+
+          <path class="d-line d-arrow" d="M282,105 L306,105"/>
+          <path class="d-line d-arrow" d="M572,105 L596,105"/>
+          <text class="d-muted d-small" x="20" y="214">Phases 1 and 2 never run your code. That's why tools can read your imports without running anything,</text>
+          <text class="d-muted d-small" x="20" y="236">and why a wrong import name fails BEFORE the first line of main.js runs.</text>
+        </svg>
+        <figcaption><b>Plan first, then cook.</b> The engine builds the full module graph and wires it up, and only then runs the code.</figcaption>
+      </figure>
+
+      <p>You can see the phases. Here <code>main.js</code> logs something on its <b>first</b> line, then imports a name that doesn't exist. Does the log appear?</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="math.js"><code>console.log("math.js runs");   // does this run?
+export const add = (a, b) =&gt; a + b;</code></pre>
+<pre data-file="main.js"><code>console.log("main.js runs");   // does this run?
+
+import { add, subtract } from "./math.js";   // ❌ math.js has no "subtract"
+
+console.log(add(1, 2));</code></pre>
+</div>
+
+      <p><b>Nothing</b> is logged, not even from <code>math.js</code>. The linking phase found the problem before any file was evaluated. With CommonJS, <code>main.js</code> would have printed its first line, and later <code>subtract</code> would just be <code>undefined</code>, failing only when called.</p>
+
+      <h3 id="import-hoisting">Imports are hoisted, and dependencies run first</h3>
+      <p>Because of the phases, the place of an <code>import</code> line in the file doesn't matter: all imported modules are already evaluated before the first line of your file runs. Watch the order:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="a.js"><code>import { b } from "./b.js";
+console.log("2. a.js runs (after its own import, b.js)");
+export const a = "A";</code></pre>
+<pre data-file="b.js"><code>console.log("1. b.js runs (it imports nothing, so it goes first)");
+export const b = "B";</code></pre>
+<pre data-file="c.js"><code>import { b } from "./b.js";              // b.js again: NOT run a second time
+console.log("3. c.js runs");
+export const c = "C";</code></pre>
+<pre data-file="main.js"><code>console.log("4. main.js runs LAST, even though this line is first:", a, b, c);
+
+import { a } from "./a.js";
+import { b } from "./b.js";
+import { c } from "./c.js";</code></pre>
+</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Module graph: main imports a, b, c; a and c import b. Evaluation order: b, a, c, main">
+          <g class="c-green"><rect class="d-tint" x="360" y="20" width="140" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="50">main.js  ④</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="120" y="100" width="140" height="50" rx="10"/>
+            <rect class="d-tint" x="600" y="100" width="140" height="50" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="190" y="130">a.js  ②</text>
+          <text class="d-strong d-center" x="670" y="130">c.js  ③</text>
+          <g class="c-purple"><rect class="d-tint" x="360" y="166" width="140" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="430" y="196">b.js  ①</text>
+          <path class="d-line d-arrow" d="M380,72 L230,98"/>
+          <path class="d-line d-arrow" d="M430,72 L430,162"/>
+          <path class="d-line d-arrow" d="M480,72 L630,98"/>
+          <path class="d-line d-arrow" d="M230,152 L380,180"/>
+          <path class="d-line d-arrow" d="M630,152 L480,180"/>
+          <text class="d-muted d-small" x="20" y="40">Walk the graph depth-first.</text>
+          <text class="d-muted d-small" x="20" y="60">A file runs after ALL its imports.</text>
+          <text class="d-muted d-small" x="620" y="200">b.js is imported 3 times,</text>
+          <text class="d-muted d-small" x="620" y="220">but runs once.</text>
+        </svg>
+        <figcaption><b>Children first, parents last.</b> The numbers show the evaluation order. A module that is already done is skipped.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">This fixes Chapter 5's "parent class first" problem</span>In Chapter 5, <code>class Circle extends Shape</code> threw a TDZ error if <code>Shape</code> came later in the file. With modules, <code>circle.js</code> writes <code>import { Shape } from "./shape.js"</code>, so <code>shape.js</code> is always evaluated first. The order of <code>&lt;script&gt;</code> tags or files no longer matters.</div>
+
+      <h3 id="esm-vs-cjs">ES modules vs CommonJS: the full picture</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>CommonJS</th><th>ES Modules</th></tr>
+          <tr><td>Syntax</td><td><code>require()</code> / <code>module.exports</code></td><td><code>import</code> / <code>export</code></td></tr>
+          <tr><td>Part of the language?</td><td>No: a Node.js convention</td><td>✅ Yes: works in browsers too</td></tr>
+          <tr><td>Imported values</td><td>Copies (a snapshot)</td><td>Live, read-only bindings</td></tr>
+          <tr><td>When are files loaded?</td><td>While your code runs (<b>dynamic</b>)</td><td>Before your code runs (<b>static</b>)</td></tr>
+          <tr><td>Can the path be a variable?</td><td>✅ <code>require(name)</code></td><td>Only with <code>import()</code></td></tr>
+          <tr><td>Wrong import name</td><td>Silent <code>undefined</code></td><td>Error before anything runs</td></tr>
+          <tr><td>Strict mode</td><td>Only with <code>"use strict"</code></td><td>Always</td></tr>
+          <tr><td>Top-level <code>this</code></td><td><code>module.exports</code></td><td><code>undefined</code></td></tr>
+          <tr><td>Top-level <code>await</code></td><td>❌</td><td>✅ (Section 07)</td></tr>
+          <tr><td>Tree shaking (removing unused code)</td><td>Hard</td><td>✅ Easy, because imports are static</td></tr>
+        </table>
+      </div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: why can bundlers "tree shake" ESM but not CJS?</span><b>Tree shaking</b> means removing exports that nobody imports, like shaking a tree so dead leaves fall off. A tool can only do that if it knows, <b>without running the code</b>, exactly what is imported. ES imports are fixed strings at the top of the file, so it can. A CommonJS <code>require(someVariable)</code> inside an <code>if</code> can only be known by running the program.</div>
+
+      <h3 id="circular">Circular imports (a common bug with classes)</h3>
+      <p>A <b>circular import</b> (a cycle) is when <code>a.js</code> imports <code>b.js</code>, and <code>b.js</code> also imports <code>a.js</code>, directly or through other files. Both systems allow cycles, but one module will see the other <b>half-finished</b>. CommonJS gives you an incomplete <code>exports</code> object:</p>
+
+<div class="files" data-run-files="cjs" data-entry="main.js">
+<pre data-file="a.js"><code>exports.name = "a";
+const b = require("./b");               // starts b.js, which requires a.js again...
+console.log("in a.js, b is:", b);
+exports.done = true;</code></pre>
+<pre data-file="b.js"><code>const a = require("./a");               // a.js is still running → its PARTIAL exports
+console.log("in b.js, a is:", a);       // { name: 'a' }: no "done" yet!
+module.exports = { name: "b" };</code></pre>
+<pre data-file="main.js"><code>require("./a");</code></pre>
+</div>
+
+      <p>In ES modules, the half-finished module's bindings are still in their <b>TDZ</b> (Chapter 5). This bites when two class files need each other:</p>
+
+<pre data-title="the classic class cycle (don't do this)"><code>// shape.js
+import { Circle } from "./circle.js";        // to write a Shape.circle(r) helper
+export class Shape {
+  static circle(r) { return new Circle(r); }
+}
+
+// circle.js
+import { Shape } from "./shape.js";
+export class Circle extends Shape {}        // 💥 ReferenceError if circle.js runs first:
+                                            // "Cannot access 'Shape' before initialization"</code></pre>
+
+      <div class="callout tip"><span class="callout-title">How to avoid cycles</span><b>Dependencies should point one way</b>: children import parents, never the other way. If a parent needs to create children, use a <b>registry</b> that children add themselves to (you'll build one in Exercise 1), or move the shared code into a third file that both import. Functions that use an import only <b>when called</b> are fine in a cycle; code that runs at the <b>top level</b> (like <code>extends</code>) is not.</div>
+
+      <!-- ======================================================
+           6. CLASSES IN MODULES
+           ====================================================== -->
+      <h2 id="classes-in-modules"><span class="sec-num">06</span> Organizing Classes in Modules <span class="badge new">new</span></h2>
+
+      <p>Now let's put Chapter 5's classes into real files. These are the patterns you'll see in almost every professional code base.</p>
+
+      <h3 id="one-class-per-file">Pattern 1: one main class per file</h3>
+      <p>Give each class its own file, named after the class. A child class imports its parent. The import line <b>documents</b> the inheritance and guarantees the parent is ready first:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="shape.js"><code>export class Shape {
+  constructor(name) {
+    if (new.target === Shape) throw new TypeError("Shape is abstract");
+    this.name = name;
+  }
+  area() { throw new Error(`${this.name} must implement area()`); }
+  describe() { return `${this.name} with area ${this.area()}`; }
+}</code></pre>
+<pre data-file="circle.js"><code>import { Shape } from "./shape.js";      // the parent, always evaluated first
+
+export class Circle extends Shape {
+  constructor(radius) {
+    super("circle");
+    this.radius = radius;
+  }
+  area() { return +(Math.PI * this.radius ** 2).toFixed(2); }
+}</code></pre>
+<pre data-file="square.js"><code>import { Shape } from "./shape.js";
+
+export class Square extends Shape {
+  constructor(size) {
+    super("square");
+    this.size = size;
+  }
+  area() { return this.size ** 2; }
+}</code></pre>
+<pre data-file="main.js"><code>import { Circle } from "./circle.js";
+import { Square } from "./square.js";
+import { Shape } from "./shape.js";      // the SAME Shape class circle.js got
+
+const shapes = [new Circle(1), new Square(2)];
+for (const s of shapes) console.log(s.describe());
+console.log(shapes.every((s) =&gt; s instanceof Shape)); // true: one Shape, shared</code></pre>
+</div>
+
+      <div class="callout note"><span class="callout-title">Why <code>instanceof Shape</code> is true everywhere</span><code>shape.js</code> runs once, so there is exactly <b>one</b> <code>Shape</code> class in the whole app. <code>circle.js</code>, <code>square.js</code> and <code>main.js</code> all get a live binding to that same class. (If a bundling mistake ever loads two copies of a library, <code>instanceof</code> starts failing. Now you know why.)</div>
+
+      <h3 id="module-privacy">Pattern 2: module-level privacy</h3>
+      <p>Anything you don't export is private to the file, and <b>shared by all instances</b> of a class in that file. This is great for helpers, constants, counters and caches. Remember Chapter 5's WeakMap privacy? The WeakMap had to live "outside the class, where nobody else can reach it". A module is exactly that place:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="user.js"><code>// ---- private to this file ----
+let nextId = 1;                              // a counter for all users
+const emailRule = /^[^@\s]+@[^@\s]+$/;       // a constant
+function normalize(email) {                  // a helper
+  return email.trim().toLowerCase();
+}
+
+// ---- public ----
+export class User {
+  #email;                                    // class-level privacy (Chapter 5)
+  constructor(email) {
+    email = normalize(email);
+    if (!emailRule.test(email)) throw new Error(`Bad email: ${email}`);
+    this.id = nextId++;
+    this.#email = email;
+  }
+  get email() { return this.#email; }
+}</code></pre>
+<pre data-file="main.js"><code>import { User } from "./user.js";
+import * as userModule from "./user.js";
+
+const ann = new User("  Ann@Mail.com ");
+const bob = new User("bob@mail.com");
+console.log(ann.id, ann.email, bob.id);     // 1 ann@mail.com 2
+console.log(Object.keys(userModule));       // [ 'User' ]: nextId, normalize… are hidden
+
+try { new User("not-an-email"); }
+catch (e) { console.log(e.message); }</code></pre>
+</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Kind of privacy</th><th>Private to…</th><th>Good for</th></tr>
+          <tr><td>Not exported (module)</td><td>The <b>file</b></td><td>Helpers, constants, counters shared by the whole file</td></tr>
+          <tr><td><code>#field</code> (class)</td><td>The <b>class</b> (each object has its own)</td><td>Per-object data: a balance, a list of items</td></tr>
+          <tr><td>Closure (function)</td><td>One <b>function call</b></td><td>Factory functions, callbacks</td></tr>
+        </table>
+      </div>
+
+      <h3 id="singleton-module">Pattern 3: the module singleton</h3>
+      <p>Sometimes you want exactly <b>one</b> object for the whole app: one logger, one settings store, one database connection. Since a module runs once, just create the object in the module and export <b>the instance</b>:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="logger.js"><code>class Logger {
+  #lines = [];
+  log(msg) { this.#lines.push(msg); }
+  get count() { return this.#lines.length; }
+}
+
+export const logger = new Logger();     // ONE instance, made when the module runs
+// The class itself is NOT exported, so nobody can make a second one.</code></pre>
+<pre data-file="cart.js"><code>import { logger } from "./logger.js";
+export function addToCart(item) { logger.log(`added ${item}`); }</code></pre>
+<pre data-file="main.js"><code>import { logger } from "./logger.js";
+import { addToCart } from "./cart.js";
+
+logger.log("app started");
+addToCart("🍎");
+addToCart("🍌");
+console.log(logger.count);              // 3: cart.js used the SAME logger</code></pre>
+</div>
+
+      <div class="callout warn"><span class="callout-title">Singletons are handy, but use them carefully</span>A singleton is a "global in disguise": any file can change it, and tests that share it can affect each other. For things you'll want to <b>replace in tests</b> (a clock, a database), prefer passing the object in, like the <code>clock</code> in Chapter 5's Stopwatch. Chapter 8 calls this <b>dependency injection</b>.</div>
+
+      <h3 id="barrel-files">Pattern 4: re-exports and "barrel" files</h3>
+      <p>When a folder has many class files, users of your code don't want to know every file name. A <b>barrel</b> file (usually <code>index.js</code>) collects the public parts and <b>re-exports</b> them from one place:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="shape.js"><code>export class Shape {
+  constructor(name) { this.name = name; }
+}
+export const internalHelper = () =&gt; "not for users";</code></pre>
+<pre data-file="circle.js"><code>import { Shape } from "./shape.js";
+export class Circle extends Shape {
+  constructor(r) { super("circle"); this.r = r; }
+}</code></pre>
+<pre data-file="square.js"><code>import { Shape } from "./shape.js";
+export class Square extends Shape {
+  constructor(s) { super("square"); this.s = s; }
+}
+export default Square;</code></pre>
+<pre data-file="index.js"><code>// index.js: the "front door" of the shapes library
+export { Shape } from "./shape.js";          // re-export ONE name (helper stays hidden)
+export * from "./circle.js";                 // re-export ALL named exports
+export { default as Square } from "./square.js"; // a default needs a name
+export * as all from "./circle.js";          // as a namespace object
+
+// Note: re-exports do NOT create local variables here.
+// To USE Shape in this file too, you'd also need a normal import.</code></pre>
+<pre data-file="main.js"><code>import { Shape, Circle, Square, all } from "./index.js";   // one import line
+
+console.log(new Circle(1) instanceof Shape);    // true
+console.log(new Square(2).name);                // square
+console.log(Object.keys(all));                  // [ 'Circle' ]
+
+import * as lib from "./index.js";
+console.log(Object.keys(lib));                  // [ 'Circle', 'Shape', 'Square', 'all' ]
+console.log("internalHelper" in lib);           // false: not re-exported</code></pre>
+</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="main.js imports only index.js; index.js re-exports from shape.js, circle.js and square.js">
+          <g class="c-blue"><rect class="d-tint" x="20" y="80" width="140" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="90" y="113">main.js</text>
+          <g class="c-orange"><rect class="d-tint" x="260" y="70" width="180" height="76" rx="12"/></g>
+          <text class="d-strong d-center" x="350" y="100">index.js</text>
+          <text class="d-mono d-small d-center" x="350" y="124">the front door 🚪</text>
+          <g class="c-purple">
+            <rect class="d-tint" x="560" y="20" width="160" height="44" rx="10"/>
+            <rect class="d-tint" x="560" y="86" width="160" height="44" rx="10"/>
+            <rect class="d-tint" x="560" y="152" width="160" height="44" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="640" y="47">shape.js</text>
+          <text class="d-mono d-center" x="640" y="113">circle.js</text>
+          <text class="d-mono d-center" x="640" y="179">square.js</text>
+          <path class="d-line d-arrow" d="M162,108 L256,108"/>
+          <path class="d-line d-arrow" d="M442,94 L556,44"/>
+          <path class="d-line d-arrow" d="M442,108 L556,108"/>
+          <path class="d-line d-arrow" d="M442,122 L556,172"/>
+          <text class="d-muted d-small" x="740" y="113">inside rooms</text>
+        </svg>
+        <figcaption><b>One public door.</b> You can reorganize the files behind <code>index.js</code> without breaking anyone who imports from it.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Barrels have a cost</span>Importing one class from a big barrel can make the tool load <b>every</b> file behind it, which slows down dev servers and tests. Use barrels for a library's public API. Inside an app, importing straight from the file (<code>"./shapes/circle.js"</code>) is often better.</div>
+
+      <!-- ======================================================
+           7. DYNAMIC IMPORT & TOP-LEVEL AWAIT
+           ====================================================== -->
+      <h2 id="dynamic-import"><span class="sec-num">07</span> Dynamic import() &amp; Top-level await <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>import("./file.js")</code> (with brackets, like a function) loads a module <b>while the program is running</b>, only when you need it. It returns a <b>Promise</b> that gives you the module's namespace object (the same thing as <code>import * as</code>). It works anywhere: inside <code>if</code>, inside functions, even in normal scripts and CommonJS files.</p>
+      </div>
+
+      <p>Why load later? Because the user may never need that code. A photo editor doesn't need its 2 MB "filters" code until someone clicks <b>Filters</b>. Loading it on demand makes the first page load faster. This is called <b>lazy loading</b> or <b>code splitting</b>.</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="heavy-chart.js"><code>console.log("📦 heavy-chart.js loaded (imagine 500 KB of code)");
+
+export function drawChart(data) {
+  return data.map((n) =&gt; "▇".repeat(n)).join("\n");
+}
+export default "chart v2";</code></pre>
+<pre data-file="main.js"><code>console.log("app started: the chart code is NOT loaded yet");
+
+async function onShowChartClick() {
+  const chartModule = await import("./heavy-chart.js"); // loaded only now
+  console.log(chartModule.default);                     // "chart v2"
+  console.log(chartModule.drawChart([3, 6, 2]));
+}
+
+async function onClickAgain() {
+  const again = await import("./heavy-chart.js");       // already loaded: no new log
+  console.log("second import: same module?", typeof again.drawChart);
+}
+
+// pretend the user clicks twice
+onShowChartClick().then(onClickAgain);</code></pre>
+</div>
+
+      <p>Destructuring is the common short form, and a <b>map of loaders</b> lets you pick a module by a value, for example the user's language:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="en.js"><code>export const hello = (name) =&gt; `Hello, ${name}!`;</code></pre>
+<pre data-file="fr.js"><code>export const hello = (name) =&gt; `Bonjour, ${name} !`;</code></pre>
+<pre data-file="hi.js"><code>export const hello = (name) =&gt; `Namaste, ${name}!`;</code></pre>
+<pre data-file="main.js"><code>// Each language is its own small file, loaded only if needed.
+const languages = {
+  en: () =&gt; import("./en.js"),
+  fr: () =&gt; import("./fr.js"),
+  hi: () =&gt; import("./hi.js"),
+};
+
+async function greet(lang, name) {
+  const load = languages[lang];
+  if (!load) throw new Error(`No translation for "${lang}"`);
+  const { hello } = await load();              // destructure the namespace
+  return hello(name);
+}
+
+console.log(await greet("fr", "Ann"));         // top-level await (see below)
+console.log(await greet("hi", "Ravi"));
+try {
+  await greet("de", "Max");
+} catch (e) {
+  console.log("❌", e.message);
+}</code></pre>
+</div>
+
+      <div class="callout tip"><span class="callout-title">Why a map of loaders and not <code>import(`./${lang}.js`)</code>?</span>A fully dynamic path works in the browser, but <b>bundlers</b> (Section 11) must find every file <b>before</b> the app runs. With fixed strings like <code>import("./fr.js")</code>, they can see each file and make a separate small chunk for it. It also stops a user from loading a file you never meant to expose.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="The main bundle loads first; chunks for chart, fr and hi load later, only when import() is called">
+          <g class="c-blue"><rect class="d-tint" x="20" y="70" width="220" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="100">main bundle</text>
+          <text class="d-mono d-small d-center" x="130" y="126">loads at page start</text>
+          <g class="c-green">
+            <rect class="d-tint" x="420" y="20" width="200" height="50" rx="10"/>
+            <rect class="d-tint" x="420" y="85" width="200" height="50" rx="10"/>
+            <rect class="d-tint" x="420" y="150" width="200" height="50" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="520" y="50">chart chunk</text>
+          <text class="d-mono d-center" x="520" y="115">fr chunk</text>
+          <text class="d-mono d-center" x="520" y="180">hi chunk</text>
+          <path d="M242,100 L416,45" style="stroke:var(--green);stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M242,110 L416,110" style="stroke:var(--green);stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M242,120 L416,175" style="stroke:var(--green);stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="650" y="90">dashed = import()</text>
+          <text class="d-muted d-small" x="650" y="112">loaded only when</text>
+          <text class="d-muted d-small" x="650" y="134">the code asks</text>
+        </svg>
+        <figcaption><b>Code splitting.</b> Every <code>import()</code> with a fixed path becomes a separate file that the browser downloads on demand.</figcaption>
+      </figure>
+
+      <h3 id="top-level-await">Top-level <code>await</code></h3>
+      <p>Before ES2022, <code>await</code> only worked inside an <code>async</code> function. In an <b>ES module</b>, you can now use it at the top level of the file. Did you notice the example above already did that? The module simply waits there before running the rest of its code.</p>
+
+      <p>The important part: <b>a module that waits also makes its importers wait</b>. Nobody can use its exports until they're ready:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.js">
+<pre data-file="config.js"><code>console.log("config.js: loading settings…");
+
+// pretend this is: await fetch("/settings.json").then(r =&gt; r.json())
+const settings = await new Promise((resolve) =&gt;
+  setTimeout(() =&gt; resolve({ theme: "dark", lang: "en" }), 300)
+);
+
+console.log("config.js: done");
+export default settings;</code></pre>
+<pre data-file="main.js"><code>import settings from "./config.js";   // main.js WAITS until config.js finishes
+
+console.log("main.js: theme is", settings.theme); // never undefined ✓</code></pre>
+</div>
+
+      <div class="callout warn"><span class="callout-title">Use top-level await with care</span>It's perfect for one-time setup (loading config, connecting to a database in a server script). But a slow <code>await</code> in a module that <b>many</b> files import delays your whole app. Top-level <code>await</code> works only in ES modules, not in classic scripts or CommonJS.</div>
+
+      <!-- ======================================================
+           8. ESM IN NODE
+           ====================================================== -->
+      <h2 id="esm-in-node"><span class="sec-num">08</span> ESM in Node.js &amp; package.json "type" <span class="badge new">new</span></h2>
+
+      <p>Browsers only have ES modules. Node.js has <b>both</b> systems, so for every file it must decide: "is this CommonJS or ESM?" It decides by the <b>file extension</b>, and for <code>.js</code> files by the <code>"type"</code> field in the nearest <code>package.json</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 280" role="img" aria-label="Decision tree: .mjs is always ESM, .cjs is always CommonJS, .js looks at the nearest package.json type field: module means ESM, commonjs or missing means CommonJS">
+          <g class="c-blue"><rect class="d-tint" x="330" y="16" width="200" height="50" rx="12"/></g>
+          <text class="d-strong d-center" x="430" y="46">What's the extension?</text>
+
+          <g class="c-green"><rect class="d-tint" x="30" y="110" width="170" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="115" y="135">.mjs</text>
+          <text class="d-strong d-center" x="115" y="156">always ESM</text>
+          <g class="c-orange"><rect class="d-tint" x="660" y="110" width="170" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="745" y="135">.cjs</text>
+          <text class="d-strong d-center" x="745" y="156">always CommonJS</text>
+          <g class="c-purple"><rect class="d-tint" x="300" y="110" width="260" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="430" y="135">.js</text>
+          <text class="d-strong d-center" x="430" y="156">look at package.json "type"</text>
+
+          <g class="c-green"><rect class="d-tint" x="200" y="210" width="200" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="300" y="235">"type": "module"</text>
+          <text class="d-strong d-center" x="300" y="256">ESM</text>
+          <g class="c-orange"><rect class="d-tint" x="460" y="210" width="230" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="575" y="235">"commonjs" or missing</text>
+          <text class="d-strong d-center" x="575" y="256">CommonJS*</text>
+
+          <path class="d-line d-arrow" d="M360,68 L140,106"/>
+          <path class="d-line d-arrow" d="M430,68 L430,106"/>
+          <path class="d-line d-arrow" d="M500,68 L720,106"/>
+          <path class="d-line d-arrow" d="M400,168 L320,206"/>
+          <path class="d-line d-arrow" d="M460,168 L555,206"/>
+          <text class="d-muted d-small" x="700" y="235">* newer Node also checks</text>
+          <text class="d-muted d-small" x="700" y="253">for import/export syntax</text>
+        </svg>
+        <figcaption><b>How Node picks a module system.</b> The extension wins. For <code>.js</code>, the nearest <code>package.json</code> decides.</figcaption>
+      </figure>
+
+<div class="files" data-entry="src/index.js" data-title="a modern Node.js project (ESM)">
+<pre data-file="package.json"><code>{
+  "name": "shapes-app",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  }
+}</code></pre>
+<pre data-file="src/index.js"><code>// ESM because package.json says "type": "module"
+import { readFile } from "node:fs/promises";   // built-in modules: use the "node:" prefix
+import { Circle } from "./circle.js";           // the extension is REQUIRED in Node ESM
+
+// __dirname doesn't exist in ESM. Use import.meta instead:
+console.log(import.meta.filename);   // /home/me/shapes-app/src/index.js
+console.log(import.meta.dirname);    // /home/me/shapes-app/src
+
+const text = await readFile(new URL("./data.txt", import.meta.url), "utf8");
+console.log(new Circle(2), text);</code></pre>
+<pre data-file="scripts/old-script.cjs"><code>// .cjs = CommonJS, even inside a "type": "module" package
+const path = require("node:path");
+module.exports = { root: path.resolve(__dirname, "..") };</code></pre>
+</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>In CommonJS you write…</th><th>In Node ESM you write…</th></tr>
+          <tr><td><code>const fs = require("fs")</code></td><td><code>import fs from "node:fs"</code> or <code>import { readFile } from "node:fs/promises"</code></td></tr>
+          <tr><td><code>require("./circle")</code></td><td><code>import … from "./circle.js"</code> (extension needed)</td></tr>
+          <tr><td><code>__dirname</code>, <code>__filename</code></td><td><code>import.meta.dirname</code>, <code>import.meta.filename</code></td></tr>
+          <tr><td><code>require("./data.json")</code></td><td><code>import data from "./data.json" with { type: "json" }</code></td></tr>
+          <tr><td><code>module.exports = X</code></td><td><code>export default X</code> or <code>export { X }</code></td></tr>
+          <tr><td><code>require(name)</code> with a variable</td><td><code>await import(name)</code></td></tr>
+        </table>
+      </div>
+
+      <h3 id="mixing-cjs-esm">Mixing the two systems</h3>
+      <ul>
+        <li><b>ESM can import CommonJS.</b> <code>import pkg from "./old.cjs"</code> gives you its <code>module.exports</code> as the default export. Named imports often work too, when Node can detect them.</li>
+        <li><b>CommonJS can load ESM with <code>import()</code></b>, which always works, because it's async.</li>
+        <li><b>Recent Node versions</b> (22 and newer) also let CommonJS <code>require()</code> an ES module, as long as that module doesn't use top-level <code>await</code>. Older Node versions throw <code>ERR_REQUIRE_ESM</code>.</li>
+      </ul>
+
+      <div class="callout tip"><span class="callout-title">What to do in a new Node project</span>Add <code>"type": "module"</code> to <code>package.json</code>, use <code>.js</code> files with <code>import</code>/<code>export</code>, write the <code>.js</code> extension in relative imports, and use the <code>node:</code> prefix for built-ins. Use <code>.cjs</code> only for the odd config file that must be CommonJS.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: the "exports" field</span>A package's <code>package.json</code> can have an <code>"exports"</code> field that lists its public entry points, for example <code>{ ".": "./dist/index.js", "./utils": "./dist/utils.js" }</code>. Anything not listed <b>can't be imported</b> by users: it's module-level privacy for a whole package. It can also give different files to <code>import</code> and <code>require</code> users.</div>
+
+      <!-- ======================================================
+           9. TOOLING OVERVIEW
+           ====================================================== -->
+      <h2 id="tooling"><span class="sec-num">09</span> Tooling Overview: npm &amp; the Build Step</h2>
+
+      <p>You now know how modules work in the language. Real projects add <b>tools</b> on top. This part of the chapter is a map: what each tool does, and why it exists. You don't need to memorize config files; you need to know <b>which problem each tool solves</b>.</p>
+
+      <h3 id="npm">npm: other people's modules</h3>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>npm</b> (Node Package Manager) is two things: a huge online library of free JavaScript <b>packages</b> (a package is a folder of modules with a <code>package.json</code>), and a command-line tool that downloads them into your project's <code>node_modules</code> folder. It comes with Node.js.</p>
+      </div>
+
+<pre data-lang="bash" data-title="terminal"><code># start a project: creates package.json
+$ npm init -y
+
+# a package your app uses when it RUNS → "dependencies"
+$ npm install lodash-es
+
+# a tool you only need while BUILDING → "devDependencies"
+$ npm install --save-dev vite
+
+# run a script from package.json
+$ npm run build
+
+# run a package's command without installing it globally
+$ npx serve</code></pre>
+
+<div class="files" data-entry="package.json" data-title="what npm creates">
+<pre data-file="package.json"><code>{
+  "name": "shapes-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "lodash-es": "^4.17.21"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}</code></pre>
+<pre data-file="main.js"><code>// A "bare" import: no "./", just the package name.
+// It means: find this package in node_modules.
+import { debounce } from "lodash-es";
+import { Circle } from "./shapes/circle.js";
+
+window.addEventListener("resize", debounce(() =&gt; console.log("resized"), 200));</code></pre>
+<pre data-file="folder layout" data-lang="text"><code>shapes-app/
+├── package.json        ← your project's ID card + scripts + dependency list
+├── package-lock.json   ← the EXACT versions installed (commit this file)
+├── node_modules/       ← downloaded packages (never commit; npm install rebuilds it)
+├── index.html
+└── src/
+    ├── main.js
+    └── shapes/
+        └── circle.js</code></pre>
+</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Version text</th><th>Means</th><th>Allows</th></tr>
+          <tr><td><code>"4.17.21"</code></td><td>Exactly this version</td><td>only 4.17.21</td></tr>
+          <tr><td><code>"^4.17.21"</code> (the default)</td><td>Same major version</td><td>4.17.21 … 4.99.99 (not 5.0)</td></tr>
+          <tr><td><code>"~4.17.21"</code></td><td>Same minor version</td><td>4.17.21 … 4.17.99</td></tr>
+        </table>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Semantic versioning in one line</span>Versions look like <b>MAJOR.MINOR.PATCH</b>. PATCH = bug fixes, MINOR = new features that don't break anything, MAJOR = breaking changes. That's why <code>^</code> accepts new minors and patches but never a new major.</div>
+
+      <h3 id="why-build">Why do we need a "build step"?</h3>
+      <p>The browser understands ES modules natively, so why not just upload <code>src/</code> as it is? Because of these problems:</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>#</th><th>Problem</th><th>Example</th><th>Tool job</th></tr>
+          <tr><td>1</td><td>Browsers don't know where bare imports live</td><td><code>import … from "lodash-es"</code> → error</td><td><b>Resolve</b> package names to files</td></tr>
+          <tr><td>2</td><td>Hundreds of small files = hundreds of downloads</td><td>A big app can have 2,000+ modules</td><td><b>Bundle</b> them into a few files</td></tr>
+          <tr><td>3</td><td>Some code isn't JavaScript yet</td><td>TypeScript, JSX, Vue files</td><td><b>Transform</b> it into JavaScript</td></tr>
+          <tr><td>4</td><td>Older browsers miss new features</td><td><code>?.</code>, <code>#private</code> in an old browser</td><td><b>Transpile</b> + <b>polyfill</b></td></tr>
+          <tr><td>5</td><td>Code is bigger than needed</td><td>Spaces, comments, long names, unused exports</td><td><b>Minify</b> + <b>tree shake</b></td></tr>
+          <tr><td>6</td><td>Slow edit-refresh loop</td><td>Change a file, reload, click back to where you were</td><td><b>Dev server</b> with hot reload</td></tr>
+        </table>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 230" role="img" aria-label="Build pipeline: source files go through resolve, transform, bundle, optimize, producing a small dist folder">
+          <g class="c-blue"><rect class="d-tint" x="10" y="50" width="150" height="110" rx="12"/></g>
+          <text class="d-strong" x="26" y="78">src/</text>
+          <text class="d-mono d-small" x="26" y="102">main.js</text>
+          <text class="d-mono d-small" x="26" y="122">shapes/*.js</text>
+          <text class="d-mono d-small" x="26" y="142">+ node_modules</text>
+
+          <g class="c-purple"><rect class="d-tint" x="200" y="70" width="120" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="260" y="100">1. resolve</text>
+          <text class="d-mono d-small d-center" x="260" y="122">find files</text>
+          <g class="c-purple"><rect class="d-tint" x="340" y="70" width="130" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="405" y="100">2. transform</text>
+          <text class="d-mono d-small d-center" x="405" y="122">TS/new JS → JS</text>
+          <g class="c-purple"><rect class="d-tint" x="490" y="70" width="120" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="550" y="100">3. bundle</text>
+          <text class="d-mono d-small d-center" x="550" y="122">join files</text>
+          <g class="c-purple"><rect class="d-tint" x="630" y="70" width="120" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="690" y="100">4. optimize</text>
+          <text class="d-mono d-small d-center" x="690" y="122">shake + minify</text>
+
+          <g class="c-green"><rect class="d-tint" x="770" y="50" width="100" height="110" rx="12"/></g>
+          <text class="d-strong" x="784" y="78">dist/</text>
+          <text class="d-mono d-small" x="784" y="102">index.html</text>
+          <text class="d-mono d-small" x="784" y="122">app.4f2a.js</text>
+          <text class="d-mono d-small" x="784" y="142">style.css</text>
+
+          <path class="d-line d-arrow" d="M162,105 L196,105"/>
+          <path class="d-line d-arrow" d="M322,105 L336,105"/>
+          <path class="d-line d-arrow" d="M472,105 L486,105"/>
+          <path class="d-line d-arrow" d="M612,105 L626,105"/>
+          <path class="d-line d-arrow" d="M752,105 L766,105"/>
+          <text class="d-muted d-small d-center" x="440" y="196">Your code stays clean and modern in src/. The build makes a separate, fast version in dist/ for users.</text>
+          <text class="d-muted d-small d-center" x="440" y="218">You upload dist/, never src/.</text>
+        </svg>
+        <figcaption><b>The build pipeline.</b> Babel does step 2. Webpack, Rollup and Vite do all four (often calling Babel, esbuild or SWC for step 2).</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Do you ALWAYS need a build?</span>No. A small page with a few modules and no npm packages works fine with plain <code>&lt;script type="module"&gt;</code>. Browsers also support <b>import maps</b>, a small JSON block in your HTML that tells the browser where bare names like <code>"lodash-es"</code> live. Start simple; add tools when one of the six problems above actually hurts.</div>
+
+<pre data-lang="html" data-title="import map (no build tool)"><code>&lt;script type="importmap"&gt;
+  { "imports": { "lodash-es": "https://cdn.jsdelivr.net/npm/lodash-es/lodash.js" } }
+&lt;/script&gt;
+&lt;script type="module"&gt;
+  import { debounce } from "lodash-es";   // now the browser knows where it is
+&lt;/script&gt;</code></pre>
+
+      <!-- ======================================================
+           10. BABEL
+           ====================================================== -->
+      <h2 id="babel"><span class="sec-num">10</span> Babel</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Babel</b> is a <b>transpiler</b>: a tool that reads modern JavaScript and writes out older JavaScript that does the same thing. ("Transpile" = translate + compile: source code in, source code out.) You write <code>class</code>, <code>?.</code> and <code>#private</code>; Babel makes a version that old browsers understand.</p>
+      </div>
+
+      <p>Babel works in three steps. It never "runs" your code; it only reads and rewrites it:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="Babel parses code into a tree (AST), plugins change the tree, then it generates new code from the tree">
+          <g class="c-blue"><rect class="d-tint" x="10" y="60" width="170" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="95" y="88">modern code</text>
+          <text class="d-mono d-small d-center" x="95" y="114">const sq = n =&gt; n*n</text>
+
+          <g class="c-purple"><rect class="d-tint" x="230" y="40" width="170" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="315" y="66">1. parse</text>
+          <text class="d-mono d-small" x="250" y="92">VariableDeclaration</text>
+          <text class="d-mono d-small" x="262" y="112">└ ArrowFunction</text>
+          <text class="d-mono d-small" x="274" y="132">  └ n * n</text>
+          <text class="d-muted d-small d-center" x="315" y="158">a tree = the AST</text>
+
+          <g class="c-orange"><rect class="d-tint" x="450" y="40" width="170" height="130" rx="12"/></g>
+          <text class="d-strong d-center" x="535" y="66">2. transform</text>
+          <text class="d-mono d-small d-center" x="535" y="96">plugins change</text>
+          <text class="d-mono d-small d-center" x="535" y="116">the tree:</text>
+          <text class="d-mono d-small d-center" x="535" y="136">Arrow → Function</text>
+
+          <g class="c-green"><rect class="d-tint" x="670" y="60" width="180" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="760" y="88">3. generate</text>
+          <text class="d-mono d-small d-center" x="760" y="114">var sq = function(n)</text>
+          <text class="d-mono d-small d-center" x="760" y="132">{ return n*n; }</text>
+
+          <path class="d-line d-arrow" d="M182,105 L226,105"/>
+          <path class="d-line d-arrow" d="M402,105 L446,105"/>
+          <path class="d-line d-arrow" d="M622,105 L666,105"/>
+          <text class="d-muted d-small d-center" x="430" y="206">AST = Abstract Syntax Tree: your code as a tree of objects. ESLint, Prettier and bundlers use ASTs too.</text>
+        </svg>
+        <figcaption><b>Parse → transform → generate.</b> Each language feature has a <b>plugin</b> that knows how to rewrite it. A <b>preset</b> is a ready-made group of plugins.</figcaption>
+      </figure>
+
+      <p>Here is what Babel does to a Chapter 5 class with a private field (output simplified a little, but the idea is exactly Babel's). Notice the <b>WeakMap</b>: it's the same privacy trick you learned in Chapter 5, Section 08!</p>
+
+      <div class="compare">
+        <div class="good"><span class="label">You write (modern)</span>
+<pre data-title="input.js"><code>class Account {
+  #balance = 0;
+
+  deposit(amount) {
+    this.#balance += amount;
+    return this.#balance;
+  }
+}</code></pre>
+        </div>
+        <div class="bad"><span class="label">Babel writes (for old browsers)</span>
+<pre data-title="output.js"><code>"use strict";
+var _balance = new WeakMap();
+
+var Account = (function () {
+  function Account() {
+    _classCallCheck(this, Account);
+    _balance.set(this, 0);
+  }
+  Account.prototype.deposit =
+    function (amount) {
+      _balance.set(this,
+        _balance.get(this) + amount);
+      return _balance.get(this);
+    };
+  return Account;
+})();</code></pre>
+        </div>
+      </div>
+
+      <p>The output is real, working code. Run it: it behaves just like the class, and the "must use <code>new</code>" rule is checked by a small <b>helper function</b> that Babel adds:</p>
+
+<pre data-run data-title="babel-output-runs.js"><code>"use strict";
+// Babel's helper: makes the function act like a class (must use new)
+function _classCallCheck(instance, Constructor) {
+  if (!(instance instanceof Constructor)) {
+    throw new TypeError("Cannot call a class as a function");
+  }
+}
+
+var _balance = new WeakMap();                // the #balance "field"
+
+var Account = (function () {
+  function Account() {
+    _classCallCheck(this, Account);
+    _balance.set(this, 0);
+  }
+  Account.prototype.deposit = function (amount) {
+    _balance.set(this, _balance.get(this) + amount);
+    return _balance.get(this);
+  };
+  return Account;
+})();
+
+var acc = new Account();
+console.log(acc.deposit(50), acc.deposit(25)); // 50 75
+console.log(Object.keys(acc));                 // [ ]: still private
+try { Account(); } catch (e) { console.log(e.name + ":", e.message); }</code></pre>
+
+      <h3 id="babel-setup">Setting up Babel</h3>
+
+<pre data-lang="bash" data-title="terminal"><code>$ npm install --save-dev @babel/core @babel/cli @babel/preset-env
+$ npx babel src --out-dir lib</code></pre>
+
+<pre data-lang="json" data-title="babel.config.json"><code>{
+  "presets": [
+    ["@babel/preset-env", {
+      "targets": "&gt; 0.5%, last 2 versions, not dead",
+      "useBuiltIns": "usage",
+      "corejs": "3"
+    }]
+  ]
+}</code></pre>
+
+      <ul>
+        <li><b><code>@babel/preset-env</code></b>: "rewrite only what my target browsers don't support". Modern targets = almost no changes.</li>
+        <li><b><code>targets</code></b>: which browsers you support, written as a <b>browserslist</b> query. Often kept in <code>package.json</code> or a <code>.browserslistrc</code> file so all tools share it.</li>
+        <li><b><code>useBuiltIns</code> + <code>corejs</code></b>: add <b>polyfills</b> for missing functions (see below).</li>
+      </ul>
+
+      <h3 id="transpile-vs-polyfill">Transpile vs polyfill</h3>
+      <p>Babel can rewrite <b>syntax</b> (new grammar). It can't rewrite a <b>missing function</b>, because the problem isn't the grammar, it's that the function doesn't exist. For that you add a <b>polyfill</b>: code that creates the missing function using older features.</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>New feature</th><th>Kind</th><th>Fix for old browsers</th></tr>
+          <tr><td><code>class</code>, <code>=&gt;</code>, <code>?.</code>, <code>??</code>, <code>#private</code></td><td>Syntax</td><td><b>Transpile</b> (Babel rewrites it)</td></tr>
+          <tr><td><code>array.at(-1)</code>, <code>Object.hasOwn</code>, <code>structuredClone</code></td><td>Built-in function</td><td><b>Polyfill</b> (add the function, e.g. with core-js)</td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="polyfill.js"><code>// A polyfill: ONLY add the method if the browser doesn't have it.
+// This is the one accepted exception to Chapter 3's rule
+// "never change built-in prototypes": it adds the STANDARD behavior, nothing else.
+if (!Array.prototype.at) {
+  Object.defineProperty(Array.prototype, "at", {
+    value: function at(index) {
+      var n = Math.trunc(index) || 0;
+      if (n &lt; 0) n += this.length;
+      return n &lt; 0 || n &gt;= this.length ? undefined : this[n];
+    },
+    writable: true,
+    configurable: true,
+    enumerable: false,        // like real built-ins: hidden from for...in
+  });
+  console.log("polyfill installed");
+} else {
+  console.log("this browser already has Array.prototype.at: nothing to do");
+}
+console.log([10, 20, 30].at(-1));   // 30</code></pre>
+
+      <div class="callout note"><span class="callout-title">Babel today</span>Modern browsers support almost all of ES2015–ES2024, so transpiling matters less than it used to. Many new projects use faster tools for this step: <b>esbuild</b> (written in Go) and <b>SWC</b> (written in Rust) do the same job 10–100× faster, and Vite uses them for you. Babel is still everywhere in older projects, and it's still the most flexible when you need custom code transforms.</div>
+
+      <!-- ======================================================
+           11. WEBPACK
+           ====================================================== -->
+      <h2 id="webpack"><span class="sec-num">11</span> Webpack</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Webpack</b> is a <b>bundler</b>. It starts at your <b>entry</b> file, follows every <code>import</code> to find all the files your app uses (the module graph), and joins them into one or a few <b>bundle</b> files the browser can load fast. Webpack was the most popular bundler from about 2015 to 2021, and many big apps still use it.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 260" role="img" aria-label="Webpack starts from the entry, follows imports through JS, CSS and image files, runs loaders on non-JS files, and writes bundles to dist">
+          <g class="c-blue"><rect class="d-tint" x="20" y="100" width="130" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="85" y="124">entry</text>
+          <text class="d-mono d-small d-center" x="85" y="144">src/main.js</text>
+
+          <g class="c-purple">
+            <rect class="d-tint" x="210" y="30" width="140" height="44" rx="10"/>
+            <rect class="d-tint" x="210" y="106" width="140" height="44" rx="10"/>
+            <rect class="d-tint" x="210" y="182" width="140" height="44" rx="10"/>
+          </g>
+          <text class="d-mono d-center" x="280" y="57">circle.js</text>
+          <text class="d-mono d-center" x="280" y="133">style.css</text>
+          <text class="d-mono d-center" x="280" y="209">logo.png</text>
+          <path class="d-line d-arrow" d="M152,118 L206,56"/>
+          <path class="d-line d-arrow" d="M152,128 L206,128"/>
+          <path class="d-line d-arrow" d="M152,138 L206,200"/>
+
+          <g class="c-orange"><rect class="d-tint" x="410" y="60" width="170" height="140" rx="12"/></g>
+          <text class="d-strong d-center" x="495" y="88">loaders</text>
+          <text class="d-mono d-small d-center" x="495" y="114">babel-loader: JS</text>
+          <text class="d-mono d-small d-center" x="495" y="136">css-loader: CSS</text>
+          <text class="d-mono d-small d-center" x="495" y="158">asset: images</text>
+          <text class="d-muted d-small d-center" x="495" y="184">turn ANY file into a module</text>
+          <path class="d-line d-arrow" d="M352,52 L406,90"/>
+          <path class="d-line d-arrow" d="M352,128 L406,128"/>
+          <path class="d-line d-arrow" d="M352,204 L406,170"/>
+
+          <g class="c-yellow"><rect class="d-tint" x="620" y="90" width="110" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="675" y="122">plugins</text>
+          <text class="d-mono d-small d-center" x="675" y="146">HTML, minify…</text>
+          <path class="d-line d-arrow" d="M582,130 L616,130"/>
+
+          <g class="c-green"><rect class="d-tint" x="770" y="80" width="100" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="820" y="108">output</text>
+          <text class="d-mono d-small d-center" x="820" y="134">dist/</text>
+          <text class="d-mono d-small d-center" x="820" y="154">main.js</text>
+          <path class="d-line d-arrow" d="M732,130 L766,130"/>
+        </svg>
+        <figcaption><b>Webpack's 5 core ideas:</b> <b>entry</b> (where to start), <b>output</b> (where to write), <b>loaders</b> (how to read non-JS files), <b>plugins</b> (extra jobs on the whole build), and <b>mode</b> (<code>development</code> or <code>production</code>).</figcaption>
+      </figure>
+
+<pre data-title="webpack.config.js"><code>// Webpack's config file is itself a (CommonJS) module!
+const path = require("node:path");
+const HtmlWebpackPlugin = require("html-webpack-plugin");
+
+module.exports = {
+  mode: "production",                      // minify + tree shake
+  entry: "./src/main.js",                  // 1. start here
+  output: {                                // 2. write here
+    path: path.resolve(__dirname, "dist"),
+    filename: "[name].[contenthash].js",   // a hash in the name: browsers re-download only when it changes
+    clean: true,
+  },
+  module: {
+    rules: [                               // 3. loaders: "for files matching test, use…"
+      { test: /\.js$/, exclude: /node_modules/, use: "babel-loader" },
+      { test: /\.css$/, use: ["style-loader", "css-loader"] },
+      { test: /\.png$/, type: "asset/resource" },
+    ],
+  },
+  plugins: [                               // 4. plugins
+    new HtmlWebpackPlugin({ template: "./index.html" }),
+  ],
+  devServer: { hot: true },                // npx webpack serve → live reload
+};</code></pre>
+
+      <h3 id="inside-bundle">What's inside a bundle?</h3>
+      <p>A bundle is not magic. It's a big object of <b>module functions</b> plus a tiny <code>require</code>-like function that runs them and caches the results. Sound familiar? It's the CommonJS wrapper idea from Section 03, again. Here's a hand-written mini bundle that works the same way:</p>
+
+<pre data-run data-title="mini-bundle.js"><code>// What a bundler outputs (simplified): ONE file, all modules inside.
+(function (modules) {
+  const cache = {};
+
+  function __require(id) {                   // the bundle's own module loader
+    if (cache[id]) return cache[id].exports; // runs each module once
+    const module = (cache[id] = { exports: {} });
+    modules[id](module, module.exports, __require);
+    return module.exports;
+  }
+
+  __require("./src/main.js");                // start at the entry
+})({
+  // every file became a function, keyed by its path
+  "./src/shape.js": function (module, exports, __require) {
+    class Shape {
+      constructor(name) { this.name = name; }
+    }
+    exports.Shape = Shape;
+  },
+  "./src/circle.js": function (module, exports, __require) {
+    const { Shape } = __require("./src/shape.js");
+    class Circle extends Shape {
+      constructor(r) { super("circle"); this.r = r; }
+    }
+    exports.Circle = Circle;
+  },
+  "./src/main.js": function (module, exports, __require) {
+    const { Circle } = __require("./src/circle.js");
+    console.log(new Circle(3));               // Circle { name: 'circle', r: 3 }
+  },
+});</code></pre>
+
+      <h3 id="tree-shaking">Tree shaking in a picture</h3>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="math.js exports add, subtract and multiply; main.js imports only add; the bundle contains only add">
+          <g class="c-purple"><rect class="d-tint" x="20" y="30" width="230" height="140" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">math.js</text>
+          <text class="d-mono d-small" x="36" y="88" style="fill:var(--green)">export function add() ✓</text>
+          <text class="d-mono d-small" x="36" y="114" style="fill:var(--red)">export function subtract()</text>
+          <text class="d-mono d-small" x="36" y="140" style="fill:var(--red)">export function multiply()</text>
+
+          <g class="c-blue"><rect class="d-tint" x="310" y="70" width="230" height="60" rx="12"/></g>
+          <text class="d-mono d-small d-center" x="425" y="105">import { add } from "./math.js"</text>
+
+          <g class="c-green"><rect class="d-tint" x="600" y="50" width="240" height="100" rx="12"/></g>
+          <text class="d-strong" x="616" y="78">bundle.js</text>
+          <text class="d-mono d-small" x="616" y="104">function add() {…}</text>
+          <text class="d-muted d-small" x="616" y="128">subtract, multiply: removed 🍂</text>
+          <path class="d-line d-arrow" d="M252,100 L306,100"/>
+          <path class="d-line d-arrow" d="M542,100 L596,100"/>
+          <text class="d-muted d-small d-center" x="430" y="196">Works only because ES imports are static (Section 05). Avoid side effects at the top level of library files.</text>
+        </svg>
+        <figcaption><b>Shake the tree, dead leaves fall.</b> In production mode, unused exports are dropped from the bundle.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           12. VITE & MODERN BUNDLERS
+           ====================================================== -->
+      <h2 id="vite"><span class="sec-num">12</span> Vite &amp; Modern Bundlers <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Vite</b> (French for "fast", said like "veet") is a modern build tool. In <b>development</b> it doesn't bundle at all: it serves your files as native ES modules and lets the <b>browser</b> do the importing, so the server starts in a moment. For <b>production</b> it makes an optimized bundle. It's the default choice for most new projects today.</p>
+      </div>
+
+      <p>Why was Webpack slow in development? It had to bundle the <b>whole app</b> before showing the first page, and re-bundle parts after every change. In a big app, that meant waiting a long time. Vite's idea: browsers already understand <code>import</code>, so let them.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 270" role="img" aria-label="Old way in dev: bundle everything, then serve. Vite in dev: serve the page at once, the browser requests modules one by one and Vite transforms each on demand. Vite build: Rollup or Rolldown bundles for production">
+          <text class="d-strong" x="20" y="28">Bundle-first dev server (classic Webpack)</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="40" width="380" height="60" rx="10"/></g>
+          <text class="d-mono d-small" x="36" y="66">all 2,000 modules → bundle → THEN serve</text>
+          <text class="d-muted d-small" x="36" y="88">start-up grows with app size ⏳</text>
+
+          <text class="d-strong" x="460" y="28">Vite dev server</text>
+          <g class="c-green"><rect class="d-tint" x="460" y="40" width="400" height="60" rx="10"/></g>
+          <text class="d-mono d-small" x="476" y="66">serve now; transform each file WHEN asked</text>
+          <text class="d-muted d-small" x="476" y="88">start-up in moments, whatever the size ⚡</text>
+
+          <g class="c-blue"><rect class="d-tint" x="460" y="130" width="120" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="520" y="160">browser</text>
+          <g class="c-purple"><rect class="d-tint" x="720" y="130" width="140" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="790" y="160">Vite server</text>
+          <path class="d-line d-arrow" d="M582,145 L716,145"/>
+          <path class="d-line d-arrow" d="M716,168 L582,168"/>
+          <text class="d-mono d-small d-center" x="650" y="138">GET /src/circle.js</text>
+          <text class="d-mono d-small d-center" x="650" y="196">JS module (TS → JS)</text>
+
+          <text class="d-strong" x="20" y="150">Production: both bundle</text>
+          <text class="d-mono d-small" x="20" y="176">vite build → Rollup / Rolldown</text>
+          <text class="d-mono d-small" x="20" y="198">webpack → its own bundler</text>
+          <text class="d-muted d-small" x="20" y="250">Hot Module Replacement (HMR): when you save a file, only THAT module is swapped in the page. No full reload, no lost state.</text>
+        </svg>
+        <figcaption><b>Let the browser import.</b> Vite's dev server sends each module only when the browser asks for it. Packages from <code>node_modules</code> are pre-bundled once with esbuild, so they load fast.</figcaption>
+      </figure>
+
+<pre data-lang="bash" data-title="terminal: a new project in 1 minute"><code># create a project (pick "Vanilla" + "JavaScript" when it asks)
+$ npm create vite@latest shapes-app
+$ cd shapes-app
+$ npm install
+
+# start the dev server with hot reload → http://localhost:5173
+$ npm run dev
+
+# make the optimized production files in dist/
+$ npm run build
+
+# check the production build locally
+$ npm run preview</code></pre>
+
+      <p>A plain Vite project needs <b>no config file</b>: <code>index.html</code> is the entry, and it points to your module with <code>&lt;script type="module" src="/src/main.js"&gt;</code>. When you do need settings, it's a short ES module:</p>
+
+<pre data-title="vite.config.js"><code>import { defineConfig } from "vite";
+
+export default defineConfig({
+  server: { port: 3000 },            // dev server port
+  build: { outDir: "dist", sourcemap: true },
+  resolve: {
+    alias: { "@": "/src" },          // import { Circle } from "@/shapes/circle.js"
+  },
+});</code></pre>
+
+      <div class="callout note"><span class="callout-title">Source maps</span>The code in <code>dist/</code> is bundled and minified, so error messages would point to "line 1, column 48213". A <b>source map</b> is a small file that links every position in the output back to your original file and line. DevTools reads it and shows you your real code.</div>
+
+      <h3 id="bundler-map">The modern tool map</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Tool</th><th>What it is</th><th>Where you'll meet it</th></tr>
+          <tr><td><b>Vite</b></td><td>Dev server + build tool (uses esbuild and Rollup/Rolldown inside)</td><td>Most new apps: React, Vue, Svelte, plain JS</td></tr>
+          <tr><td><b>Webpack</b></td><td>The classic, very configurable bundler</td><td>Many existing apps, older Create React App projects</td></tr>
+          <tr><td><b>Rollup</b></td><td>Bundler focused on clean ESM output</td><td>Building <b>libraries</b>; inside Vite</td></tr>
+          <tr><td><b>Rolldown</b></td><td>A Rust rewrite of Rollup, much faster</td><td>Inside newer Vite versions</td></tr>
+          <tr><td><b>esbuild</b></td><td>Extremely fast bundler/transpiler (Go)</td><td>Inside Vite; small scripts and libraries</td></tr>
+          <tr><td><b>Rspack</b>, <b>Turbopack</b></td><td>Fast Rust bundlers (Rspack copies Webpack's API)</td><td>Big apps moving off Webpack; Next.js</td></tr>
+          <tr><td><b>Parcel</b></td><td>Zero-config bundler</td><td>Quick prototypes</td></tr>
+          <tr><td><b>Babel</b>, <b>SWC</b></td><td>Transpilers (one step, not full bundlers)</td><td>Inside other tools</td></tr>
+          <tr><td><b>TypeScript (tsc)</b></td><td>Type checker + transpiler for TS</td><td>Chapter 9's "what to learn next"</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">What should a learner use?</span><b>Small experiments:</b> plain <code>&lt;script type="module"&gt;</code> + a local server. <b>Any real app:</b> <code>npm create vite@latest</code>. <b>A Node script or server:</b> no bundler at all, just <code>"type": "module"</code> and <code>node</code>. Learn Webpack's ideas (entry, loaders, plugins) so you can read existing projects, but you rarely need to set it up from scratch today.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: bundler vs transpiler vs minifier</span>A <b>transpiler</b> (Babel, SWC, tsc) rewrites <b>one file</b> into another form. A <b>bundler</b> (Webpack, Rollup, Vite's build) joins <b>many modules</b> into few files, following the import graph. A <b>minifier</b> (Terser, esbuild) makes code <b>smaller</b> without changing what it does. Modern tools often do all three, but they are three different jobs.</div>
+
+      <!-- ======================================================
+           13. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">13</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📤 ESM: export</h4>
+<pre><code>export const PI2 = 6.28;
+export function area(r) {}
+export class Square {}
+export { RED, paint as draw };
+export default class Circle {}
+// re-export (barrel)
+export { Shape } from "./shape.js";
+export * from "./circle.js";
+export { default as Sq } from "./sq.js";
+export * as all from "./all.js";</code></pre></div>
+        <div class="card"><h4>📥 ESM: import</h4>
+<pre><code>import Circle from "./circle.js";
+import { add, PI2 } from "./math.js";
+import { add as plus } from "./math.js";
+import Circle, { R } from "./c.js";
+import * as math from "./math.js";
+import "./setup.js";        // run only
+import data from "./d.json"
+  with { type: "json" };
+const m = await import("./x.js");</code></pre></div>
+        <div class="card"><h4>📦 CommonJS</h4>
+<pre><code>// share many
+exports.add = (a, b) =&gt; a + b;
+// share one
+module.exports = Circle;
+// ❌ never: exports = {...}
+const Circle = require("./circle");
+const { add } = require("./math");
+// wrapper: (exports, require,
+//   module, __filename, __dirname)</code></pre></div>
+        <div class="card"><h4>⚖️ ESM vs CJS</h4><ul>
+          <li>ESM: <b>live</b> read-only bindings; CJS: <b>copies</b></li>
+          <li>ESM: static, loaded before code runs; CJS: at runtime</li>
+          <li>ESM: wrong name → error at load; CJS: <code>undefined</code></li>
+          <li>Both: a module runs <b>once</b>, then cached</li>
+          <li>ESM: always strict, top-level <code>this</code> = <code>undefined</code></li>
+          <li>ESM only: top-level <code>await</code>, tree shaking</li>
+        </ul></div>
+        <div class="card"><h4>🧱 Classes in modules</h4><ul>
+          <li>One main class per file, named after it</li>
+          <li>Child files import the parent (never the reverse)</li>
+          <li>Not exported = private to the file</li>
+          <li>Export an <b>instance</b> for a singleton</li>
+          <li>A registry breaks parent ↔ child cycles</li>
+          <li><code>index.js</code> barrel = the public front door</li>
+        </ul></div>
+        <div class="card"><h4>🟩 Node.js</h4><ul>
+          <li><code>.mjs</code> = ESM, <code>.cjs</code> = CJS</li>
+          <li><code>.js</code> → <code>"type": "module"</code> in package.json = ESM</li>
+          <li>Write extensions: <code>"./circle.js"</code></li>
+          <li>Built-ins: <code>import fs from "node:fs"</code></li>
+          <li><code>import.meta.dirname</code> instead of <code>__dirname</code></li>
+          <li>CJS → ESM: <code>await import()</code></li>
+        </ul></div>
+        <div class="card"><h4>🛠️ npm</h4>
+<pre><code>npm init -y
+npm install lodash-es        # dependency
+npm install -D vite          # dev tool
+npm run dev | build
+npx serve                    # run once
+# ^1.2.3 = 1.x.x   ~1.2.3 = 1.2.x
+# commit package-lock.json
+# never commit node_modules/</code></pre></div>
+        <div class="card"><h4>🧰 Tools in one line each</h4><ul>
+          <li><b>Babel / SWC</b>: new syntax → old syntax</li>
+          <li><b>Polyfill</b>: adds missing built-in functions</li>
+          <li><b>Webpack</b>: entry → loaders → plugins → bundle</li>
+          <li><b>Vite</b>: native ESM in dev, Rollup/Rolldown for build</li>
+          <li><b>Tree shaking</b>: drop unused exports</li>
+          <li><b>Source map</b>: bundled code → your original lines</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           14. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">14</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Two plain <code>&lt;script&gt;</code> files both write <code>var count</code> at the top level. What happens?</p>
+          <div class="opts">
+            <button class="opt">A <code>SyntaxError</code></button>
+            <button class="opt">Each file keeps its own <code>count</code></button>
+            <button class="opt" data-correct>They share one global <code>count</code>; the file that runs last wins</button>
+            <button class="opt">The browser renames one of them</button>
+          </div>
+          <div class="explain">Plain scripts share one global space. Modules fix this: each module has its own top-level scope.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In CommonJS, a file runs <code>exports = { add }</code>. What does <code>require</code> return for it?</p>
+          <div class="opts">
+            <button class="opt"><code>{ add }</code></button>
+            <button class="opt" data-correct>An empty object <code>{}</code></button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">A <code>TypeError</code></button>
+          </div>
+          <div class="explain"><code>require</code> returns <code>module.exports</code>. Reassigning the <code>exports</code> shortcut only moves that variable; <code>module.exports</code> is still the original empty object.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Where do <code>require</code>, <code>module</code> and <code>__dirname</code> come from in a CommonJS file?</p>
+          <div class="opts">
+            <button class="opt">They are global variables</button>
+            <button class="opt">They are JavaScript keywords</button>
+            <button class="opt" data-correct>They are parameters of a function that Node wraps around the file</button>
+            <button class="opt">They are imported from <code>"node:module"</code> automatically</button>
+          </div>
+          <div class="explain">Node runs each file as <code>function (exports, require, module, __filename, __dirname) { … }</code>. That's also why top-level variables stay private.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>counter.js</code> has <code>export let count = 0</code> and <code>export function inc() { count++ }</code>. After <code>import { count, inc } …; inc();</code>, what is <code>count</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>0</code>, imports are copies</button>
+            <button class="opt" data-correct><code>1</code>, imports are live bindings</button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">A <code>TypeError</code></button>
+          </div>
+          <div class="explain">An ES import is a live, read-only view of the exporter's variable. With CommonJS destructuring, you would still see <code>0</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>import Circle from "./circle.js"</code> import?</p>
+          <div class="opts">
+            <button class="opt">The export named <code>Circle</code></button>
+            <button class="opt" data-correct>The export named <code>default</code>, stored under the local name <code>Circle</code></button>
+            <button class="opt">Every export of the file</button>
+            <button class="opt">Nothing; it only runs the file</button>
+          </div>
+          <div class="explain">Without braces you get the default export, and you choose the local name. It's short for <code>import { default as Circle } from "./circle.js"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>main.js</code> logs on its first line, then imports a name that the other file does <b>not</b> export. What do you see?</p>
+          <div class="opts">
+            <button class="opt">The log, then <code>undefined</code> when the name is used</button>
+            <button class="opt">The log, then an error</button>
+            <button class="opt" data-correct>Only a <code>SyntaxError</code>: no code runs at all</button>
+            <button class="opt">Nothing and no error</button>
+          </div>
+          <div class="explain">ES modules are linked before any code is evaluated. A missing export fails in the linking phase, before the first line of any module runs.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>main.js</code> imports <code>a.js</code> and <code>b.js</code>; <code>a.js</code> also imports <code>b.js</code>. How many times does <code>b.js</code> run?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Once</button>
+            <button class="opt">Twice</button>
+            <button class="opt">Three times</button>
+            <button class="opt">It depends on the order of the import lines</button>
+          </div>
+          <div class="explain">Both ESM and CommonJS evaluate a module once and share the result. That's why exporting an instance gives you a singleton.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why can bundlers tree-shake ES modules but not (easily) CommonJS?</p>
+          <div class="opts">
+            <button class="opt">ES modules are smaller</button>
+            <button class="opt" data-correct>ES imports are static, so tools know what's used without running the code</button>
+            <button class="opt">CommonJS doesn't support functions</button>
+            <button class="opt">Because of strict mode</button>
+          </div>
+          <div class="explain"><code>import</code> lines are fixed strings at the top level. <code>require()</code> is a normal function call that can take a variable and sit inside an <code>if</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You need a 500 KB charting module only when a user clicks "Show chart". What should you use?</p>
+          <div class="opts">
+            <button class="opt">A normal <code>import</code> at the top</button>
+            <button class="opt" data-correct><code>const m = await import("./chart.js")</code> inside the click handler</button>
+            <button class="opt"><code>require("./chart.js")</code> in the browser</button>
+            <button class="opt">A second <code>&lt;script type="module"&gt;</code> tag</button>
+          </div>
+          <div class="explain">Dynamic <code>import()</code> loads the module on demand and returns a Promise of its namespace. Bundlers turn it into a separate chunk.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In Node.js, <code>package.json</code> has <code>"type": "module"</code>. How is <code>tools.cjs</code> treated?</p>
+          <div class="opts">
+            <button class="opt">As an ES module</button>
+            <button class="opt" data-correct>As CommonJS: the <code>.cjs</code> extension always wins</button>
+            <button class="opt">As a JSON file</button>
+            <button class="opt">It can't be loaded</button>
+          </div>
+          <div class="explain"><code>.mjs</code> is always ESM, <code>.cjs</code> is always CommonJS. The <code>"type"</code> field only decides for <code>.js</code> files.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Babel can rewrite <code>a?.b</code> for old browsers. Why can't it rewrite <code>[1, 2].at(-1)</code> the same way?</p>
+          <div class="opts">
+            <button class="opt">It's not real JavaScript</button>
+            <button class="opt" data-correct><code>.at</code> is a missing built-in function, not new syntax, so it needs a polyfill</button>
+            <button class="opt">Arrays can't be transpiled</button>
+            <button class="opt">It can; there's no difference</button>
+          </div>
+          <div class="explain">Transpiling fixes <b>grammar</b>. A missing function must be <b>added</b>: that's a polyfill (for example from core-js).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does Vite's dev server start so fast, even for big apps?</p>
+          <div class="opts">
+            <button class="opt">It skips all JavaScript</button>
+            <button class="opt">It uses a cache from the internet</button>
+            <button class="opt" data-correct>It doesn't bundle in dev; the browser loads native ES modules and Vite transforms each file only when asked</button>
+            <button class="opt">It only works with small apps</button>
+          </div>
+          <div class="explain">Bundle-first dev servers build the whole app before serving. Vite serves at once and works on demand. For production, it still makes an optimized bundle.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           15. EXERCISE 1: MODULAR SHAPES LIBRARY
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">15</span> Exercise 1: Modular Shapes Library</h2>
+
+      <p>Turn Chapter 5's shapes into a small, real library made of six module files. You'll use named exports, a parent/child class split, module-level privacy, a <b>registry</b> to avoid circular imports, and a barrel file.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="main.js imports index.js; index.js re-exports from shape.js, circle.js, square.js and registry.js; circle.js and square.js import shape.js and registry.js and register themselves">
+          <g class="c-blue"><rect class="d-tint" x="20" y="100" width="120" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="80" y="130">main.js</text>
+          <g class="c-orange"><rect class="d-tint" x="200" y="100" width="120" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="260" y="130">index.js</text>
+          <g class="c-green">
+            <rect class="d-tint" x="400" y="40" width="140" height="50" rx="10"/>
+            <rect class="d-tint" x="400" y="160" width="140" height="50" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="470" y="70">circle.js</text>
+          <text class="d-strong d-center" x="470" y="190">square.js</text>
+          <g class="c-purple"><rect class="d-tint" x="640" y="40" width="160" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="720" y="70">shape.js</text>
+          <g class="c-red"><rect class="d-tint" x="640" y="160" width="160" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="720" y="183">registry.js</text>
+          <text class="d-mono d-small d-center" x="720" y="201">🔒 private Map</text>
+          <path class="d-line d-arrow" d="M142,125 L196,125"/>
+          <path class="d-line d-arrow" d="M322,115 L396,70"/>
+          <path class="d-line d-arrow" d="M322,135 L396,180"/>
+          <path class="d-line d-arrow" d="M542,62 L636,62"/>
+          <path class="d-line d-arrow" d="M542,182 L636,182"/>
+          <path class="d-line d-arrow" d="M542,78 L636,170"/>
+          <path class="d-line d-arrow" d="M542,170 L636,80"/>
+          <text class="d-muted d-small" x="20" y="240">Arrows point one way only: children → parent, children → registry. shape.js imports nothing. No cycles!</text>
+        </svg>
+        <figcaption><b>The target module graph.</b> <code>circle.js</code> and <code>square.js</code> add themselves to the registry when they run, so <code>create("circle", 1)</code> works without <code>shape.js</code> ever importing a child.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><b>shape.js</b>: <code>export class Shape</code>, abstract (<code>new Shape()</code> throws <code>TypeError("Shape is abstract")</code>). <code>constructor(type)</code> saves <code>this.type</code>. <code>describe()</code> returns <code>"circle: area 12.57"</code>.</li>
+          <li><b>registry.js</b>: a <b>private</b> <code>Map</code> (not exported). Export <code>register(type, Class)</code>, <code>create(type, ...args)</code> (throws <code>Error("Unknown shape: hexagon")</code>), and <code>types()</code> (sorted names).</li>
+          <li><b>circle.js</b> / <b>square.js</b>: export <code>Circle</code> / <code>Square</code>; <code>area()</code> rounded to 2 decimals; each calls <code>register(…)</code> at the top level.</li>
+          <li><b>index.js</b>: re-export <code>Shape</code>, <code>Circle</code>, <code>Square</code>, <code>create</code> and <code>types</code> (not <code>register</code>).</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Abstract check: <code>if (new.target === Shape) …</code></li>
+          <li>Rounding: <code>Math.round(x * 100) / 100</code></li>
+          <li>A top-level <code>register("circle", Circle)</code> line runs once, when the module is evaluated</li>
+          <li>Re-export with <code>export { a, b } from "./file.js"</code></li>
+          <li>Sorted keys: <code>[...map.keys()].sort()</code></li>
+          <li>Click <b>✎ Edit</b>, then switch tabs to edit each file. Run with Ctrl+Enter.</li>
+        </ul></div>
+      </div>
+
+<div class="files" data-run-files="esm" data-entry="main.js" data-title="exercise: starter files · runs main.js (the tests)">
+<pre data-file="shape.js"><code>// TODO: export an abstract class Shape
+//   - constructor(type): throw TypeError("Shape is abstract") for new Shape()
+//   - area(): throw an Error (children must override it)
+//   - describe(): returns `${this.type}: area ${this.area()}`</code></pre>
+<pre data-file="registry.js"><code>// TODO: a PRIVATE Map from type name → class (do NOT export it)
+
+// TODO: export function register(type, Class)
+// TODO: export function create(type, ...args)   → throw Error(`Unknown shape: ${type}`)
+// TODO: export function types()                 → sorted array of names</code></pre>
+<pre data-file="circle.js"><code>// TODO: import Shape and register
+// TODO: export class Circle extends Shape (type "circle", area = π r², 2 decimals)
+// TODO: register("circle", Circle)</code></pre>
+<pre data-file="square.js"><code>// TODO: import Shape and register
+// TODO: export class Square extends Shape (type "square", area = size²)
+// TODO: register("square", Square)</code></pre>
+<pre data-file="index.js"><code>// TODO: re-export Shape, Circle, Square, create, types
+// (do NOT re-export register)</code></pre>
+<pre data-file="main.js"><code>// ---------------- tests (don't change) ----------------
+import * as lib from "./index.js";
+import * as registry from "./registry.js";
+
+const check = (label, fn, expected) =&gt; {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+
+check("Shape is exported", () =&gt; typeof lib.Shape, "function");
+check("Shape is abstract", () =&gt; new lib.Shape("blob"), "TypeError: Shape is abstract");
+check("Circle area", () =&gt; new lib.Circle(1).area(), 3.14);
+check("Square area", () =&gt; new lib.Square(3).area(), 9);
+check("Circle is a Shape", () =&gt; new lib.Circle(1) instanceof lib.Shape, true);
+check("describe", () =&gt; new lib.Circle(2).describe(), "circle: area 12.57");
+check("registered types", () =&gt; lib.types().join(","), "circle,square");
+check("create by name", () =&gt; lib.create("square", 2).area(), 4);
+check("create → real class", () =&gt; lib.create("circle", 1) instanceof lib.Circle, true);
+check("unknown type", () =&gt; lib.create("hexagon"), "Error: Unknown shape: hexagon");
+check("index API", () =&gt; Object.keys(lib).join(","), "Circle,Shape,Square,create,types");
+check("Map is private", () =&gt; Object.keys(registry).join(","), "create,register,types");
+
+const direct = await import("./circle.js");
+check("one Circle class", () =&gt; typeof lib.Circle === "function" &amp;&amp; direct.Circle === lib.Circle, true);</code></pre>
+</div>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<div class="files" data-run-files="esm" data-entry="main.js" data-title="exercise: solution · runs main.js (the tests)">
+<pre data-file="shape.js"><code>export class Shape {
+  constructor(type) {
+    if (new.target === Shape) throw new TypeError("Shape is abstract");
+    this.type = type;
+  }
+
+  area() {
+    throw new Error(`${this.constructor.name} must implement area()`);
+  }
+
+  describe() {
+    return `${this.type}: area ${this.area()}`;
+  }
+}</code></pre>
+<pre data-file="registry.js"><code>const shapes = new Map();                 // private: not exported
+
+export function register(type, Class) {
+  shapes.set(type, Class);
+}
+
+export function create(type, ...args) {
+  const Class = shapes.get(type);
+  if (!Class) throw new Error(`Unknown shape: ${type}`);
+  return new Class(...args);
+}
+
+export function types() {
+  return [...shapes.keys()].sort();
+}</code></pre>
+<pre data-file="circle.js"><code>import { Shape } from "./shape.js";
+import { register } from "./registry.js";
+
+export class Circle extends Shape {
+  constructor(radius) {
+    super("circle");
+    this.radius = radius;
+  }
+  area() {
+    return Math.round(Math.PI * this.radius ** 2 * 100) / 100;
+  }
+}
+
+register("circle", Circle);               // runs once, when this module is evaluated</code></pre>
+<pre data-file="square.js"><code>import { Shape } from "./shape.js";
+import { register } from "./registry.js";
+
+export class Square extends Shape {
+  constructor(size) {
+    super("square");
+    this.size = size;
+  }
+  area() {
+    return this.size ** 2;
+  }
+}
+
+register("square", Square);</code></pre>
+<pre data-file="index.js"><code>export { Shape } from "./shape.js";
+export { Circle } from "./circle.js";
+export { Square } from "./square.js";
+export { create, types } from "./registry.js";   // register stays internal</code></pre>
+<pre data-file="main.js"><code>// ---------------- tests (don't change) ----------------
+import * as lib from "./index.js";
+import * as registry from "./registry.js";
+
+const check = (label, fn, expected) =&gt; {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+
+check("Shape is exported", () =&gt; typeof lib.Shape, "function");
+check("Shape is abstract", () =&gt; new lib.Shape("blob"), "TypeError: Shape is abstract");
+check("Circle area", () =&gt; new lib.Circle(1).area(), 3.14);
+check("Square area", () =&gt; new lib.Square(3).area(), 9);
+check("Circle is a Shape", () =&gt; new lib.Circle(1) instanceof lib.Shape, true);
+check("describe", () =&gt; new lib.Circle(2).describe(), "circle: area 12.57");
+check("registered types", () =&gt; lib.types().join(","), "circle,square");
+check("create by name", () =&gt; lib.create("square", 2).area(), 4);
+check("create → real class", () =&gt; lib.create("circle", 1) instanceof lib.Circle, true);
+check("unknown type", () =&gt; lib.create("hexagon"), "Error: Unknown shape: hexagon");
+check("index API", () =&gt; Object.keys(lib).join(","), "Circle,Shape,Square,create,types");
+check("Map is private", () =&gt; Object.keys(registry).join(","), "create,register,types");
+
+const direct = await import("./circle.js");
+check("one Circle class", () =&gt; typeof lib.Circle === "function" &amp;&amp; direct.Circle === lib.Circle, true);</code></pre>
+</div>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Named exports</b> and a <b>barrel</b> file that decides the public API</li>
+            <li><b>Module-level privacy</b>: the <code>Map</code> can't be reached from outside <code>registry.js</code></li>
+            <li><b>Parent/child classes in separate files</b>, with imports pointing one way only</li>
+            <li>A <b>registry</b> filled by top-level side effects, which avoids a <code>shape.js</code> ↔ <code>circle.js</code> cycle</li>
+            <li><b>"Runs once"</b>: <code>circle.js</code> was imported twice (by <code>index.js</code> and by <code>import()</code>) but registered once, and both got the same class</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">A trap to know about</span>If an app imported only <code>registry.js</code> and never <code>circle.js</code>, <code>create("circle")</code> would fail: nobody ran the <code>register</code> line. Code that works through top-level <b>side effects</b> depends on someone importing the file. Bundlers may also remove such files during tree shaking unless the package says it has side effects. That's why the barrel imports every shape.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           16. EXERCISE 2: BUILD YOUR OWN REQUIRE
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">16</span> Exercise 2: Build Your Own require()</h2>
+
+      <p>The best way to really understand CommonJS is to build it. Write <code>createRequire(files)</code>: it receives an object of <b>file name → source code</b> and returns a working <code>require</code> function. (Our CommonJS playground boxes use almost exactly this code.)</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="require(path): resolve the name, check the cache, create a module object and cache it, run the wrapper function, return module.exports">
+          <g class="c-blue"><rect class="d-tint" x="10" y="90" width="120" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="70" y="122">require(p)</text>
+          <g class="c-purple"><rect class="d-tint" x="160" y="90" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="220" y="114">1. resolve</text>
+          <text class="d-mono d-small d-center" x="220" y="134">"./math" → math.js</text>
+          <g class="c-yellow"><rect class="d-tint" x="310" y="90" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="370" y="114">2. cached?</text>
+          <text class="d-mono d-small d-center" x="370" y="134">yes → return it</text>
+          <g class="c-orange"><rect class="d-tint" x="460" y="90" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="520" y="114">3. new module</text>
+          <text class="d-mono d-small d-center" x="520" y="134">cache it FIRST</text>
+          <g class="c-green"><rect class="d-tint" x="610" y="90" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="670" y="114">4. run wrapper</text>
+          <text class="d-mono d-small d-center" x="670" y="134">or JSON.parse</text>
+          <g class="c-blue"><rect class="d-tint" x="760" y="90" width="90" height="56" rx="10"/></g>
+          <text class="d-mono d-small d-center" x="805" y="114">return</text>
+          <text class="d-mono d-small d-center" x="805" y="134">.exports</text>
+          <path class="d-line d-arrow" d="M132,118 L156,118"/>
+          <path class="d-line d-arrow" d="M282,118 L306,118"/>
+          <path class="d-line d-arrow" d="M432,118 L456,118"/>
+          <path class="d-line d-arrow" d="M582,118 L606,118"/>
+          <path class="d-line d-arrow" d="M732,118 L756,118"/>
+          <path d="M370,88 C370,40 805,40 805,86" style="stroke:var(--orange);stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arrow-orange)"/>
+          <text class="d-muted d-small d-center" x="590" y="36">already in the cache: skip straight to the end</text>
+          <text class="d-muted d-small" x="10" y="190">Why cache BEFORE running? So a circular require (a → b → a) finds the half-built module</text>
+          <text class="d-muted d-small" x="10" y="210">instead of starting a.js again forever.</text>
+        </svg>
+        <figcaption><b>The whole algorithm.</b> Four steps and a cache. Node's real <code>require</code> adds folder lookup, <code>node_modules</code> search and better errors, but the core is this.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>require("./math.js")</code> and <code>require("./math")</code> both find <code>"math.js"</code></li>
+          <li>A missing file throws an <code>Error</code> with message <code>Cannot find module './nope'</code> and <code>code = "MODULE_NOT_FOUND"</code></li>
+          <li>Each file runs <b>once</b>; later calls return the cached <code>module.exports</code></li>
+          <li><code>.json</code> files are parsed with <code>JSON.parse</code></li>
+          <li>Code runs inside a wrapper with <code>exports, require, module, __filename, __dirname</code>; <code>__filename</code> is <code>"/project/" + name</code> and <code>__dirname</code> is <code>"/project"</code></li>
+          <li><code>this</code> at the top of a file is <code>module.exports</code></li>
+          <li>Circular requires return the <b>partial</b> exports (no endless loop)</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Strip <code>"./"</code> with <code>path.replace(/^\.\//, "")</code></li>
+          <li>If the name isn't in <code>files</code>, try adding <code>".js"</code></li>
+          <li>Make the wrapper with <code>new Function("exports", "require", "module", "__filename", "__dirname", code)</code></li>
+          <li>Run it with <code>fn.call(module.exports, module.exports, require, module, …)</code></li>
+          <li>Return <code>module.exports</code>, <b>not</b> the <code>exports</code> variable (remember the trap!)</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="my-require-starter.js"><code>// ---------- your code ----------
+function createRequire(files) {
+  const cache = {};
+
+  function require(path) {
+    // TODO 1: "./math" or "./math.js" → "math.js" (a key of files)
+    // TODO 2: not found → Error "Cannot find module './x'" with code "MODULE_NOT_FOUND"
+    // TODO 3: in the cache? → return its exports
+    // TODO 4: make module = { exports: {} } and cache it BEFORE running
+    // TODO 5: ".json" → JSON.parse; otherwise build + call the wrapper function
+    // TODO 6: return module.exports
+  }
+
+  return require;
+}
+
+// ---------------- tests ----------------
+const files = {
+  "math.js": "exports.add = (a, b) =&gt; a + b;",
+  "circle.js": `
+    const { add } = require("./math");
+    class Circle {
+      constructor(r) { this.r = r; }
+      get diameter() { return add(this.r, this.r); }
+    }
+    module.exports = Circle;`,
+  "counter.js": "let n = 0; module.exports = { next: () =&gt; ++n };",
+  "data.json": '{ "name": "shapes", "version": 2 }',
+  "this.js": "module.exports = this === exports;",
+  "where.js": "module.exports = __filename + ' | ' + __dirname;",
+  "trap.js": "exports = { lost: true };",
+  "a.js": `
+    exports.early = "yes";
+    const b = require("./b");
+    exports.bSaw = b.saw;`,
+  "b.js": `
+    const a = require("./a");
+    exports.saw = Object.keys(a).join(",");`,
+};
+
+const check = (label, fn, expected) =&gt; {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.code || e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+
+const require = createRequire(files);
+check("exports.add", () =&gt; require("./math.js").add(2, 3), 5);
+check("no extension", () =&gt; require("./math").add(1, 1), 2);
+check("module.exports = class", () =&gt; new (require("./circle"))(2).diameter, 4);
+check("runs once (cache)", () =&gt; { require("./counter").next(); return require("./counter").next(); }, 2);
+check("same object", () =&gt; { const m = require("./math"); return typeof m === "object" &amp;&amp; m === require("./math.js"); }, true);
+check("JSON", () =&gt; require("./data.json").name, "shapes");
+check("this === exports", () =&gt; require("./this"), true);
+check("__filename | __dirname", () =&gt; require("./where"), "/project/where.js | /project");
+check("exports = {} trap", () =&gt; Object.keys(require("./trap")).length, 0);
+check("circular require", () =&gt; require("./a").bSaw, "early");
+check("missing file", () =&gt; require("./nope"), "MODULE_NOT_FOUND: Cannot find module './nope'");</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="my-require-solution.js"><code>// ---------- solution ----------
+function createRequire(files) {
+  const cache = {};
+
+  function resolve(path) {
+    let name = path.replace(/^\.\//, "");            // "./math" → "math"
+    if (!(name in files) &amp;&amp; (name + ".js") in files) name += ".js";
+    if (!(name in files)) {
+      const error = new Error(`Cannot find module '${path}'`);
+      error.code = "MODULE_NOT_FOUND";
+      throw error;
+    }
+    return name;
+  }
+
+  function require(path) {
+    const name = resolve(path);
+    if (cache[name]) return cache[name].exports;     // 2nd time: no re-run
+
+    const module = { id: name, exports: {}, loaded: false };
+    cache[name] = module;                             // BEFORE running: cycles see it
+
+    if (name.endsWith(".json")) {
+      module.exports = JSON.parse(files[name]);
+    } else {
+      const wrapper = new Function(
+        "exports", "require", "module", "__filename", "__dirname",
+        files[name]
+      );
+      wrapper.call(module.exports, module.exports, require, module,
+        `/project/${name}`, "/project");
+    }
+
+    module.loaded = true;
+    return module.exports;                            // NOT the exports variable
+  }
+
+  require.cache = cache;
+  return require;
+}
+
+// ---------------- tests ----------------
+const files = {
+  "math.js": "exports.add = (a, b) =&gt; a + b;",
+  "circle.js": `
+    const { add } = require("./math");
+    class Circle {
+      constructor(r) { this.r = r; }
+      get diameter() { return add(this.r, this.r); }
+    }
+    module.exports = Circle;`,
+  "counter.js": "let n = 0; module.exports = { next: () =&gt; ++n };",
+  "data.json": '{ "name": "shapes", "version": 2 }',
+  "this.js": "module.exports = this === exports;",
+  "where.js": "module.exports = __filename + ' | ' + __dirname;",
+  "trap.js": "exports = { lost: true };",
+  "a.js": `
+    exports.early = "yes";
+    const b = require("./b");
+    exports.bSaw = b.saw;`,
+  "b.js": `
+    const a = require("./a");
+    exports.saw = Object.keys(a).join(",");`,
+};
+
+const check = (label, fn, expected) =&gt; {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.code || e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+
+const require = createRequire(files);
+check("exports.add", () =&gt; require("./math.js").add(2, 3), 5);
+check("no extension", () =&gt; require("./math").add(1, 1), 2);
+check("module.exports = class", () =&gt; new (require("./circle"))(2).diameter, 4);
+check("runs once (cache)", () =&gt; { require("./counter").next(); return require("./counter").next(); }, 2);
+check("same object", () =&gt; { const m = require("./math"); return typeof m === "object" &amp;&amp; m === require("./math.js"); }, true);
+check("JSON", () =&gt; require("./data.json").name, "shapes");
+check("this === exports", () =&gt; require("./this"), true);
+check("__filename | __dirname", () =&gt; require("./where"), "/project/where.js | /project");
+check("exports = {} trap", () =&gt; Object.keys(require("./trap")).length, 0);
+check("circular require", () =&gt; require("./a").bSaw, "early");
+check("missing file", () =&gt; require("./nope"), "MODULE_NOT_FOUND: Cannot find module './nope'");
+console.log("cached files:", Object.keys(require.cache));</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>The wrapper function</b>: where <code>require</code>, <code>module</code>, <code>exports</code> and <code>__dirname</code> really come from</li>
+            <li><b>Closures</b> (Chapter 2): <code>cache</code> and <code>files</code> stay private inside <code>createRequire</code></li>
+            <li><b><code>this</code> with <code>call</code></b> (Chapter 2): setting the top-level <code>this</code> to <code>module.exports</code></li>
+            <li><b>Why caching makes singletons</b>, and why caching <b>before</b> running makes cycles safe</li>
+            <li><b>Why <code>exports = …</code> fails</b>: you return <code>module.exports</code>, and reassigning the parameter doesn't touch it</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">Look back at the mini bundle</span>Compare your solution with Section 11's <code>__require</code>. They're almost the same function! A bundler is mostly "turn every file into a wrapper function, put them all in one object, and ship a tiny <code>require</code>". You now understand what's inside the <code>dist/</code> folder. Next, in Chapter 7, we go back inside objects: iterators, generators, Symbols, <code>Proxy</code> and <code>Reflect</code>.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and both exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

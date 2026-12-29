@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>08 · Navigation — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="08">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 08 · Part 2 — Data in the URL</p>
+      <h1>Navigation: Link, useNavigate, redirect</h1>
+      <p class="lead">You know how to make routes and put data in the URL. Now we learn every way to <em>move</em> between URLs: a link the user clicks, a jump from code after a form is saved, and a redirect the router does by itself. And you will see why the type checker becomes your best friend here.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: sidebar, project links, forms</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Four ways to move, and when to use each</h2>
+    <p>There are four tools. Picking the right one is half the job:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Tool</th><th>Who triggers it</th><th>Use it for</th><th>Example in TaskBoard</th></tr>
+      <tr><td><code>&lt;Link&gt;</code></td><td>The user clicks</td><td>Anything that <em>looks</em> like a link: menus, list rows, tabs, breadcrumbs.</td><td>Sidebar "Projects", a project row in the list</td></tr>
+      <tr><td><code>useNavigate()</code></td><td>Your code, in a component</td><td>After something happens: a form was saved, a dialog confirmed, a shortcut pressed.</td><td>After "Create project" succeeds, go to the new project</td></tr>
+      <tr><td><code>&lt;Navigate /&gt;</code></td><td>Rendering</td><td>A component that should immediately send the user elsewhere. Rare.</td><td>An old page that just forwards</td></tr>
+      <tr><td><code>throw redirect()</code></td><td>The router, before render</td><td>Decisions made <em>before</em> the page shows: guards, old URLs, "/" sends you somewhere.</td><td>Not logged in? Go to <code>/login</code></td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="callout-title">The golden rule</span>
+      <p>If the user can see it and click it, use <code>&lt;Link&gt;</code>, not a <code>&lt;button onClick={() =&gt; navigate(...)}&gt;</code>. A real link gets a real <code>href</code>: middle-click opens a new tab, right-click "copy link" works, screen readers announce it as a link, and the router can <strong>preload</strong> it on hover. A button with <code>navigate</code> gets none of that.</p>
+    </div>
+
+    <h2>Link: the basics</h2>
+    <p><code>Link</code> renders a normal <code>&lt;a href="..."&gt;</code>. When clicked, the router stops the browser's full page load and changes the URL itself.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      import { createFileRoute, Link } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/_app/dashboard')({
+        component: Dashboard,
+      });
+
+      function Dashboard() {
+        return (
+          <div>
+            <h1>Dashboard</h1>
+            {/* a static path */}
+            <Link to="/projects">All projects</Link>
+
+            {/* a path with a param: the template in `to`, the value in `params` */}
+            <Link to="/projects/$projectId" params={{ projectId: '42' }}>
+              Website redesign
+            </Link>
+
+            {/* a path with search params */}
+            <Link to="/projects" search={{ status: 'archived', page: 1 }}>
+              Archived projects
+            </Link>
+          </div>
+        );
+      }
+    </script>
+    <p>Notice the shape: <code>to</code> is always the <strong>route template</strong> (with <code>$projectId</code>), never a string you build yourself. The values go in <code>params</code> and <code>search</code>. This is what lets TypeScript check everything.</p>
+    <div class="callout danger">
+      <span class="callout-title">Common mistake: building the URL by hand</span>
+      <p>Don't write <code>&lt;Link to={`/projects/${id}`}&gt;</code>. TypeScript can't check it, the router can't match it to a route for preloading, and a renamed route won't show an error. Always <code>to="/projects/$projectId" params={{ projectId: id }}</code>.</p>
+    </div>
+
+    <h2>Every Link prop, with examples</h2>
+    <p>Here is the full list you will actually use. Skim it now, come back when you need one.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Prop</th><th>What it does</th></tr>
+      <tr><td><code>to</code></td><td>Where to go: an absolute route path (<code>/projects/$projectId</code>), or relative (<code>.</code>, <code>..</code>, <code>./tasks</code>).</td></tr>
+      <tr><td><code>from</code></td><td>The route you are "standing on". Needed for relative <code>to</code> and to get exact types for <code>search</code> updaters.</td></tr>
+      <tr><td><code>params</code></td><td>Values for <code>$params</code>. An object, or a function <code>(prev) =&gt; next</code>. <code>params={true}</code> keeps the current ones.</td></tr>
+      <tr><td><code>search</code></td><td>The query string. An object, a function <code>(prev) =&gt; next</code>, or <code>true</code> to keep the current search.</td></tr>
+      <tr><td><code>hash</code></td><td>The part after <code>#</code>, e.g. <code>hash="comments"</code>.</td></tr>
+      <tr><td><code>state</code></td><td>Hidden history state (not in the URL). Lost if the user opens the link in a new tab.</td></tr>
+      <tr><td><code>replace</code></td><td>Replace the current history entry instead of adding one. "Back" will skip this step.</td></tr>
+      <tr><td><code>resetScroll</code></td><td>Scroll to top after navigating (default <code>true</code>). Set <code>false</code> for tabs and filters.</td></tr>
+      <tr><td><code>preload</code></td><td><code>'intent'</code> (hover/focus), <code>'viewport'</code> (when visible), <code>'render'</code> (as soon as rendered), or <code>false</code>.</td></tr>
+      <tr><td><code>preloadDelay</code></td><td>How long to hover before preloading starts (ms, default 50).</td></tr>
+      <tr><td><code>activeProps</code> / <code>inactiveProps</code></td><td>Extra props (class, style, aria) when the link is / isn't active.</td></tr>
+      <tr><td><code>activeOptions</code></td><td><code>{ exact, includeSearch, includeHash }</code>: how "active" is decided.</td></tr>
+      <tr><td><code>children</code></td><td>Normal children, or a function <code>({ isActive, isTransitioning }) =&gt; ...</code>.</td></tr>
+      <tr><td><code>disabled</code></td><td>Renders without navigating (no href behaviour).</td></tr>
+      <tr><td><code>viewTransition</code></td><td>Animate with the browser's View Transitions API (chapter 16).</td></tr>
+      <tr><td><code>mask</code></td><td>Show a different URL in the address bar than the real one (route masking, chapter 16).</td></tr>
+      <tr><td><code>target</code>, <code>className</code>, ...</td><td>Any normal <code>&lt;a&gt;</code> attribute is passed through.</td></tr>
+    </table></div>
+
+    <h3>params and search as functions</h3>
+    <p>Very often you want "the same page, but change one thing". Use the function form. It receives the current values:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx (pagination)">
+      // Next page: keep status and q, only change page
+      <Link from="/projects/" to="." search={(prev) => ({ ...prev, page: (prev.page ?? 1) + 1 })}>
+        Next →
+      </Link>
+
+      // Same route, keep ALL search params
+      <Link to="/projects" search={true}>Back to list</Link>
+
+      // Another project, same tab: keep other params, change projectId
+      <Link to="/projects/$projectId/tasks" params={(prev) => ({ ...prev, projectId: '7' })}>
+        Project 7 tasks
+      </Link>
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Why <code>from</code> matters for the function form</span>
+      <p>Without <code>from</code>, the router doesn't know which route's search you are spreading, so <code>prev</code> is typed loosely. With <code>from="/projects/"</code>, <code>prev</code> has exactly the validated search type of that route (<code>status</code>, <code>q</code>, <code>page</code>).</p>
+    </div>
+
+    <h3>hash, state and replace</h3>
+    <script type="text/code" data-lang="tsx">
+      {/* jump to the comments section on the task page */}
+      <Link to="/projects/$projectId/tasks/$taskId" params={{ projectId: '42', taskId: '4201' }} hash="comments">
+        3 comments
+      </Link>
+
+      {/* hidden state: "where did I come from?" (gone on refresh / new tab) */}
+      <Link to="/projects/$projectId" params={{ projectId: '42' }} state={{ fromDashboard: true }}>
+        Open
+      </Link>
+
+      {/* switching filters should not fill the history with every click */}
+      <Link from="/projects/" to="." search={(prev) => ({ ...prev, status: 'active' })} replace resetScroll={false}>
+        Active
+      </Link>
+    </script>
+    <p>For history state to be typed, add it to the <code>HistoryState</code> interface the same way you registered the router:</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      declare module '@tanstack/react-router' {
+        interface HistoryState {
+          fromDashboard?: boolean;
+        }
+      }
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">State is not for data</span>
+      <p>Anything that must survive refresh or sharing goes in path or search params. Use <code>state</code> only for "nice to have" hints, like where the user came from to choose a back label.</p>
+    </div>
+
+    <h2>Active links: styling the current menu item</h2>
+    <p>A sidebar must show where you are. <code>Link</code> knows if it is active, so you don't compare paths yourself.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/sidebar.tsx">
+      import { Link } from '@tanstack/react-router';
+
+      export function Sidebar() {
+        return (
+          <nav>
+            <Link
+              to="/dashboard"
+              className="nav-item"
+              activeProps={{ className: 'nav-item nav-item--active', 'aria-current': 'page' }}
+            >
+              Dashboard
+            </Link>
+            <Link
+              to="/projects"
+              className="nav-item"
+              activeProps={{ className: 'nav-item nav-item--active' }}
+            >
+              Projects
+            </Link>
+          </nav>
+        );
+      }
+    </script>
+    <p>When <code>activeProps.className</code> is set, it is <strong>merged</strong> with <code>className</code>, so you can also just pass the extra class: <code>activeProps={{ className: 'nav-item--active' }}</code>. The router also adds <code>data-status="active"</code> on the <code>&lt;a&gt;</code>, which is handy with Tailwind: <code>className="data-[status=active]:font-bold"</code>.</p>
+
+    <h3>activeOptions: what counts as "active"?</h3>
+    <p>By default a link is active when the current URL <strong>starts with</strong> its path. So "Projects" stays highlighted on <code>/projects/42/tasks</code>. That is usually what you want for a sidebar. But:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Default</th><th>When to change it</th></tr>
+      <tr><td><code>exact: true</code></td><td><code>false</code></td><td>Index-style links. "Overview" tab (<code>/projects/42</code>) must <em>not</em> be active on <code>/projects/42/tasks</code>.</td></tr>
+      <tr><td><code>includeSearch: false</code></td><td><code>true</code></td><td>The "Projects" link has <code>search={{ status: 'active' }}</code> but should stay active on any filter.</td></tr>
+      <tr><td><code>includeHash: true</code></td><td><code>false</code></td><td>In-page section links (<code>#comments</code>).</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx (tabs)">
+      function ProjectTabs({ projectId }: { projectId: string }) {
+        return (
+          <div role="tablist">
+            <Link
+              to="/projects/$projectId"
+              params={{ projectId }}
+              activeOptions={{ exact: true }}          // without this, Overview is always active
+              activeProps={{ className: 'tab tab--active' }}
+              className="tab"
+              resetScroll={false}
+            >
+              Overview
+            </Link>
+            <Link
+              to="/projects/$projectId/tasks"
+              params={{ projectId }}
+              activeProps={{ className: 'tab tab--active' }}
+              className="tab"
+              resetScroll={false}
+            >
+              Tasks
+            </Link>
+          </div>
+        );
+      }
+    </script>
+
+    <h3>children as a function</h3>
+    <p>When the active state changes more than a class (an icon, a badge), use the function form:</p>
+    <script type="text/code" data-lang="tsx">
+      <Link to="/projects">
+        {({ isActive }) => (
+          <>
+            {isActive ? <FolderOpenIcon /> : <FolderIcon />}
+            <span>Projects</span>
+          </>
+        )}
+      </Link>
+    </script>
+
+    <h2>Preloading from a Link</h2>
+    <p>Preloading means: start loading the next page's <strong>code</strong> (its JS chunk) and its <strong>data</strong> (its loader) <em>before</em> the click. By the time the user clicks, the page is often ready, so it opens instantly.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Value</th><th>Starts when</th><th>Good for</th></tr>
+      <tr><td><code>'intent'</code></td><td>Hover or keyboard focus (after <code>preloadDelay</code>)</td><td>Almost everything. Cheap and smart. Make it the default.</td></tr>
+      <tr><td><code>'viewport'</code></td><td>The link scrolls into view</td><td>A short list of "next step" links, cards on a dashboard.</td></tr>
+      <tr><td><code>'render'</code></td><td>As soon as the Link renders</td><td>The one link the user will almost surely click next.</td></tr>
+      <tr><td><code>false</code></td><td>Never</td><td>Heavy pages, or links with side effects in their loaders.</td></tr>
+    </table></div>
+    <p>Set the default once on the router, then override per link:</p>
+    <script type="text/code" data-lang="tsx">
+      // src/router.tsx
+      createRouter({ routeTree, defaultPreload: 'intent', defaultPreloadDelay: 50 });
+
+      // a 500-row table: hovering over rows should not fire 500 requests
+      <Link to="/projects/$projectId" params={{ projectId: String(p.id) }} preload={false}>
+        {p.name}
+      </Link>
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/router.ts</code> sets <code>defaultPreload: 'intent'</code> and <code>defaultPreloadStaleTime: 0</code>. The second one means "the router's own cache never decides if preloaded data is fresh; TanStack Query does". You will see why in chapter 12.</p>
+    </div>
+
+    <h2>useNavigate: moving from code</h2>
+    <p>Use <code>useNavigate</code> when the move happens because of something <em>other</em> than a link click. It takes the same options as <code>Link</code>: <code>to</code>, <code>params</code>, <code>search</code>, <code>hash</code>, <code>replace</code>, <code>resetScroll</code>, <code>state</code>.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/new.tsx">
+      import { createFileRoute, useNavigate } from '@tanstack/react-router';
+      import { useState } from 'react';
+      import { api } from '@/lib/fake-api';
+
+      export const Route = createFileRoute('/_app/projects/new')({
+        component: NewProject,
+      });
+
+      function NewProject() {
+        const navigate = useNavigate();
+        const [name, setName] = useState('');
+
+        async function onSubmit(e: React.FormEvent) {
+          e.preventDefault();
+          const project = await api.createProject({ name });
+          // replace: "Back" should not return to an empty form that was already submitted
+          await navigate({
+            to: '/projects/$projectId',
+            params: { projectId: String(project.id) },
+            replace: true,
+          });
+        }
+
+        return (
+          <form onSubmit={onSubmit}>
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+            <button type="submit">Create</button>
+          </form>
+        );
+      }
+    </script>
+    <p><code>navigate()</code> returns a promise that resolves when the navigation is done (loaders finished). You can <code>await</code> it, e.g. to close a dialog only after the new page is ready.</p>
+
+    <h3>Route-bound navigate</h3>
+    <p>Inside a page that belongs to a route, ask for a navigate already "standing" on that route. Then <code>to="."</code> means "this route", and <code>search</code> updaters are perfectly typed:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      function ProjectsPage() {
+        const navigate = Route.useNavigate(); // same as useNavigate({ from: Route.fullPath })
+        const { status } = Route.useSearch();
+
+        return (
+          <select
+            value={status ?? ''}
+            onChange={(e) =>
+              navigate({
+                search: (prev) => ({ ...prev, status: e.target.value || undefined, page: 1 }),
+                replace: true,
+              })
+            }
+          >
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="archived">Archived</option>
+          </select>
+        );
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>modules/dashboard/pages/hom-overview.page.tsx</code> does exactly this: <code>const route = getRouteApi('/_app/hom/')</code>, then <code>route.useSearch()</code> for the current tab and <code>route.useNavigate()</code> to change it. The tab lives in the URL, so a refresh keeps it. <code>components/layout/topbar.tsx</code> and <code>app-shell.tsx</code> use a plain <code>useNavigate()</code> for things like search and shortcuts.</p>
+    </div>
+
+    <h2>&lt;Navigate /&gt;: navigating while rendering</h2>
+    <p>Sometimes a component decides during render that the user shouldn't be here. You can't call <code>navigate()</code> during render (it's a side effect), so there is a component for it:</p>
+    <script type="text/code" data-lang="tsx">
+      import { Navigate } from '@tanstack/react-router';
+
+      function OldReportsPage() {
+        return <Navigate to="/dashboard" replace />;
+      }
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Prefer redirect() in beforeLoad</span>
+      <p><code>&lt;Navigate&gt;</code> only fires <em>after</em> the page rendered once (and after its loader ran!). For guards, that is too late and can flash the wrong page. Use <code>throw redirect()</code> in <code>beforeLoad</code> instead, which runs before anything loads.</p>
+    </div>
+
+    <h2>redirect(): the router moves you before render</h2>
+    <p>A <code>redirect</code> is something you <strong>throw</strong> from <code>beforeLoad</code> or <code>loader</code>. The router catches it, stops loading this route, and goes to the new place. Nothing of the old page renders.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/index.tsx">
+      import { createFileRoute, redirect } from '@tanstack/react-router';
+
+      // "/" has no page of its own. It just decides where you belong.
+      export const Route = createFileRoute('/')({
+        beforeLoad: ({ context }) => {
+          throw redirect({ to: context.auth.isAuthenticated() ? '/dashboard' : '/login' });
+        },
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx (a guard, more in chapter 13)">
+      export const Route = createFileRoute('/_app')({
+        beforeLoad: ({ context, location }) => {
+          if (!context.auth.isAuthenticated()) {
+            throw redirect({
+              to: '/login',
+              search: { redirect: location.href }, // come back here after login
+            });
+          }
+        },
+        component: AppShell,
+      });
+    </script>
+    <p><code>redirect()</code> takes the same options as <code>navigate</code> (<code>to</code>, <code>params</code>, <code>search</code>, <code>hash</code>, <code>replace</code>), plus <code>statusCode</code> (only meaningful with server rendering) and <code>href</code> for a plain URL string.</p>
+    <div class="callout info">
+      <span class="callout-title">Why throw, not return?</span>
+      <p>Throwing stops everything at once: no later code in that <code>beforeLoad</code> runs, child routes don't run, loaders don't start. It works from inside helper functions too, so a guard can live in its own file and be reused.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>middleware/auth.middleware.ts</code> is a file of such helpers: <code>requireLogin</code> throws <code>redirect({ to: '/login', search: { redirect: location.href } })</code>, <code>requireLoggedOut</code> sends logged-in users to their area, and <code>redirectFromStart</code> (used by <code>routes/index.tsx</code>) is the "/" decision. Routes just write <code>beforeLoad: requireLogin</code>.</p>
+    </div>
+
+    <h3>navigate vs redirect: a quick test</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Question</th><th>Use</th></tr>
+      <tr><td>Is it decided by URL, auth or data, before the user sees anything?</td><td><code>throw redirect()</code> in <code>beforeLoad</code> / <code>loader</code></td></tr>
+      <tr><td>Is it a reaction to something the user did on the page?</td><td><code>navigate()</code></td></tr>
+      <tr><td>Can the user see and click it?</td><td><code>&lt;Link&gt;</code></td></tr>
+    </table></div>
+
+    <h2>Relative navigation: ., .. and from</h2>
+    <p>Absolute paths are clearest, but sometimes a component should work "relative to where it is", e.g. a "Back to project" link inside the task page.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.$taskId.tsx">
+      function TaskPage() {
+        return (
+          <>
+            {/* one level up: /projects/42/tasks/4201 → /projects/42/tasks */}
+            <Link from={Route.fullPath} to="..">← All tasks</Link>
+
+            {/* the current route, only change search */}
+            <Link from={Route.fullPath} to="." search={{ tab: 'history' }}>History</Link>
+
+            {/* a sibling of the parent: params are carried over automatically */}
+            <Link from={Route.fullPath} to="../../">Project overview</Link>
+          </>
+        );
+      }
+    </script>
+    <p>With <code>from</code>, the router knows the starting point, so it can type-check the result and fill in params like <code>$projectId</code> that the target shares with the current route. Without <code>from</code>, relative paths resolve against the current location, and types are looser.</p>
+    <div class="callout tip">
+      <span class="callout-title">Rule of thumb</span>
+      <p>In shared components (that live on many routes), use absolute paths. In route-specific pages, relative paths with <code>from</code> are fine and survive moving a whole folder.</p>
+    </div>
+
+    <h2>linkOptions: links as data (navigation configs)</h2>
+    <p>Large apps describe menus as arrays: "label, icon, where it goes". If you type those as <code>{ to: string }</code> you lose all checking. <code>linkOptions()</code> keeps the full types:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/config/navigation.ts">
+      import { linkOptions } from '@tanstack/react-router';
+
+      export const mainNav = [
+        { label: 'Dashboard', icon: 'home', link: linkOptions({ to: '/dashboard' }) },
+        { label: 'Projects', icon: 'folder', link: linkOptions({ to: '/projects', search: { page: 1 } }) },
+        { label: 'Users', icon: 'users', adminOnly: true, link: linkOptions({ to: '/admin/users' }) },
+      ];
+
+      // Or a whole array at once:
+      export const projectTabs = linkOptions([
+        { to: '/projects/$projectId', activeOptions: { exact: true } },
+        { to: '/projects/$projectId/tasks' },
+      ]);
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/components/sidebar.tsx">
+      {mainNav.map((item) => (
+        <Link key={item.label} {...item.link} activeProps={{ className: 'nav-item--active' }}>
+          {item.label}
+        </Link>
+      ))}
+    </script>
+    <p>Rename <code>/admin/users</code> and the config file shows an error immediately. The same object also works with <code>navigate(item.link)</code> and <code>redirect(item.link)</code>.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia keeps its menus in <code>config/navigation/</code> (one file per role: <code>company.nav.ts</code>, <code>maintainer.nav.ts</code>, ...). Each item has a <code>NavKey</code>, and each route sets <code>staticData.nav</code> so the sidebar knows which item is active (<code>useActiveNavKey</code> in <code>components/layout/use-current-area.ts</code>). Same idea: links as data, checked by the compiler.</p>
+    </div>
+
+    <h2>createLink: your own Link components</h2>
+    <p>Your design system has a <code>Button</code>. Sometimes a button should go somewhere ("New project"). You want it to look like a Button but behave like a Link, with typed <code>to</code>/<code>params</code>/<code>search</code>. <code>createLink</code> wraps any component that renders an anchor:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/button-link.tsx">
+      import { createLink, type LinkComponent } from '@tanstack/react-router';
+      import { forwardRef } from 'react';
+
+      type ButtonAnchorProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+        variant?: 'primary' | 'ghost';
+      };
+
+      const ButtonAnchor = forwardRef<HTMLAnchorElement, ButtonAnchorProps>(
+        ({ variant = 'primary', className, ...props }, ref) => (
+          <a ref={ref} className={`btn btn--${variant} ${className ?? ''}`} {...props} />
+        ),
+      );
+
+      const CreatedButtonLink = createLink(ButtonAnchor);
+
+      // Re-export with the preload default you want for buttons
+      export const ButtonLink: LinkComponent<typeof ButtonAnchor> = (props) => (
+        <CreatedButtonLink preload="intent" {...props} />
+      );
+    </script>
+    <script type="text/code" data-lang="tsx">
+      <ButtonLink to="/projects/new" variant="primary">New project</ButtonLink>
+      <ButtonLink to="/projects/$projectId/tasks" params={{ projectId: '42' }} variant="ghost">
+        Open tasks
+      </ButtonLink>
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">shadcn/ui and Radix: asChild</span>
+      <p>If your Button supports <code>asChild</code> (shadcn does), the simplest way is <code>&lt;Button asChild&gt;&lt;Link to="/projects/new"&gt;New project&lt;/Link&gt;&lt;/Button&gt;</code>. Use <code>createLink</code> when you want a reusable component with its own defaults.</p>
+    </div>
+
+    <h2>Going back: history and useCanGoBack</h2>
+    <p>"Back" buttons are trickier than they look. If the user opened <code>/projects/42/tasks/4201</code> from a shared link, there is <em>nothing</em> to go back to: <code>history.back()</code> would leave your app. Check first:</p>
+    <script type="text/code" data-lang="tsx">
+      import { Link, useCanGoBack, useRouter } from '@tanstack/react-router';
+
+      function BackButton() {
+        const router = useRouter();
+        const canGoBack = useCanGoBack();
+
+        if (canGoBack) {
+          return <button onClick={() => router.history.back()}>← Back</button>;
+        }
+        // opened directly: fall back to a sensible parent
+        return <Link to="/projects">← Projects</Link>;
+      }
+    </script>
+
+    <h2>Navigating outside React components</h2>
+    <p>The router is a normal object. Code that isn't a component (an API error handler, a keyboard shortcut service, a websocket message) can import it and call <code>router.navigate</code>:</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/session-expired.ts">
+      import { router } from '@/router';
+
+      export function onSessionExpired() {
+        void router.navigate({
+          to: '/login',
+          search: { redirect: router.state.location.href },
+          replace: true,
+        });
+      }
+    </script>
+    <p>Other useful router methods: <code>router.preloadRoute({ to, params })</code> to warm a page from code, and <code>router.invalidate()</code> to re-run loaders (chapter 11).</p>
+    <div class="callout warn">
+      <span class="callout-title">Import cycles</span>
+      <p>Only import <code>router</code> from places the route files never import, otherwise you get a circular import (<code>router → routeTree → route → helper → router</code>). Inside components, prefer <code>useRouter()</code> and <code>useNavigate()</code>.</p>
+    </div>
+
+    <h2>Showing that a navigation is in progress</h2>
+    <p>When a loader takes a while, the old page stays on screen until the new one is ready (or the pending component appears, chapter 11). A thin progress bar at the top tells the user "I heard you":</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/route-progress.tsx">
+      import { useRouterState } from '@tanstack/react-router';
+
+      export function RouteProgress() {
+        // select keeps this component from re-rendering on every unrelated state change
+        const isLoading = useRouterState({ select: (s) => s.status === 'pending' });
+        return isLoading ? <div className="route-progress" role="progressbar" aria-label="Loading" /> : null;
+      }
+    </script>
+    <p>Put it in <code>__root.tsx</code> next to <code>&lt;Outlet /&gt;</code>. Links also give you <code>isTransitioning</code> in the children function if you want a spinner on the clicked item itself.</p>
+
+    <h2>Reading type errors</h2>
+    <p>The type safety is the point, but the errors can look scary at first. Here are the ones you will meet:</p>
+    <div class="table-wrap"><table>
+      <tr><th>You wrote</th><th>The error says (roughly)</th><th>Fix</th></tr>
+      <tr><td><code>to="/projcts"</code></td><td><code>Type '"/projcts"' is not assignable to type '"/" | "/projects" | ...'</code></td><td>Typo. Pick from the list your editor suggests.</td></tr>
+      <tr><td><code>to="/projects/$projectId"</code> without <code>params</code></td><td><code>Property 'params' is missing</code></td><td>Add <code>params={{ projectId }}</code>.</td></tr>
+      <tr><td><code>params={{ id: '42' }}</code></td><td><code>Object literal may only specify known properties</code></td><td>The name must match the file: <code>$projectId</code> → <code>projectId</code>.</td></tr>
+      <tr><td><code>search={{ page: '2' }}</code></td><td><code>Type 'string' is not assignable to type 'number'</code></td><td>Search is validated: pass the type the schema expects.</td></tr>
+      <tr><td><code>to="/projects"</code> with no search</td><td><code>Property 'search' is missing</code></td><td>The route has required search params. Make them <code>.optional()</code> / <code>.default()</code> in the schema, or pass them.</td></tr>
+      <tr><td>Any link, everything is <code>string</code></td><td>no errors at all, no autocomplete</td><td>You forgot <code>declare module ... Register</code> (chapter 2), or <code>routeTree.gen.ts</code> is stale.</td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="callout-title">Read the last line first</span>
+      <p>TanStack's types are deep, so TypeScript prints a long chain. The useful part is almost always the <em>last</em> "is not assignable to" line, which lists the allowed values.</p>
+    </div>
+
+    <h2>TaskBoard: what you added</h2>
+    <ul>
+      <li>A <code>Sidebar</code> driven by a <code>linkOptions</code> config, with active styles.</li>
+      <li>Project tabs with <code>activeOptions={{ exact: true }}</code> on Overview.</li>
+      <li>"Create project" uses <code>navigate({ ..., replace: true })</code>.</li>
+      <li><code>/</code> uses <code>throw redirect()</code> to choose dashboard or login.</li>
+      <li>A <code>ButtonLink</code> via <code>createLink</code>, a <code>BackButton</code> with <code>useCanGoBack</code>, and a <code>RouteProgress</code> bar.</li>
+    </ul>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Remove <code>activeOptions={{ exact: true }}</code> from the Overview tab, open the Tasks tab, and see both tabs highlighted. Put it back.</li>
+        <li>Add "Previous" / "Next" links to the projects list with the <code>search</code> function form. Hide "Previous" on page 1.</li>
+        <li>Change the status filter so it uses <code>replace</code>. Click 5 filters, then press Back: where do you land? Try again without <code>replace</code>.</li>
+        <li>Rename <code>admin/users.tsx</code> to <code>admin/members.tsx</code> and count how many TypeScript errors appear. That is the type safety working for you.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

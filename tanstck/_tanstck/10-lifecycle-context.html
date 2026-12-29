@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10 · Lifecycle, context and beforeLoad — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="10">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 10 · Part 3 — Loading data</p>
+      <h1>Route lifecycle, context and beforeLoad</h1>
+      <p class="lead">Every time the URL changes, the router runs the same short program. If you know its steps and their order, you will always know where to put a guard, where to load data and what each piece can see. We also give every route a shared "toolbox", the router context.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: router context, first guard</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>What happens on one navigation</h2>
+    <p>The user clicks a link to <code>/projects/42/tasks?done=false</code>. Here is what the router does, in order:</p>
+    <div class="flow">
+      <div class="step"><b>1 · Match</b>Find the chain of routes for the path</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2 · Params</b>Read <code>$projectId</code>, run <code>params.parse</code></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3 · Search</b>Run every <code>validateSearch</code>, top-down</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>4 · beforeLoad</b>One route after another, parent first</div>
+    </div>
+    <div class="flow">
+      <div class="step"><b>5 · loaderDeps</b>Which search values each loader depends on</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>6 · loaders</b>All matches at the same time (parallel)</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>7 · Pending</b>Slow? Show <code>pendingComponent</code> after <code>pendingMs</code></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>8 · Render</b>Components, parent wraps child via <code>&lt;Outlet /&gt;</code></div>
+    </div>
+    <p>For our URL the matches are <code>__root → _app → projects → $projectId → tasks</code>. Let's walk it with a real timeline:</p>
+    <div class="tree"><span class="c">time →</span>
+<span class="hl">beforeLoad</span>  __root ▓
+            _app         ▓▓          <span class="c">guard: logged in? (returns { user })</span>
+            projects       ▓
+            $projectId      ▓
+            tasks            ▓
+<span class="hl">loader</span>                          $projectId ▓▓▓▓▓▓▓        <span class="c">getProject(42)</span>
+                                tasks      ▓▓▓▓▓▓▓▓▓      <span class="c">listTasks(42) — at the same time!</span>
+<span class="hl">render</span>                                              ▓  <span class="c">everything at once</span></div>
+    <p>Two key facts to remember forever:</p>
+    <div class="grid">
+      <div class="card"><h4>beforeLoad is serial</h4><p>Parent before child, one at a time. A child's <code>beforeLoad</code> can use what its parent returned. But a slow <code>beforeLoad</code> delays <em>everything</em> below it.</p></div>
+      <div class="card"><h4>Loaders are parallel</h4><p>All loaders start together after all <code>beforeLoad</code>s are done. The project and its tasks load at the same time: no waterfall.</p></div>
+    </div>
+    <div class="callout tip">
+      <span class="callout-title">Throwing stops the program</span>
+      <p>Any step can <code>throw redirect(...)</code> (go somewhere else), <code>throw notFound()</code> (show not found) or throw an error (show the error component). The router stops right there: later steps and child routes don't run.</p>
+    </div>
+
+    <h3>What about routes that stay?</h3>
+    <p>Moving from <code>/projects/42</code> to <code>/projects/42/tasks</code>, the routes <code>__root</code>, <code>_app</code>, <code>projects</code> and <code>$projectId</code> stay matched. They don't re-mount. Their <code>beforeLoad</code> runs again (it runs on every navigation), and their loaders run again only if their data is stale (chapter 11). Each function gets a <code>cause</code> argument telling it why it's running:</p>
+    <div class="table-wrap"><table>
+      <tr><th><code>cause</code></th><th>Meaning</th></tr>
+      <tr><td><code>'enter'</code></td><td>The route was not matched before; it is entering now.</td></tr>
+      <tr><td><code>'stay'</code></td><td>It was already matched and stays (only something below or the search changed).</td></tr>
+      <tr><td><code>'preload'</code></td><td>Not a real navigation: the user hovered a link and we load ahead.</td></tr>
+    </table></div>
+    <p>There is also a plain <code>preload: boolean</code> argument, which is <code>true</code> during a preload.</p>
+
+    <h2>Router context: a toolbox for every route</h2>
+    <p>Loaders and guards need things: the API client, the Query client (chapter 12), "who is logged in". You <em>could</em> import them at the top of each route file. But there is a better way.</p>
+    <p><strong>Router context</strong> is an object you hand to the router once. Every <code>beforeLoad</code> and <code>loader</code> receives it as <code>context</code>.</p>
+    <h3>Why not just import?</h3>
+    <div class="grid">
+      <div class="card"><h4>Testing</h4><p>In a test you create a router with a <em>fake</em> auth and a <em>fresh</em> query client. No mocking of modules needed.</p></div>
+      <div class="card"><h4>React state</h4><p>Some things only exist inside React (a value from an auth provider hook). Context lets you pass them into the router.</p></div>
+      <div class="card"><h4>One instance</h4><p>Everything uses the same Query client. No accidental second cache.</p></div>
+      <div class="card"><h4>Typed</h4><p>The context type is declared once, and every route knows exactly what's in it.</p></div>
+    </div>
+    <p>This idea is called <em>dependency injection</em>: instead of a route grabbing its tools, the tools are handed to it.</p>
+
+    <h2>Setting up context in TaskBoard</h2>
+    <h3>Step 1: declare the type on the root route</h3>
+    <p>Switch <code>createRootRoute</code> to <code>createRootRouteWithContext</code>. Note the double call: <code>&lt;Type&gt;()</code> then <code>({ options })</code>.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import type { QueryClient } from '@tanstack/react-query';
+      import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
+      import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+      import type { Auth } from '@/lib/auth';
+
+      // What every beforeLoad and loader receives as `context`.
+      export type RouterContext = {
+        auth: Auth;
+        queryClient: QueryClient; // explained in chapter 12
+      };
+
+      export const Route = createRootRouteWithContext<RouterContext>()({
+        component: () => (
+          <>
+            <Outlet />
+            <TanStackRouterDevtools position="bottom-right" />
+          </>
+        ),
+      });
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Why the double call?</span>
+      <p>TypeScript can't let you give one type parameter and infer the others in a single call. The first call fixes <code>RouterContext</code>; the second infers everything else from your options.</p>
+    </div>
+
+    <h3>Step 2: provide the value when creating the router</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import { QueryClient } from '@tanstack/react-query';
+      import { createRouter } from '@tanstack/react-router';
+      import { auth } from '@/lib/auth';
+      import { routeTree } from './routeTree.gen';
+
+      export const queryClient = new QueryClient();
+
+      export const router = createRouter({
+        routeTree,
+        context: { auth, queryClient }, // TypeScript checks this matches RouterContext
+        defaultPreload: 'intent',
+        scrollRestoration: true,
+      });
+
+      declare module '@tanstack/react-router' {
+        interface Register {
+          router: typeof router;
+        }
+      }
+    </script>
+    <p>Forget a field and <code>createRouter</code> shows a type error. That's the point.</p>
+
+    <h3>Step 3: use it</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/index.tsx">
+      export const Route = createFileRoute('/')({
+        beforeLoad: ({ context }) => {
+          throw redirect({ to: context.auth.isAuthenticated() ? '/dashboard' : '/login' });
+        },
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/router.ts</code> exports <code>type RouterContext = { queryClient: QueryClient }</code> and a <code>createAppRouter(context = { queryClient })</code> function. The function form exists for tests: <code>test/helpers/render.tsx</code> calls <code>createAppRouter({ queryClient: freshQueryClient() })</code>, so every test gets a clean cache. <code>routes/__root.tsx</code> uses <code>createRootRouteWithContext&lt;RouterContext&gt;()</code>. The comment there says the session will join the context when the real login lands.</p>
+    </div>
+
+    <h2>Context from React state (auth providers)</h2>
+    <p>Our fake <code>auth</code> is a plain module, so it can go straight into <code>createRouter</code>. Many real auth libraries give you the user through a React hook (<code>useAuth()</code>). The router is created outside React, so how does the hook value get in?</p>
+    <p>Create the router with a placeholder, then pass the real value through <code>RouterProvider</code>'s <code>context</code> prop:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      export const router = createRouter({
+        routeTree,
+        context: {
+          auth: undefined!,   // filled in by <RouterProvider context={...}>
+          queryClient,
+        },
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/main.tsx">
+      function InnerApp() {
+        const auth = useAuth(); // from your auth provider
+        return <RouterProvider router={router} context={{ auth }} />;
+      }
+
+      function App() {
+        return (
+          <AuthProvider>
+            <QueryClientProvider client={queryClient}>
+              <InnerApp />
+            </QueryClientProvider>
+          </AuthProvider>
+        );
+      }
+    </script>
+    <p>When the user logs in or out, <code>auth</code> changes, but loaders that already ran don't know. After login/logout, call <code>router.invalidate()</code> so every <code>beforeLoad</code> and loader runs again with the new context (chapter 13).</p>
+    <div class="callout warn">
+      <span class="callout-title">Wait for auth before rendering the router</span>
+      <p>If the auth library loads the session asynchronously, show a splash screen until it knows "logged in or not". Otherwise the first <code>beforeLoad</code> sees "not logged in" and redirects a logged-in user to <code>/login</code>.</p>
+    </div>
+    <p>You can also change options later with <code>router.update({ ...router.options, context: newContext })</code>, but the <code>RouterProvider</code> prop is the cleaner way in React.</p>
+
+    <h2>beforeLoad in depth</h2>
+    <p><code>beforeLoad</code> is the first function of a route that runs. It is the place for <strong>decisions</strong>: may the user be here? should they be elsewhere? what extra context do children need?</p>
+    <h3>Its arguments</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Argument</th><th>What it is</th></tr>
+      <tr><td><code>context</code></td><td>Router context + everything parent <code>beforeLoad</code>s returned.</td></tr>
+      <tr><td><code>params</code></td><td>Parsed path params.</td></tr>
+      <tr><td><code>search</code></td><td>Validated search params (unlike loaders, <code>beforeLoad</code> can read search directly).</td></tr>
+      <tr><td><code>location</code></td><td>Where we are going: <code>pathname</code>, <code>href</code>, <code>search</code>...</td></tr>
+      <tr><td><code>cause</code></td><td><code>'enter' | 'stay' | 'preload'</code>.</td></tr>
+      <tr><td><code>preload</code></td><td><code>true</code> while preloading on hover.</td></tr>
+      <tr><td><code>abortController</code></td><td>Aborted if the navigation is cancelled.</td></tr>
+    </table></div>
+
+    <h3>Job 1: guards</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx">
+      export const Route = createFileRoute('/_app')({
+        beforeLoad: ({ context, location }) => {
+          if (!context.auth.isAuthenticated()) {
+            throw redirect({ to: '/login', search: { redirect: location.href } });
+          }
+        },
+        component: AppShell,
+      });
+    </script>
+    <p>Because <code>_app</code> is a parent of every private page, this one guard protects <code>/dashboard</code>, <code>/projects/...</code> and <code>/admin/...</code>. And because <code>beforeLoad</code> is serial, no child loader starts before the guard passes: no private data is fetched for a visitor.</p>
+
+    <h3>Job 2: add to the context</h3>
+    <p>Whatever <code>beforeLoad</code> returns is <strong>merged</strong> into the context of that route and all its children. So the guard can hand down the user it just checked:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx">
+      export const Route = createFileRoute('/_app')({
+        beforeLoad: ({ context, location }) => {
+          const user = context.auth.getUser();
+          if (!user) {
+            throw redirect({ to: '/login', search: { redirect: location.href } });
+          }
+          return { user }; // children now have context.user, typed as User (not User | null)
+        },
+        component: AppShell,
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/admin/route.tsx">
+      export const Route = createFileRoute('/_app/admin')({
+        // the parent's return value is here, already narrowed to a real user
+        beforeLoad: ({ context }) => {
+          if (context.user.role !== 'admin') {
+            throw redirect({ to: '/dashboard' });
+          }
+        },
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/dashboard.tsx">
+      export const Route = createFileRoute('/_app/dashboard')({
+        loader: ({ context }) => api.listProjects({ page: 1 }), // context.user is available here too
+        component: function Dashboard() {
+          const { user } = Route.useRouteContext();
+          return <h1>Welcome back, {user.name}</h1>;
+        },
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Narrowing for free</span>
+      <p>In the router context, <code>auth.getUser()</code> is <code>User | null</code>. After the <code>_app</code> guard, <code>context.user</code> is <code>User</code>. Every child can use it without a null check, and TypeScript knows it.</p>
+    </div>
+
+    <h3>beforeLoad runs on every navigation</h3>
+    <p>Unlike loaders, <code>beforeLoad</code> has no cache. It runs on every navigation that matches the route (and on preload). So keep it <strong>fast</strong>:</p>
+    <div class="callout danger">
+      <span class="callout-title">Don't fetch page data in beforeLoad</span>
+      <p>A 500 ms fetch in <code>_app</code>'s <code>beforeLoad</code> adds 500 ms to <em>every</em> click in the app, and blocks all loaders below it (serial!). Page data belongs in loaders, which run in parallel and are cached. If <code>beforeLoad</code> truly needs server data (like "who am I?"), read it through a cache: <code>await context.queryClient.ensureQueryData(meQuery)</code> only hits the network the first time (chapter 12).</p>
+    </div>
+
+    <h2>Reading context in components: useRouteContext</h2>
+    <script type="text/code" data-lang="tsx">
+      // in the route file
+      const { user } = Route.useRouteContext();
+
+      // in a module page
+      const route = getRouteApi('/_app/dashboard');
+      const user = route.useRouteContext({ select: (c) => c.user });
+
+      // in a shared component under _app
+      const user = useRouteContext({ from: '/_app', select: (c) => c.user });
+    </script>
+
+    <h2>The route context option</h2>
+    <p>Besides <code>beforeLoad</code>, a route can have a <code>context</code> function. It also returns an object merged into the context. The difference: it's meant for cheap, synchronous values derived from params or parent context, not for guards.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: { parse: (p) => ({ projectId: Number(p.projectId) }), stringify: (p) => ({ projectId: String(p.projectId) }) },
+        // build a helper once, every child uses it
+        context: ({ params }) => ({
+          projectUrl: (path = '') => `/projects/${params.projectId}${path}`,
+        }),
+        loader: ({ params }) => api.getProject(params.projectId),
+      });
+    </script>
+    <p>Most apps only need <code>beforeLoad</code>. Reach for <code>context</code> when you want to compute something per route without the "guard" meaning.</p>
+
+    <h2>Preload: when beforeLoad runs without a click</h2>
+    <p>With <code>defaultPreload: 'intent'</code>, hovering a link runs that route's <code>beforeLoad</code> and loader in the background. Usually fine. But don't do <strong>side effects</strong> there:</p>
+    <script type="text/code" data-lang="tsx">
+      beforeLoad: ({ preload, context, params }) => {
+        // ❌ would count a "view" every time someone hovers a link
+        // analytics.track('project_viewed', params.projectId);
+
+        // ✅ only on a real visit
+        if (!preload) analytics.track('project_viewed', { projectId: params.projectId });
+      },
+    </script>
+    <p>A <code>redirect</code> thrown during a preload is ignored (no surprise jumps), but it stops the preload.</p>
+
+    <h2>Where does each piece of logic go?</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Need</th><th>Put it in</th><th>Why</th></tr>
+      <tr><td>Check params / search are valid</td><td><code>params.parse</code>, <code>validateSearch</code></td><td>Runs first; bad input never reaches the rest.</td></tr>
+      <tr><td>"Must be logged in", "admins only"</td><td><code>beforeLoad</code> on a layout</td><td>Runs before loaders; one guard covers all children.</td></tr>
+      <tr><td>Old URL → new URL</td><td><code>beforeLoad</code> + <code>throw redirect</code></td><td>Nothing renders.</td></tr>
+      <tr><td>Values children need (user, helpers)</td><td><code>beforeLoad</code> return / <code>context</code></td><td>Merged into context, typed.</td></tr>
+      <tr><td>The page's data</td><td><code>loader</code></td><td>Parallel, cached, preloadable.</td></tr>
+      <tr><td>"This id doesn't exist"</td><td><code>loader</code> + <code>throw notFound()</code></td><td>You only know after fetching (chapter 14).</td></tr>
+      <tr><td>Data that can come later</td><td>Component (<code>useQuery</code>) or deferred promise</td><td>Don't block the page for it (chapter 11-12).</td></tr>
+      <tr><td>Reacting to user actions</td><td>Component + <code>navigate</code></td><td>It's UI behaviour.</td></tr>
+      <tr><td>The real permission check</td><td>The server API</td><td>The client can be changed by anyone (chapter 17).</td></tr>
+    </table></div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/_app/route.tsx</code> has <code>beforeLoad: requireLogin</code>, <code>routes/_public/login/index.tsx</code> has <code>beforeLoad: requireLoggedOut</code> plus <code>validateSearch</code> for <code>?redirect=</code>, and <code>routes/index.tsx</code> is only a <code>beforeLoad: redirectFromStart</code>. Data is loaded in loaders (<code>admin/index.tsx</code>: <code>loader: ({ context }) =&gt; context.queryClient.ensureQueryData(companyOverviewQuery)</code>). The comment in <code>middleware/auth.middleware.ts</code> says it plainly: guards "only shape the interface: every API route still checks the user, role and tenant".</p>
+    </div>
+
+    <h2>Recap</h2>
+    <ul>
+      <li>Navigation runs: match → params → search → <strong>beforeLoad (serial)</strong> → loaderDeps → <strong>loaders (parallel)</strong> → pending → render.</li>
+      <li>Router context is the shared toolbox. Declare it with <code>createRootRouteWithContext&lt;T&gt;()</code>, provide it in <code>createRouter({ context })</code> or <code>&lt;RouterProvider context&gt;</code>.</li>
+      <li><code>beforeLoad</code> = guards + extra context. Keep it fast. What it returns flows down, typed.</li>
+      <li>Call <code>router.invalidate()</code> when context values (like auth) change.</li>
+      <li>Watch out for side effects on preload.</li>
+    </ul>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add <code>console.log('beforeLoad', Route.id, cause)</code> to <code>_app</code>, <code>projects</code> and <code>$projectId</code>. Navigate between projects and tabs and watch the order and the <code>cause</code> values. Hover a link and look for <code>'preload'</code>.</li>
+        <li>Make <code>_app</code>'s <code>beforeLoad</code> return <code>{ user }</code>, then show the user's name in the shell with <code>useRouteContext</code>.</li>
+        <li>Add a fake <code>await sleep(1000)</code> to <code>_app</code>'s <code>beforeLoad</code>. Feel how every click becomes slow. Remove it, and remember why.</li>
+        <li>Log in as <code>member@taskboard.test</code> and open <code>/admin/users</code>: the admin guard should send you to <code>/dashboard</code>.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2. Objects — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch2">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 2 — Objects</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 02</span>
+      <h1 style="border:0;margin-top:8px">Objects</h1>
+      <p class="lead">Objects are the building blocks of everything in JavaScript OOP. In this chapter you'll learn every way to create them, how <code>this</code> really works, how objects behave in memory, and how to hide and protect their data.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 30+ runnable examples</span>
+        <span class="pill">🗺️ 13 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>5 ways to create objects, and when to use each</li>
+            <li>What <code>new</code> does, step by step</li>
+            <li>The 4 rules of <code>this</code> (plus arrow functions)</li>
+            <li>Value vs reference, and how to copy objects safely</li>
+            <li>Private data with closures, getters and setters</li>
+            <li>How to make objects read-only</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapter 1</h4>
+          <ul>
+            <li>Objects = properties + methods</li>
+            <li>Encapsulation &amp; abstraction</li>
+            <li>Stack &amp; heap, references</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">In this chapter we use <b>functions and objects only</b>. We'll see <code>class</code> again in Chapter 5, and by then you'll know exactly what it does under the hood.</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 300" role="img" aria-label="Five ways to create objects in JavaScript">
+          <g class="c-yellow"><circle class="d-tint" cx="430" cy="150" r="58"/></g>
+          <text class="d-title d-center" x="430" y="146">Object</text>
+          <text class="d-muted d-center" x="430" y="168">5 ways</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="230" height="70" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">1. Object literal</text>
+          <text class="d-mono d-small" x="36" y="72">{ radius: 1 }</text>
+          <text class="d-muted d-small d-end" x="238" y="72">this chapter</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="200" width="230" height="70" rx="12"/></g>
+          <text class="d-strong" x="36" y="226">2. Factory function</text>
+          <text class="d-mono d-small" x="36" y="252">createCircle(1)</text>
+          <text class="d-muted d-small d-end" x="238" y="252">this chapter</text>
+
+          <g class="c-blue"><rect class="d-tint" x="610" y="20" width="230" height="70" rx="12"/></g>
+          <text class="d-strong" x="626" y="46">3. Constructor fn</text>
+          <text class="d-mono d-small" x="626" y="72">new Circle(1)</text>
+          <text class="d-muted d-small d-end" x="828" y="72">this chapter</text>
+
+          <g class="c-green"><rect class="d-tint" x="610" y="200" width="230" height="70" rx="12"/></g>
+          <text class="d-strong" x="626" y="226">4. Class</text>
+          <text class="d-mono d-small" x="626" y="252">new Circle(1)</text>
+          <text class="d-muted d-small d-end" x="828" y="252">Chapter 5</text>
+
+          <g class="c-purple"><rect class="d-tint" x="315" y="232" width="230" height="60" rx="12"/></g>
+          <text class="d-strong" x="331" y="256">5. Object.create</text>
+          <text class="d-mono d-small" x="331" y="279">Object.create(proto)</text>
+          <text class="d-muted d-small d-end" x="533" y="279">Chapter 3</text>
+
+          <path class="d-line d-arrow" d="M252,60 L378,122"/>
+          <path class="d-line d-arrow" d="M252,232 L376,172"/>
+          <path class="d-line d-arrow" d="M608,60 L482,122"/>
+          <path class="d-line d-arrow" d="M608,232 L484,172"/>
+          <path class="d-line d-arrow" d="M430,230 L430,210"/>
+        </svg>
+        <figcaption><b>The 5 ways to create objects.</b> This chapter covers the first three. By the end of the course you'll know all five and when to pick each.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. OBJECT LITERALS
+           ====================================================== -->
+      <h2 id="object-literals"><span class="sec-num">01</span> Object Literals</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>object literal</b> is an object you write directly with curly braces <code>{ }</code>: a list of <b>key: value</b> pairs separated by commas.</p>
+      </div>
+
+      <p>It's the simplest and most common way to make an object. Modern JavaScript adds some handy shortcuts. Read the comments in this example carefully:</p>
+
+<pre data-run data-title="object-literal.js"><code>const name = "Asha";
+const age = 31;
+const key = "favorite" + "Color";
+
+const user = {
+  name,                 // shorthand for name: name
+  age,                  // shorthand for age: age
+  [key]: "green",       // computed key: the key is calculated → "favoriteColor"
+  "home city": "Pune",  // keys with spaces or dashes need quotes
+  address: {            // objects can be nested inside objects
+    city: "Pune",
+    zip: "411001",
+  },
+  greet() {             // method shorthand (same as greet: function () { ... })
+    return `Hi, I'm ${this.name}`;
+  },
+};
+
+console.log(user.greet());
+console.log(user.favoriteColor);   // dot notation
+console.log(user["home city"]);    // bracket notation: needed for spaces...
+const field = "age";
+console.log(user[field]);          // ...and for keys stored in variables
+console.log(user.address.city);    // reaching into a nested object
+console.log(user);</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Feature</th><th>Syntax</th><th>Use it when…</th></tr>
+          <tr><td>Property shorthand</td><td><code>{ name }</code></td><td>The variable name matches the key</td></tr>
+          <tr><td>Method shorthand</td><td><code>{ greet() {} }</code></td><td>Always, for methods (it's shorter and cleaner)</td></tr>
+          <tr><td>Computed key</td><td><code>{ [expr]: value }</code></td><td>The key comes from a variable or calculation</td></tr>
+          <tr><td>Dot access</td><td><code>obj.key</code></td><td>You know the key name while writing the code</td></tr>
+          <tr><td>Bracket access</td><td><code>obj["key"]</code>, <code>obj[variable]</code></td><td>The key has special characters or is only known at runtime</td></tr>
+        </table>
+      </div>
+
+      <h3 id="literal-problem">The problem with literals</h3>
+      <p>Literals are perfect for <b>one-off objects</b>, such as settings or data. But what if you need 100 circles that all have a <code>draw()</code> method?</p>
+
+<pre data-title="copy-paste-problem.js"><code>const circle1 = {
+  radius: 1,
+  draw() { console.log("drawing"); },
+};
+
+const circle2 = {           // 😩 copy-paste...
+  radius: 2,
+  draw() { console.log("drawing"); },
+};
+// ...and a bug fix in draw() must now be made in 100 places.</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Rule of thumb</span>If an object has <b>behavior</b> (methods) and you need <b>more than one</b> of it, don't copy-paste literals. Use a <b>factory</b> or a <b>constructor</b> instead. Those are the next two sections.</div>
+
+      <!-- ======================================================
+           2. FACTORIES
+           ====================================================== -->
+      <h2 id="factories"><span class="sec-num">02</span> Factory Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>factory function</b> is a normal function that <b>builds and returns a new object</b> each time you call it. Like a real factory: raw materials in, a finished product out.</p>
+      </div>
+
+<pre data-run data-title="factory.js"><code>function createCircle(radius) {
+  return {
+    radius,
+    draw() {
+      console.log(`⚪ Drawing a circle with radius ${this.radius}`);
+    },
+  };
+}
+
+const c1 = createCircle(1);
+const c2 = createCircle(5);
+c1.draw();
+c2.draw();
+
+// The logic lives in ONE place now. 🎉
+// But look at this:
+console.log(c1.draw === c2.draw); // false: each object got its OWN copy of draw()</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" role="img" aria-label="Factory function producing objects with duplicated methods">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="90" width="220" height="90" rx="14"/></g>
+          <text x="48" y="132" font-size="26">🏭</text>
+          <text class="d-mono" x="84" y="128" style="font-weight:700">createCircle</text>
+          <text class="d-muted" x="84" y="150">(radius)</text>
+          <text class="d-muted d-center" x="130" y="210">called 3 times</text>
+
+          <path class="d-line d-arrow" d="M242,120 L330,50"/>
+          <path class="d-line d-arrow" d="M242,135 L330,135"/>
+          <path class="d-line d-arrow" d="M242,150 L330,220"/>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="335" y="15" width="250" height="70" rx="10"/>
+            <rect class="d-tint" x="335" y="100" width="250" height="70" rx="10"/>
+            <rect class="d-tint" x="335" y="185" width="250" height="70" rx="10"/>
+          </g>
+          <text class="d-mono" x="350" y="42">c1 { radius: 1 }</text>
+          <text class="d-mono" x="350" y="127">c2 { radius: 5 }</text>
+          <text class="d-mono" x="350" y="212">c3 { radius: 9 }</text>
+          <g class="c-red">
+            <rect class="d-tint" x="350" y="52" width="110" height="24" rx="6"/>
+            <rect class="d-tint" x="350" y="137" width="110" height="24" rx="6"/>
+            <rect class="d-tint" x="350" y="222" width="110" height="24" rx="6"/>
+          </g>
+          <text class="d-mono d-small" x="362" y="69">draw() copy</text>
+          <text class="d-mono d-small" x="362" y="154">draw() copy</text>
+          <text class="d-mono d-small" x="362" y="239">draw() copy</text>
+
+          <text class="d-strong" x="615" y="110" style="fill:var(--red)">3 objects = 3 copies</text>
+          <text class="d-muted" x="615" y="132">of the same method in memory.</text>
+          <text class="d-muted" x="615" y="160">Fine for a few objects.</text>
+          <text class="d-muted" x="615" y="180">Wasteful for 10,000.</text>
+          <text class="d-muted" x="615" y="208">👉 Prototypes fix this</text>
+          <text class="d-muted" x="615" y="228">(Chapter 3)</text>
+        </svg>
+        <figcaption><b>Factory functions.</b> One recipe makes many objects. But each object carries its own copy of every method.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card accent-top" style="--c:var(--green)"><h4>👍 Pros of factories</h4><ul>
+          <li>Just a normal function, with no <code>new</code> and no <code>this</code> confusion</li>
+          <li>Can return different kinds of objects based on input</li>
+          <li>Easy privacy with closures (Section 12)</li>
+          <li>Popular in functional-style code</li>
+        </ul></div>
+        <div class="card accent-top" style="--c:var(--red)"><h4>👎 Cons of factories</h4><ul>
+          <li>Methods are duplicated in every object (more memory)</li>
+          <li><code>instanceof</code> doesn't work: no "type" to check against</li>
+          <li><code>c1.constructor</code> is just <code>Object</code></li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           3. CONSTRUCTORS
+           ====================================================== -->
+      <h2 id="constructors"><span class="sec-num">03</span> Constructor Functions &amp; <code>new</code></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>constructor function</b> is a function designed to be called with the <code>new</code> keyword. Instead of <em>returning</em> an object, it <b>fills in <code>this</code></b>, and <code>new</code> takes care of creating and returning the object.</p>
+      </div>
+
+      <p>By convention, constructor names start with a <b>Capital letter</b> (<code>Circle</code>, <code>User</code>). This tells other developers "call me with <code>new</code>".</p>
+
+<pre data-run data-title="constructor.js"><code>function Circle(radius) {
+  // (hidden) new did: this = {}
+  this.radius = radius;
+  this.draw = function () {
+    console.log(`⚪ Drawing a circle with radius ${this.radius}`);
+  };
+  // (hidden) new does: return this
+}
+
+const c = new Circle(3);
+c.draw();
+console.log(c);                    // Circle { ... } ← it knows its "type"!
+console.log(c instanceof Circle);  // true</code></pre>
+
+      <h3 id="what-new-does">What <code>new</code> does: 4 steps</h3>
+      <p>The word <code>new</code> hides a lot of work. Here is exactly what happens when you write <code>new Circle(3)</code>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="The four steps of the new operator">
+          <g class="c-blue"><rect class="d-tint" x="10" y="20" width="195" height="130" rx="12"/></g>
+          <g class="c-purple"><rect class="d-tint" x="225" y="20" width="195" height="130" rx="12"/></g>
+          <g class="c-orange"><rect class="d-tint" x="440" y="20" width="195" height="130" rx="12"/></g>
+          <g class="c-green"><rect class="d-tint" x="655" y="20" width="195" height="130" rx="12"/></g>
+
+          <text class="d-title" x="26" y="50">1</text><text class="d-strong" x="46" y="50">Create</text>
+          <text class="d-muted" x="26" y="76">a brand-new</text>
+          <text class="d-muted" x="26" y="94">empty object</text>
+          <text class="d-mono" x="26" y="128" style="font-weight:700">{ }</text>
+
+          <text class="d-title" x="241" y="50">2</text><text class="d-strong" x="261" y="50">Link</text>
+          <text class="d-muted" x="241" y="76">set its prototype to</text>
+          <text class="d-mono d-small" x="241" y="98">Circle.prototype</text>
+          <text class="d-muted d-small" x="241" y="128">(details in Chapter 3)</text>
+
+          <text class="d-title" x="456" y="50">3</text><text class="d-strong" x="476" y="50">Run</text>
+          <text class="d-muted" x="456" y="76">call Circle(3) with</text>
+          <text class="d-mono d-small" x="456" y="98">this = the new object</text>
+          <text class="d-mono d-small" x="456" y="128">this.radius = 3</text>
+
+          <text class="d-title" x="671" y="50">4</text><text class="d-strong" x="691" y="50">Return</text>
+          <text class="d-muted" x="671" y="76">give back</text>
+          <text class="d-mono d-small" x="671" y="98">this</text>
+          <text class="d-muted d-small" x="671" y="128">(unless you return</text>
+          <text class="d-muted d-small" x="671" y="144">another object)</text>
+
+          <path class="d-line d-arrow" d="M207,85 L222,85"/>
+          <path class="d-line d-arrow" d="M422,85 L437,85"/>
+          <path class="d-line d-arrow" d="M637,85 L652,85"/>
+
+          <text class="d-mono d-center" x="430" y="195">const c = new Circle(3);   →   c = Circle { radius: 3, draw: ƒ }</text>
+        </svg>
+        <figcaption><b>The 4 steps of <code>new</code>.</b> Create → Link → Run → Return.</figcaption>
+      </figure>
+
+      <p>The best way to understand something is to build it yourself. Here is our own version of <code>new</code>, written as a normal function:</p>
+
+<pre data-run data-title="my-new.js"><code>function myNew(Constructor, ...args) {
+  // 1 + 2. create an empty object, linked to the constructor's prototype
+  const obj = Object.create(Constructor.prototype);
+
+  // 3. run the constructor with "this" = our new object
+  const result = Constructor.apply(obj, args);
+
+  // 4. if the constructor returned an object, use that; otherwise return ours
+  return result !== null &amp;&amp; typeof result === "object" ? result : obj;
+}
+
+function Circle(radius) {
+  this.radius = radius;
+}
+
+const a = new Circle(2);
+const b = myNew(Circle, 2);
+console.log(a, b);
+console.log(b instanceof Circle); // true: our myNew works just like the real one!</code></pre>
+
+      <h3 id="forgetting-new">Danger: forgetting <code>new</code></h3>
+      <p>A constructor is just a function, so nothing stops you from calling it <b>without</b> <code>new</code>. Then step 1 never happens, and <code>this</code> is not a new object:</p>
+
+<pre data-run data-title="forgot-new.js"><code>"use strict";
+
+function Circle(radius) {
+  this.radius = radius;
+}
+
+try {
+  const c = Circle(1); // ❌ forgot "new"
+} catch (err) {
+  console.log("Oops:", err.message);
+}
+
+// Defensive trick: new.target is undefined when "new" was not used
+function SafeCircle(radius) {
+  if (!new.target) return new SafeCircle(radius); // fix the mistake for the caller
+  this.radius = radius;
+}
+console.log(SafeCircle(2)); // works even without new</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Without strict mode it's even worse</span>In non-strict code, <code>this</code> becomes the <b>global object</b> (<code>window</code>), so <code>Circle(1)</code> silently creates a global variable <code>radius</code>. No error, just a hidden bug. This is one reason <code>class</code> (Chapter 5) <b>forces</b> you to use <code>new</code>.</div>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Factory function</th><th>Constructor function</th></tr>
+          <tr><td><b>Called with</b></td><td><code>createCircle(1)</code></td><td><code>new Circle(1)</code></td></tr>
+          <tr><td><b>Naming</b></td><td>camelCase verb: <code>createX</code></td><td>PascalCase noun: <code>X</code></td></tr>
+          <tr><td><b>How it builds</b></td><td><code>return { ... }</code></td><td><code>this.x = ...</code></td></tr>
+          <tr><td><b><code>instanceof</code></b></td><td>❌ doesn't work</td><td>✅ works</td></tr>
+          <tr><td><b>Shared methods via prototype</b></td><td>❌ not automatically</td><td>✅ yes (Chapter 3)</td></tr>
+          <tr><td><b>Risk</b></td><td>Memory with many objects</td><td>Forgetting <code>new</code></td></tr>
+        </table>
+      </div>
+
+      <!-- ======================================================
+           4. CONSTRUCTOR PROPERTY
+           ====================================================== -->
+      <h2 id="constructor-property"><span class="sec-num">04</span> The <code>constructor</code> Property</h2>
+
+      <p>Every object can tell you <b>which function built it</b>, through its <code>constructor</code> property.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 820 255" role="img" aria-label="Relationship between constructor function, its prototype, and an instance">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="30" width="230" height="64" rx="12"/></g>
+          <text class="d-mono d-center" x="145" y="58" style="font-weight:700">function Circle</text>
+          <text class="d-muted d-center" x="145" y="80">the constructor</text>
+
+          <g class="c-purple"><rect class="d-tint" x="560" y="30" width="230" height="64" rx="12"/></g>
+          <text class="d-mono d-center" x="675" y="58" style="font-weight:700">Circle.prototype</text>
+          <text class="d-muted d-center" x="675" y="80">a shared object</text>
+
+          <g class="c-blue"><rect class="d-tint" x="560" y="170" width="230" height="64" rx="12"/></g>
+          <text class="d-mono d-center" x="675" y="198" style="font-weight:700">c = new Circle(1)</text>
+          <text class="d-muted d-center" x="675" y="220">{ radius: 1 }</text>
+
+          <path d="M262,50 L556,50" style="stroke:var(--accent-ink);stroke-width:2;fill:none" class="d-arrow"/>
+          <text class="d-mono d-center d-small" x="410" y="42">.prototype</text>
+          <path d="M556,76 L262,76" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-mono d-center d-small" x="410" y="96">.constructor</text>
+          <path d="M675,168 L675,98" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-mono d-small" x="685" y="138">[[Prototype]]</text>
+          <path d="M556,200 C300,200 200,160 160,98" class="d-line d-dash d-arrow"/>
+          <text class="d-muted" x="250" y="228">c.constructor (found by</text>
+          <text class="d-muted" x="250" y="245">looking up the chain)</text>
+        </svg>
+        <figcaption><b>The constructor triangle.</b> <code>c</code> has no <code>constructor</code> property of its own. It borrows it from <code>Circle.prototype</code>, which points back to <code>Circle</code>. You'll see this triangle a lot in Chapter 3.</figcaption>
+      </figure>
+
+<pre data-run data-title="constructor-property.js"><code>function Circle(radius) { this.radius = radius; }
+const c = new Circle(1);
+
+console.log(c.constructor === Circle);         // true
+console.log(Object.hasOwn(c, "constructor"));  // false: it's borrowed from Circle.prototype
+
+// Built-in literals use built-in constructors under the hood:
+console.log(({}).constructor === Object);      // {}   is like new Object()
+console.log([].constructor === Array);         // []   is like new Array()
+console.log("".constructor === String);        // ""   → String (via autoboxing!)
+console.log((() => {}).constructor === Function);
+
+// Factory objects don't know their "type":
+const f = { radius: 1 };
+console.log(f.constructor === Object);         // true: just a plain Object
+
+// Handy trick: make "another one of the same kind"
+const c2 = new c.constructor(10);
+console.log(c2);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't fully trust <code>constructor</code></span>It's a normal property, so it can be changed or lost (you'll see this happen in Chapter 4, "Resetting the Constructor"). To check types, prefer <code>instanceof</code>.</div>
+
+      <!-- ======================================================
+           5. FUNCTIONS ARE OBJECTS
+           ====================================================== -->
+      <h2 id="functions-are-objects"><span class="sec-num">05</span> Functions are Objects</h2>
+
+      <p>This idea surprises many people: in JavaScript, <b>every function is also an object</b>. It's a special object that can be <em>called</em>, but it's still an object. It has properties and methods, and you can even add your own.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 280" role="img" aria-label="A function is an object with properties plus the ability to be called">
+          <rect class="d-box-plain" x="20" y="20" width="440" height="240" rx="14"/>
+          <text class="d-mono" x="40" y="50" style="font-weight:700">function add(a, b) { return a + b }</text>
+          <line class="d-line d-thin" x1="20" y1="64" x2="460" y2="64"/>
+          <g class="c-green"><rect class="d-tint" x="40" y="80" width="170" height="160" rx="10"/></g>
+          <text class="d-strong" x="56" y="106">📞 Callable</text>
+          <text class="d-muted" x="56" y="130">it has a hidden</text>
+          <text class="d-mono d-small" x="56" y="150">[[Call]]</text>
+          <text class="d-muted" x="56" y="170">slot, so you can</text>
+          <text class="d-mono d-small" x="56" y="196">add(1, 2) → 3</text>
+
+          <g class="c-blue"><rect class="d-tint" x="230" y="80" width="210" height="160" rx="10"/></g>
+          <text class="d-strong" x="246" y="106">📦 Object properties</text>
+          <text class="d-mono d-small" x="246" y="132">name: "add"</text>
+          <text class="d-mono d-small" x="246" y="154">length: 2  (# params)</text>
+          <text class="d-mono d-small" x="246" y="176">prototype: { … }</text>
+          <text class="d-mono d-small" x="246" y="198">callCount: 0  ← yours!</text>
+
+          <g class="c-purple"><rect class="d-tint" x="570" y="70" width="270" height="140" rx="12"/></g>
+          <text class="d-mono" x="590" y="98" style="font-weight:700">Function.prototype</text>
+          <text class="d-mono d-small" x="590" y="126">call(thisArg, ...args)</text>
+          <text class="d-mono d-small" x="590" y="148">apply(thisArg, [args])</text>
+          <text class="d-mono d-small" x="590" y="170">bind(thisArg, ...args)</text>
+          <text class="d-mono d-small" x="590" y="192">toString()</text>
+          <path d="M462,140 L566,140" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-center d-small" x="514" y="132">inherits</text>
+        </svg>
+        <figcaption><b>A function = a callable object.</b> Its methods <code>call</code>, <code>apply</code> and <code>bind</code> come from <code>Function.prototype</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="functions-are-objects.js"><code>function add(a, b) {
+  add.callCount++;          // a function can store data on itself!
+  return a + b;
+}
+add.callCount = 0;
+
+add(1, 2);
+add(3, 4);
+console.log(add.name, add.length, add.callCount); // "add" 2 2
+console.log(typeof add);                          // "function"
+console.log(add instanceof Object);               // true: it IS an object
+console.log(add.constructor === Function);        // true
+
+// Functions are made by the Function constructor.
+// (Just to understand. Avoid this in real code; it's like eval.)
+const Circle = new Function("radius", "this.radius = radius;");
+console.log(new Circle(4));</code></pre>
+
+      <h3 id="call-apply-bind">The 3 power methods: <code>call</code>, <code>apply</code>, <code>bind</code></h3>
+      <p>Because functions are objects, they come with methods. These three let you <b>choose what <code>this</code> means</b> when the function runs:</p>
+
+<pre data-run data-title="call-apply-bind.js"><code>function introduce(greeting, punctuation) {
+  return `${greeting}, I'm ${this.name}${punctuation}`;
+}
+
+const asha = { name: "Asha" };
+const ravi = { name: "Ravi" };
+
+// call: run NOW, arguments one by one
+console.log(introduce.call(asha, "Hello", "!"));
+
+// apply: run NOW, arguments as an array   (memory trick: A = Array)
+console.log(introduce.apply(ravi, ["Hi", "."]));
+
+// bind: DON'T run, return a NEW function with "this" locked in
+const ashaSays = introduce.bind(asha, "Hey"); // can also pre-fill arguments
+console.log(ashaSays("?"));
+console.log(ashaSays(" 👋"));</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Method</th><th>Runs the function?</th><th>Arguments</th><th>Typical use</th></tr>
+          <tr><td><code>fn.call(obj, a, b)</code></td><td>✅ immediately</td><td>one by one</td><td>Borrow a method for another object</td></tr>
+          <tr><td><code>fn.apply(obj, [a, b])</code></td><td>✅ immediately</td><td>as an array</td><td>When the arguments are already in an array (today, <code>fn.call(obj, ...arr)</code> also works)</td></tr>
+          <tr><td><code>fn.bind(obj, a)</code></td><td>❌ returns a new function</td><td>can pre-fill</td><td>Callbacks and event handlers that lose <code>this</code></td></tr>
+        </table>
+      </div>
+
+      <!-- ======================================================
+           6. THIS
+           ====================================================== -->
+      <h2 id="this-keyword"><span class="sec-num">06</span> The <code>this</code> Keyword <span class="badge new">new</span></h2>
+
+      <p><code>this</code> is the #1 source of confusion in JavaScript OOP. The secret is one sentence:</p>
+
+      <div class="define">
+        <span class="term">The golden rule</span>
+        <p><code>this</code> is <b>not</b> decided where a function is <em>written</em>. It is decided by <b>how the function is called</b>. (Arrow functions are the one exception.)</p>
+      </div>
+
+      <p>To find <code>this</code>, ask these questions <b>in order</b> and stop at the first "yes":</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 420" role="img" aria-label="Decision tree to find the value of this">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="10" width="300" height="44" rx="22"/></g>
+          <text class="d-strong d-center" x="170" y="38">How was the function called?</text>
+          <path class="d-line d-arrow" d="M170,56 L170,72"/>
+
+          <!-- Q rows -->
+          <g class="c-cyan"><rect class="d-tint" x="20" y="76" width="300" height="52" rx="10"/></g>
+          <text class="d-text" x="36" y="100">1. Is it an <tspan style="font-weight:700">arrow function</tspan>?</text>
+          <text class="d-mono d-small" x="36" y="119" style="fill:var(--muted)">() =&gt; this</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="150" width="300" height="52" rx="10"/></g>
+          <text class="d-text" x="36" y="174">2. Called with <tspan style="font-weight:700">new</tspan>?</text>
+          <text class="d-mono d-small" x="36" y="193" style="fill:var(--muted)">new Circle()</text>
+
+          <g class="c-purple"><rect class="d-tint" x="20" y="224" width="300" height="52" rx="10"/></g>
+          <text class="d-text" x="36" y="248">3. Called with <tspan style="font-weight:700">call / apply / bind</tspan>?</text>
+          <text class="d-mono d-small" x="36" y="267" style="fill:var(--muted)">fn.call(obj)</text>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="298" width="300" height="52" rx="10"/></g>
+          <text class="d-text" x="36" y="322">4. Called as <tspan style="font-weight:700">obj.method()</tspan>?</text>
+          <text class="d-mono d-small" x="36" y="341" style="fill:var(--muted)">user.greet()</text>
+
+          <g class="c-red"><rect class="d-tint" x="20" y="366" width="300" height="46" rx="10"/></g>
+          <text class="d-text" x="36" y="394">5. None of these: a <tspan style="font-weight:700">plain call</tspan></text>
+
+          <!-- no arrows -->
+          <g class="d-line"><path d="M170,128 L170,148" class="d-arrow"/><path d="M170,202 L170,222" class="d-arrow"/><path d="M170,276 L170,296" class="d-arrow"/><path d="M170,350 L170,364" class="d-arrow"/></g>
+          <text class="d-muted d-small" x="178" y="142">no</text><text class="d-muted d-small" x="178" y="216">no</text><text class="d-muted d-small" x="178" y="290">no</text><text class="d-muted d-small" x="178" y="360">no</text>
+
+          <!-- yes arrows + answers -->
+          <g style="stroke:var(--green);stroke-width:2;fill:none">
+            <path d="M322,102 L420,102" style="marker-end:url(#arrow-green)"/>
+            <path d="M322,176 L420,176" style="marker-end:url(#arrow-green)"/>
+            <path d="M322,250 L420,250" style="marker-end:url(#arrow-green)"/>
+            <path d="M322,324 L420,324" style="marker-end:url(#arrow-green)"/>
+            <path d="M322,389 L420,389" style="marker-end:url(#arrow-green)"/>
+          </g>
+          <text class="d-muted d-small" x="355" y="96">yes</text><text class="d-muted d-small" x="355" y="170">yes</text><text class="d-muted d-small" x="355" y="244">yes</text><text class="d-muted d-small" x="355" y="318">yes</text>
+
+          <rect class="d-box" x="424" y="80" width="420" height="44" rx="8"/>
+          <text class="d-text" x="440" y="107"><tspan style="font-weight:700">this</tspan> = the <tspan style="font-weight:700">outer</tspan> code's this (arrows have no own this)</text>
+          <rect class="d-box" x="424" y="154" width="420" height="44" rx="8"/>
+          <text class="d-text" x="440" y="181"><tspan style="font-weight:700">this</tspan> = the brand-new object being built</text>
+          <rect class="d-box" x="424" y="228" width="420" height="44" rx="8"/>
+          <text class="d-text" x="440" y="255"><tspan style="font-weight:700">this</tspan> = the object you passed in</text>
+          <rect class="d-box" x="424" y="302" width="420" height="44" rx="8"/>
+          <text class="d-text" x="440" y="329"><tspan style="font-weight:700">this</tspan> = the object <tspan style="font-weight:700">left of the dot</tspan></text>
+          <rect class="d-box" x="424" y="367" width="420" height="44" rx="8"/>
+          <text class="d-text" x="440" y="394"><tspan style="font-weight:700">this</tspan> = undefined (strict) / globalThis (sloppy)</text>
+        </svg>
+        <figcaption><b>Finding <code>this</code>.</b> Check the questions from top to bottom. The first "yes" wins.</figcaption>
+      </figure>
+
+      <p>Let's test every rule. Predict each line <b>before</b> you click Run:</p>
+
+<pre data-run data-title="this-rules.js"><code>"use strict";
+
+const user = {
+  name: "Asha",
+  regular() {
+    return this?.name;
+  },
+  arrow: () => typeof this, // arrow: no own "this", uses the outer one
+  nested() {
+    const inner = () => this.name; // arrow INSIDE a method: uses the method's this ✅
+    return inner();
+  },
+};
+
+console.log("rule 4, obj.method():  ", user.regular());              // Asha
+
+const lost = user.regular;     // copy the function out of the object...
+console.log("rule 5, plain call:    ", lost());                      // undefined (the dot is gone!)
+
+console.log("rule 3, call():        ", lost.call({ name: "Ravi" })); // Ravi
+
+const fixed = user.regular.bind(user);
+console.log("rule 3, bind():        ", fixed());                     // Asha
+
+console.log("rule 1, arrow method:  ", user.arrow());                // "undefined": outer this
+console.log("rule 1, arrow inside:  ", user.nested());               // Asha</code></pre>
+
+      <h3 id="lost-this">The classic bug: losing <code>this</code> in callbacks</h3>
+      <p>When you pass a method as a <b>callback</b> (to <code>forEach</code>, <code>setTimeout</code>, <code>addEventListener</code>…), it gets called later <b>as a plain function</b>, without the dot. So <code>this</code> is lost.</p>
+
+<pre data-run data-title="lost-this.js"><code>"use strict";
+
+const counter = {
+  count: 0,
+
+  broken() {
+    [1, 2, 3].forEach(function () {
+      // a regular function called by forEach → plain call → this = undefined
+      try { this.count++; }
+      catch (err) { console.log("❌", err.message); }
+    });
+  },
+
+  fixedWithArrow() {
+    [1, 2, 3].forEach(() => this.count++); // the arrow uses the method's this ✅
+    console.log("✅ arrow fix, count =", this.count);
+  },
+
+  fixedWithThisArg() {
+    [1, 2, 3].forEach(function () { this.count++; }, this); // forEach accepts a thisArg ✅
+    console.log("✅ thisArg fix, count =", this.count);
+  },
+};
+
+counter.broken();
+counter.fixedWithArrow();
+counter.fixedWithThisArg();
+
+// Same bug with setTimeout:
+const timer = {
+  label: "⏰ timer",
+  ring() { console.log(this?.label ?? "this was lost!"); },
+};
+setTimeout(timer.ring, 0);              // lost
+setTimeout(() => timer.ring(), 0);      // fixed: we call it WITH the dot
+setTimeout(timer.ring.bind(timer), 0);  // fixed: bound</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">Remember: "Who is left of the dot, at the moment of the call?"</span>Writing <code>timer.ring</code> without <code>()</code> just takes the function off the object, like taking a phone out of its case. When it's called later, nobody is "left of the dot", so <code>this</code> is lost. <code>bind</code> glues the case back on permanently.</div>
+
+      <div class="callout interview"><span class="callout-title">Interview question: Why not use arrow functions for every method?</span>Because arrows <b>don't get their own <code>this</code></b>. An arrow method in an object literal (<code>arrow: () =&gt; this</code>) uses the <em>outer</em> <code>this</code>, not the object. Use regular (shorthand) methods for object methods, and arrows <b>inside</b> methods for callbacks.</div>
+
+      <!-- ======================================================
+           7. VALUE VS REFERENCE
+           ====================================================== -->
+      <h2 id="value-vs-reference"><span class="sec-num">07</span> Value vs Reference Types</h2>
+
+      <p>You saw the stack &amp; heap picture in Chapter 1. Now let's see what it means when you <b>pass values to functions</b>, which is where most real bugs happen.</p>
+
+      <div class="grid two">
+        <div class="card accent-top" style="--c:var(--orange)"><h4>Value types (primitives)</h4><p><code>string</code>, <code>number</code>, <code>bigint</code>, <code>boolean</code>, <code>undefined</code>, <code>null</code>, <code>symbol</code></p><p style="color:var(--muted)">The <b>value itself</b> is copied.</p></div>
+        <div class="card accent-top" style="--c:var(--blue)"><h4>Reference types (objects)</h4><p>Objects, arrays, functions, Map, Set, Date…</p><p style="color:var(--muted)">Only the <b>reference</b> (address) is copied. The object is shared.</p></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Passing a primitive vs an object to a function">
+          <!-- left -->
+          <rect class="d-box-plain" x="10" y="10" width="410" height="240" rx="14"/>
+          <text class="d-strong" x="30" y="38">increase(number)</text>
+          <g class="c-orange">
+            <rect class="d-tint" x="30" y="60" width="160" height="56" rx="8"/>
+            <rect class="d-tint" x="240" y="60" width="160" height="56" rx="8"/>
+          </g>
+          <text class="d-muted" x="42" y="80">outside: number</text><text class="d-mono" x="42" y="104" style="font-weight:700">10</text>
+          <text class="d-muted" x="252" y="80">inside: n</text><text class="d-mono" x="252" y="104" style="font-weight:700">10 → 11</text>
+          <path class="d-line d-arrow" d="M192,88 L236,88"/>
+          <text class="d-muted d-center d-small" x="214" y="80">copy</text>
+          <text class="d-text" x="30" y="160">n++ changes <tspan style="font-weight:700">only the copy</tspan>.</text>
+          <text class="d-text" x="30" y="185">Outside, number is still <tspan style="font-weight:700;fill:var(--orange)">10</tspan>. ✅</text>
+
+          <!-- right -->
+          <rect class="d-box-plain" x="440" y="10" width="410" height="240" rx="14"/>
+          <text class="d-strong" x="460" y="38">increase(obj)</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="460" y="60" width="150" height="46" rx="8"/>
+            <rect class="d-tint" x="460" y="120" width="150" height="46" rx="8"/>
+            <rect class="d-tint" x="660" y="80" width="170" height="66" rx="10" style="stroke-width:2.5"/>
+          </g>
+          <text class="d-mono d-small" x="472" y="88">outside: obj → #B7</text>
+          <text class="d-mono d-small" x="472" y="148">inside: o → #B7</text>
+          <text class="d-muted d-small" x="672" y="100">heap #B7</text>
+          <text class="d-mono" x="672" y="128" style="font-weight:700">{ value: 11 }</text>
+          <path d="M612,83 L656,100" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <path d="M612,143 L656,126" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-text" x="460" y="200">o.value++ changes the <tspan style="font-weight:700">shared object</tspan>.</text>
+          <text class="d-text" x="460" y="225">Outside sees <tspan style="font-weight:700;fill:var(--blue)">11</tspan> too. ⚠️</text>
+        </svg>
+        <figcaption><b>JavaScript always passes a copy.</b> For a primitive, it's a copy of the value. For an object, it's a copy of the <em>address</em>, so both addresses lead to the same object.</figcaption>
+      </figure>
+
+<pre data-run data-title="passing.js"><code>function increaseNumber(n) {
+  n++;
+}
+let number = 10;
+increaseNumber(number);
+console.log("number:", number); // 10: the function got a copy
+
+function increaseObject(o) {
+  o.value++;
+}
+const obj = { value: 10 };
+increaseObject(obj);
+console.log("obj.value:", obj.value); // 11: the function changed the shared object
+
+function replaceObject(o) {
+  o = { value: 999 }; // points the LOCAL copy of the address somewhere else
+}
+replaceObject(obj);
+console.log("after replace:", obj.value); // still 11!
+
+// Comparing objects compares ADDRESSES, not contents
+console.log({ a: 1 } === { a: 1 });  // false: two different objects
+const same = obj;
+console.log(same === obj);           // true: same address</code></pre>
+
+      <div class="callout interview"><span class="callout-title">Interview question: Is JavaScript "pass by reference"?</span><b>No.</b> JavaScript is always <b>pass by value</b>. For objects, the value being copied happens to be a reference. That's why <code>replaceObject</code> above can't replace the caller's object. This is sometimes called <b>"pass by sharing"</b>.</div>
+
+      <!-- ======================================================
+           8. COPYING
+           ====================================================== -->
+      <h2 id="copying-objects"><span class="sec-num">08</span> Copying Objects: Shallow vs Deep <span class="badge new">new</span></h2>
+
+      <p>Since <code>const b = a</code> only copies the address, how do you make a <b>real copy</b>? There are two kinds:</p>
+      <ul>
+        <li><b>Shallow copy</b>: copies only the <b>top level</b>. Nested objects are still <b>shared</b>.</li>
+        <li><b>Deep copy</b>: copies <b>everything</b>, at every level. Nothing is shared.</li>
+      </ul>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 300" role="img" aria-label="Shallow copy shares nested objects; deep copy does not">
+          <!-- original -->
+          <g class="c-yellow"><rect class="d-tint" x="20" y="20" width="200" height="90" rx="10"/></g>
+          <text class="d-strong" x="36" y="44">original</text>
+          <text class="d-mono d-small" x="36" y="68">name: "Asha"</text>
+          <text class="d-mono d-small" x="36" y="90">address: → #C1</text>
+
+          <!-- shallow -->
+          <g class="c-orange"><rect class="d-tint" x="20" y="190" width="200" height="90" rx="10"/></g>
+          <text class="d-strong" x="36" y="214">shallow = {...original}</text>
+          <text class="d-mono d-small" x="36" y="238">name: "Asha"  (own copy)</text>
+          <text class="d-mono d-small" x="36" y="260">address: → #C1</text>
+
+          <!-- shared nested -->
+          <g class="c-red"><rect class="d-tint" x="320" y="110" width="200" height="70" rx="10" style="stroke-width:2.5"/></g>
+          <text class="d-muted d-small" x="336" y="132">#C1 (SHARED)</text>
+          <text class="d-mono" x="336" y="160">{ city: "Pune" }</text>
+          <path d="M222,85 C270,85 280,130 316,138" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+          <path d="M222,255 C270,255 280,165 316,155" style="stroke:var(--red);stroke-width:2;fill:none;marker-end:url(#arrow-red)"/>
+
+          <!-- deep -->
+          <g class="c-green"><rect class="d-tint" x="620" y="20" width="220" height="90" rx="10"/></g>
+          <text class="d-strong" x="636" y="44">deep = structuredClone(…)</text>
+          <text class="d-mono d-small" x="636" y="68">name: "Asha"</text>
+          <text class="d-mono d-small" x="636" y="90">address: → #D9</text>
+          <g class="c-green"><rect class="d-tint" x="640" y="190" width="200" height="70" rx="10"/></g>
+          <text class="d-muted d-small" x="656" y="212">#D9 (its own copy)</text>
+          <text class="d-mono" x="656" y="240">{ city: "Pune" }</text>
+          <path d="M740,112 L740,186" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+
+          <text class="d-muted d-center" x="420" y="220">change shallow.address.city</text>
+          <text class="d-muted d-center" x="420" y="240">→ original changes too 😱</text>
+          <text class="d-muted d-center" x="560" y="285">deep is fully independent ✅</text>
+        </svg>
+        <figcaption><b>Shallow vs deep copy.</b> The spread operator <code>{...obj}</code> creates a new top-level object, but nested objects are still shared.</figcaption>
+      </figure>
+
+<pre data-run data-title="copying.js"><code>const original = {
+  name: "Asha",
+  skills: ["js", "css"],
+  address: { city: "Pune" },
+  joined: new Date("2024-01-15"),
+};
+
+const shallow = { ...original };              // shallow (modern)
+const assigned = Object.assign({}, original); // shallow (older way)
+const deep = structuredClone(original);       // deep ✨ built into browsers &amp; Node
+
+shallow.name = "Ravi";          // top level → independent ✅
+shallow.address.city = "Delhi"; // nested → SHARED ❌
+console.log("original city:", original.address.city); // Delhi 😱
+console.log("deep city:    ", deep.address.city);     // Pune ✅
+
+deep.skills.push("react");
+console.log("original skills:", original.skills);     // unchanged ✅
+
+console.log(deep.joined instanceof Date);             // true: Dates survive
+
+// The old JSON trick has hidden problems:
+const viaJson = JSON.parse(JSON.stringify(original));
+console.log(typeof viaJson.joined);                   // "string": the Date was lost ⚠️</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Way to copy</th><th>Depth</th><th>Date / Map / Set</th><th>Functions</th><th>Circular refs</th><th>Class prototype</th></tr>
+          <tr><td><code>{ ...obj }</code></td><td>Shallow</td><td>Shared (not copied)</td><td>Shared</td><td>✅ OK</td><td>❌ lost</td></tr>
+          <tr><td><code>Object.assign({}, obj)</code></td><td>Shallow</td><td>Shared (not copied)</td><td>Shared</td><td>✅ OK</td><td>❌ lost</td></tr>
+          <tr><td><code>structuredClone(obj)</code></td><td><b>Deep</b></td><td>✅ copied correctly</td><td>❌ throws error</td><td>✅ OK</td><td>❌ lost</td></tr>
+          <tr><td><code>JSON.parse(JSON.stringify(obj))</code></td><td>Deep</td><td>❌ Date→string, Map→{}</td><td>❌ silently dropped</td><td>❌ throws error</td><td>❌ lost</td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="clone-limits.js"><code>// structuredClone can't copy behavior: you get plain data back
+function Point(x) { this.x = x; }
+Point.prototype.getX = function () { return this.x; };
+
+const p = new Point(1);
+const copy = structuredClone(p);
+console.log(copy, copy instanceof Point); // { x: 1 } false: the "type" is gone
+
+try {
+  structuredClone({ run() {} });          // functions can't be cloned
+} catch (err) {
+  console.log("❌", err.name);
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which one should I use?</span>
+        <ul style="margin:0">
+          <li>Flat data, or you're only changing the top level → <code>{ ...obj }</code></li>
+          <li>Nested <b>data</b> (JSON-like, Dates, Maps) → <code>structuredClone(obj)</code></li>
+          <li>Objects with <b>methods</b> or class instances → write your own <code>clone()</code> method (Chapter 5)</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. ADDING / REMOVING
+           ====================================================== -->
+      <h2 id="adding-removing"><span class="sec-num">09</span> Adding &amp; Removing Properties</h2>
+
+      <p>JavaScript objects are <b>dynamic</b>: you can add and remove properties at any time, even after the object is created. (In Java or C# you can't do this.)</p>
+
+<pre data-run data-title="add-remove.js"><code>const circle = { radius: 1 };
+
+circle.color = "yellow";          // add with dot notation
+const prop = "border";
+circle[prop] = { width: 2 };      // add with a dynamic key
+console.log(circle);
+
+delete circle.color;              // remove a property
+console.log(circle);
+
+// Does a property exist?
+console.log("radius" in circle);                  // true: own OR inherited
+console.log(Object.hasOwn(circle, "radius"));     // true: own only ✨ ES2022
+console.log("toString" in circle);                // true: inherited from Object.prototype!
+console.log(Object.hasOwn(circle, "toString"));   // false
+
+// ⚠️ Don't check with a truthy test:
+const settings = { volume: 0 };
+console.log(settings.volume ? "has volume" : "no volume?!"); // wrong: 0 is falsy
+console.log("volume" in settings);                           // correct: true</code></pre>
+
+      <h3 id="optional-chaining">Safe access: <code>?.</code> and <code>??</code> <span class="badge new">new</span></h3>
+      <p>Reading a property of <code>undefined</code> or <code>null</code> crashes your program. Modern JavaScript has two operators that fix this neatly:</p>
+
+<pre data-run data-title="optional-chaining.js"><code>const user = { name: "Asha", profile: null };
+
+// The old way: long and repetitive
+const city1 = user.profile &amp;&amp; user.profile.address &amp;&amp; user.profile.address.city;
+
+// ?. optional chaining: stops and returns undefined if the left side is null/undefined
+const city2 = user.profile?.address?.city;
+console.log(city1, city2);           // null undefined
+
+console.log(user.getAge?.());        // call a method only if it exists → undefined
+console.log(user.tags?.[0]);         // works with brackets too
+
+// ?? nullish coalescing: a default ONLY for null/undefined
+const theme = user.settings?.theme ?? "dark";
+console.log(theme);                  // "dark"
+
+// ?? vs || : the important difference
+const volume = 0;
+console.log(volume || 50);  // 50: || treats 0, "" and false as "missing" ❌
+console.log(volume ?? 50);  // 0:  ?? only treats null/undefined as missing ✅
+
+// Assignment versions
+const opts = { retries: 0 };
+opts.retries ??= 3;    // only sets it if null/undefined → stays 0
+opts.timeout ??= 5000; // missing → set to 5000
+console.log(opts);</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Operator</th><th>Meaning</th><th>Example</th></tr>
+          <tr><td><code>a?.b</code></td><td>Read <code>b</code> only if <code>a</code> isn't null/undefined</td><td><code>user?.address?.city</code></td></tr>
+          <tr><td><code>a?.()</code></td><td>Call only if it's defined</td><td><code>callback?.()</code></td></tr>
+          <tr><td><code>a ?? b</code></td><td>Use <code>b</code> only if <code>a</code> is null/undefined</td><td><code>input ?? "default"</code></td></tr>
+          <tr><td><code>a ??= b</code></td><td>Assign only if <code>a</code> is null/undefined</td><td><code>opts.x ??= 1</code></td></tr>
+          <tr><td><code>a ||= b</code></td><td>Assign if <code>a</code> is falsy</td><td><code>name ||= "Guest"</code></td></tr>
+          <tr><td><code>a &amp;&amp;= b</code></td><td>Assign if <code>a</code> is truthy</td><td><code>user &amp;&amp;= sanitize(user)</code></td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn"><span class="callout-title"><code>delete</code> is not free</span>Engines like V8 optimize objects whose "shape" (set of keys) stays the same. Deleting properties changes the shape and can slow down hot code. In performance-critical code, set a property to <code>undefined</code> or create a new object (<code>const { color, ...rest } = obj</code>) instead.</div>
+
+      <!-- ======================================================
+           10. ENUMERATING
+           ====================================================== -->
+      <h2 id="enumerating"><span class="sec-num">10</span> Enumerating Properties</h2>
+
+      <p>To <b>enumerate</b> means to go through all the properties of an object, one by one. JavaScript gives you several tools, and each one sees a slightly different set of properties.</p>
+
+<pre data-run data-title="enumerating.js"><code>const circle = {
+  radius: 1,
+  color: "red",
+  draw() { console.log("draw"); },
+};
+
+// 1. for...in: loops over keys
+for (const key in circle) {
+  console.log("for...in →", key, `(${typeof circle[key]})`);
+}
+
+// 2. Object.keys / values / entries: return arrays
+console.log(Object.keys(circle));
+console.log(Object.values(circle));
+
+for (const [key, value] of Object.entries(circle)) {
+  if (typeof value !== "function") console.log(`${key} = ${value}`);
+}
+
+// 3. entries → change → fromEntries: a common pattern for "mapping" an object
+const prices = { apple: 40, mango: 120, kiwi: 30 };
+const sale = Object.fromEntries(
+  Object.entries(prices).map(([fruit, price]) => [fruit, price * 0.9])
+);
+console.log(sale);</code></pre>
+
+      <h3 id="for-in-trap">The <code>for...in</code> trap: inherited properties</h3>
+<pre data-run data-title="for-in-trap.js"><code>const parent = { inherited: "from parent" };
+const child = Object.create(parent); // child's prototype is parent (Chapter 3)
+child.own = "mine";
+
+for (const key in child) console.log("for...in sees:", key);  // own AND inherited!
+console.log("Object.keys sees:", Object.keys(child));        // own only ✅
+
+// Key order rule: integer-like keys first (sorted), then strings in insertion order
+const weird = { b: 1, 2: "two", a: 2, 1: "one" };
+console.log(Object.keys(weird)); // [ '1', '2', 'b', 'a' ]</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Tool</th><th>Own</th><th>Inherited</th><th>Non-enumerable</th><th>Symbol keys</th></tr>
+          <tr><td><code>for...in</code></td><td>✅</td><td>✅ (enumerable ones)</td><td>❌</td><td>❌</td></tr>
+          <tr><td><code>Object.keys / values / entries</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td><code>Object.getOwnPropertyNames</code></td><td>✅</td><td>❌</td><td>✅</td><td>❌</td></tr>
+          <tr><td><code>Object.getOwnPropertySymbols</code></td><td>✅</td><td>❌</td><td>✅</td><td>only symbols</td></tr>
+          <tr><td><code>Reflect.ownKeys</code></td><td>✅</td><td>❌</td><td>✅</td><td>✅</td></tr>
+          <tr><td><code>JSON.stringify</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌ (also skips functions)</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Modern default</span>Use <b><code>Object.entries()</code> with <code>for...of</code></b> for looping, and <b><code>Object.hasOwn()</code></b> for checking. Avoid <code>for...in</code> unless you really want inherited keys. ("Enumerable" is a property setting; you'll learn about it in Chapter 3, "Property Descriptors".)</div>
+
+      <!-- ======================================================
+           11. ABSTRACTION
+           ====================================================== -->
+      <h2 id="abstraction"><span class="sec-num">11</span> Abstraction in Practice</h2>
+
+      <p>In Chapter 1 you learned the idea: <b>hide the details, show the essentials</b>. Let's see what goes wrong when we <em>don't</em> do it:</p>
+
+<pre data-run data-title="no-abstraction.js"><code>function Circle(radius) {
+  this.radius = radius;
+
+  // internal details, but they're public properties!
+  this.defaultLocation = { x: 0, y: 0 };
+  this.computeOptimumLocation = function (factor) {
+    return { x: this.defaultLocation.x * factor, y: this.defaultLocation.y * factor };
+  };
+
+  this.draw = function () {
+    const location = this.computeOptimumLocation(0.1);
+    console.log("⚪ drawing at", location);
+  };
+}
+
+const c = new Circle(10);
+console.log(Object.keys(c)); // outsiders see ALL our internals 😬
+
+c.defaultLocation = null;    // ...and can break them
+try {
+  c.draw();
+} catch (err) {
+  console.log("💥", err.message);
+}</code></pre>
+
+      <p>Two problems:</p>
+      <ol>
+        <li><b>Too much to learn.</b> Users see 4 members and don't know which ones they're supposed to use.</li>
+        <li><b>Fragile.</b> If we rename <code>computeOptimumLocation</code> later, any outside code using it breaks. And outsiders can put the object into a broken state.</li>
+      </ol>
+      <p>The public interface should be just <code>radius</code> and <code>draw()</code>. How do we hide the rest? With <b>closures</b>.</p>
+
+      <!-- ======================================================
+           12. PRIVATE WITH CLOSURES
+           ====================================================== -->
+      <h2 id="private-closures"><span class="sec-num">12</span> Private Properties &amp; Methods with Closures</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>closure</b> is a function that <b>remembers the variables</b> from the place where it was created, even after that outer function has finished running.</p>
+      </div>
+
+      <p>The trick: instead of <code>this.defaultLocation</code> (a property, visible to everyone), use <code>let defaultLocation</code> (a <b>local variable</b>, invisible from outside). The <code>draw</code> method can still use it, because it's a closure.</p>
+
+<pre data-run data-title="closures-private.js"><code>function Circle(radius) {
+  this.radius = radius; // public
+
+  // private: local variables, NOT properties
+  let defaultLocation = { x: 0, y: 0 };
+  const computeOptimumLocation = (factor) => ({
+    x: defaultLocation.x * factor,
+    y: defaultLocation.y * factor,
+  });
+
+  // public method: a closure that can still see the private stuff
+  this.draw = function () {
+    const location = computeOptimumLocation(0.1);
+    console.log(`⚪ drawing radius ${this.radius} at`, location);
+  };
+}
+
+const c = new Circle(10);
+c.draw();
+console.log(Object.keys(c));       // [ 'radius', 'draw' ]: a clean interface ✅
+console.log(c.defaultLocation);    // undefined: truly hidden
+c.defaultLocation = null;          // creates a NEW, unrelated property...
+c.draw();                          // ...and draw() still works ✅</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 280" role="img" aria-label="Closure scope kept alive by the draw method">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="400" height="240" rx="22" style="stroke-dasharray:8 6"/></g>
+          <text class="d-strong" x="40" y="50">Scope of one Circle(10) call</text>
+          <text class="d-muted" x="40" y="70">normally deleted when the function ends…</text>
+          <g class="c-red">
+            <rect class="d-tint" x="40" y="90" width="360" height="44" rx="8"/>
+            <rect class="d-tint" x="40" y="144" width="360" height="44" rx="8"/>
+          </g>
+          <text class="d-mono" x="56" y="117">🔒 let defaultLocation = {x:0,y:0}</text>
+          <text class="d-mono" x="56" y="171">🔒 const computeOptimumLocation</text>
+          <text class="d-muted" x="40" y="222">…but it STAYS ALIVE because draw()</text>
+          <text class="d-muted" x="40" y="242">still needs it. That's a closure.</text>
+
+          <g class="c-blue"><rect class="d-tint" x="520" y="60" width="320" height="150" rx="12"/></g>
+          <text class="d-strong" x="540" y="88">object c (public)</text>
+          <line class="d-line d-thin" x1="520" y1="100" x2="840" y2="100"/>
+          <text class="d-mono" x="540" y="130">radius: 10</text>
+          <g class="c-green"><rect class="d-tint" x="536" y="146" width="160" height="40" rx="8"/></g>
+          <text class="d-mono" x="552" y="172">draw()</text>
+          <text x="710" y="175" font-size="20">🎒</text>
+
+          <path d="M534,166 C470,166 470,140 404,128" style="stroke:var(--green);stroke-width:2.5;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="432" y="236">draw's "backpack"</text>
+          <text class="d-muted d-small" x="432" y="252">(scope reference)</text>
+          <text class="d-muted" x="540" y="240">Outside code can reach c.radius</text>
+          <text class="d-muted" x="540" y="258">and c.draw(), but NOT the scope.</text>
+        </svg>
+        <figcaption><b>Closures as privacy.</b> Every function carries a "backpack" with the variables of the place it was created. Outside code can't open someone else's backpack.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">Scope vs closure: what's the difference?</span><b>Scope</b> is temporary: local variables exist while the function runs, then they're gone. A <b>closure</b> keeps them alive. As long as some function (like <code>draw</code>) still references them, they stay in memory.</div>
+
+      <div class="callout warn"><span class="callout-title">The cost of closure privacy</span>Methods that use closures must be created <b>inside</b> the constructor. So every object gets its own copy again, just like factories. In Chapter 5 you'll see the modern fix: <code>#private</code> fields, which give real privacy <em>and</em> shared methods.</div>
+
+      <!-- ======================================================
+           13. GETTERS & SETTERS
+           ====================================================== -->
+      <h2 id="getters-setters"><span class="sec-num">13</span> Getters &amp; Setters</h2>
+
+      <p>Now <code>defaultLocation</code> is private. But what if outside code needs to <b>read</b> it, or change it <b>safely</b>? That's what getters and setters are for.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>getter</b> is a method that runs when you <b>read</b> a property. A <b>setter</b> is a method that runs when you <b>assign</b> to it. They look like normal properties from outside, but they let you <b>compute</b>, <b>validate</b> or <b>protect</b> values.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Getter and setter intercepting property reads and writes">
+          <rect class="d-box" x="20" y="35" width="250" height="50" rx="10"/>
+          <text class="d-mono" x="36" y="66">person.fullName</text>
+          <rect class="d-box" x="20" y="140" width="250" height="50" rx="10"/>
+          <text class="d-mono d-small" x="36" y="170">person.fullName = "Meera Iyer"</text>
+
+          <g class="c-blue"><rect class="d-tint" x="340" y="30" width="200" height="60" rx="10"/></g>
+          <text class="d-mono" x="356" y="56" style="font-weight:700">get fullName()</text>
+          <text class="d-muted d-small" x="356" y="76">combine first + last</text>
+          <g class="c-orange"><rect class="d-tint" x="340" y="135" width="200" height="60" rx="10"/></g>
+          <text class="d-mono" x="356" y="161" style="font-weight:700">set fullName(v)</text>
+          <text class="d-muted d-small" x="356" y="181">validate, then split</text>
+
+          <g class="c-green"><rect class="d-tint" x="620" y="30" width="220" height="60" rx="10"/></g>
+          <text class="d-mono d-small" x="636" y="56">→ "Asha Rao"</text>
+          <text class="d-muted d-small" x="636" y="76">computed on every read</text>
+          <g class="c-green"><rect class="d-tint" x="620" y="115" width="220" height="44" rx="10"/></g>
+          <text class="d-mono d-small" x="636" y="142">✅ valid → store it</text>
+          <g class="c-red"><rect class="d-tint" x="620" y="170" width="220" height="44" rx="10"/></g>
+          <text class="d-mono d-small" x="636" y="197">❌ invalid → throw Error</text>
+
+          <path class="d-line d-arrow" d="M272,60 L336,60"/>
+          <text class="d-muted d-small" x="280" y="52">read</text>
+          <path class="d-line d-arrow" d="M272,165 L336,165"/>
+          <text class="d-muted d-small" x="280" y="157">write</text>
+          <path class="d-line d-arrow" d="M542,60 L616,60"/>
+          <path class="d-line d-arrow" d="M542,155 L616,140"/>
+          <path class="d-line d-arrow" d="M542,175 L616,190"/>
+        </svg>
+        <figcaption><b>Getters and setters stand guard</b> between the outside world and your data.</figcaption>
+      </figure>
+
+      <h3 id="literal-accessors">In object literals: <code>get</code> and <code>set</code></h3>
+<pre data-run data-title="getter-setter-literal.js"><code>const person = {
+  firstName: "Asha",
+  lastName: "Rao",
+
+  get fullName() {
+    return `${this.firstName} ${this.lastName}`;
+  },
+
+  set fullName(value) {
+    if (typeof value !== "string" || !value.includes(" ")) {
+      throw new Error("Please enter a first AND last name");
+    }
+    [this.firstName, this.lastName] = value.split(" ");
+  },
+};
+
+console.log(person.fullName);       // no () needed: it reads like a property
+person.fullName = "Meera Iyer";     // runs the setter
+console.log(person.firstName, "|", person.lastName);
+
+try {
+  person.fullName = "Prince";       // invalid → rejected
+} catch (err) {
+  console.log("❌", err.message);
+}</code></pre>
+
+      <h3 id="define-property">With closures: <code>Object.defineProperty</code></h3>
+      <p>Inside a constructor that uses closures, we add a getter/setter to <code>this</code> with <code>Object.defineProperty</code>:</p>
+
+<pre data-run data-title="define-property.js"><code>function Circle(radius) {
+  let defaultLocation = { x: 0, y: 0 }; // private
+
+  this.radius = radius;
+
+  Object.defineProperty(this, "defaultLocation", {
+    get() {
+      return defaultLocation;          // read-only access to the private variable
+    },
+    set(value) {
+      if (!value || value.x === undefined || value.y === undefined) {
+        throw new Error("Invalid location: needs x and y.");
+      }
+      defaultLocation = value;
+    },
+    enumerable: true,                  // show up in Object.keys
+  });
+}
+
+const c = new Circle(1);
+console.log(c.defaultLocation);
+c.defaultLocation = { x: 5, y: 8 };    // passes validation
+console.log(c.defaultLocation);
+
+try {
+  c.defaultLocation = 1;               // fails validation
+} catch (err) {
+  console.log("❌", err.message);
+}</code></pre>
+
+      <div class="grid three">
+        <div class="card"><div class="icon">🧮</div><h4>Computed values</h4><p><code>get area()</code> calculates from <code>radius</code>. It never goes out of sync.</p></div>
+        <div class="card"><div class="icon">🛡️</div><h4>Validation</h4><p><code>set age(v)</code> rejects negative numbers before they enter your object.</p></div>
+        <div class="card"><div class="icon">👁️</div><h4>Read-only</h4><p>A getter with <b>no setter</b> makes a property others can read but not change.</p></div>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">Common bug: infinite recursion</span>Never assign to the same name inside its own setter: <code>set name(v) { this.name = v; }</code> calls itself forever → "Maximum call stack size exceeded". Store the real value somewhere else: a closure variable, <code>this._name</code> or <code>this.#name</code>.</div>
+
+      <!-- ======================================================
+           14. IMMUTABILITY
+           ====================================================== -->
+      <h2 id="immutability"><span class="sec-num">14</span> Immutability: freeze, seal, preventExtensions <span class="badge new">new</span></h2>
+
+      <p>Remember that <code>const</code> only protects the <b>variable</b>, not the object. To lock the object itself, JavaScript gives you three levels of protection:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 820 250" role="img" aria-label="Comparison grid of preventExtensions, seal and freeze">
+          <text class="d-muted" x="300" y="34">Add new</text>
+          <text class="d-muted" x="440" y="34">Delete</text>
+          <text class="d-muted" x="570" y="34">Change values</text>
+          <text class="d-muted" x="705" y="34">Strength</text>
+
+          <rect class="d-box-plain" x="20" y="50" width="780" height="54" rx="10"/>
+          <text class="d-mono" x="36" y="82" style="font-weight:700">(normal object)</text>
+          <text x="320" y="84" font-size="20" text-anchor="middle">✅</text>
+          <text x="460" y="84" font-size="20" text-anchor="middle">✅</text>
+          <text x="610" y="84" font-size="20" text-anchor="middle">✅</text>
+          <rect class="d-box" x="700" y="72" width="80" height="10" rx="5"/>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="112" width="780" height="40" rx="10"/></g>
+          <text class="d-mono" x="36" y="138" style="font-weight:700">preventExtensions</text>
+          <text x="320" y="140" font-size="18" text-anchor="middle">❌</text>
+          <text x="460" y="140" font-size="18" text-anchor="middle">✅</text>
+          <text x="610" y="140" font-size="18" text-anchor="middle">✅</text>
+          <rect class="d-box" x="700" y="127" width="80" height="10" rx="5"/><g class="c-blue"><rect class="d-solid" x="700" y="127" width="27" height="10" rx="5"/></g>
+
+          <g class="c-purple"><rect class="d-tint" x="20" y="160" width="780" height="40" rx="10"/></g>
+          <text class="d-mono" x="36" y="186" style="font-weight:700">seal</text>
+          <text x="320" y="188" font-size="18" text-anchor="middle">❌</text>
+          <text x="460" y="188" font-size="18" text-anchor="middle">❌</text>
+          <text x="610" y="188" font-size="18" text-anchor="middle">✅</text>
+          <rect class="d-box" x="700" y="175" width="80" height="10" rx="5"/><g class="c-purple"><rect class="d-solid" x="700" y="175" width="54" height="10" rx="5"/></g>
+
+          <g class="c-cyan"><rect class="d-tint" x="20" y="208" width="780" height="40" rx="10"/></g>
+          <text class="d-mono" x="36" y="234" style="font-weight:700">freeze</text>
+          <text x="320" y="236" font-size="18" text-anchor="middle">❌</text>
+          <text x="460" y="236" font-size="18" text-anchor="middle">❌</text>
+          <text x="610" y="236" font-size="18" text-anchor="middle">❌</text>
+          <rect class="d-box" x="700" y="223" width="80" height="10" rx="5"/><g class="c-cyan"><rect class="d-solid" x="700" y="223" width="80" height="10" rx="5"/></g>
+        </svg>
+        <figcaption><b>Three levels of locking.</b> Each level includes the one above it. Check them with <code>Object.isExtensible</code>, <code>Object.isSealed</code> and <code>Object.isFrozen</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="freeze.js"><code>"use strict"; // in strict mode, blocked changes THROW (otherwise they fail silently)
+
+const config = {
+  api: "https://api.example.com",
+  retries: 3,
+  db: { host: "localhost" },
+};
+Object.freeze(config);
+
+try { config.retries = 10; } catch (e) { console.log("❌ change:", e.message); }
+try { config.newKey = 1; }   catch (e) { console.log("❌ add:   ", e.message); }
+try { delete config.api; }   catch (e) { console.log("❌ delete:", e.message); }
+
+// ⚠️ freeze is SHALLOW: nested objects are NOT frozen
+config.db.host = "hacked!";
+console.log(config.db.host, "| frozen?", Object.isFrozen(config), Object.isFrozen(config.db));
+
+// seal: can change, but can't add or delete
+const sealed = Object.seal({ a: 1 });
+sealed.a = 2;
+try { sealed.b = 3; } catch (e) { console.log("❌ seal add:", e.message); }
+console.log(sealed);</code></pre>
+
+      <h3 id="deep-freeze">Deep freeze</h3>
+      <p>To freeze <b>every</b> level, walk through the object recursively:</p>
+
+<pre data-run data-title="deep-freeze.js"><code>"use strict";
+
+function deepFreeze(obj) {
+  for (const value of Object.values(obj)) {
+    if (value !== null &amp;&amp; typeof value === "object" &amp;&amp; !Object.isFrozen(value)) {
+      deepFreeze(value); // freeze the children first
+    }
+  }
+  return Object.freeze(obj);
+}
+
+const settings = deepFreeze({
+  theme: { colors: { primary: "#f7df1e" } },
+  features: ["dark-mode", "search"],
+});
+
+try { settings.theme.colors.primary = "red"; } catch (e) { console.log("❌", e.message); }
+try { settings.features.push("chat"); }       catch (e) { console.log("❌", e.message); }
+console.log(settings.theme.colors.primary);    // still #f7df1e ✅</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When is immutability useful?</span>For <b>config objects</b>, <b>constants</b> (like a list of allowed roles) and <b>state</b> in apps (React and Redux rely on not mutating state). For changes, create a <b>new object</b> instead of editing the old one: <code>const next = { ...state, count: state.count + 1 }</code>.</div>
+
+      <!-- ======================================================
+           SUMMARY: choosing
+           ====================================================== -->
+      <h3 id="choosing">Summary: which way to create objects?</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Need</th><th>Best choice</th></tr>
+          <tr><td>A single object: settings, data, options</td><td><b>Object literal</b> <code>{ }</code></td></tr>
+          <tr><td>Many objects, a functional style, easy privacy</td><td><b>Factory function</b></td></tr>
+          <tr><td>Many objects with a "type" (<code>instanceof</code>) in older codebases</td><td><b>Constructor function</b></td></tr>
+          <tr><td>Many objects with a type, inheritance and private fields (modern code)</td><td><b>Class</b> (Chapter 5)</td></tr>
+          <tr><td>Full control over the prototype link</td><td><b><code>Object.create</code></b> (Chapter 3)</td></tr>
+        </table>
+      </div>
+
+      <!-- ======================================================
+           15. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">15</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧱 Object literal</h4>
+<pre><code>const key = "color";
+const o = {
+  name,               // shorthand
+  [key]: "red",       // computed key
+  greet() { },        // method shorthand
+  get full() { },     // getter
+  set full(v) { },    // setter
+};</code></pre></div>
+        <div class="card"><h4>🏭 Factory vs 🏗️ Constructor</h4>
+<pre><code>function createCircle(r) {
+  return { r, draw() {} };
+}
+function Circle(r) {
+  this.r = r;
+}
+const a = createCircle(1);
+const b = new Circle(1);</code></pre></div>
+        <div class="card"><h4>⚙️ new does 4 things</h4><ul>
+          <li>1. creates <code>{}</code></li>
+          <li>2. links it to <code>Fn.prototype</code></li>
+          <li>3. runs <code>Fn</code> with <code>this</code> = the new object</li>
+          <li>4. returns it (unless Fn returns an object)</li>
+          <li>Guard: <code>if (!new.target) …</code></li>
+        </ul></div>
+        <div class="card"><h4>🎯 Finding this (in order)</h4><ul>
+          <li>Arrow → outer <code>this</code></li>
+          <li><code>new</code> → the new object</li>
+          <li><code>call / apply / bind</code> → the given object</li>
+          <li><code>obj.fn()</code> → <code>obj</code></li>
+          <li>Plain call → <code>undefined</code> (strict)</li>
+        </ul></div>
+        <div class="card"><h4>📞 call / apply / bind</h4>
+<pre><code>fn.call(obj, a, b);    // run now
+fn.apply(obj, [a, b]); // run now, array
+const g = fn.bind(obj); // run later</code></pre></div>
+        <div class="card"><h4>📋 Copying</h4>
+<pre><code>const s = { ...obj };          // shallow
+const d = structuredClone(obj); // deep
+const { a, ...rest } = obj;    // copy without a</code></pre></div>
+        <div class="card"><h4>🔍 Checking &amp; safe access</h4>
+<pre><code>"key" in obj            // own + inherited
+Object.hasOwn(obj, "key") // own only
+obj?.a?.b               // no crash
+value ?? "default"      // null/undefined only
+opts.x ??= 10</code></pre></div>
+        <div class="card"><h4>🔁 Enumerating</h4>
+<pre><code>Object.keys(o) / values(o) / entries(o)
+for (const [k, v] of Object.entries(o)) {}
+Object.fromEntries(entries)
+// for...in also includes inherited keys!</code></pre></div>
+        <div class="card"><h4>🔒 Privacy with closures</h4>
+<pre><code>function Counter() {
+  let count = 0;           // private
+  this.inc = () => ++count; // closure
+  Object.defineProperty(this, "count",
+    { get: () => count });  // read-only
+}</code></pre></div>
+        <div class="card"><h4>🧊 Locking objects</h4><ul>
+          <li><code>preventExtensions</code>: no add</li>
+          <li><code>seal</code>: no add, no delete</li>
+          <li><code>freeze</code>: no add, no delete, no change</li>
+          <li>All three are <b>shallow</b>: use deepFreeze for nested objects</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           16. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">16</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does <code>const o = { [k]: 1 }</code> do when <code>k = "size"</code>?</p>
+          <div class="opts">
+            <button class="opt">Creates a property literally named <code>"[k]"</code></button>
+            <button class="opt" data-correct>Creates a property named <code>size</code></button>
+            <button class="opt">Creates an array</button>
+            <button class="opt">SyntaxError</button>
+          </div>
+          <div class="explain">Square brackets in a key make it a <b>computed key</b>: the expression is evaluated, and its value becomes the key.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is NOT one of the steps that <code>new</code> performs?</p>
+          <div class="opts">
+            <button class="opt">Create an empty object</button>
+            <button class="opt">Link it to <code>Fn.prototype</code></button>
+            <button class="opt">Run the function with <code>this</code> = the new object</button>
+            <button class="opt" data-correct>Freeze the object so it can't change</button>
+          </div>
+          <div class="explain">The 4 steps are <b>Create → Link → Run → Return</b>. Nothing gets frozen.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In strict mode, what is <code>this</code> inside <code>fn</code> here? <code>const fn = user.greet; fn();</code></p>
+          <div class="opts">
+            <button class="opt"><code>user</code></button>
+            <button class="opt" data-correct><code>undefined</code></button>
+            <button class="opt"><code>window</code></button>
+            <button class="opt"><code>fn</code></button>
+          </div>
+          <div class="explain">The function was called as a <b>plain call</b>, with nothing left of the dot. In strict mode that gives <code>undefined</code>. This is the "lost this" bug.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does an arrow function work as a <code>forEach</code> callback inside a method, when a regular function doesn't?</p>
+          <div class="opts">
+            <button class="opt">Arrows are faster</button>
+            <button class="opt" data-correct>Arrows have no own <code>this</code>; they use the method's <code>this</code></button>
+            <button class="opt">forEach only accepts arrows</button>
+            <button class="opt">Arrows are automatically bound to <code>window</code></button>
+          </div>
+          <div class="explain">Arrows take <code>this</code> from the surrounding code (<b>lexical this</b>). Inside a method, that's the object.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>const copy = { ...user }; copy.address.city = "X";</code>, what is <code>user.address.city</code>?</p>
+          <div class="opts">
+            <button class="opt">The old city: spread copies everything</button>
+            <button class="opt" data-correct><code>"X"</code>: spread is shallow, so <code>address</code> is shared</button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">TypeError</button>
+          </div>
+          <div class="explain">Spread makes a <b>shallow</b> copy. The nested <code>address</code> object is the same object in both. Use <code>structuredClone</code> for a deep copy.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>0 ?? 50</code> return?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>0</code></button>
+            <button class="opt"><code>50</code></button>
+            <button class="opt"><code>null</code></button>
+            <button class="opt"><code>false</code></button>
+          </div>
+          <div class="explain"><code>??</code> only falls back for <b>null or undefined</b>. <code>0</code> is a real value, so it's kept. (<code>0 || 50</code> would give 50.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which one ALSO lists inherited properties?</p>
+          <div class="opts">
+            <button class="opt"><code>Object.keys(obj)</code></button>
+            <button class="opt" data-correct><code>for (const k in obj)</code></button>
+            <button class="opt"><code>Object.entries(obj)</code></button>
+            <button class="opt"><code>Object.hasOwn(obj, k)</code></button>
+          </div>
+          <div class="explain"><code>for...in</code> walks up the prototype chain and includes inherited enumerable properties. The <code>Object.*</code> methods only see <b>own</b> properties.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How do closures make data private?</p>
+          <div class="opts">
+            <button class="opt">They add a <code>#</code> to property names</button>
+            <button class="opt">They freeze the object</button>
+            <button class="opt" data-correct>Data lives in local variables that only inner functions can reach</button>
+            <button class="opt">They encrypt the values</button>
+          </div>
+          <div class="explain">Local variables aren't properties, so outside code can't reach them. Inner functions (closures) keep access through their "backpack" (scope reference).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>Object.freeze</code> NOT do?</p>
+          <div class="opts">
+            <button class="opt">Stop adding properties</button>
+            <button class="opt">Stop deleting properties</button>
+            <button class="opt">Stop changing top-level values</button>
+            <button class="opt" data-correct>Freeze nested objects</button>
+          </div>
+          <div class="explain"><code>freeze</code> is <b>shallow</b>. Nested objects stay changeable unless you deep-freeze them.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           17. EXERCISE
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">17</span> Exercise: Stopwatch</h2>
+
+      <p>Build a <code>Stopwatch</code> <b>constructor function</b> (not a class!) that uses everything from this chapter: a constructor, closures for privacy, and a read-only getter.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>sw.start()</code> starts timing. Calling it again while running throws <code>"Stopwatch has already started."</code></li>
+          <li><code>sw.stop()</code> stops timing. Calling it when not running throws <code>"Stopwatch is not started."</code></li>
+          <li><code>sw.duration</code> is the total seconds, <b>added up</b> across every start/stop</li>
+          <li><code>sw.reset()</code> sets everything back to zero</li>
+          <li><code>duration</code> is <b>read-only</b>, and the internal state is <b>private</b></li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Use <code>let</code> variables inside the constructor for <code>startTime</code>, <code>running</code> and <code>duration</code></li>
+          <li><code>Date.now()</code> gives the current time in milliseconds</li>
+          <li>Use <code>Object.defineProperty</code> with only a <code>get</code> for <code>duration</code></li>
+          <li>Divide milliseconds by 1000 to get seconds</li>
+        </ul></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 820 240" role="img" aria-label="Stopwatch state machine">
+          <g class="c-blue"><circle class="d-tint" cx="200" cy="120" r="62"/></g>
+          <text class="d-title d-center" x="200" y="116">Stopped</text>
+          <text class="d-muted d-center d-small" x="200" y="138">running = false</text>
+          <g class="c-green"><circle class="d-tint" cx="620" cy="120" r="62"/></g>
+          <text class="d-title d-center" x="620" y="116">Running</text>
+          <text class="d-muted d-center d-small" x="620" y="138">running = true</text>
+
+          <path d="M255,92 C350,40 470,40 565,92" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-mono d-center" x="410" y="22" style="font-weight:700">start()</text>
+          <text class="d-muted d-center d-small" x="410" y="39">remember startTime</text>
+          <path d="M565,150 C470,200 350,200 255,150" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-mono d-center" x="410" y="212" style="font-weight:700">stop()</text>
+          <text class="d-muted d-center d-small" x="410" y="229">duration += (now − startTime)</text>
+
+          <path d="M148,85 C90,40 60,120 138,130" style="stroke:var(--red);stroke-width:2;fill:none;stroke-dasharray:5 4;marker-end:url(#arrow-red)"/>
+          <text class="d-mono d-small" x="20" y="50" style="fill:var(--red)">stop() → Error</text>
+          <text class="d-mono d-small" x="20" y="200">reset() → duration = 0</text>
+          <path d="M672,85 C730,40 760,120 682,130" style="stroke:var(--red);stroke-width:2;fill:none;stroke-dasharray:5 4;marker-end:url(#arrow-red)"/>
+          <text class="d-mono d-small" x="690" y="50" style="fill:var(--red)">start() → Error</text>
+        </svg>
+        <figcaption><b>The Stopwatch as a state machine.</b> Two states, and each method is only allowed in one of them. Drawing states like this before coding makes the logic easy.</figcaption>
+      </figure>
+
+      <p>Edit the starter below. The tests at the bottom check your work (they take about 2 seconds because they use real time):</p>
+
+<pre data-run data-title="stopwatch-starter.js"><code>function Stopwatch() {
+  // TODO: private state with let variables
+
+  this.start = function () {
+    // TODO
+  };
+
+  this.stop = function () {
+    // TODO
+  };
+
+  this.reset = function () {
+    // TODO
+  };
+
+  // TODO: read-only "duration" with Object.defineProperty
+}
+
+// ---------------- tests (don't change) ----------------
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+(async () => {
+  try {
+    const sw = new Stopwatch();
+    sw.start();
+    await sleep(1000);
+    sw.stop();
+    console.log("after ~1s:  ", sw.duration.toFixed(1), "(expected ~1.0)");
+
+    sw.start();
+    await sleep(500);
+    sw.stop();
+    console.log("after ~1.5s:", sw.duration.toFixed(1), "(expected ~1.5)");
+
+    try { sw.stop(); console.error("stop() twice should throw"); }
+    catch (e) { console.log("✅ stop twice: ", e.message); }
+
+    sw.start();
+    try { sw.start(); console.error("start() twice should throw"); }
+    catch (e) { console.log("✅ start twice:", e.message); }
+    sw.stop();
+
+    sw.reset();
+    console.log("after reset:", sw.duration, "(expected 0)");
+
+    sw.duration = 100;
+    console.log("read-only:  ", sw.duration, "(expected 0)");
+    console.log("private?    ", Object.keys(sw).join(", "));
+  } catch (e) {
+    console.error("Test failed:", e.message);
+  }
+})();</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="stopwatch-solution.js"><code>function Stopwatch() {
+  // 🔒 private state (closure variables)
+  let startTime = null;
+  let running = false;
+  let duration = 0; // in seconds
+
+  this.start = function () {
+    if (running) throw new Error("Stopwatch has already started.");
+    running = true;
+    startTime = Date.now();
+  };
+
+  this.stop = function () {
+    if (!running) throw new Error("Stopwatch is not started.");
+    running = false;
+    duration += (Date.now() - startTime) / 1000; // add up across runs
+  };
+
+  this.reset = function () {
+    startTime = null;
+    running = false;
+    duration = 0;
+  };
+
+  // 👁️ read-only public view of private data
+  Object.defineProperty(this, "duration", {
+    get() { return duration; },
+    enumerable: true,
+  });
+}
+
+// ---------------- tests ----------------
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+(async () => {
+  try {
+    const sw = new Stopwatch();
+    sw.start();
+    await sleep(1000);
+    sw.stop();
+    console.log("after ~1s:  ", sw.duration.toFixed(1), "(expected ~1.0)");
+
+    sw.start();
+    await sleep(500);
+    sw.stop();
+    console.log("after ~1.5s:", sw.duration.toFixed(1), "(expected ~1.5)");
+
+    try { sw.stop(); console.error("stop() twice should throw"); }
+    catch (e) { console.log("✅ stop twice: ", e.message); }
+
+    sw.start();
+    try { sw.start(); console.error("start() twice should throw"); }
+    catch (e) { console.log("✅ start twice:", e.message); }
+    sw.stop();
+
+    sw.reset();
+    console.log("after reset:", sw.duration, "(expected 0)");
+
+    sw.duration = 100; // no setter → ignored (would throw in strict mode)
+    console.log("read-only:  ", sw.duration, "(expected 0)");
+    console.log("private?    ", Object.keys(sw).join(", "));
+  } catch (e) {
+    console.error("Test failed:", e.message);
+  }
+})();</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Constructor function</b> + <code>new</code></li>
+            <li><b>Encapsulation</b>: <code>startTime</code>, <code>running</code> and <code>duration</code> are closure variables that nobody outside can touch</li>
+            <li><b>Abstraction</b>: the public interface is just <code>start</code>, <code>stop</code>, <code>reset</code> and <code>duration</code></li>
+            <li><b>Getter</b> without a setter = a read-only property</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">Look ahead</span>Every Stopwatch has its own copies of <code>start</code>, <code>stop</code> and <code>reset</code>. In <b>Chapter 3</b> you'll move them to the prototype so all stopwatches share one copy, and you'll see what that costs you in privacy.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the Stopwatch?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

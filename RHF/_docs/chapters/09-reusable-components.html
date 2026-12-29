@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build small field components with typed names, accessible errors, and clear responsibilities."><meta name="color-scheme" content="light dark"><title>Reusable fields: basic to advanced · RHF Handbook</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><script src="../assets/app.js" defer></script></head><body data-chapter="09-reusable-components"><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" href="../index.html"><span class="brand-icon">{ }</span><span>RHF<span class="brand-light"> Handbook</span></span></a><div class="top-actions"><span class="version">RHF 7 / Zod 4</span><button type="button" id="theme-toggle" aria-label="Switch color theme">Theme</button><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Chapters</button></div></header><aside class="sidebar" id="sidebar"><div class="search-wrap"><label for="chapter-search">Find a chapter</label><input id="chapter-search" type="search" placeholder="Search topics…" autocomplete="off"><p id="search-status" role="status"></p></div><nav aria-label="Learning path"><a class="nav-home " href="../index.html">Overview & learning path</a><div class="nav-group"><p>Start here</p><a href="../chapters/01-fundamentals.html" ><span class="nav-num">01</span><span>Form fundamentals</span></a><a href="../chapters/02-useform.html" ><span class="nav-num">02</span><span>useForm: your first form</span></a><a href="../chapters/03-validation.html" ><span class="nav-num">03</span><span>Zod validation that helps users</span></a></div><div class="nav-group"><p>Core APIs</p><a href="../chapters/04-usecontroller.html" ><span class="nav-num">04</span><span>useController & Controller</span></a><a href="../chapters/05-useformcontext.html" ><span class="nav-num">05</span><span>useFormContext & FormProvider</span></a><a href="../chapters/06-usewatch.html" ><span class="nav-num">06</span><span>useWatch: react to values</span></a><a href="../chapters/07-useformstate.html" ><span class="nav-num">07</span><span>useFormState: react to status</span></a><a href="../chapters/08-usefieldarray.html" ><span class="nav-num">08</span><span>useFieldArray: dynamic rows</span></a></div><div class="nav-group"><p>Build real forms</p><a href="../chapters/09-reusable-components.html" aria-current="page" class="active"><span class="nav-num">09</span><span>Reusable fields: basic to advanced</span></a><a href="../chapters/10-shadcn.html" ><span class="nav-num">10</span><span>Reusable shadcn form components</span></a><a href="../chapters/11-file-uploads.html" ><span class="nav-num">11</span><span>Images & multiple file uploads</span></a><a href="../chapters/12-multistep-fundamentals.html" ><span class="nav-num">12</span><span>Multistep form fundamentals</span></a><a href="../chapters/13-validated-wizard.html" ><span class="nav-num">13</span><span>A multistep form with validation</span></a></div><div class="nav-group"><p>Go further</p><a href="../chapters/14-uselens.html" ><span class="nav-num">14</span><span>useLens: reusable nested sections</span></a><a href="../chapters/15-createformcontrol.html" ><span class="nav-num">15</span><span>createFormControl: outside React</span></a><a href="../chapters/16-editing-server-errors.html" ><span class="nav-num">16</span><span>Editing saved data & server errors</span></a><a href="../chapters/17-transform-conditional.html" ><span class="nav-num">17</span><span>Transform values & conditional fields</span></a><a href="../chapters/18-custom-resolver.html" ><span class="nav-num">18</span><span>Custom resolvers & submit types</span></a><a href="../chapters/19-smart-context-performance.html" ><span class="nav-num">19</span><span>Smart forms, ConnectForm & performance</span></a><a href="../chapters/20-virtualized-opaque.html" ><span class="nav-num">20</span><span>Virtualized lists & opaque types</span></a><a href="../chapters/21-server-actions.html" ><span class="nav-num">21</span><span>React 19 & Next.js Server Actions</span></a><a href="../chapters/22-accessibility-testing.html" ><span class="nav-num">22</span><span>Accessible errors & testing forms</span></a><a href="../chapters/23-reference.html" ><span class="nav-num">23</span><span>Reference, recipes & learning checklist</span></a></div><a href="../chapters/23-reference.html#sources-and-freshness">Sources & freshness</a></nav><div class="sidebar-note">Small steps. Real examples.<br>Learn by building.</div></aside><div class="page-layout"><main id="main" tabindex="-1"><div class="eyebrow">Build real forms <span>/</span> Chapter 09</div><h1>Reusable fields: basic to advanced</h1><p class="lead">Build small field components with typed names, accessible errors, and clear responsibilities.</p><div class="lesson-meta"><span>25 min lesson</span><span>Intermediate</span><button class="mark-complete" type="button" aria-pressed="false">Mark as learned</button></div><div class="learn-box"><span class="label">Your goal</span><p>Move repeated markup into a reusable component without hiding how the form works.</p></div><section id="level-1-reuse-the-presentation"><h2>Level 1: reuse the presentation</h2><p>Start with the things that repeat: a label, a hint, a control, and an error. Keep validation and submission in the form. A shared field shell is useful even when the inputs use different libraries.</p><div class="code-block"><div class="code-bar"><span>FieldShell.tsx</span><div><a href="../examples/FieldShell.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="FieldShell.tsx" class="language-tsx">import type { ReactNode } from &quot;react&quot;;
+
+export function FieldShell({ id, label, error, children }: {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={id}&gt;{label}&lt;/label&gt;
+      {children}
+      {error &amp;&amp; &lt;p id={`${id}-error`} role=&quot;alert&quot;&gt;{error}&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre></div><p>The child input still needs <code>id</code>, <code>aria-invalid</code>, and <code>aria-describedby</code>. A shell should not claim to connect props it cannot actually pass to its child.</p></section><section id="level-2-a-typed-native-field"><h2>Level 2: a typed native field</h2><p>The reusable field receives register, a typed name, and a schema error. It does not own the business rules. The form supplies reusableSchema through zodResolver.</p><div class="code-block"><div class="code-bar"><span>TextField.tsx</span><div><a href="../examples/TextField.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="TextField.tsx" class="language-tsx">import { useId, type InputHTMLAttributes } from &quot;react&quot;;
+import type { FieldPathByValue, FieldValues, UseFormRegister } from &quot;react-hook-form&quot;;
+
+type TextType = &quot;text&quot; | &quot;email&quot; | &quot;password&quot; | &quot;tel&quot; | &quot;url&quot;;
+type Props&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;&gt; = {
+  name: N;
+  label: string;
+  register: UseFormRegister&lt;T&gt;;
+  error?: string;
+  type?: TextType;
+} &amp; Pick&lt;InputHTMLAttributes&lt;HTMLInputElement&gt;, &quot;placeholder&quot; | &quot;autoComplete&quot; | &quot;readOnly&quot;&gt;;
+
+export function TextField&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;&gt;({
+  name, label, register, error, type = &quot;text&quot;, ...inputProps
+}: Props&lt;T, N&gt;) {
+  const id = useId();
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={id}&gt;{label}&lt;/label&gt;
+      &lt;input {...inputProps} id={id} type={type} {...register(name)}
+        aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} /&gt;
+      {error &amp;&amp; &lt;p id={`${id}-error`} role=&quot;alert&quot;&gt;{error}&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre></div><div class="code-block"><div class="code-bar"><span>ReusableForm.tsx</span><div><a href="../examples/ReusableForm.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="ReusableForm.tsx" class="language-tsx">import type { z } from &quot;zod&quot;;
+import { zodResolver } from &quot;@hookform/resolvers/zod&quot;;
+import { reusableSchema } from &quot;./reusable-schema&quot;;
+import { useForm } from &quot;react-hook-form&quot;;
+import { TextField } from &quot;./TextField&quot;;
+
+type Values = z.input&lt;typeof reusableSchema&gt;;
+
+export default function ReusableForm() {
+  const { register, handleSubmit, formState: { errors } } = useForm&lt;Values&gt;({
+    resolver: zodResolver(reusableSchema),
+    defaultValues: { email: &quot;&quot;, profile: { firstName: &quot;&quot; } },
+  });
+  return (
+    &lt;form noValidate onSubmit={handleSubmit(values =&gt; alert(values.profile.firstName))}&gt;
+      &lt;TextField name=&quot;email&quot; label=&quot;Email&quot; type=&quot;email&quot; register={register}
+        error={errors.email?.message} /&gt;
+      &lt;TextField name=&quot;profile.firstName&quot; label=&quot;First name&quot; register={register}
+        error={errors.profile?.firstName?.message} /&gt;
+      &lt;button type=&quot;submit&quot;&gt;Save&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></div><details class="companion-files"><summary>Companion files (3)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/reusable-schema.ts" download>reusable-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li><li><a href="../examples/TextField.tsx" download>TextField.tsx</a></li></ul></details><p>T is the form input type and N is a valid field path. Keep text, number, checkbox, select, and file inputs separate when their value behavior differs. Types help during development; Zod checks runtime answers.</p></section><section id="level-3-a-context-field-with-a-local-subscription"><h2>Level 3: a context field with a local subscription</h2><p>For a form with many sections, move the connection into a context-aware field. This example is intentionally bound to a specific form type. A generic argument by itself cannot check that a parent provider uses the same type.</p><div class="code-block"><div class="code-bar"><span>AccountTextField.tsx</span><div><a href="../examples/AccountTextField.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="AccountTextField.tsx" class="language-tsx">import { useId } from &quot;react&quot;;
+import type { z } from &quot;zod&quot;;
+import { reusableSchema } from &quot;./reusable-schema&quot;;
+import { useFormContext, useFormState, type FieldPath } from &quot;react-hook-form&quot;;
+
+export type AccountValues = z.input&lt;typeof reusableSchema&gt;;
+
+export function AccountTextField({ name, label }: {
+  name: FieldPath&lt;AccountValues&gt;; label: string;
+}) {
+  const id = useId();
+  const { register, control, getFieldState } = useFormContext&lt;AccountValues&gt;();
+  const state = useFormState({ control, name, exact: true });
+  const { error } = getFieldState(name, state);
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={id}&gt;{label}&lt;/label&gt;
+      &lt;input id={id} {...register(name)}
+        aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} /&gt;
+      {error &amp;&amp; &lt;p id={`${id}-error`} role=&quot;alert&quot;&gt;{error.message}&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre></div><details class="companion-files"><summary>Companion files (2)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/reusable-schema.ts" download>reusable-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details><p>Use it under <code>FormProvider</code> created from <code>useForm&lt;AccountValues&gt;</code>. The subscription supplies the field status to <code>getFieldState</code>, so nested names work without manually indexing a dotted string.</p></section><section id="level-4-controlled-widgets-and-form-sections"><h2>Level 4: controlled widgets and form sections</h2><p>The same progression applies to custom widgets. Wrap a controlled widget with <code>useController</code>, then pass its <code>control</code> and <code>name</code> to keep the boundary explicit. For a whole address section, pass a lens focused on an address object; chapter 14 shows why this can be easier than several generic path strings.</p><p>Keep a small public API. A text field should accept relevant HTML props, not the whole form object plus every option in the library. Add checkbox, select, number, and file components with their own value rules. Do not force them into a single “everything input”.</p></section><section id="a-practical-component-layout"><h2>A practical component layout</h2><div class="code-block"><div class="code-bar"><span>text</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-text">src/
+  components/forms/
+    FieldShell.tsx
+    TextField.tsx
+    RhfInput.tsx
+    RhfSelect.tsx
+    ImageUpload.tsx
+  features/signup/
+    SignupForm.tsx
+    AccountStep.tsx
+    AddressStep.tsx</code></pre></div><p>A reusable field owns consistent display and wiring. The feature form owns defaults, domain rules, API calls, and what happens after saving. Add abstractions when a repeated need is clear.</p><div class="exercise"><strong>Try it yourself</strong><p>Use TextField in two different form types. Intentionally misspell profile.firstName and check the TypeScript error. Then add a hint prop without changing how registration works.</p></div></section><section id="official-reading"><h2>Official reading</h2><ul><li><a href="https://react-hook-form.com/advanced-usage" target="_blank" rel="noreferrer">Smart form components</a></li><li><a href="https://react-hook-form.com/ts" target="_blank" rel="noreferrer">TypeScript types</a></li><li><a href="https://react-hook-form.com/docs/usecontroller" target="_blank" rel="noreferrer">useController</a></li></ul></section><nav class="chapter-pagination" aria-label="Chapter navigation"><a href="08-usefieldarray.html"><small>Previous chapter</small>useFieldArray: dynamic rows</a><a href="10-shadcn.html"><small>Next chapter</small>Reusable shadcn form components</a></nav><footer class="site-footer">Written in simple English · Checked 9 December 2026<br>Schemas, services, and deployment responsibilities are explained where used.</footer></main><aside class="toc" aria-label="On this page"><p>On this page</p><a href="#level-1-reuse-the-presentation">Level 1: reuse the presentation</a><a href="#level-2-a-typed-native-field">Level 2: a typed native field</a><a href="#level-3-a-context-field-with-a-local-subscription">Level 3: a context field with a local subscription</a><a href="#level-4-controlled-widgets-and-form-sections">Level 4: controlled widgets and form sections</a><a href="#a-practical-component-layout">A practical component layout</a><a href="#official-reading">Official reading</a></aside></div><div class="toast" role="status" id="toast"></div></body></html>

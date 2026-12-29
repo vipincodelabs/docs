@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02 · Project setup — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="02">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 02 · Part 1 — Foundations</p>
+      <h1>Project setup with Vite</h1>
+      <p class="lead">We create TaskBoard from an empty Vite app, add the router and its Vite plugin, and understand every file the setup creates, including the generated <code>routeTree.gen.ts</code> that makes everything type-safe.</p>
+      <div class="meta">
+        <span class="chip">⏱ 25 min</span>
+        <span class="chip">TaskBoard: step 1</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Create the Vite app</h2>
+    <p>Start with the normal React + TypeScript template from Vite:</p>
+    <script type="text/code" data-lang="bash">
+      npm create vite@latest taskboard -- --template react-ts
+      cd taskboard
+      npm install
+    </script>
+    <p>Now add the router and its tools. There are three packages, each with one job:</p>
+    <script type="text/code" data-lang="bash">
+      # the router itself (runs in the browser)
+      npm install @tanstack/react-router
+
+      # the Vite plugin that turns src/routes/ into a route tree (build time only)
+      npm install -D @tanstack/router-plugin
+
+      # devtools panel (optional, very useful while learning)
+      npm install -D @tanstack/react-router-devtools
+
+      # we will use these later: data fetching (ch. 12) and validation (ch. 6-7)
+      npm install @tanstack/react-query zod
+    </script>
+    <div class="table-wrap"><table>
+      <tr><th>Package</th><th>What it does</th><th>Ends up in the browser?</th></tr>
+      <tr><td><code>@tanstack/react-router</code></td><td>Matching, <code>Link</code>, hooks, loaders. The runtime.</td><td>Yes</td></tr>
+      <tr><td><code>@tanstack/router-plugin</code></td><td>Watches <code>src/routes/</code>, writes <code>routeTree.gen.ts</code>, splits code per route.</td><td>No (build tool)</td></tr>
+      <tr><td><code>@tanstack/router-cli</code></td><td>Same generator as a command (<code>tsr generate</code>), for CI or without Vite. Optional.</td><td>No</td></tr>
+      <tr><td><code>@tanstack/react-router-devtools</code></td><td>A panel that shows the matches, params, cache, loader state.</td><td>Only in development</td></tr>
+    </table></div>
+    <div class="callout tip">
+      <span class="callout-title">Shortcut</span>
+      <p>TanStack also has a starter: <code>npx create-tsrouter-app@latest</code>. It's handy later, but doing it by hand once teaches you what each file is for.</p>
+    </div>
+
+    <h2>Add the Vite plugin</h2>
+    <script type="text/code" data-lang="ts" data-file="vite.config.ts">
+      import { defineConfig } from 'vite';
+      import react from '@vitejs/plugin-react';
+      import { tanstackRouter } from '@tanstack/router-plugin/vite';
+
+      export default defineConfig({
+        plugins: [
+          // MUST come before react(): it rewrites route files before React's plugin sees them.
+          tanstackRouter({
+            target: 'react',
+            autoCodeSplitting: true, // each route's component becomes its own JS chunk
+          }),
+          react(),
+        ],
+      });
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Order matters</span>
+      <p>If you put <code>tanstackRouter()</code> after <code>react()</code>, code splitting and hot reload break in confusing ways. Router plugin first, always.</p>
+    </div>
+
+    <h3>Optional: move the options into tsr.config.json</h3>
+    <p>If you also want the CLI (for example in CI), both must use the same options. Put them in one JSON file that both read:</p>
+    <script type="text/code" data-lang="json" data-file="tsr.config.json">
+      {
+        "target": "react",
+        "routesDirectory": "./src/routes",
+        "generatedRouteTree": "./src/routeTree.gen.ts",
+        "routeFileIgnorePrefix": "-",
+        "quoteStyle": "single",
+        "autoCodeSplitting": true
+      }
+    </script>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td><code>routesDirectory</code></td><td><code>./src/routes</code></td><td>Where your route files live.</td></tr>
+      <tr><td><code>generatedRouteTree</code></td><td><code>./src/routeTree.gen.ts</code></td><td>Where the generated tree is written.</td></tr>
+      <tr><td><code>routeFileIgnorePrefix</code></td><td><code>-</code></td><td>Files/folders starting with this are <em>not</em> routes (helpers next to routes). Chapter 4.</td></tr>
+      <tr><td><code>routeFileIgnorePattern</code></td><td>none</td><td>A regex of more files to ignore (e.g. <code>\.test\.</code>).</td></tr>
+      <tr><td><code>indexToken</code> / <code>routeToken</code></td><td><code>index</code> / <code>route</code></td><td>The special file names for index and layout config. Leave them.</td></tr>
+      <tr><td><code>autoCodeSplitting</code></td><td><code>false</code></td><td>Split each route into its own chunk automatically. Turn it on. Chapter 15.</td></tr>
+      <tr><td><code>quoteStyle</code>, <code>semicolons</code></td><td><code>single</code>, <code>false</code></td><td>Formatting of the generated file.</td></tr>
+    </table></div>
+
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/vite.config.ts</code> imports <code>tsr.config.json</code> and spreads it into <code>tanstackRouter({ ...routerConfig, target: 'react' })</code>, so the Vite plugin and <code>pnpm routes:generate</code> (the CLI) always write the same file. <code>scripts/check-route-tree.mjs</code> then fails CI if the committed tree is stale.</p>
+    </div>
+
+    <h2>The fake API (so we need no backend)</h2>
+    <p>TaskBoard needs some data. This file pretends to be a server: it keeps lists in memory and waits a bit before answering, so you can <em>see</em> loading states. Every later chapter uses it.</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/fake-api.ts">
+      // A pretend server: in-memory data and a delay, so loading states are visible.
+      export type Role = 'admin' | 'member';
+      export type User = { id: number; name: string; email: string; role: Role };
+      export type ProjectStatus = 'active' | 'archived';
+      export type Project = { id: number; name: string; status: ProjectStatus; ownerId: number };
+      export type Priority = 'low' | 'medium' | 'high';
+      export type Task = { id: number; projectId: number; title: string; done: boolean; priority: Priority };
+
+      export class NotFoundError extends Error {}
+
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      const users: User[] = [
+        { id: 1, name: 'Asha Admin', email: 'admin@taskboard.test', role: 'admin' },
+        { id: 2, name: 'Max Member', email: 'member@taskboard.test', role: 'member' },
+      ];
+
+      const projects: Project[] = Array.from({ length: 34 }, (_, i) => ({
+        id: i + 1,
+        name: `Project ${i + 1}`,
+        status: i % 4 === 0 ? 'archived' : 'active',
+        ownerId: (i % 2) + 1,
+      }));
+
+      const tasks: Task[] = projects.flatMap((p) =>
+        Array.from({ length: 6 }, (_, j) => ({
+          id: p.id * 100 + j,
+          projectId: p.id,
+          title: `Task ${j + 1} of ${p.name}`,
+          done: j % 3 === 0,
+          priority: (['low', 'medium', 'high'] as const)[j % 3],
+        })),
+      );
+
+      export const api = {
+        async listProjects(opts: { status?: ProjectStatus; q?: string; page?: number; pageSize?: number } = {}) {
+          await sleep(400);
+          const { status, q = '', page = 1, pageSize = 10 } = opts;
+          const all = projects
+            .filter((p) => !status || p.status === status)
+            .filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+          return { items: all.slice((page - 1) * pageSize, page * pageSize), total: all.length };
+        },
+        async getProject(id: number) {
+          await sleep(300);
+          const project = projects.find((p) => p.id === id);
+          if (!project) throw new NotFoundError(`Project ${id} not found`);
+          return project;
+        },
+        async createProject(input: { name: string }) {
+          await sleep(300);
+          const project: Project = { id: projects.length + 1, name: input.name, status: 'active', ownerId: 1 };
+          projects.push(project);
+          return project;
+        },
+        async listTasks(projectId: number, opts: { done?: boolean } = {}) {
+          await sleep(350);
+          return tasks.filter((t) => t.projectId === projectId && (opts.done === undefined || t.done === opts.done));
+        },
+        async getTask(projectId: number, taskId: number) {
+          await sleep(250);
+          const task = tasks.find((t) => t.projectId === projectId && t.id === taskId);
+          if (!task) throw new NotFoundError(`Task ${taskId} not found`);
+          return task;
+        },
+        async toggleTask(taskId: number) {
+          await sleep(200);
+          const task = tasks.find((t) => t.id === taskId);
+          if (!task) throw new NotFoundError(`Task ${taskId} not found`);
+          task.done = !task.done;
+          return task;
+        },
+        async listUsers() {
+          await sleep(300);
+          return users;
+        },
+        async getShare(token: string) {
+          await sleep(300);
+          if (token !== 'demo-token') throw new NotFoundError('Link expired');
+          return { project: projects[0], tasks: tasks.filter((t) => t.projectId === 1) };
+        },
+      };
+    </script>
+
+    <h2>A tiny auth module</h2>
+    <p>We will protect pages in chapter 13. The router only needs to <em>ask</em> "who is logged in?", so we keep auth in a small module of its own:</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/auth.ts">
+      // Who is logged in. A fake: the user is kept in localStorage. A real app asks its auth server.
+      import type { User } from './fake-api';
+
+      const KEY = 'taskboard.user';
+
+      export const auth = {
+        getUser(): User | null {
+          const raw = localStorage.getItem(KEY);
+          return raw ? (JSON.parse(raw) as User) : null;
+        },
+        isAuthenticated(): boolean {
+          return auth.getUser() !== null;
+        },
+        async login(email: string): Promise<User> {
+          await new Promise((r) => setTimeout(r, 300));
+          const user: User = email.startsWith('admin')
+            ? { id: 1, name: 'Asha Admin', email, role: 'admin' }
+            : { id: 2, name: 'Max Member', email, role: 'member' };
+          localStorage.setItem(KEY, JSON.stringify(user));
+          return user;
+        },
+        logout(): void {
+          localStorage.removeItem(KEY);
+        },
+      };
+
+      export type Auth = typeof auth;
+    </script>
+
+    <h2>Your first two route files</h2>
+    <p>Make the folder <code>src/routes/</code> and add two files. Don't worry about every detail yet; chapter 3 explains them line by line.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import { createRootRoute, Outlet } from '@tanstack/react-router';
+      import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+
+      export const Route = createRootRoute({
+        component: () => (
+          <>
+            <Outlet />
+            <TanStackRouterDevtools position="bottom-right" />
+          </>
+        ),
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/')({
+        component: () => <h1>Welcome to TaskBoard</h1>,
+      });
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">You don't type the path string</span>
+      <p>Create an <em>empty</em> file such as <code>src/routes/about.tsx</code> while <code>npm run dev</code> runs: the plugin fills in <code>createFileRoute('/about')</code> for you. If you rename or move the file, it rewrites the string. The path always comes from the file's location.</p>
+    </div>
+
+    <h2>Create the router</h2>
+    <p>The router is one object for the whole app. It takes the route tree plus defaults that every route shares.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import { createRouter } from '@tanstack/react-router';
+      import { routeTree } from './routeTree.gen';
+
+      export const router = createRouter({
+        routeTree,
+        defaultPreload: 'intent', // start loading a page when the user hovers / focuses its link
+        scrollRestoration: true,  // remember scroll position on back / forward
+      });
+
+      // Tell TypeScript about OUR router. This one block is what makes every Link, useParams,
+      // useSearch and navigate() in the app type-checked against our real routes.
+      declare module '@tanstack/react-router' {
+        interface Register {
+          router: typeof router;
+        }
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/main.tsx">
+      import { StrictMode } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { RouterProvider } from '@tanstack/react-router';
+      import { router } from './router';
+
+      createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+          <RouterProvider router={router} />
+        </StrictMode>,
+      );
+    </script>
+    <p>Delete <code>App.tsx</code> and <code>App.css</code> from the template: the router now decides what to render.</p>
+
+    <h2>What is routeTree.gen.ts?</h2>
+    <p>Run <code>npm run dev</code>. The plugin reads <code>src/routes/</code> and writes <code>src/routeTree.gen.ts</code>. Open it once. Simplified, it looks like this:</p>
+    <script type="text/code" data-lang="ts" data-file="src/routeTree.gen.ts (simplified, never edit by hand)">
+      import { Route as rootRouteImport } from './routes/__root';
+      import { Route as IndexRouteImport } from './routes/index';
+
+      const IndexRoute = IndexRouteImport.update({
+        id: '/',
+        path: '/',
+        getParentRoute: () => rootRouteImport, // ← this is how the tree is linked together
+      } as any);
+
+      export interface FileRoutesByFullPath {
+        '/': typeof IndexRoute;
+      }
+      // ... plus big type maps: every path, every id, every child ...
+
+      export const routeTree = rootRouteImport._addFileChildren({ IndexRoute });
+    </script>
+    <p>Two jobs:</p>
+    <ol>
+      <li><strong>At runtime</strong> it connects your files into one tree (who is whose parent).</li>
+      <li><strong>At type-check time</strong> it lists every path, so <code>&lt;Link to="/abuot"&gt;</code> becomes a red squiggle.</li>
+    </ol>
+    <div class="callout warn">
+      <span class="callout-title">Never edit it</span>
+      <p>It's rewritten on every change. Exclude it from your linter and formatter. <strong>Commit it</strong>: then <code>tsc</code> in CI works without running Vite, and a check like norevia's <code>routes:check</code> can catch a stale tree.</p>
+    </div>
+
+    <h2>Recap: the files so far</h2>
+    <div class="tree">taskboard/
+├── vite.config.ts            <span class="c">tanstackRouter() plugin before react()</span>
+├── tsr.config.json           <span class="c">(optional) shared generator options</span>
+└── src/
+    ├── main.tsx              <span class="c">&lt;RouterProvider router={router} /&gt;</span>
+    ├── router.tsx            <span class="c">createRouter() + declare module Register</span>
+    ├── routeTree.gen.ts      <span class="c">GENERATED — commit, never edit</span>
+    ├── lib/
+    │   ├── fake-api.ts       <span class="c">pretend server</span>
+    │   └── auth.ts           <span class="c">who is logged in</span>
+    └── routes/
+        ├── __root.tsx        <span class="c">the root route</span>
+        └── index.tsx         <span class="c">"/"</span></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Run the app and open the devtools panel (bottom-right). Find the "matches" list for <code>/</code>.</li>
+        <li>Create an empty <code>src/routes/about.tsx</code>. Watch the plugin fill it in, and see <code>'/about'</code> appear in <code>routeTree.gen.ts</code>.</li>
+        <li>In <code>index.tsx</code>, try <code>&lt;Link to="/abuot"&gt;</code> (with the typo). Read the TypeScript error.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

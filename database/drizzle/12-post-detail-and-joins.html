@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>The post detail page · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a aria-current="page" href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 12</div><p class="eyebrow">CHAPTER 12 OF 16</p><h1>The post detail page</h1><p class="lead">Read the post, its author, the likes, and the comments without mixing up their counts.</p><article class="lesson"><section><h2>src/app/posts/[id]/page.tsx</h2><p>This is the complete file in <a href="blog-app/src/app/posts/[id]/page.tsx">blog-app/src/app/posts/[id]/page.tsx</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">tsx</div><pre><code>import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { and, asc, count, eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { posts, users, likes, comments } from '@/db/schema';
+import { getUser } from '@/lib/auth';
+import { isUuid } from '@/lib/validation';
+import { addComment, likePost, unlikePost } from '../../actions/interactions';
+
+export default async function Post({ params }: { params: Promise&lt;{ id: string }&gt; }) {
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const [post] = await db.select({
+    id: posts.id, title: posts.title, body: posts.body, author: users.name,
+  }).from(posts).innerJoin(users, eq(posts.authorId, users.id))
+    .where(and(eq(posts.id, id), eq(posts.published, true))).limit(1);
+  if (!post) notFound();
+  const user = await getUser();
+  const [totals, replies, myLikes] = await Promise.all([
+    db.select({ value: count() }).from(likes).where(eq(likes.postId, id)),
+    db.select({ id: comments.id, body: comments.body, name: users.name })
+      .from(comments).innerJoin(users, eq(comments.userId, users.id))
+      .where(eq(comments.postId, id)).orderBy(asc(comments.createdAt), asc(comments.id)).limit(50),
+    user ? db.select({ postId: likes.postId }).from(likes)
+      .where(and(eq(likes.userId, user.id), eq(likes.postId, id))).limit(1) : Promise.resolve([]),
+  ]);
+  return &lt;&gt;&lt;p className=&quot;muted&quot;&gt;By {post.author}&lt;/p&gt;&lt;h1&gt;{post.title}&lt;/h1&gt;
+    &lt;div className=&quot;prose&quot;&gt;{post.body}&lt;/div&gt;
+    &lt;p&gt;{totals[0].value} likes&lt;/p&gt;
+    {user ? &lt;form action={myLikes.length ? unlikePost : likePost}&gt;
+      &lt;input type=&quot;hidden&quot; name=&quot;postId&quot; value={id} /&gt;&lt;button&gt;{myLikes.length ? 'Unlike' : 'Like'}&lt;/button&gt;
+    &lt;/form&gt; : &lt;p&gt;&lt;Link href=&quot;/login&quot;&gt;Log in&lt;/Link&gt; to like or comment.&lt;/p&gt;}
+    &lt;h2&gt;Comments&lt;/h2&gt;&lt;p className=&quot;muted&quot;&gt;Showing the first 50 comments, oldest first.&lt;/p&gt;
+    {replies.map(reply =&gt; &lt;article key={reply.id}&gt;&lt;strong&gt;{reply.name}&lt;/strong&gt;&lt;p className=&quot;prose&quot;&gt;{reply.body}&lt;/p&gt;&lt;/article&gt;)}
+    {replies.length === 0 &amp;&amp; &lt;p&gt;Start the conversation.&lt;/p&gt;}
+    {user &amp;&amp; &lt;form action={addComment}&gt;
+      &lt;input type=&quot;hidden&quot; name=&quot;postId&quot; value={id} /&gt;
+      &lt;label&gt;Your comment&lt;textarea name=&quot;body&quot; required maxLength={1000} rows={4} /&gt;&lt;/label&gt;
+      &lt;button&gt;Add comment&lt;/button&gt;
+    &lt;/form&gt;}
+  &lt;/&gt;;
+}</code></pre></section><section><h2>Read in a clear order</h2><ol class="steps"><li>Validate the route ID. Fetch only a published post, joined to its author. A draft and an unknown ID both return not found.</li><li>Read the current session so the page can choose a Like/Unlike form or a login link.</li><li>Fetch the like total, comments with author names, and the current user’s like. These independent queries run together with Promise.all.</li><li>COUNT returns one total row. Keeping the like count separate avoids multiplying likes by comments in a big join.</li><li>The comment query sorts by timestamp and id, and caps the display at the oldest 50. The page says so explicitly. Add pagination when you extend it.</li><li>Choose the Like or Unlike action from the current state. The server still checks the state and caller again on submission.</li></ol></section><p>Plain text post bodies use white-space: pre-wrap so line breaks remain visible. We do not use dangerouslySetInnerHTML. If you later add Markdown with HTML support, use a trusted rendering pipeline and sanitization.</p><aside class="note"><strong>Keep this in mind</strong><p>These separate reads are not a single snapshot. A new like may arrive between them, so the button state and count can briefly reflect slightly different moments. That is usually acceptable for a blog. Use a transaction with an appropriate isolation level if your feature requires a consistent snapshot.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Why not select every column from users in the author join?</p><details><summary>Check your answer</summary><p>Only the public name is needed. Avoid reading and passing password hashes or private account fields.</p></details></div><div class="exercise"><p>Why can a title containing &lt;script&gt; be displayed safely here?</p><details><summary>Check your answer</summary><p>React escapes plain text values in JSX. That protection is lost if you intentionally inject raw HTML.</p></details></div></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/12-post-detail-and-joins" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="11-likes-and-comments.html"><small>← Previous</small>Likes and comments</a><a href="13-reports-and-advanced-queries.html"><small>Next →</small>Grouping, aggregation, and subqueries in Drizzle</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

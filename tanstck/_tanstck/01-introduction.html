@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01 · Introduction — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="01">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 01 · Part 1 — Foundations</p>
+      <h1>What a router is, and why TanStack Router</h1>
+      <p class="lead">Before any code, let's build the right picture in your head. Once you see how a URL turns into a screen, every feature in this course is just "one more step" in that picture.</p>
+      <div class="meta">
+        <span class="chip">⏱ 15 min</span>
+        <span class="chip">No code to type yet</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>What does a router do?</h2>
+    <p>
+      In a single-page app (SPA) the browser loads <strong>one</strong> HTML file. After that, your React code decides
+      what to show. A <strong>router</strong> is the part of your app that answers one question, over and over:
+    </p>
+    <div class="callout info">
+      <span class="callout-title">The one question</span>
+      <p>"The URL is now <code>/projects/42/tasks?status=open</code>. Which components should be on the screen, and what data do they need?"</p>
+    </div>
+    <p>It also does the opposite: when the user clicks a link, the router changes the URL <em>without reloading the page</em>, and then answers the question again.</p>
+    <p>Why put things in the URL at all? Because the URL is the only state that:</p>
+    <ul>
+      <li>survives a page refresh,</li>
+      <li>can be bookmarked and shared ("look at this task"),</li>
+      <li>works with the browser's back and forward buttons.</li>
+    </ul>
+    <p>A good rule: <strong>if the user would be annoyed to lose it on refresh, it belongs in the URL.</strong> Which page, which project, which tab, which filter, which page of results.</p>
+
+    <h2>The mental model: URL → tree → matches → screen</h2>
+    <p>TanStack Router works in four steps. Learn these four words and the docs will make sense.</p>
+    <div class="flow">
+      <div class="step"><b>1 · URL</b>/projects/42/tasks</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2 · Route tree</b>All your routes, nested like folders</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3 · Matches</b>The chain of routes that fit this URL</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>4 · Render</b>Each match draws, the parent wraps the child</div>
+    </div>
+
+    <h3>Step 2: the route tree</h3>
+    <p>Your routes form a tree. Every app has one <strong>root route</strong> at the top. Each route can have children. With file-based routing, this tree is simply <em>your folder structure</em>:</p>
+    <div class="tree">__root          <span class="c">(always matches — wraps everything)</span>
+├── /           <span class="c">index</span>
+├── /login
+└── /projects   <span class="c">layout: header + list sidebar</span>
+    ├── /projects/          <span class="c">index: "pick a project"</span>
+    └── /projects/$projectId
+        ├── /projects/$projectId/        <span class="c">overview</span>
+        └── /projects/$projectId/tasks</div>
+
+    <h3>Step 3: matches</h3>
+    <p>For the URL <code>/projects/42/tasks</code>, the router walks down the tree and collects every route on the way. That list is called the <strong>matches</strong>:</p>
+    <div class="tree"><span class="hl">__root</span>  →  <span class="hl">/projects</span>  →  <span class="hl">/projects/$projectId</span>  →  <span class="hl">/projects/$projectId/tasks</span>
+                                 <span class="c">params: { projectId: '42' }</span></div>
+    <p>Each match knows its own params, search params, loader data, loading state and error state.</p>
+
+    <h3>Step 4: render with &lt;Outlet /&gt;</h3>
+    <p>Each matched route renders its component. A parent shows its child by putting <code>&lt;Outlet /&gt;</code> where the child should go. Picture boxes inside boxes:</p>
+    <div class="tree">┌ __root ─────────────────────────────────────┐
+│ ┌ /projects (layout) ─────────────────────┐ │
+│ │  Projects header                        │ │
+│ │ ┌ /projects/$projectId ───────────────┐ │ │
+│ │ │  "Website redesign"  [Overview|Tasks]│ │ │
+│ │ │ ┌ /projects/$projectId/tasks ──────┐ │ │ │
+│ │ │ │  task list …                     │ │ │ │
+│ │ │ └──────────────────────────────────┘ │ │ │
+│ │ └──────────────────────────────────────┘ │ │
+│ └──────────────────────────────────────────┘ │
+└──────────────────────────────────────────────┘</div>
+    <p>When you move from <code>/projects/42/tasks</code> to <code>/projects/42</code>, only the innermost box changes. The header and project title stay on screen: they don't re-mount, don't flash, don't fetch again. That is what <strong>nested routing</strong> gives you.</p>
+
+    <h2>Why TanStack Router?</h2>
+    <p>There are other routers (React Router, Next.js). Here is what makes TanStack Router special, in plain words:</p>
+    <div class="grid">
+      <div class="card">
+        <h4>🔒 Fully type-safe</h4>
+        <p>Typos in a link are compile errors. <code>&lt;Link to="/projcts/$id"&gt;</code> fails in your editor. Params and search params have real types, not just <code>string</code>.</p>
+      </div>
+      <div class="card">
+        <h4>🔎 Search params as real state</h4>
+        <p>The query string is validated with a schema (zod) and gets types and defaults, like a <code>useState</code> that lives in the URL.</p>
+      </div>
+      <div class="card">
+        <h4>📦 Data loading built in</h4>
+        <p>Each route can load its data <em>before</em> it renders (<code>loader</code>), in parallel with its parents. No loading spinners stacked inside each other.</p>
+      </div>
+      <div class="card">
+        <h4>📁 File-based routing</h4>
+        <p>Make a file, get a route. The plugin writes the route tree and all its types for you. Great for big teams: the folder <em>is</em> the map of the app.</p>
+      </div>
+      <div class="card">
+        <h4>⚡ Fast by default</h4>
+        <p>Automatic code splitting per route, preloading on hover, built-in caching, and fine-grained hooks that re-render only what changed.</p>
+      </div>
+      <div class="card">
+        <h4>🤝 Built for TanStack Query</h4>
+        <p>Router decides <em>when</em> to load, Query owns the <em>cache</em>. Together they are the recommended setup for data fetching.</p>
+      </div>
+    </div>
+
+    <h2>The words you will see everywhere</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Word</th><th>Meaning in plain English</th><th>Chapter</th></tr>
+      <tr><td><strong>Route</strong></td><td>One node in the tree: a path piece plus its options (component, loader, guard…).</td><td>3</td></tr>
+      <tr><td><strong>Root route</strong></td><td>The top of the tree (<code>__root.tsx</code>). It always matches.</td><td>3</td></tr>
+      <tr><td><strong>Layout route</strong></td><td>A route whose job is to wrap its children (shell, tabs) using <code>&lt;Outlet /&gt;</code>.</td><td>5</td></tr>
+      <tr><td><strong>Pathless route</strong></td><td>A layout that adds <em>nothing</em> to the URL, e.g. <code>_app</code>. Used for shells and guards.</td><td>5</td></tr>
+      <tr><td><strong>Index route</strong></td><td>What a parent shows when the URL stops exactly at the parent (<code>/projects</code>).</td><td>4</td></tr>
+      <tr><td><strong>Path param</strong></td><td>A variable part of the path: <code>$projectId</code> in <code>/projects/$projectId</code>.</td><td>6</td></tr>
+      <tr><td><strong>Search params</strong></td><td>The query string after <code>?</code>, like <code>?status=open&amp;page=2</code>.</td><td>7</td></tr>
+      <tr><td><strong>Match</strong></td><td>A route that fits the current URL, with its params, data and status.</td><td>9</td></tr>
+      <tr><td><strong>beforeLoad</strong></td><td>Runs before a route loads. Used for guards (redirect to login) and adding context.</td><td>10</td></tr>
+      <tr><td><strong>Loader</strong></td><td>Loads the data a route needs before it renders.</td><td>11</td></tr>
+      <tr><td><strong>Context</strong></td><td>Things every route can read, such as the <code>queryClient</code> or the logged-in user.</td><td>10</td></tr>
+      <tr><td><strong>Preload</strong></td><td>Loading a route's code and data before the user clicks (e.g. on hover).</td><td>15</td></tr>
+    </table></div>
+
+    <h2>What we will build: TaskBoard</h2>
+    <p>Through the course you will build <strong>TaskBoard</strong>, a small project-management app. Each chapter adds a few files. By the end it looks like this:</p>
+    <div class="table-wrap"><table>
+      <tr><th>URL</th><th>Who can see it</th><th>What it teaches</th></tr>
+      <tr><td><code>/about</code></td><td>Everyone</td><td>Route groups (<code>(marketing)</code>)</td></tr>
+      <tr><td><code>/login</code></td><td>Only logged-out users</td><td>Public layout <code>_public</code>, guards, <code>?redirect=</code></td></tr>
+      <tr><td><code>/dashboard</code></td><td>Logged-in users</td><td>Private layout <code>_app</code>, app shell</td></tr>
+      <tr><td><code>/projects?status=active&amp;page=2</code></td><td>Logged-in users</td><td>Search params, pagination, loaders + Query</td></tr>
+      <tr><td><code>/projects/42</code></td><td>Logged-in users</td><td>Dynamic <code>$projectId</code>, nested layout with tabs</td></tr>
+      <tr><td><code>/projects/42/tasks/7</code></td><td>Logged-in users</td><td>Two params, not found, errors</td></tr>
+      <tr><td><code>/admin/users</code></td><td>Admins only</td><td>Role guard</td></tr>
+      <tr><td><code>/share/abc123</code></td><td>Anyone with the link</td><td>Token routes (<code>_link</code>), security</td></tr>
+    </table></div>
+    <p>The data comes from a tiny fake API (an in-memory list with a delay), so you need no backend. In chapter 12 we swap direct calls for TanStack Query.</p>
+
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>Norevia has the very same shape, only bigger: <code>_public</code> for login pages, <code>_app</code> for the logged-in shell with one folder per role (<code>admin</code>, <code>hom</code>, <code>maintainer</code>, <code>operator</code>, <code>platform</code>), and <code>_link</code> for service-provider links with a token. Open <code>apps/web/src/routes/</code> and look: after this course you will be able to read every file there.</p>
+    </div>
+
+    <h2>Learning path</h2>
+    <ol>
+      <li><strong>Foundations (1–5):</strong> set up, make routes, learn every file name rule, layouts.</li>
+      <li><strong>Data in the URL (6–9):</strong> path params, search params, navigation, all the hooks.</li>
+      <li><strong>Loading data (10–12):</strong> lifecycle, context, loaders, TanStack Query.</li>
+      <li><strong>Real-world app (13–16):</strong> auth, errors, performance, advanced features.</li>
+      <li><strong>Production (17–20):</strong> security, large-app structure, testing, cheat sheet.</li>
+    </ol>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <p>Open any app you use daily (GitHub, Gmail, Jira). Click around and watch the URL. For three screens, write down: which parts are <em>path</em> (which thing you are looking at) and which are <em>search params</em> (how you are looking at it: filters, sort, page). This split is the most important design decision in routing.</p>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

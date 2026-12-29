@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Learn Docker in simple English. Explained commands, linked lessons, and a runnable Next.js and Express example with Compose, HTTPS hosting, updates, and backups."><title>Lesson 11: Build the Next.js frontend image | Docker Lab</title><link rel="stylesheet" href="../assets/styles.css"><script defer src="../assets/app.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h20v14H3zM3 12h20M8 12v10M13 12v10M18 12v10M8 8V4h10v4"/></svg></span><span>Docker<span class="brand-slash"> / </span>Lab</span></a><span class="header-note">From your PC to a Linux server.</span><a class="header-link" href="../index.html#contents">All lessons ↗</a></header><div class="lesson-layout"><aside class="lesson-sidebar"><a class="back-link" href="../index.html#contents">← Table of contents</a><p class="eyebrow">Your learning path</p><nav aria-label="All lessons"><ol class="lesson-nav"><li><a href="01-what-docker-does.html"><span>01</span>Understand what Docker does</a></li><li><a href="02-windows-and-linux-setup.html"><span>02</span>Check Docker on your PC</a></li><li><a href="03-first-container.html"><span>03</span>Run your first containers</a></li><li><a href="04-manage-a-container.html"><span>04</span>Inspect, stop, and remove a container</a></li><li><a href="05-build-an-image.html"><span>05</span>Read and build a Dockerfile</a></li><li><a href="06-volumes-and-bind-mounts.html"><span>06</span>Keep files with volumes and mounts</a></li><li><a href="07-container-networking.html"><span>07</span>Connect containers by name</a></li><li><a href="08-settings-and-secrets.html"><span>08</span>Pass settings without baking them in</a></li><li><a href="09-meet-the-project.html"><span>09</span>Set up the Next.js + Express project</a></li><li><a href="10-containerize-express.html"><span>10</span>Build the Express backend image</a></li><li><a href="11-containerize-nextjs.html" aria-current="page"><span>11</span>Build the Next.js frontend image</a></li><li><a href="12-run-with-compose.html"><span>12</span>Run both services with Compose</a></li><li><a href="13-development-and-changes.html"><span>13</span>Change code and rebuild clearly</a></li><li><a href="14-publish-release-images.html"><span>14</span>Publish versioned release images</a></li><li><a href="15-prepare-a-linux-server.html"><span>15</span>Prepare a Linux host</a></li><li><a href="16-deploy-with-https.html"><span>16</span>Put the app online with HTTPS</a></li><li><a href="17-daily-operations.html"><span>17</span>Manage logs, health, and resources</a></li><li><a href="18-updates-and-rollback.html"><span>18</span>Release updates and roll back</a></li><li><a href="19-backups-and-data-care.html"><span>19</span>Back up data and test a restore</a></li><li><a href="20-troubleshoot-and-finish.html"><span>20</span>Troubleshoot the whole request path</a></li></ol></nav><a class="reference-link" href="../project.html">Example files &amp; quick start ↗</a><a class="reference-link" href="../commands.html">Command reference ↗</a></aside><main id="main" class="lesson-article"><p class="eyebrow">Lesson 11 / Containerize Next.js + Express</p><h1>Build the Next.js frontend image</h1><p class="lead">Use a multi-stage build and standalone runtime.</p><div class="lesson-meta"><span>About 40 minutes + practice</span><span>11 of 20 lessons</span></div><div class="goal"><strong>By the end</strong><p>Explain the frontend image and its private backend request.</p></div><nav class="on-page" aria-label="On this page"><strong>In this lesson</strong><a href="#part-1">Build a standalone server</a><a href="#part-2">Follow the API request</a><a href="#part-3">Build the frontend</a><a href="#part-4">Read the package and ignore files</a><a href="#practice">Your turn</a></nav><section id="part-1"><h2>Build a standalone server</h2><p class="file-label">Included file: <a href="../examples/next-express/frontend/next.config.mjs">frontend/next.config.mjs</a>. This is file content, not a command to type.</p><pre class="file-content"><code>const nextConfig = {
+  output: 'standalone'
+};
+
+export default nextConfig;
+</code></pre><p>output: standalone asks Next.js to collect the server files and traced dependencies needed to run the app. The final image copies this output rather than all development packages. This sample is a separate app, not a monorepo.</p><p class="file-label">Included file: <a href="../examples/next-express/frontend/Dockerfile">frontend/Dockerfile</a>. This is file content, not a command to type.</p><pre class="file-content"><code># syntax=docker/dockerfile:1
+FROM node:24-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM node:24-bookworm-slim AS builder
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+FROM node:24-bookworm-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+RUN mkdir .next &amp;&amp; chown node:node .next
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 CMD [&quot;node&quot;, &quot;-e&quot;, &quot;fetch('http://127.0.0.1:3000/api/health').then(r=&gt;process.exit(r.ok?0:1)).catch(()=&gt;process.exit(1))&quot;]
+CMD [&quot;node&quot;, &quot;server.js&quot;]
+</code></pre><div class="table-wrap"><table><thead><tr><th scope="col">Instruction or group</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>FROM ... AS dependencies / WORKDIR / COPY</td><td>Create a Node 24 stage in /app and copy the manifests before source.</td></tr><tr><td>RUN npm ci</td><td>Install the exact dependency tree from the lock file, including tools needed for the build.</td></tr><tr><td>FROM ... AS builder</td><td>Create a separate build stage.</td></tr><tr><td>ENV NEXT_TELEMETRY_DISABLED=1</td><td>Disable Next.js telemetry in this build and runtime example.</td></tr><tr><td>COPY --from=dependencies ... / COPY . .</td><td>Bring in packages, then source files from the frontend context. .dockerignore excludes old .next output and local node_modules.</td></tr><tr><td>RUN npm run build</td><td>Run the build script in package.json, which runs next build. This generates standalone output.</td></tr><tr><td>FROM ... AS runner / WORKDIR</td><td>Create a fresh runtime stage in /app.</td></tr><tr><td>ENV NODE_ENV / PORT / HOSTNAME</td><td>Use production mode, port 3000, and bind the Next.js server to all container IPv4 interfaces.</td></tr><tr><td>RUN mkdir .next &amp;&amp; chown node:node .next</td><td>Create a writable runtime .next directory for the app user. &amp;&amp; runs the ownership change only after mkdir succeeds.</td></tr><tr><td>COPY public</td><td>Include public assets. The provided folder exists even though this app has none yet.</td></tr><tr><td>COPY .next/standalone</td><td>Copy the generated server.js and its traced packages to the runtime root.</td></tr><tr><td>COPY .next/static</td><td>Copy browser JavaScript and CSS. These and public are not automatically included in the standalone folder.</td></tr><tr><td>--chown=node:node / USER node</td><td>Give copied assets the expected owner and run the server as the non-root node user.</td></tr><tr><td>EXPOSE 3000</td><td>Document the container port; publishing is a separate setting.</td></tr><tr><td>HEALTHCHECK ...</td><td>Use Node fetch to /api/health every 15 seconds. Timeout is 5 seconds, startup grace 30 seconds, and 3 failed probes mark unhealthy. This checks Next.js itself, not Express.</td></tr><tr><td>CMD ["node", "server.js"]</td><td>Start the generated standalone server directly. Do not replace it with npm run dev.</td></tr></tbody></table></div></section><section id="part-2"><h2>Follow the API request</h2><p class="file-label">Included file: <a href="../examples/next-express/frontend/app/api/message/route.js">frontend/app/api/message/route.js</a>. This is file content, not a command to type.</p><pre class="file-content"><code>export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+export async function GET() {
+  // This value is read on the server at request time; it is never sent to browser code.
+  const base = process.env.API_URL || 'http://127.0.0.1:4000';
+  try {
+    const response = await fetch(`${base}/api/message`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error(`Backend returned HTTP ${response.status}`);
+    return Response.json(await response.json());
+  } catch (error) {
+    console.error('Backend request failed:', error.message);
+    return Response.json({ error: 'Backend is unavailable. Check the backend service and API_URL.' }, { status: 502 });
+  }
+}
+</code></pre><p>force-dynamic makes this route run for requests rather than become a saved static response. runtime: nodejs selects the Node runtime. GET handles the browser’s GET request. API_URL is read from the server’s runtime environment, with a loopback fallback only for running both apps directly on your computer.</p><p>fetch calls the fixed backend path with caching disabled and a five-second timeout. A non-success backend response is treated as a failure. Response.json returns JSON to the browser. If the backend is unreachable, the route logs a short server error and answers HTTP 502. It does not reveal the internal error details to the browser. This is one fixed example route, not an unrestricted proxy.</p><p>The page in app/page.js uses a relative /api/message URL. It has no Docker hostname or public backend address in its browser code. A real app can adapt this pattern to its own authenticated server routes.</p><p class="file-label">Included file: <a href="../examples/next-express/frontend/app/api/health/route.js">frontend/app/api/health/route.js</a>. This is file content, not a command to type.</p><pre class="file-content"><code>export const dynamic = 'force-dynamic';
+
+export function GET() {
+  // This is a frontend liveness check. /api/message checks the whole request path.
+  return Response.json({ status: 'ok', service: 'nextjs' });
+}
+</code></pre><p>The health route returns a small success response when the frontend server can handle the request. It is a liveness check, not proof that the backend or a future database works.</p></section><section id="part-3"><h2>Build the frontend</h2><section class="command"><div class="command-top"><span>Linux terminal</span><button type="button" class="copy" hidden>Copy command</button></div><pre><code>docker build -t docker-lab/frontend:v1 ./frontend</code></pre><div class="command-explain"><p><strong>What it does:</strong> Build the frontend from the project root.</p><p><strong>Read the command:</strong> <code>./frontend</code> is this build’s context. <code>-t</code> names the image. The builder runs npm ci and next build; Express does not need to be running at build time for this sample.</p><p class="expected"><strong>Expected result:</strong> A completed production image. The first build needs internet access and more time for packages and compilation.</p></div></section><section class="command"><div class="command-top"><span>Linux terminal</span><button type="button" class="copy" hidden>Copy command</button></div><pre><code>docker image inspect --format &quot;{{.Config.User}}&quot; docker-lab/frontend:v1</code></pre><div class="command-explain"><p><strong>What it does:</strong> Check the default runtime user recorded in the image.</p><p><strong>Read the command:</strong> <code>image inspect</code> reads image metadata. <code>.Config.User</code> selects the configured user.</p><p class="expected"><strong>Expected result:</strong> node. The next lesson runs it with the backend using Compose.</p></div></section><p>If your own app fetches a backend during static page generation, its build may need reachable build-time data. This sample fetches only when its dynamic route receives a request. Do not assume every Next.js project has the same build needs.</p></section><section id="part-4"><h2>Read the package and ignore files</h2><p class="file-label">Included file: <a href="../examples/next-express/frontend/package.json">frontend/package.json</a>. This is file content, not a command to type.</p><pre class="file-content"><code>{
+  &quot;name&quot;: &quot;docker-lab-frontend&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;private&quot;: true,
+  &quot;scripts&quot;: {
+    &quot;dev&quot;: &quot;next dev --hostname 0.0.0.0&quot;,
+    &quot;build&quot;: &quot;next build&quot;,
+    &quot;start&quot;: &quot;next start --hostname 0.0.0.0&quot;
+  },
+  &quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=24 &lt;25&quot; },
+  &quot;dependencies&quot;: {
+    &quot;next&quot;: &quot;16.5.1&quot;,
+    &quot;react&quot;: &quot;19.3.1&quot;,
+    &quot;react-dom&quot;: &quot;19.3.1&quot;
+  }
+}
+</code></pre><p>dev is for local development with next dev. build creates production output. start runs next start when using a normal local installation; the container instead runs the generated standalone server.js. The dependencies and lock file record the checked versions. Node 24 is the example runtime.</p><p class="file-label">Included file: <a href="../examples/next-express/frontend/.dockerignore">frontend/.dockerignore</a>. This is file content, not a command to type.</p><pre class="file-content"><code>node_modules
+.next
+.git
+.env
+.env.*
+*.log
+coverage
+</code></pre><p>Keep local package installs, old build output, environment files, Git data, and logs out of this build context. Your real .env should not become an image layer.</p></section><section class="practice" id="practice"><span class="eyebrow">Learn by doing</span><h2>Your turn</h2><ol><li>Build the frontend image.</li><li>Find the runtime command and user in its Dockerfile.</li><li>Explain why API_URL is used on the server while the browser requests a relative URL.</li></ol><p><strong>Finish when:</strong> You have tried these steps and can explain the result in your own words. Hosting steps need your own server and domain.</p></section><details class="check"><summary>Is copying only .next/standalone enough for all frontend assets?</summary><p>No. Copy public and .next/static too, as the included Dockerfile does.</p></details><section class="sources"><h2>Read the official docs</h2><ul><li><a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/output">Next.js: standalone output ↗</a></li><li><a href="https://nextjs.org/docs/app/guides/self-hosting">Next.js self-hosting ↗</a></li><li><a href="https://nextjs.org/docs/app/guides/environment-variables">Next.js environment variables ↗</a></li><li><a href="https://docs.docker.com/reference/dockerfile/">Dockerfile instructions ↗</a></li></ul></section><nav class="pagination" aria-label="Previous and next lesson"><a href="10-containerize-express.html" rel="prev"><small>Previous</small>Build the Express backend image ←</a><a href="12-run-with-compose.html" rel="next"><small>Next lesson</small>Run both services with Compose →</a></nav></main></div><footer class="site-footer"><span>Understand it. Run it. Keep it working.</span><span><a href="../project.html">Example project</a> · <a href="../commands.html">Commands</a> · <a href="../../linux/index.html">Linux guide</a></span></footer><div class="sr-only" role="status" data-copy-status></div></body></html>

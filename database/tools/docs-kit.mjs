@@ -1,0 +1,10 @@
+export const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+export const p = (s) => `<p>${s}</p>`;
+export const h = (title, body) => `<section><h2>${title}</h2>${body}</section>`;
+export const code = (s, lang = 'sql') => `<div class="code-label">${esc(lang)}</div><pre><code>${esc(s.trim())}</code></pre>`;
+export const list = (...items) => `<ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+export const steps = (...items) => `<ol class="steps">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+export const note = (s) => `<aside class="note"><strong>Keep this in mind</strong><p>${s}</p></aside>`;
+export const table = (heads, rows) => `<div class="table-wrap"><table><thead><tr>${heads.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const practice = (...pairs) => h('Your turn', pairs.map(([q,a]) => `<div class="exercise"><p>${q}</p><details><summary>Check your answer</summary>${a}</details></div>`).join(''));
+export const source = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;

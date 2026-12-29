@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10. Advanced Class Features — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t10">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <!-- UML: hollow triangle = "implements / extends", diamond = "has (owns)" -->
+      <marker id="uml-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+      <marker id="uml-dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 10 — Advanced Class Features</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 10 · Part C: Object-Oriented TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Advanced Class Features</h1>
+      <p class="lead">You can already write classes with types, hide their insides, and use inheritance and interfaces. This chapter is the <b>toolbox</b> that real libraries are built with: named <b>factory</b> methods, <b>generic</b> classes, <b>mixins</b>, <b>decorators</b> like the ones in NestJS and Angular, automatic cleanup with <code>using</code>, <b>value objects</b>, and turning class instances into JSON and back. For every tool you'll see the problem it solves, the TypeScript code, and, just as important, <b>when not to use it</b>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~5 hrs</span>
+        <span class="pill">📊 Intermediate → Advanced</span>
+        <span class="pill">▶ 40+ runnable examples</span>
+        <span class="pill">🗺️ 11 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Static members, static blocks, private constructors and <b>static factory methods</b></li>
+            <li>Generic classes: <code>Stack&lt;T&gt;</code>, <code>Repository&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code></li>
+            <li>Constructor types, <code>InstanceType</code> and <code>ConstructorParameters</code></li>
+            <li><b>Mixins</b>: adding small abilities to unrelated classes</li>
+            <li>Merging a class with an interface, polymorphic <code>this</code>, <code>this is X</code> guards</li>
+            <li>The <code>accessor</code> keyword and <b>decorators</b> (new standard and old style)</li>
+            <li><code>using</code> and <code>Symbol.dispose</code> for automatic cleanup</li>
+            <li>Value objects, equality, immutable <code>with…()</code> methods</li>
+            <li>Serializing classes with <code>toJSON</code> and <code>fromJSON</code>, and method variance</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Classes in TypeScript: properties, constructors, parameter properties (<a href="08-classes.html">Chapter 8</a>)</li>
+            <li>Access modifiers, interfaces, abstract classes, <code>extends</code> and <code>override</code> (<a href="09-four-pillars.html">Chapter 9</a>)</li>
+            <li>Generics and constraints: <code>&lt;T extends …&gt;</code>, <code>keyof</code> (<a href="06-generics.html">Chapter 6</a>)</li>
+            <li>Narrowing and type guards (<a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+            <li>How classes and prototypes work in JavaScript (<a href="../../02-oops/index.html">OOP docs</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Everything here runs in the code boxes. The <code>using</code> section needs a modern browser (Chrome 134+, Firefox 141+) or Node 24 to <b>run</b>; type-checking works everywhere.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes (very interesting for decorators and <code>using</code>!). Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. STATIC FACTORIES
+           ====================================================== -->
+      <h2 id="static-factories"><span class="sec-num">01</span> Static Members, Private Constructors and Factories</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>static</b> member belongs to the <b>class itself</b>, not to each object made from it. You call it as <code>Money.zero()</code>, not <code>myMoney.zero()</code>. A <b>static factory method</b> is a static method that <b>creates and returns</b> a new object, like <code>Array.from()</code> or <code>Date.now()</code>. When you make the constructor <code>private</code>, the factory methods become the <b>only doors</b> into the class.</p>
+      </div>
+
+      <p>Think of a class as a <b>factory building</b> and the objects as the <b>products</b>. Static things live in the building: the machines, the counter of how many products were made, the list of models. Instance things are on each product: its colour, its serial number.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The class object holds static members; each instance holds its own data and shares methods through the prototype">
+          <g class="c-purple"><rect class="d-tint" x="20" y="30" width="270" height="210" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">class Money  (one object)</text>
+          <text class="d-muted" x="38" y="80">static members live here:</text>
+          <text class="d-mono" x="38" y="108">static fromCents(…)</text>
+          <text class="d-mono" x="38" y="132">static fromString(…)</text>
+          <text class="d-mono" x="38" y="156">static zero()</text>
+          <text class="d-mono" x="38" y="180">private constructor</text>
+          <text class="d-muted" x="38" y="214">call: Money.zero()</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="20" width="270" height="70" rx="10"/></g>
+          <text class="d-strong" x="486" y="46">instance #1</text>
+          <text class="d-mono" x="486" y="70">cents: 1250, currency: "INR"</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="100" width="270" height="70" rx="10"/></g>
+          <text class="d-strong" x="486" y="126">instance #2</text>
+          <text class="d-mono" x="486" y="150">cents: 0, currency: "INR"</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="182" width="270" height="68" rx="10"/></g>
+          <text class="d-strong" x="486" y="208">Money.prototype (shared)</text>
+          <text class="d-mono" x="486" y="232">toString(), add(), equals()</text>
+          <path class="d-line d-arrow" d="M290,110 L466,58"/>
+          <path class="d-line d-arrow" d="M290,140 L466,136"/>
+          <text class="d-muted d-center" x="380" y="70">creates</text>
+          <text class="d-muted d-center" x="380" y="154">creates</text>
+          <path class="d-line d-dash" d="M600,90 L600,100"/>
+          <path class="d-line d-dash" d="M740,170 L750,170 L750,216 L740,216"/>
+        </svg>
+        <figcaption>Static members sit on the <b>class object</b> (there is one). Instance data sits on <b>each object</b>. Methods are shared through the <b>prototype</b>.</figcaption>
+      </figure>
+
+      <h3>Why constructors are not always enough</h3>
+      <p>A constructor has three limits:</p>
+      <ol>
+        <li><b>It has no name.</b> <code>new Money(1250)</code>: is that 1250 rupees or 1250 paise? A name like <code>Money.fromCents(1250)</code> says it.</li>
+        <li><b>There is only one.</b> You can't have one constructor for numbers and another for text (overloads all share one body, see Chapter 3).</li>
+        <li><b>It can't be <code>async</code>.</b> If creating the object needs to load a file or call a server, the constructor can't <code>await</code>.</li>
+      </ol>
+      <p>Static factory methods fix all three. Make the constructor <code>private</code> so nobody can skip the checks:</p>
+
+<pre data-run data-title="money-factories.ts"><code>class Money {
+  // private: only code INSIDE this class may call `new Money(...)`
+  private constructor(
+    readonly cents: number,
+    readonly currency: string,
+  ) {}
+
+  static fromCents(cents: number, currency = "INR"): Money {
+    if (!Number.isInteger(cents)) {
+      throw new Error(`cents must be a whole number, got ${cents}`);
+    }
+    return new Money(cents, currency);
+  }
+
+  // reads "₹12.50", "12.5" or "12 INR"
+  static fromString(text: string): Money {
+    const match = /^₹?\s*(\d+)(?:\.(\d{1,2}))?\s*(?:INR)?$/.exec(text.trim());
+    if (!match) throw new Error(`cannot read money from "${text}"`);
+    const rupees = Number(match[1]);
+    const paise = Number((match[2] ?? "0").padEnd(2, "0"));
+    return new Money(rupees * 100 + paise, "INR");
+  }
+
+  static zero(currency = "INR"): Money {
+    return new Money(0, currency);
+  }
+
+  toString(): string {
+    return `${(this.cents / 100).toFixed(2)} ${this.currency}`;
+  }
+}
+
+console.log(Money.fromCents(1250).toString());
+console.log(Money.fromString("₹12.5").toString());
+console.log(Money.fromString("7 INR").toString());
+console.log(Money.zero("USD").toString());
+
+const sneaky = new Money(5, "INR"); // ❌ the constructor is private</code></pre>
+
+      <p>Read the error: <i>Constructor of class 'Money' is private and only accessible within the class declaration.</i> Every <code>Money</code> in your program has now passed through a check. That is a big promise for a small keyword.</p>
+
+      <div class="callout warn"><span class="callout-title">private is a compile-time lock</span>A TypeScript <code>private constructor</code> disappears in JavaScript (type erasure, Chapter 1). Plain JavaScript code, or code using <code>as any</code>, can still call <code>new Money()</code>. For a library used from JavaScript, also check inside the constructor, or keep a <code>static #canCreate</code> flag. For normal TypeScript apps, the compile-time lock is enough.</div>
+
+      <h3>Async creation: the most common reason for a factory</h3>
+      <p>A constructor must return the new object right away, so it can't wait. A <code>static async create()</code> can do the slow work <b>first</b> and then call the private constructor with ready data. The object is never "half made".</p>
+
+<pre data-run data-title="async-factory.ts"><code>interface Config {
+  apiUrl: string;
+  retries: number;
+}
+
+// pretend this reads a file or calls a server
+async function loadConfig(): Promise&lt;Config&gt; {
+  await new Promise((resolve) =&gt; setTimeout(resolve, 50));
+  return { apiUrl: "https://api.example.com", retries: 3 };
+}
+
+class ApiClient {
+  private constructor(private readonly config: Config) {}
+
+  static async create(): Promise&lt;ApiClient&gt; {
+    const config = await loadConfig(); // the slow part happens HERE
+    return new ApiClient(config);      // the object is born complete
+  }
+
+  describe(): string {
+    return `${this.config.apiUrl} (retries: ${this.config.retries})`;
+  }
+}
+
+const client = await ApiClient.create();
+console.log(client.describe());</code></pre>
+
+      <h3>Static properties and static blocks</h3>
+      <p>A <b>static property</b> is one value shared by the whole class, like a lookup table. A <b>static block</b>, <code>static { … }</code>, is code that runs <b>once</b>, when the class is defined. Use it when filling the static data needs a loop or several steps. Inside a static block (and inside static methods) <code>this</code> means the class itself, and you can call the private constructor.</p>
+
+<pre data-run data-title="static-block.ts"><code>class Country {
+  static readonly all: Country[] = [];
+  private static byCode = new Map&lt;string, Country&gt;();
+
+  // runs ONCE, right after the static fields above are set
+  static {
+    const raw = "IN:India:+91,US:United States:+1,JP:Japan:+81";
+    for (const part of raw.split(",")) {
+      const [code, name, dial] = part.split(":");
+      const country = new Country(code, name, dial); // private ctor is OK in here
+      this.all.push(country);          // `this` = the class Country
+      this.byCode.set(code, country);
+    }
+    console.log(`static block ran once: ${this.all.length} countries`);
+  }
+
+  private constructor(
+    readonly code: string,
+    readonly name: string,
+    readonly dial: string,
+  ) {}
+
+  static find(code: string): Country | undefined {
+    return Country.byCode.get(code.toUpperCase());
+  }
+}
+
+console.log("— program continues —");
+console.log(Country.find("jp")?.name, Country.find("in")?.dial);
+console.log(Country.find("xx") ?? "unknown country");
+console.log(Country.all.map((c) =&gt; c.code).join(", "));
+
+Country.all = [];              // ❌ readonly: can't replace the list
+new Country("FR", "France", "+33"); // ❌ private constructor</code></pre>
+
+      <p>Notice the output order: the static block prints <b>before</b> "program continues", because it runs when the class is defined. Also notice <code>static readonly all</code>: the <b>variable</b> can't be replaced, but the array inside can still be pushed to. If outside code must not change it, type it as <code>readonly Country[]</code> (Chapter 9).</p>
+
+      <h3>Static members and inheritance</h3>
+      <p>Static members are inherited too: a subclass can call its parent's static methods. In a static method, <code>this</code> is the class that was used for the call. Put the two together and one static factory can make instances of <b>any</b> subclass:</p>
+
+<pre data-run data-title="static-this.ts"><code>class Shape {
+  static count = 0;
+  static create&lt;T extends Shape&gt;(this: new () =&gt; T): T {
+    Shape.count++;          // one shared counter on Shape
+    return new this();      // `this` = the class we called create() on
+  }
+  area(): number { return 0; }
+}
+
+class Square extends Shape {
+  side = 2;
+  override area(): number { return this.side ** 2; }
+}
+
+const sq = Square.create(); // type: Square (not just Shape)
+console.log(sq instanceof Square, sq.area(), sq.side);
+console.log("created so far:", Shape.count);</code></pre>
+
+      <p>The <code>this: new () =&gt; T</code> part is a <b>this parameter</b> (Chapter 3): it tells TypeScript "<code>this</code> is some class that can be <code>new</code>ed and gives a <code>T</code>". That's why <code>Square.create()</code> returns a <code>Square</code>. You'll see constructor types like <code>new () =&gt; T</code> properly in section 3.</p>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Static factory + private constructor</td><td>Creating needs checks, <code>await</code>, or several named ways</td><td>Constructors can't be <code>async</code> and have no name</td><td>Creating the object is simple: just use <code>new</code></td><td><code>Array.from</code>, <code>Promise.resolve</code>, <code>User.create()</code></td></tr>
+        <tr><td>Static property</td><td>A value belongs to the whole class (limits, tables, counters)</td><td>One copy, next to the class that uses it</td><td>It changes all the time: shared mutable state is hard to test</td><td><code>Number.MAX_SAFE_INTEGER</code>, registries</td></tr>
+        <tr><td>Static block</td><td>Filling static data needs a loop or several steps</td><td>Setup stays next to the class and runs once</td><td>A simple <code>static x = …</code> is enough</td><td>Lookup tables, plugin registries</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">A class full of only static methods?</span>If a class has <b>only</b> static members (<code>MathUtils.add()</code>, <code>StringHelpers.slug()</code>), you don't need a class. In JavaScript and TypeScript, a <b>module</b> with exported functions does the same job, with less code and better tree-shaking. Keep static members for things that really belong to a class with instances.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>static</code> = belongs to the class, called as <code>ClassName.member</code>.</li>
+          <li>A static factory gives creation a <b>name</b>, lets it be <b>async</b>, and lets you have <b>several</b> ways to create.</li>
+          <li><code>private constructor</code> forces everyone through your factories (at compile time).</li>
+          <li><code>static { … }</code> runs once when the class is defined. In static code, <code>this</code> is the class.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. GENERIC CLASSES
+           ====================================================== -->
+      <h2 id="generic-classes"><span class="sec-num">02</span> Generic Classes in Depth</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>generic class</b> is a class with a <b>type parameter</b>, like <code>class Stack&lt;T&gt;</code>. <code>T</code> is a placeholder: "the type of thing this stack holds". When you write <code>new Stack&lt;number&gt;()</code>, TypeScript fills <code>T</code> with <code>number</code> everywhere in the class. One class, many safe versions.</p>
+      </div>
+
+      <p>You met generic functions in Chapter 6. A generic class is the same idea, but the type parameter lives as long as the <b>object</b>: every method of that object knows what <code>T</code> is.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="One generic class Stack of T is filled in three ways: Stack of number, Stack of string, Stack of User">
+          <g class="c-purple"><rect class="d-tint" x="20" y="60" width="230" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="135" y="92">class Stack&lt;T&gt;</text>
+          <text class="d-mono d-center" x="135" y="120">push(item: T)</text>
+          <text class="d-mono d-center" x="135" y="144">pop(): T | undefined</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="14" width="270" height="56" rx="10"/></g>
+          <text class="d-mono" x="486" y="38">new Stack&lt;number&gt;()</text>
+          <text class="d-muted" x="486" y="58">push(item: number)</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="86" width="270" height="56" rx="10"/></g>
+          <text class="d-mono" x="486" y="110">new Stack&lt;string&gt;()</text>
+          <text class="d-muted" x="486" y="130">push(item: string)</text>
+          <g class="c-orange"><rect class="d-tint" x="470" y="158" width="270" height="56" rx="10"/></g>
+          <text class="d-mono" x="486" y="182">new Stack&lt;User&gt;()</text>
+          <text class="d-muted" x="486" y="202">push(item: User)</text>
+          <path class="d-line d-arrow" d="M250,100 L466,42"/>
+          <path class="d-line d-arrow" d="M250,115 L466,114"/>
+          <path class="d-line d-arrow" d="M250,130 L466,186"/>
+          <text class="d-muted d-center" x="358" y="92">T = …</text>
+        </svg>
+        <figcaption>One class, written once. Each <code>new</code> fills in <code>T</code>, and every method follows. (All three are the <b>same</b> class at runtime: types are erased.)</figcaption>
+      </figure>
+
+      <h3>Stack&lt;T&gt;</h3>
+      <p>Remember the Stack from the OOP docs? Here it is with a type parameter. Notice <code>push</code> returns <code>this</code>, so calls can chain, and the static helper <code>of</code> has <b>its own</b> type parameter <code>U</code>:</p>
+
+<pre data-run data-title="stack.ts"><code>class Stack&lt;T&gt; {
+  #items: T[] = [];
+
+  push(item: T): this {
+    this.#items.push(item);
+    return this;
+  }
+  pop(): T | undefined {
+    return this.#items.pop();
+  }
+  peek(): T | undefined {
+    return this.#items.at(-1);
+  }
+  get size(): number {
+    return this.#items.length;
+  }
+  // a static method can't use the class's T, so it has its own: U
+  static of&lt;U&gt;(...items: U[]): Stack&lt;U&gt; {
+    const stack = new Stack&lt;U&gt;();
+    for (const item of items) stack.push(item);
+    return stack;
+  }
+}
+
+const nums = Stack.of(1, 2, 3);       // Stack&lt;number&gt; (inferred)
+nums.push(4).push(5);
+console.log(nums.pop(), nums.peek(), nums.size);
+
+const words = new Stack&lt;string&gt;();     // empty: you must say the type
+words.push("hello");
+console.log(words.pop()?.toUpperCase(), words.pop());
+
+nums.push("six"); // ❌ a Stack&lt;number&gt; only takes numbers</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Static members can't see T</span><code>T</code> is different for every object (<code>Stack&lt;number&gt;</code>, <code>Stack&lt;string&gt;</code>…), but there is only <b>one</b> class object holding the statics. So a static member can't know which <code>T</code> you mean: <code>class Box&lt;T&gt; { static empty: T }</code> is error <i>TS2302: Static members cannot reference class type parameters</i>. Give the static method its own type parameter, like <code>of&lt;U&gt;</code> above.</div>
+
+      <h3>Repository&lt;T extends { id: string }&gt;: a constraint</h3>
+      <p>A <b>repository</b> stores and finds objects (Chapter 13 goes deep). It needs each item to have an <code>id</code>, so we <b>constrain</b> <code>T</code>: "any type, as long as it has <code>id: string</code>". The constraint lets the class use <code>item.id</code> safely.</p>
+
+<pre data-run data-title="repository.ts"><code>interface Entity {
+  id: string;
+}
+
+class InMemoryRepository&lt;T extends Entity&gt; {
+  private items = new Map&lt;string, T&gt;();
+
+  save(item: T): T {
+    this.items.set(item.id, item); // allowed: T surely has an id
+    return item;
+  }
+  findById(id: string): T | undefined {
+    return this.items.get(id);
+  }
+  findAll(): T[] {
+    return [...this.items.values()];
+  }
+  // K is one key of T, and value must have the type of that key
+  findWhere&lt;K extends keyof T&gt;(key: K, value: T[K]): T[] {
+    return this.findAll().filter((item) =&gt; item[key] === value);
+  }
+}
+
+interface User extends Entity {
+  name: string;
+  role: "admin" | "member";
+}
+interface Product extends Entity {
+  title: string;
+  price: number;
+}
+
+const users = new InMemoryRepository&lt;User&gt;();
+users.save({ id: "u1", name: "Asha", role: "admin" });
+users.save({ id: "u2", name: "Ravi", role: "member" });
+console.log(users.findWhere("role", "admin").map((u) =&gt; u.name));
+
+const products = new InMemoryRepository&lt;Product&gt;();
+products.save({ id: "p1", title: "Pen", price: 12 });
+console.log(products.findById("p1")?.price);
+
+users.findWhere("role", "owner");          // ❌ "owner" is not a role
+products.findWhere("colour", "red");       // ❌ Product has no colour
+const notes = new InMemoryRepository&lt;{ text: string }&gt;(); // ❌ no id</code></pre>
+
+      <p><code>findWhere</code> is a generic <b>method</b> inside a generic <b>class</b>: <code>T</code> comes from the object, <code>K</code> comes from each call. This is the <code>keyof</code> + <code>T[K]</code> pair from Chapter 6, now living inside a class.</p>
+
+      <h3>Result&lt;T, E&gt;: two type parameters</h3>
+      <p>A <b>Result</b> holds <b>either</b> a success value of type <code>T</code> <b>or</b> an error of type <code>E</code>. Instead of throwing, a function returns a Result, and its type tells the caller "this can fail, and here is how". (Chapter 15 compares Result and exceptions.) This version also uses static factories with a private constructor:</p>
+
+<pre data-run data-title="result.ts"><code>type State&lt;T, E&gt; = { ok: true; value: T } | { ok: false; error: E };
+
+class Result&lt;T, E&gt; {
+  private constructor(private readonly state: State&lt;T, E&gt;) {}
+
+  static ok&lt;T&gt;(value: T): Result&lt;T, never&gt; {
+    return new Result&lt;T, never&gt;({ ok: true, value });
+  }
+  static err&lt;E&gt;(error: E): Result&lt;never, E&gt; {
+    return new Result&lt;never, E&gt;({ ok: false, error });
+  }
+
+  map&lt;U&gt;(fn: (value: T) =&gt; U): Result&lt;U, E&gt; {
+    return this.state.ok ? Result.ok(fn(this.state.value)) : Result.err(this.state.error);
+  }
+  unwrapOr(fallback: T): T {
+    return this.state.ok ? this.state.value : fallback;
+  }
+  match&lt;R&gt;(handlers: { ok: (value: T) =&gt; R; err: (error: E) =&gt; R }): R {
+    return this.state.ok ? handlers.ok(this.state.value) : handlers.err(this.state.error);
+  }
+}
+
+function parseAge(text: string): Result&lt;number, string&gt; {
+  const n = Number(text);
+  if (!Number.isInteger(n) || n &lt; 0) return Result.err(`"${text}" is not a valid age`);
+  return Result.ok(n);
+}
+
+for (const input of ["31", "-4", "abc"]) {
+  const message = parseAge(input)
+    .map((age) =&gt; age + 1)
+    .match({
+      ok: (next) =&gt; `next year you'll be ${next}`,
+      err: (why) =&gt; `error: ${why}`,
+    });
+  console.log(message);
+}
+console.log(parseAge("x").unwrapOr(0));</code></pre>
+
+      <p>Why does <code>Result.ok</code> return <code>Result&lt;T, never&gt;</code>? A success has <b>no</b> error, and <code>never</code> means "no value can be here". A <code>Result&lt;number, never&gt;</code> fits wherever a <code>Result&lt;number, string&gt;</code> is expected, so <code>parseAge</code> can return both.</p>
+
+      <h3>Generic class with a default type</h3>
+      <p>Type parameters can have defaults (Chapter 6), which keeps simple uses short: <code>class EventBus&lt;Events = Record&lt;string, unknown&gt;&gt;</code>. Here is a <b>typed event emitter</b>, the pattern behind many libraries. The type parameter is a map from event name to payload type:</p>
+
+<pre data-run data-title="typed-emitter.ts"><code>type Listener&lt;P&gt; = (payload: P) =&gt; void;
+
+class Emitter&lt;Events extends Record&lt;string, unknown&gt;&gt; {
+  private listeners: { [E in keyof Events]?: Listener&lt;Events[E]&gt;[] } = {};
+
+  on&lt;E extends keyof Events&gt;(event: E, listener: Listener&lt;Events[E]&gt;): () =&gt; void {
+    (this.listeners[event] ??= []).push(listener);
+    return () =&gt; this.off(event, listener); // returns an "unsubscribe" function
+  }
+  off&lt;E extends keyof Events&gt;(event: E, listener: Listener&lt;Events[E]&gt;): void {
+    this.listeners[event] = this.listeners[event]?.filter((l) =&gt; l !== listener);
+  }
+  emit&lt;E extends keyof Events&gt;(event: E, payload: Events[E]): void {
+    for (const listener of this.listeners[event] ?? []) listener(payload);
+  }
+}
+
+type ShopEvents = {
+  added: { sku: string; qty: number };
+  checkout: { total: number };
+  cleared: undefined;
+};
+
+const shop = new Emitter&lt;ShopEvents&gt;();
+const stop = shop.on("added", (p) =&gt; console.log(`added ${p.qty} × ${p.sku}`));
+shop.on("checkout", (p) =&gt; console.log(`paid ₹${p.total.toFixed(2)}`));
+
+shop.emit("added", { sku: "PEN", qty: 3 });
+shop.emit("checkout", { total: 36 });
+stop();
+shop.emit("added", { sku: "INK", qty: 1 }); // nobody listens any more
+shop.emit("cleared", undefined);
+
+shop.emit("added", { sku: "PEN" });       // ❌ qty is missing
+shop.emit("refund", { total: 5 });        // ❌ no such event</code></pre>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Generic class</td><td>The same container or logic works for many types</td><td>Type-safe reuse: one class, no <code>any</code></td><td>Only one type is ever used: then just write that type</td><td><code>Map&lt;K, V&gt;</code>, <code>Promise&lt;T&gt;</code>, <code>Repository&lt;T&gt;</code>, <code>EventEmitter&lt;Events&gt;</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>class Name&lt;T&gt;</code>: <code>T</code> is chosen per object and every method sees it.</li>
+          <li>Constraints (<code>T extends Entity</code>) let the class use what it needs from <code>T</code>.</li>
+          <li>Methods can add their own type parameters (<code>findWhere&lt;K extends keyof T&gt;</code>).</li>
+          <li>Static members can't use the class's <code>T</code>; give them their own.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. CONSTRUCTOR TYPES
+           ====================================================== -->
+      <h2 id="constructor-types"><span class="sec-num">03</span> Constructor Types: new (...) =&gt; T and InstanceType</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>constructor type</b> describes "something you can call with <code>new</code>". <code>new () =&gt; Dog</code> reads: "a thing that, when you <code>new</code> it with no arguments, gives a <code>Dog</code>". You need it when you pass a <b>class itself</b> (not an object) to a function: plugin systems, factories, dependency injection, mixins.</p>
+      </div>
+
+      <p>Remember from Chapter 8: a class name means two things. In a <b>type</b> position, <code>Point</code> means "an object made by this class". The class <b>itself</b> (the thing you call <code>new</code> on) has the type <code>typeof Point</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="typeof Point is the constructor type; Point is the instance type; InstanceType goes from the first to the second">
+          <g class="c-purple"><rect class="d-tint" x="20" y="40" width="300" height="150" rx="12"/></g>
+          <text class="d-strong" x="38" y="68">typeof Point  (the class)</text>
+          <text class="d-mono" x="38" y="98">new (x: number, y: number)</text>
+          <text class="d-mono" x="38" y="122">    =&gt; Point</text>
+          <text class="d-muted" x="38" y="152">ConstructorParameters → [x, y]</text>
+          <text class="d-muted" x="38" y="174">you pass it: create(Point)</text>
+          <g class="c-blue"><rect class="d-tint" x="440" y="40" width="300" height="150" rx="12"/></g>
+          <text class="d-strong" x="458" y="68">Point  (an instance)</text>
+          <text class="d-mono" x="458" y="98">{ x: number; y: number;</text>
+          <text class="d-mono" x="458" y="122">  length(): number }</text>
+          <text class="d-muted" x="458" y="174">you get it: new Point(1, 2)</text>
+          <path class="d-line d-arrow" d="M320,100 L436,100"/>
+          <text class="d-text d-center" x="378" y="90">new</text>
+          <text class="d-muted d-center" x="378" y="130">InstanceType</text>
+          <text class="d-muted d-center" x="378" y="148">&lt;typeof Point&gt;</text>
+        </svg>
+        <figcaption>The constructor is a value with its own type. <code>InstanceType</code> and <code>ConstructorParameters</code> read the two sides of the <code>new</code> arrow.</figcaption>
+      </figure>
+
+<pre data-run data-title="constructor-types.ts"><code>class Cat { sound = "meow"; }
+class Dog { sound = "woof"; }
+
+// Ctor is a CLASS, not an object
+function create&lt;T&gt;(Ctor: new () =&gt; T): T {
+  return new Ctor();
+}
+
+const pet = create(Dog);          // T = Dog
+console.log(pet.sound);
+console.log(create(Cat).sound);
+
+class Point {
+  constructor(public x: number, public y: number) {}
+  length(): number { return Math.hypot(this.x, this.y); }
+}
+
+// the built-in helpers read a constructor type
+type PointArgs = ConstructorParameters&lt;typeof Point&gt;; // [x: number, y: number]
+type PointObj = InstanceType&lt;typeof Point&gt;;           // Point
+
+function createWith&lt;C extends new (...args: any[]) =&gt; any&gt;(
+  Ctor: C,
+  ...args: ConstructorParameters&lt;C&gt;
+): InstanceType&lt;C&gt; {
+  return new Ctor(...args);
+}
+
+const p: PointObj = createWith(Point, 3, 4);
+const args: PointArgs = [6, 8];
+console.log(p.length(), createWith(Point, ...args).length());
+
+create(Point);            // ❌ Point needs two arguments, create() gives none
+createWith(Point, 1);     // ❌ y is missing
+const wrong: Point = Point; // ❌ the class is not an instance</code></pre>
+
+      <p>Why <code>any[]</code> in <code>new (...args: any[]) =&gt; any</code>? It is the standard "any constructor at all" shape. TypeScript needs it to accept classes with <b>any</b> constructor arguments. It is one of the few good places for <code>any</code>: the real types come back through <code>ConstructorParameters&lt;C&gt;</code> and <code>InstanceType&lt;C&gt;</code>.</p>
+
+      <h3>A real use: a plugin registry</h3>
+      <p>Many apps keep a map from a name to a <b>class</b>, and create the object only when needed. The constructor type makes sure every class in the map makes a real <code>Plugin</code>:</p>
+
+<pre data-run data-title="plugin-registry.ts"><code>interface Plugin {
+  readonly name: string;
+  run(input: string): string;
+}
+
+class Upper implements Plugin {
+  readonly name = "upper";
+  run(s: string) { return s.toUpperCase(); }
+}
+class Reverse implements Plugin {
+  readonly name = "reverse";
+  run(s: string) { return [...s].reverse().join(""); }
+}
+class Repeat implements Plugin {
+  readonly name = "repeat";
+  constructor(private times = 2) {}
+  run(s: string) { return s.repeat(this.times); }
+}
+
+// name → class (NOT name → object)
+const registry = new Map&lt;string, new () =&gt; Plugin&gt;([
+  ["upper", Upper],
+  ["reverse", Reverse],
+  ["repeat", Repeat], // fine: its only argument is optional
+]);
+
+function pipeline(input: string, names: string[]): string {
+  return names.reduce((text, name) =&gt; {
+    const PluginClass = registry.get(name);
+    if (!PluginClass) throw new Error(`no plugin called "${name}"`);
+    return new PluginClass().run(text);
+  }, input);
+}
+
+console.log(pipeline("abc", ["upper", "reverse", "repeat"]));
+
+class Broken { name = "broken"; }
+registry.set("broken", Broken); // ❌ Broken has no run() method</code></pre>
+
+      <div class="callout note"><span class="callout-title">Abstract classes need "abstract new"</span>You can't <code>new</code> an abstract class, so <code>typeof Animal</code> (abstract) does <b>not</b> fit <code>new () =&gt; Animal</code>. When a parameter should accept an abstract class too (for example a key in a DI container), use <code>abstract new (...args: any[]) =&gt; T</code>. Chapter 9 showed this in "Abstract Constructor Types".</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>new (...args) =&gt; T</code> is the type of a class you can call <code>new</code> on.</li>
+          <li><code>typeof Point</code> = the class; <code>Point</code> = its instances.</li>
+          <li><code>InstanceType&lt;C&gt;</code> and <code>ConstructorParameters&lt;C&gt;</code> read the two sides.</li>
+          <li>Pass classes around when you want to create objects <b>later</b> or in <b>one central place</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. MIXINS
+           ====================================================== -->
+      <h2 id="mixins"><span class="sec-num">04</span> Mixins in TypeScript</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>mixin</b> is a function that takes a class and returns a <b>new class that extends it</b> with one small extra ability: timestamps, events, an "active" flag. You can "mix" several of them into one class. Think of toppings on a pizza: the base stays the same, each topping adds one thing.</p>
+      </div>
+
+      <p>Why do we need this? A class can only <code>extends</code> <b>one</b> parent. Say <code>User</code>, <code>Order</code> and <code>Invoice</code> all need timestamps, and <code>User</code> and <code>Order</code> also need an "active" flag. With plain inheritance you would build a strange tower (<code>TimestampedActivatableBase</code>…). Mixins let each class pick the abilities it needs.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="User is wrapped by Activatable, then by Timestamped; the final class has all members">
+          <g class="c-blue"><rect class="d-tint" x="30" y="170" width="200" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="130" y="198">class User</text>
+          <text class="d-mono d-center" x="130" y="222">name</text>
+          <g class="c-green"><rect class="d-tint" x="280" y="95" width="200" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="123">Activatable(User)</text>
+          <text class="d-mono d-center" x="380" y="147">+ isActive, activate()</text>
+          <g class="c-orange"><rect class="d-tint" x="530" y="20" width="210" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="635" y="48">Timestamped(…)</text>
+          <text class="d-mono d-center" x="635" y="72">+ createdAt, touch()</text>
+          <path class="d-line" d="M230,190 L300,165" marker-end="url(#uml-tri)" style="fill:none"/>
+          <path class="d-line" d="M480,115 L550,90" marker-end="url(#uml-tri)" style="fill:none"/>
+          <text class="d-muted" x="250" y="200">extends</text>
+          <text class="d-muted" x="500" y="125">extends</text>
+          <text class="d-text" x="30" y="40">const SmartUser =</text>
+          <text class="d-mono" x="30" y="64">  Timestamped(Activatable(User))</text>
+          <text class="d-muted" x="530" y="120">SmartUser has: name, isActive,</text>
+          <text class="d-muted" x="530" y="140">activate(), createdAt, touch()</text>
+        </svg>
+        <figcaption>Each mixin returns a class that <b>extends</b> the one you gave it. The result is a normal inheritance chain, built by functions.</figcaption>
+      </figure>
+
+      <h3>Writing a mixin</h3>
+      <p>Every mixin uses the same helper type, <code>Constructor</code>: "any class that makes a <code>T</code>". The mixin's type parameter <code>TBase</code> remembers the <b>exact</b> class you passed, so the result keeps all its members:</p>
+
+<pre data-run data-title="mixins.ts"><code>// "any class" (the standard helper for mixins)
+type Constructor&lt;T = {}&gt; = new (...args: any[]) =&gt; T;
+
+function Timestamped&lt;TBase extends Constructor&gt;(Base: TBase) {
+  return class extends Base {
+    createdAt = new Date("2026-01-01T10:00:00Z");
+    updatedAt: Date | null = null;
+    touch(): void {
+      this.updatedAt = new Date("2026-01-02T09:30:00Z");
+    }
+  };
+}
+
+function Activatable&lt;TBase extends Constructor&gt;(Base: TBase) {
+  return class extends Base {
+    isActive = false;
+    activate(): this {
+      this.isActive = true;
+      return this;
+    }
+    deactivate(): this {
+      this.isActive = false;
+      return this;
+    }
+  };
+}
+
+class User {
+  constructor(public name: string) {}
+}
+class Order {
+  constructor(public total: number) {}
+}
+
+// pick the abilities each class needs
+const SmartUser = Timestamped(Activatable(User));
+const TrackedOrder = Timestamped(Order);
+
+const asha = new SmartUser("Asha").activate();
+asha.touch();
+console.log(asha.name, asha.isActive, asha.updatedAt?.toISOString());
+
+const order = new TrackedOrder(499);
+console.log(order.total, order.createdAt.toISOString());
+console.log(asha instanceof User, order instanceof Order);
+
+// the type of one SmartUser object:
+type SmartUser = InstanceType&lt;typeof SmartUser&gt;;
+const list: SmartUser[] = [asha];
+console.log(list.length);
+
+function oops() {
+  order.activate(); // ❌ TrackedOrder didn't get Activatable
+}</code></pre>
+
+      <p>Look at the last lines: a mixed class has no simple name for its instance type, so you build one with <code>InstanceType&lt;typeof SmartUser&gt;</code>. A <code>const</code> and a <code>type</code> may share a name, because values and types live in different "spaces".</p>
+
+      <h3>A mixin that needs something from the base</h3>
+      <p>Sometimes a mixin needs the base class to have a certain member. Put it in the constraint: <code>Constructor&lt;{ name: string }&gt;</code> means "any class whose objects have a <code>name</code>".</p>
+
+<pre data-run data-title="constrained-mixin.ts"><code>type Constructor&lt;T = {}&gt; = new (...args: any[]) =&gt; T;
+
+function Greets&lt;TBase extends Constructor&lt;{ name: string }&gt;&gt;(Base: TBase) {
+  return class extends Base {
+    greet(): string {
+      return `Hello, I am ${this.name}`; // safe: the base has `name`
+    }
+  };
+}
+
+class Person { constructor(public name: string) {} }
+class Robot { name = "R2"; serial = 42; }
+class Box { width = 10; }
+
+console.log(new (Greets(Person))("Meera").greet());
+const FriendlyRobot = Greets(Robot);
+const r = new FriendlyRobot();
+console.log(r.greet(), r.serial);
+
+Greets(Box); // ❌ Box objects have no name</code></pre>
+
+      <h3>The limits of mixins</h3>
+      <p>Mixins are clever, and clever code has costs. Know these before you reach for them:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Limit</th><th>What it means for you</th></tr>
+        <tr><td><b>Silent name clashes</b></td><td>If two mixins both add <code>log()</code>, the outer one wins and hides the other. No error.</td></tr>
+        <tr><td><b>Hard-to-read types</b></td><td>Hover over a mixed class and you see a long nested type. Error messages get long too.</td></tr>
+        <tr><td><b>No name for the type</b></td><td>You must write <code>InstanceType&lt;typeof X&gt;</code> or an interface by hand.</td></tr>
+        <tr><td><b>Order matters</b></td><td><code>A(B(Base))</code> and <code>B(A(Base))</code> can behave differently when they touch the same thing.</td></tr>
+        <tr><td><b>Constructor rule</b></td><td>If a mixin class writes its own constructor, it must be <code>constructor(...args: any[])</code> and pass everything to <code>super</code>.</td></tr>
+        <tr><td><b>Debugging</b></td><td>Stack traces show anonymous classes. The real class is a chain of 3–4 hidden classes.</td></tr>
+      </table></div>
+
+<pre data-run data-title="mixin-clash.ts"><code>type Constructor&lt;T = {}&gt; = new (...args: any[]) =&gt; T;
+
+const Loud = &lt;B extends Constructor&gt;(Base: B) =&gt;
+  class extends Base { describe() { return "LOUD"; } };
+const Quiet = &lt;B extends Constructor&gt;(Base: B) =&gt;
+  class extends Base { describe() { return "quiet"; } };
+
+class Speaker {}
+const A = Loud(Quiet(Speaker));
+const B = Quiet(Loud(Speaker));
+console.log(new A().describe(), new B().describe()); // no error, different results!</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Prefer composition first</span>Before writing a mixin, ask: could the class just <b>have</b> a helper object? <code>class User { readonly clock = new Timestamps(); }</code> is easier to read, test and debug than <code>Timestamped(User)</code>. Use mixins for small, truly cross-cutting abilities, and never stack more than two or three. Chapter 11 ("Composition over Inheritance") goes deeper.</div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Mixins</td><td>The same small ability (timestamps, events, serializing) is needed by unrelated classes</td><td>Several "can-do" abilities without a deep inheritance tower</td><td>You stack many of them, or a simple helper object would do</td><td>Lit element mixins, UI component libraries, game engines</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A mixin is <code>function M&lt;TBase extends Constructor&gt;(Base: TBase) { return class extends Base { … } }</code>.</li>
+          <li><code>TBase</code> keeps the exact base class, so no members are lost.</li>
+          <li>Constrain the base (<code>Constructor&lt;{ name: string }&gt;</code>) when the mixin needs something.</li>
+          <li>Watch for silent name clashes and long types. Composition is often simpler.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. CLASS + INTERFACE MERGING
+           ====================================================== -->
+      <h2 id="class-interface-merging"><span class="sec-num">05</span> Merging a Class with an Interface</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Declaration merging</b> (Chapter 4) means: two declarations with the <b>same name</b> join into one. A <code>class Article</code> and an <code>interface Article</code> in the same scope merge: the instance type of the class gets <b>every member</b> of the interface too. The interface adds <b>only types</b>, never code.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="class Article plus interface Article merge into one Article type">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="230" height="110" rx="10"/></g>
+          <text class="d-strong" x="36" y="56">class Article</text>
+          <text class="d-mono" x="36" y="84">title: string</text>
+          <text class="d-mono" x="36" y="108">publish()</text>
+          <text class="d-muted" x="36" y="130">real code ✔</text>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="150" width="230" height="60" rx="10"/></g>
+          <text class="d-strong" x="36" y="176">interface Article</text>
+          <text class="d-mono" x="36" y="198">tags?: string[]</text>
+          <path class="d-line d-arrow" d="M250,85 L470,110"/>
+          <path class="d-line d-arrow" d="M250,180 L470,130"/>
+          <g class="c-green"><rect class="d-tint" x="474" y="55" width="266" height="130" rx="12"/></g>
+          <text class="d-strong" x="490" y="82">type Article (merged)</text>
+          <text class="d-mono" x="490" y="110">title: string</text>
+          <text class="d-mono" x="490" y="134">publish()</text>
+          <text class="d-mono" x="490" y="158">tags?: string[]  ← types only!</text>
+        </svg>
+        <figcaption>Same name, one type. The class gives the code; the interface only adds type information.</figcaption>
+      </figure>
+
+<pre data-run data-title="merge-basic.ts"><code>class Article {
+  constructor(public title: string) {}
+  publish(): string { return `Published: ${this.title}`; }
+}
+
+// same name → merges into the class's instance type
+interface Article {
+  tags?: string[];
+}
+
+const a = new Article("Generics in 5 minutes");
+a.tags = ["ts", "generics"]; // allowed: tags came from the interface
+console.log(a.publish(), a.tags);</code></pre>
+
+      <h3>The danger: no initialization check</h3>
+      <p>The class checks its own properties with <code>strictPropertyInitialization</code> (Chapter 8). It does <b>not</b> check properties that came from a merged interface. So you can lie by accident:</p>
+
+<pre data-run data-title="merge-danger.ts"><code>interface Account {
+  balance: number; // NOT optional…
+}
+class Account {
+  constructor(public owner: string) {}
+}
+
+const acc = new Account("Ravi");
+console.log("TypeScript is happy. balance is:", acc.balance); // undefined!
+try {
+  console.log(acc.balance.toFixed(2)); // compiles fine, crashes at runtime
+} catch (e) {
+  console.log("crash:", (e as Error).message);
+}</code></pre>
+
+      <div class="callout danger"><span class="callout-title">A merged interface is a promise you must keep</span>TypeScript gives no error here, and the program crashes. If you merge an interface into a class, either make its members optional (<code>?</code>), or make sure some other code really adds them (like the mixin helper below). Don't use merging just to "add a field": add the field to the class.</div>
+
+      <h3>Real uses</h3>
+      <p><b>1. Typing members that are added at runtime.</b> The classic example (from the TypeScript handbook) copies methods from helper classes onto a class, then tells TypeScript about them with an interface:</p>
+
+<pre data-run data-title="merge-apply-mixins.ts"><code>class Jumpable {
+  jump(this: { name: string }) { return `${this.name} jumps!`; }
+}
+class Duckable {
+  duck(this: { name: string }) { return `${this.name} ducks!`; }
+}
+
+class Sprite {
+  constructor(public name: string) {}
+}
+// "Sprite objects ALSO have the members of Jumpable and Duckable"
+interface Sprite extends Jumpable, Duckable {}
+
+// copy the methods at runtime (the interface above only changes types)
+function applyMixins(target: Function, sources: Function[]): void {
+  for (const source of sources) {
+    for (const key of Object.getOwnPropertyNames(source.prototype)) {
+      if (key === "constructor") continue;
+      const descriptor = Object.getOwnPropertyDescriptor(source.prototype, key);
+      if (descriptor) Object.defineProperty(target.prototype, key, descriptor);
+    }
+  }
+}
+applyMixins(Sprite, [Jumpable, Duckable]);
+
+const hero = new Sprite("Mario-like hero");
+console.log(hero.jump());
+console.log(hero.duck());</code></pre>
+
+      <p><b>2. Adding members to a class from a library</b>, with <b>module augmentation</b> (Chapter 7). For example, Express lets you add <code>user</code> to its <code>Request</code> type this way, and Vue lets plugins add <code>$router</code>. The library's code adds the value at runtime; your <code>interface</code> tells TypeScript.</p>
+
+<pre data-title="types/express.d.ts (view only)"><code>import "express";
+
+declare module "express-serve-static-core" {
+  interface Request {
+    user?: { id: string; role: "admin" | "member" }; // merged into Express's Request
+  }
+}</code></pre>
+
+      <p><b>3. Describing a class's generic shape for docs and tools.</b> Some libraries split a big class into an interface (for documentation) and the class (for code). You'll see this when you read <code>.d.ts</code> files.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>class X</code> + <code>interface X</code> = one merged instance type.</li>
+          <li>The interface adds <b>types only</b>; nothing checks that the values really exist.</li>
+          <li>Use it to describe members added at runtime (mixin helpers, library plugins), not as a shortcut.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. THIS TYPES
+           ====================================================== -->
+      <h2 id="this-types"><span class="sec-num">06</span> this Types and this is X Guards</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Inside a class, the type <code>this</code> means "<b>whatever class this object really is</b>", which may be a subclass. It is called the <b>polymorphic <code>this</code> type</b>. A method can return <code>this</code>, or use <code>this is X</code> as its return type to become a <b>type guard</b> on the object itself.</p>
+      </div>
+
+      <h3>Returning this: fluent methods that survive inheritance</h3>
+      <p>A <b>fluent</b> API lets you chain calls: <code>query.where(…).limit(…)</code>. If the parent's method says it returns the <b>parent</b> class, the chain "forgets" the subclass after the first call. Returning <code>this</code> fixes that:</p>
+
+<pre data-run data-title="polymorphic-this.ts"><code>// ---- returning the class name: the chain forgets the subclass ----
+class OldQuery {
+  protected parts: string[] = [];
+  where(cond: string): OldQuery {
+    this.parts.push(`WHERE ${cond}`);
+    return this;
+  }
+}
+class OldUserQuery extends OldQuery {
+  admins(): OldUserQuery {
+    this.parts.push("WHERE role = 'admin'");
+    return this;
+  }
+}
+new OldUserQuery().where("age &gt; 18").admins(); // ❌ where() returned OldQuery
+
+// ---- returning `this`: the chain remembers ----
+class Query {
+  protected parts: string[] = [];
+  where(cond: string): this {
+    this.parts.push(`WHERE ${cond}`);
+    return this;
+  }
+  limit(n: number): this {
+    this.parts.push(`LIMIT ${n}`);
+    return this;
+  }
+  build(): string {
+    return `SELECT * FROM t ${this.parts.join(" ")}`;
+  }
+}
+class UserQuery extends Query {
+  admins(): this {
+    return this.where("role = 'admin'");
+  }
+}
+
+const sql = new UserQuery().where("age &gt; 18").admins().limit(5).build();
+console.log(sql);</code></pre>
+
+      <p>Hover over <code>new UserQuery().where("age &gt; 18")</code> in your editor: its type is <code>UserQuery</code>, not <code>Query</code>. The <code>this</code> type is filled in at every call with the real class.</p>
+
+      <h3>this is X: a type guard method</h3>
+      <p>In Chapter 5 you wrote type guards like <code>function isUser(x): x is User</code>. A <b>method</b> can do the same for the object it belongs to, with <code>this is X</code>. After <code>if (node.isFile())</code>, TypeScript knows <code>node</code> is a <code>FileNode</code>:</p>
+
+<pre data-run data-title="this-is-guard.ts"><code>abstract class FsNode {
+  constructor(readonly name: string) {}
+  isFile(): this is FileNode {
+    return this instanceof FileNode;
+  }
+  isFolder(): this is FolderNode {
+    return this instanceof FolderNode;
+  }
+}
+
+class FileNode extends FsNode {
+  constructor(name: string, readonly size: number) { super(name); }
+}
+
+class FolderNode extends FsNode {
+  readonly children: FsNode[] = [];
+  add(...nodes: FsNode[]): this {
+    this.children.push(...nodes);
+    return this;
+  }
+}
+
+function totalSize(node: FsNode): number {
+  if (node.isFile()) return node.size;               // node: FileNode here
+  if (node.isFolder()) {
+    return node.children.reduce((sum, child) =&gt; sum + totalSize(child), 0); // FolderNode
+  }
+  return 0;
+}
+
+const root = new FolderNode("root").add(
+  new FileNode("a.txt", 120),
+  new FolderNode("img").add(new FileNode("cat.png", 3000), new FileNode("dog.png", 2500)),
+);
+console.log("total bytes:", totalSize(root));
+
+function sizeOf(node: FsNode): number {
+  return node.size; // ❌ not every FsNode has a size: narrow first
+}</code></pre>
+
+      <h3>this is { … }: guarding an optional property</h3>
+      <p>The guard doesn't have to name a class. It can describe a shape. A common case: "after this check, <code>value</code> is not <code>undefined</code>".</p>
+
+<pre data-run data-title="this-has-value.ts"><code>class Maybe&lt;T&gt; {
+  constructor(public value?: T) {}
+  hasValue(): this is { value: T } {
+    return this.value !== undefined;
+  }
+}
+
+const name = new Maybe&lt;string&gt;("asha");
+if (name.hasValue()) {
+  console.log(name.value.toUpperCase()); // value: string (not undefined)
+}
+
+const empty = new Maybe&lt;number&gt;();
+console.log(empty.hasValue() ? empty.value + 1 : "nothing inside");
+
+name.value.toUpperCase(); // ❌ outside the if, value may be undefined</code></pre>
+
+      <div class="callout warn"><span class="callout-title">A guard is only as true as its body</span>TypeScript trusts the <code>this is X</code> label and does <b>not</b> check that your <code>return</code> line really proves it. If <code>isFile()</code> returned <code>true</code> by mistake, TypeScript would happily let you read <code>size</code> from a folder. Keep guard bodies tiny and obvious (<code>instanceof</code>, <code>!== undefined</code>, a tag check).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A method returning <code>this</code> keeps the real subclass type through a chain.</li>
+          <li><code>this is X</code> turns a method into a type guard for its own object.</li>
+          <li><code>this is { value: T }</code> narrows an optional property.</li>
+          <li>Guards are trusted, not verified: keep them simple.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. AUTO-ACCESSORS
+           ====================================================== -->
+      <h2 id="auto-accessors"><span class="sec-num">07</span> The accessor Keyword</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Writing <code>accessor</code> before a field (<code>accessor score = 0</code>) makes an <b>auto-accessor</b>: the value is stored in a hidden private slot, and the class gets a <b>getter and setter</b> pair for it, written for you. From the outside it looks like a normal property. It exists mainly so that <b>decorators</b> can watch every read and write.</p>
+      </div>
+
+      <p>These two classes behave the same. The first is what you write; the second is roughly what it means:</p>
+
+<pre data-run data-title="accessor.ts"><code>class Player {
+  accessor score = 0;
+}
+
+// what `accessor` does for you, written by hand:
+class PlayerByHand {
+  #score = 0;
+  get score(): number { return this.#score; }
+  set score(value: number) { this.#score = value; }
+}
+
+const p = new Player();
+p.score += 10;
+console.log(p.score, new PlayerByHand().score);
+
+// the difference from a plain field: it lives on the prototype as get/set
+const d = Object.getOwnPropertyDescriptor(Player.prototype, "score");
+console.log("has getter:", typeof d?.get, "| has setter:", typeof d?.set);
+console.log("own keys of p:", Object.keys(p)); // [] — the value is in a private slot
+
+p.score = "lots"; // ❌ still typed: score is a number</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="A plain field is stored on the object; an accessor field is a getter and setter on the prototype in front of a private slot">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="320" height="130" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">score = 0   (plain field)</text>
+          <text class="d-mono" x="38" y="92">p.score ──► value on p</text>
+          <text class="d-muted" x="38" y="124">nobody can see reads/writes</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="30" width="340" height="130" rx="12"/></g>
+          <text class="d-strong" x="418" y="58">accessor score = 0</text>
+          <text class="d-mono" x="418" y="92">p.score ──► get / set ──► #score</text>
+          <text class="d-muted" x="418" y="124">a decorator can wrap get and set</text>
+          <text class="d-muted" x="418" y="144">(validate, clamp, re-render…)</text>
+        </svg>
+        <figcaption>An auto-accessor puts a <b>door</b> (get/set) in front of the value. Decorators can stand at that door.</figcaption>
+      </figure>
+
+      <p>On its own, <code>accessor</code> adds little. Its real job is to work with <b>accessor decorators</b> (next section), which can run code on every read and write. That is how libraries make "reactive" properties: <b>Lit</b> writes <code>@property() accessor name = ""</code> so the component re-renders when <code>name</code> changes, and <b>MobX</b> has <code>@observable accessor</code>.</p>
+
+      <div class="callout note"><span class="callout-title">Why not just a field decorator?</span>A <b>field</b> decorator can only change the <b>starting value</b>. It cannot see later writes like <code>p.score = 99</code>, because a plain field is just data on the object. An <code>accessor</code> turns the field into get/set, so a decorator can see <b>every</b> read and write.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>accessor x = 0</code> = a private slot + a generated getter and setter.</li>
+          <li>From outside it looks and type-checks like a normal property.</li>
+          <li>It exists so decorators can intercept every get and set.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. DECORATORS
+           ====================================================== -->
+      <h2 id="decorators"><span class="sec-num">08</span> Decorators (Standard, TypeScript 5+)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>decorator</b> is a function you attach to a class or a class member with <code>@name</code>. When the class is defined, JavaScript calls your function with the thing being decorated (a method, a field, the class…) and a <b>context</b> object describing it. Your function can <b>replace</b> it (for example, wrap a method with logging) or <b>record</b> information about it. Write the extra behavior once, then add it anywhere with one line.</p>
+      </div>
+
+      <p>The problem: you want to log how long some methods take. Without decorators you copy the same timing code into every method. The real work gets lost in noise:</p>
+
+<pre data-title="without-decorators.ts (view only)"><code>class ReportService {
+  build(month: string) {
+    const start = performance.now();               // noise
+    try {
+      return `report for ${month}`;                // the real work
+    } finally {
+      console.log(`build took ${performance.now() - start}ms`); // noise
+    }
+  }
+  // …and the same five lines in send(), archive(), export()…
+}</code></pre>
+
+      <p>With a decorator, the timing code lives in <b>one</b> function, and each method just says <code>@timed</code>.</p>
+
+      <h3>Your first decorator: wrapping a method</h3>
+      <p>A <b>method decorator</b> gets the original method and a context. If it returns a function, that function <b>replaces</b> the method. The types below look long, but they just say "keep the same <code>this</code>, the same arguments and the same return type":</p>
+
+<pre data-run data-title="logged-decorator.ts"><code>function logged&lt;This, Args extends unknown[], Return&gt;(
+  target: (this: This, ...args: Args) =&gt; Return,
+  context: ClassMethodDecoratorContext&lt;This, (this: This, ...args: Args) =&gt; Return&gt;,
+) {
+  const name = String(context.name);
+  // the replacement method
+  return function (this: This, ...args: Args): Return {
+    console.log(`→ ${name}(${args.join(", ")})`);
+    const result = target.call(this, ...args); // call the original
+    console.log(`← ${name} returned ${result}`);
+    return result;
+  };
+}
+
+class Calculator {
+  constructor(private precision: number) {}
+
+  @logged
+  divide(a: number, b: number): string {
+    return (a / b).toFixed(this.precision); // `this` still works
+  }
+}
+
+const calc = new Calculator(3);
+console.log("result:", calc.divide(10, 3));
+const n: number = calc.divide(1, 4); // ❌ the decorator kept the return type: string</code></pre>
+
+      <p>Click <b>⇄ JS</b> on this box. You'll see that TypeScript turns <code>@logged</code> into ordinary JavaScript that calls <code>logged(…)</code> once, while the class is being defined. No magic, just a function call at the right moment.</p>
+
+      <h3>The six kinds of decorators</h3>
+      <p>Every decorator has the same shape: <code>(value, context) =&gt; replacement or nothing</code>. What <code>value</code> is, and what you may return, depends on what you decorate:</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Decorates</th><th>value is</th><th>context type</th><th>May return</th></tr>
+        <tr><td>class</td><td>the class</td><td><code>ClassDecoratorContext</code></td><td>a new class (usually a subclass)</td></tr>
+        <tr><td>method</td><td>the method</td><td><code>ClassMethodDecoratorContext</code></td><td>a new method</td></tr>
+        <tr><td>getter / setter</td><td>the get / set function</td><td><code>ClassGetterDecoratorContext</code> / <code>ClassSetterDecoratorContext</code></td><td>a new get / set function</td></tr>
+        <tr><td>field</td><td><code>undefined</code> (there's no value yet!)</td><td><code>ClassFieldDecoratorContext</code></td><td>a function that changes the <b>starting value</b></td></tr>
+        <tr><td>accessor</td><td><code>{ get, set }</code></td><td><code>ClassAccessorDecoratorContext</code></td><td><code>{ get?, set?, init? }</code></td></tr>
+      </table></div>
+
+      <p>The <b>context</b> object tells you about the member: <code>context.kind</code> (<code>"method"</code>, <code>"field"</code>…), <code>context.name</code>, <code>context.static</code>, <code>context.private</code>, <code>context.metadata</code> and <code>context.addInitializer()</code>. You'll use all of them below.</p>
+
+      <h3>Decorator factories: decorators with settings</h3>
+      <p>To give a decorator options, write a function that <b>returns</b> a decorator. That is a <b>decorator factory</b>. Note the brackets: <code>@retry(3)</code> calls the factory, which returns the real decorator.</p>
+
+<pre data-run data-title="retry-factory.ts"><code>function retry(times: number) {
+  // the factory returns the real decorator
+  return function &lt;This, Args extends unknown[], R&gt;(
+    target: (this: This, ...args: Args) =&gt; Promise&lt;R&gt;,
+    context: ClassMethodDecoratorContext&lt;This, (this: This, ...args: Args) =&gt; Promise&lt;R&gt;&gt;,
+  ) {
+    return async function (this: This, ...args: Args): Promise&lt;R&gt; {
+      let lastError: unknown;
+      for (let attempt = 1; attempt &lt;= times; attempt++) {
+        try {
+          return await target.call(this, ...args);
+        } catch (e) {
+          lastError = e;
+          console.log(`  ${String(context.name)}: attempt ${attempt} failed (${(e as Error).message})`);
+        }
+      }
+      throw lastError;
+    };
+  };
+}
+
+class WeatherApi {
+  private calls = 0;
+
+  @retry(3)
+  async today(city: string): Promise&lt;string&gt; {
+    this.calls++;
+    if (this.calls &lt; 3) throw new Error("network timeout"); // fails twice
+    return `${city}: 31°C, sunny`;
+  }
+
+  @retry(2) version(): string { return "v1"; } // ❌ retry only fits async methods
+}
+
+console.log(await new WeatherApi().today("Pune"));</code></pre>
+
+      <p>The last decorator line is an error: <code>retry</code> says it decorates methods that return a <code>Promise</code>, and <code>version()</code> doesn't. Good decorator types turn "used it in the wrong place" into a compile error.</p>
+
+      <h3>Class decorators: registering a class</h3>
+      <p>A class decorator runs once, when the class is defined. A very common use is <b>registration</b>: adding the class to a list or map so a framework can find it later. This is a tiny version of how web frameworks connect URLs to controller classes:</p>
+
+<pre data-run data-title="class-decorator.ts"><code>interface Controller {
+  handle(): string;
+}
+
+const routes = new Map&lt;string, new () =&gt; Controller&gt;();
+
+function route(path: string) {
+  return function &lt;C extends new () =&gt; Controller&gt;(value: C, context: ClassDecoratorContext&lt;C&gt;) {
+    routes.set(path, value);
+    console.log(`registered ${String(context.name)} at ${path}`);
+  };
+}
+
+@route("/users")
+class UsersController implements Controller {
+  handle() { return "a list of users"; }
+}
+
+@route("/health")
+class HealthController implements Controller {
+  handle() { return "ok"; }
+}
+
+function dispatch(path: string): string {
+  const ControllerClass = routes.get(path);
+  return ControllerClass ? new ControllerClass().handle() : "404 not found";
+}
+
+console.log(dispatch("/users"));
+console.log(dispatch("/health"));
+console.log(dispatch("/nope"));
+
+@route("/broken") class NotAController { run() {} } // ❌ has no handle()</code></pre>
+
+      <p>Notice: "registered …" prints <b>before</b> any dispatch. Decorators run when the class is <b>defined</b>, not when you create objects.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Timeline: decorators run when the class is defined; initializers run at each new; the wrapped method runs at each call">
+          <path class="d-line d-arrow" d="M30,200 L730,200"/>
+          <text class="d-muted" x="640" y="225">time →</text>
+          <g class="c-purple"><rect class="d-tint" x="30" y="40" width="210" height="140" rx="10"/></g>
+          <text class="d-strong" x="46" y="66">1. class is defined</text>
+          <text class="d-text" x="46" y="94">decorators run ONCE</text>
+          <text class="d-muted" x="46" y="118">wrap methods,</text>
+          <text class="d-muted" x="46" y="138">register the class,</text>
+          <text class="d-muted" x="46" y="158">write metadata</text>
+          <g class="c-blue"><rect class="d-tint" x="275" y="40" width="210" height="140" rx="10"/></g>
+          <text class="d-strong" x="291" y="66">2. new Thing()</text>
+          <text class="d-text" x="291" y="94">per object:</text>
+          <text class="d-muted" x="291" y="118">addInitializer callbacks,</text>
+          <text class="d-muted" x="291" y="138">field init functions</text>
+          <text class="d-muted" x="291" y="158">(change start values)</text>
+          <g class="c-green"><rect class="d-tint" x="520" y="40" width="210" height="140" rx="10"/></g>
+          <text class="d-strong" x="536" y="66">3. thing.method()</text>
+          <text class="d-text" x="536" y="94">per call:</text>
+          <text class="d-muted" x="536" y="118">the replacement method</text>
+          <text class="d-muted" x="536" y="138">runs (log, retry, cache)</text>
+          <text class="d-muted" x="536" y="158">and calls the original</text>
+        </svg>
+        <figcaption>Three moments. Most confusion about decorators is about <b>when</b> code runs. Decorator bodies run at moment 1; what they <b>return</b> runs at moments 2 and 3.</figcaption>
+      </figure>
+
+      <h3>Field decorators and metadata</h3>
+      <p>A <b>field</b> decorator gets <code>undefined</code> as its value (the object doesn't exist yet). It can't wrap anything, but it can <b>record</b> facts about the field in <code>context.metadata</code>. Every decorator on a class shares one metadata object, and after the class is defined it is available as <code>MyClass[Symbol.metadata]</code>. This is how a validation library can know "this field is required":</p>
+
+<pre data-run data-title="field-metadata.ts"><code>// Symbol.metadata is new; some runtimes don't have it yet, so add it once:
+(Symbol as { metadata?: symbol }).metadata ??= Symbol("Symbol.metadata");
+
+type Rules = Record&lt;string | symbol, string[]&gt;;
+
+function addRule(context: ClassFieldDecoratorContext, rule: string): void {
+  const rules = (context.metadata.rules ??= {}) as Rules;
+  (rules[context.name] ??= []).push(rule);
+}
+
+function required(_value: undefined, context: ClassFieldDecoratorContext): void {
+  addRule(context, "required");
+}
+function minLength(n: number) {
+  return (_value: undefined, context: ClassFieldDecoratorContext&lt;unknown, string&gt;): void =&gt;
+    addRule(context, `minLength:${n}`);
+}
+
+class SignupForm {
+  @required @minLength(3) username = "";
+  @required email = "";
+  nickname = ""; // no rules
+}
+
+function validate(form: object): string[] {
+  const rules = (form.constructor[Symbol.metadata]?.rules ?? {}) as Rules;
+  const values = form as Record&lt;string, unknown&gt;;
+  const problems: string[] = [];
+  for (const [field, fieldRules] of Object.entries(rules)) {
+    const value = String(values[field] ?? "");
+    for (const rule of fieldRules) {
+      if (rule === "required" &amp;&amp; value === "") problems.push(`${field} is required`);
+      const [kind, arg] = rule.split(":");
+      if (kind === "minLength" &amp;&amp; value.length &lt; Number(arg)) problems.push(`${field} needs ${arg}+ letters`);
+    }
+  }
+  return problems;
+}
+
+const form = new SignupForm();
+form.username = "al";
+console.log(validate(form));
+form.username = "alia";
+form.email = "alia@example.com";
+console.log(validate(form));
+console.log(SignupForm[Symbol.metadata]);
+
+class Price {
+  @minLength(2) amount = 0; // ❌ minLength only fits string fields
+}</code></pre>
+
+      <h3>context.addInitializer: run code for every new object</h3>
+      <p>Sometimes the decorator needs the <b>object</b>, which doesn't exist at moment 1. <code>context.addInitializer(fn)</code> says "run <code>fn</code> for each new object, with <code>this</code> = that object". The classic use is <code>@bound</code>: fix <code>this</code> so a method still works when you pass it around as a callback (the old <code>this</code> problem from the OOP docs):</p>
+
+<pre data-run data-title="bound-decorator.ts"><code>function bound&lt;This extends object, T extends (this: This, ...args: any[]) =&gt; any&gt;(
+  method: T,
+  context: ClassMethodDecoratorContext&lt;This, T&gt;,
+) {
+  context.addInitializer(function () {
+    // `this` is the new object: give it its own bound copy of the method
+    Object.defineProperty(this, context.name, {
+      value: method.bind(this),
+      writable: true,
+      configurable: true,
+    });
+  });
+}
+
+class Counter {
+  count = 0;
+  @bound increment() { return ++this.count; }
+  plain() { return ++this.count; }
+}
+
+const c = new Counter();
+const inc = c.increment; // taken off the object, like a click handler
+inc();
+inc();
+console.log("bound works:", c.count);
+
+const loose = c.plain;
+try {
+  loose();
+} catch (e) {
+  console.log("plain method fails:", (e as Error).message);
+}</code></pre>
+
+      <h3>Accessor decorators</h3>
+      <p>Now the <code>accessor</code> keyword from section 7 pays off. An accessor decorator receives the generated <code>{ get, set }</code> and can return new ones. Here <code>@clamp(0, 100)</code> keeps a value inside a range on <b>every</b> write:</p>
+
+<pre data-run data-title="accessor-decorator.ts"><code>function clamp(min: number, max: number) {
+  const fit = (n: number) =&gt; Math.min(max, Math.max(min, n));
+  return function &lt;This&gt;(
+    target: ClassAccessorDecoratorTarget&lt;This, number&gt;,
+    _context: ClassAccessorDecoratorContext&lt;This, number&gt;,
+  ): ClassAccessorDecoratorResult&lt;This, number&gt; {
+    return {
+      set(value) {
+        target.set.call(this, fit(value)); // store the clamped value
+      },
+      init(value) {
+        return fit(value);                 // clamp the starting value too
+      },
+    };
+  };
+}
+
+class Speaker {
+  @clamp(0, 100) accessor volume = 150;
+  @clamp(-10, 10) accessor balance = 0;
+}
+
+const s = new Speaker();
+console.log("start:", s.volume);
+s.volume = -20;
+console.log("after -20:", s.volume);
+s.balance = 7;
+console.log("balance:", s.balance);</code></pre>
+
+      <h3>Several decorators: the order</h3>
+      <p>With <code>@a @b method()</code>, the decorator <b>expressions</b> are evaluated top to bottom (so factories run <code>a</code> then <code>b</code>), but they are <b>applied</b> bottom to top, from the closest one outward, like wrapping paper. The decorator nearest the method wraps it first:</p>
+
+<pre data-run data-title="decorator-order.ts"><code>function tag(label: string) {
+  console.log(`evaluate @tag("${label}")`);
+  return function (_target: unknown, context: ClassMethodDecoratorContext): void {
+    console.log(`apply    @tag("${label}") to ${String(context.name)}`);
+  };
+}
+
+class Demo {
+  @tag("outer")
+  @tag("inner")
+  run() {}
+}
+console.log("class defined; no object created yet:", typeof Demo);</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Don't hide business rules in decorators</span>Decorators are great for <b>cross-cutting</b> work: logging, timing, caching, retries, auth checks, route and validation metadata. They are a bad home for <b>core business logic</b> ("a gold customer gets 10% off"): a reader of the method can't see it happen, and tests must know about the hidden wrapper. If the extra behavior is the main point of the method, write it in the method.</div>
+
+      <div class="callout note"><span class="callout-title">Running decorators</span>No browser or Node version runs decorator syntax natively yet (2026), so TypeScript always turns them into plain functions (see <b>⇄ JS</b>). That's why decorators work everywhere TypeScript builds your code, but <b>not</b> with Node's built-in type stripping (<code>node file.ts</code>): decorators are not "just types" to delete. Use <code>tsc</code> or <code>tsx</code> for code with decorators.</div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Decorators</td><td>The same extra behavior repeats on many methods: logging, caching, validation, auth checks, route metadata</td><td>Write it once, apply it with one line</td><td>Core business logic: it becomes hidden "magic"</td><td>NestJS <code>@Controller</code>, Angular <code>@Component</code>, TypeORM <code>@Entity</code>, Lit <code>@property</code></td></tr>
+        <tr><td><code>accessor</code> + decorator</td><td>Every write to a property must be checked or observed</td><td>A field decorator can't see later writes</td><td>A normal setter in the class is clearer</td><td>Lit, MobX</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A decorator is <code>(value, context) =&gt; replacement | void</code>, called once when the class is defined.</li>
+          <li>Factories (<code>@retry(3)</code>) are functions that return decorators.</li>
+          <li><code>context.metadata</code> + <code>Class[Symbol.metadata]</code> share facts; <code>addInitializer</code> runs per object.</li>
+          <li>Type your decorators so using them in the wrong place is a compile error.</li>
+          <li>Use them for cross-cutting concerns, not for business rules.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. LEGACY DECORATORS
+           ====================================================== -->
+      <h2 id="decorators-legacy"><span class="sec-num">09</span> Old experimentalDecorators vs New Decorators</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>TypeScript had decorators <b>years before</b> JavaScript did. That early version is turned on with the compiler flag <code>"experimentalDecorators": true</code>. We call it <b>legacy</b> or <b>experimental</b> decorators. In 2023, TypeScript 5.0 added the <b>standard</b> decorators from section 8, which follow the official JavaScript proposal. The two look the same (<code>@name</code>) but they are <b>different systems</b> with different function signatures.</p>
+      </div>
+
+      <p>You'll meet the old style all the time, because big frameworks were built on it: <b>NestJS</b>, <b>TypeORM</b>, <b>class-validator</b>, <b>InversifyJS</b> and many Angular setups turn on <code>experimentalDecorators</code>. Here is the old style. This box turns the flag on for itself:</p>
+
+<pre data-run data-ts='{"experimentalDecorators": true}' data-title="legacy-decorators.ts"><code>// LEGACY style: (target, key, descriptor) instead of (value, context)
+function Log(target: object, key: string, descriptor: PropertyDescriptor): void {
+  const original = descriptor.value as (...args: unknown[]) =&gt; unknown;
+  descriptor.value = function (this: unknown, ...args: unknown[]) {
+    console.log(`[legacy] ${key}(${args.join(", ")})`);
+    return original.apply(this, args);
+  };
+}
+
+// a PARAMETER decorator: the new standard has no such thing
+function Inject(token: string) {
+  return function (target: object, key: string | symbol | undefined, index: number): void {
+    console.log(`param #${index} of ${(target as Function).name} wants "${token}"`);
+  };
+}
+
+// a property decorator gets no value and can return nothing
+function Column(target: object, key: string): void {
+  console.log(`column found: ${key}`);
+}
+
+interface Db { query(sql: string): string }
+
+class UserService {
+  @Column email = "";
+
+  constructor(@Inject("DB") private db: Db) {}
+
+  @Log
+  find(id: number): string {
+    return this.db.query(`SELECT * FROM users WHERE id = ${id}`);
+  }
+}
+
+const service = new UserService({ query: (sql) =&gt; `rows for: ${sql}` });
+console.log(service.find(7));</code></pre>
+
+      <p>Without the flag, the parameter decorator is not allowed at all, because standard decorators can't go on parameters:</p>
+
+<pre data-run data-title="no-param-decorators.ts"><code>function Inject(token: string) {
+  return (..._args: unknown[]) =&gt; console.log(`inject ${token}`);
+}
+
+class Service {
+  constructor(@Inject("DB") private db: unknown) {} // ❌ not valid with standard decorators
+}
+console.log(typeof Service);</code></pre>
+
+      <h3>Why frameworks still use the old ones</h3>
+      <p>Look at a typical NestJS controller. Two things in it are impossible with standard decorators today:</p>
+
+<pre data-title="users.controller.ts (NestJS, view only)"><code>@Controller("users")
+export class UsersController {
+  // 1. Nest reads the TYPE UsersService at runtime to know what to inject
+  constructor(private readonly users: UsersService) {}
+
+  @Get(":id")
+  // 2. a decorator on a PARAMETER
+  findOne(@Param("id") id: string) {
+    return this.users.findOne(id);
+  }
+}</code></pre>
+
+      <ol>
+        <li><b>Parameter decorators</b> (<code>@Param</code>, <code>@Inject</code>, <code>@Body</code>) exist only in the legacy system. A proposal to add them to JavaScript exists but isn't finished.</li>
+        <li><b><code>emitDecoratorMetadata</code></b>: with this legacy-only flag (and the <code>reflect-metadata</code> package), TypeScript writes the <b>types of constructor parameters</b> into the JavaScript output. That's how Nest knows "this constructor wants a <code>UsersService</code>" even though types are normally erased. Standard decorators don't emit types.</li>
+      </ol>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Legacy (<code>experimentalDecorators</code>)</th><th>Standard (TypeScript 5.0+)</th></tr>
+        <tr><td>Turn on</td><td><code>"experimentalDecorators": true</code></td><td>Nothing: on by default</td></tr>
+        <tr><td>Method signature</td><td><code>(target, key, descriptor)</code></td><td><code>(value, context)</code></td></tr>
+        <tr><td>Parameter decorators</td><td>✔ yes</td><td>✘ no</td></tr>
+        <tr><td>Type metadata</td><td><code>emitDecoratorMetadata</code> + <code>reflect-metadata</code></td><td>no types; your own data in <code>context.metadata</code></td></tr>
+        <tr><td><code>accessor</code> decorators, <code>addInitializer</code></td><td>✘ no</td><td>✔ yes</td></tr>
+        <tr><td>Type safety of the decorator</td><td>weak (lots of <code>any</code>)</td><td>strong (typed contexts)</td></tr>
+        <tr><td>Future</td><td>kept for old code, not part of JavaScript</td><td>the JavaScript standard</td></tr>
+        <tr><td>Used by</td><td>NestJS, TypeORM, class-validator, InversifyJS, tsyringe</td><td>Lit 3, MobX 6+, new libraries</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Pick one per project</span>The flag switches <b>all</b> decorators in the project. With it on, every <code>@x</code> is legacy; with it off, every <code>@x</code> is standard. You can't mix them. The rule is simple: <b>follow your framework</b>. Using NestJS or TypeORM? Turn on <code>experimentalDecorators</code> (and <code>emitDecoratorMetadata</code>) as their docs say. Writing new code with no such framework? Use the standard ones.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Two decorator systems share the <code>@</code> syntax: legacy (flag on) and standard (default).</li>
+          <li>Legacy has parameter decorators and type metadata, which DI frameworks need.</li>
+          <li>Standard is the JavaScript future, with better types and <code>accessor</code> support.</li>
+          <li>Your framework decides; you can't mix them in one project.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. USING AND SYMBOL.DISPOSE
+           ====================================================== -->
+      <h2 id="using-dispose"><span class="sec-num">10</span> using and Symbol.dispose</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Some objects hold a <b>resource</b> that must be given back: an open file, a database connection, a lock, a timer. <code>using</code> is like <code>const</code>, but when the block <code>{ … }</code> ends, JavaScript <b>automatically</b> calls the object's <code>[Symbol.dispose]()</code> method, even if an error was thrown. An object with that method is called <b>Disposable</b>. You can't forget to clean up any more.</p>
+      </div>
+
+      <p>Think of a library book. <code>using</code> is a library that takes the book back from your bag <b>automatically</b> when you leave the building, even if you leave in a hurry (an error). You never get a late fine.</p>
+
+      <h3>The problem: forgetting to clean up</h3>
+      <p>Before <code>using</code>, you needed <code>try … finally</code> for every resource. With two or three resources it gets deep, and one early <code>return</code> or forgotten <code>finally</code> leaks a connection:</p>
+
+<pre data-title="before-using.ts (view only)"><code>const db = await openConnection();
+try {
+  const lock = await acquireLock("orders");
+  try {
+    await db.query("UPDATE orders …");
+  } finally {
+    lock.release();          // must not forget
+  }
+} finally {
+  await db.close();          // must not forget either
+}</code></pre>
+
+      <h3>Disposable objects and using</h3>
+      <p>Give the class a method named with the built-in symbol <code>Symbol.dispose</code>, and say <code>implements Disposable</code> so TypeScript checks it. Then create it with <code>using</code>:</p>
+
+<pre data-run data-title="using-basic.ts"><code>class TempFile implements Disposable {
+  constructor(readonly path: string) {
+    console.log(`open  ${path}`);
+  }
+  write(text: string): void {
+    console.log(`write "${text}" → ${this.path}`);
+  }
+  [Symbol.dispose](): void {
+    console.log(`close ${this.path}`);
+  }
+}
+
+function work(): void {
+  using a = new TempFile("a.txt");
+  using b = new TempFile("b.txt");
+  a.write("hello");
+  b.write("world");
+  throw new Error("something broke"); // cleanup still happens!
+}
+
+try {
+  work();
+} catch (e) {
+  console.log("caught:", (e as Error).message);
+}
+
+function mistake() {
+  using wrong = { path: "x.txt" }; // ❌ no [Symbol.dispose]() method
+}</code></pre>
+
+      <p>Read the output carefully: <code>b</code> closes <b>before</b> <code>a</code>, and both close <b>before</b> the error is caught. Resources are released in <b>reverse order</b>, like a stack of plates: the last one you put on comes off first. That's important, because <code>b</code> may depend on <code>a</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="using a then using b; at the end of the block b is disposed first, then a">
+          <g class="c-blue"><rect class="d-tint" x="30" y="20" width="300" height="190" rx="12"/></g>
+          <text class="d-strong" x="48" y="48">function work() {</text>
+          <text class="d-mono" x="64" y="80">using a = …   ① open a</text>
+          <text class="d-mono" x="64" y="106">using b = …   ② open b</text>
+          <text class="d-mono" x="64" y="132">… work …</text>
+          <text class="d-mono" x="64" y="158">throw / return / end</text>
+          <text class="d-strong" x="48" y="190">}</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="40" width="300" height="60" rx="10"/></g>
+          <text class="d-strong" x="448" y="76">③ b[Symbol.dispose]()</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="120" width="300" height="60" rx="10"/></g>
+          <text class="d-strong" x="448" y="156">④ a[Symbol.dispose]()</text>
+          <path class="d-line d-arrow" d="M330,170 L426,72"/>
+          <path class="d-line d-arrow" d="M590,100 L590,116"/>
+          <text class="d-muted" x="340" y="214">last opened = first closed (a stack)</text>
+        </svg>
+        <figcaption>When the block ends for <b>any</b> reason, the resources are disposed from the bottom up. Then the error (if any) continues.</figcaption>
+      </figure>
+
+      <h3>await using: async cleanup</h3>
+      <p>Closing a database connection or committing a transaction is <b>async</b>. For that, implement <code>[Symbol.asyncDispose]()</code> (returning a Promise) and use <code>await using</code>. The block waits for the cleanup to finish. Here is a transaction that <b>rolls back by itself</b> unless you commit:</p>
+
+<pre data-run data-title="await-using.ts"><code>const sleep = (ms: number) =&gt; new Promise((r) =&gt; setTimeout(r, ms));
+
+class Transaction implements AsyncDisposable {
+  #done = false;
+
+  private constructor(readonly name: string) {}
+
+  static async begin(name: string): Promise&lt;Transaction&gt; {
+    await sleep(10);
+    console.log(`BEGIN ${name}`);
+    return new Transaction(name);
+  }
+  async commit(): Promise&lt;void&gt; {
+    await sleep(10);
+    this.#done = true;
+    console.log(`COMMIT ${this.name}`);
+  }
+  async [Symbol.asyncDispose](): Promise&lt;void&gt; {
+    if (!this.#done) {
+      await sleep(10);
+      console.log(`ROLLBACK ${this.name} (not committed)`);
+    }
+  }
+}
+
+async function transfer(amount: number): Promise&lt;void&gt; {
+  await using tx = await Transaction.begin(`transfer ₹${amount}`);
+  if (amount &gt; 1000) throw new Error("limit exceeded");
+  await tx.commit();
+}
+
+await transfer(500);
+try {
+  await transfer(5000);
+} catch (e) {
+  console.log("error:", (e as Error).message);
+}</code></pre>
+
+      <h3>DisposableStack: many resources, or plain functions</h3>
+      <p>What if the cleanup is a plain function (like <code>clearInterval</code>), or the number of resources is only known at runtime? A <code>DisposableStack</code> collects cleanups and runs them all, in reverse, when <b>it</b> is disposed. <code>defer(fn)</code> adds a function; <code>use(obj)</code> adds a Disposable:</p>
+
+<pre data-run data-title="disposable-stack.ts"><code>class Connection implements Disposable {
+  constructor(readonly id: number) { console.log(`connect #${id}`); }
+  [Symbol.dispose]() { console.log(`disconnect #${this.id}`); }
+}
+
+function startWorkers(count: number): DisposableStack {
+  const stack = new DisposableStack();
+  for (let i = 1; i &lt;= count; i++) {
+    stack.use(new Connection(i));
+  }
+  const timer = setInterval(() =&gt; {}, 1000);
+  stack.defer(() =&gt; {
+    clearInterval(timer);
+    console.log("timer cleared");
+  });
+  return stack; // the caller now owns ALL these resources
+}
+
+{
+  using workers = startWorkers(3);
+  console.log("working… disposed yet?", workers.disposed);
+} // ← everything is released here, last-in first-out
+console.log("done");</code></pre>
+
+      <div class="callout note"><span class="callout-title">What you need to use it</span><b>TypeScript:</b> 5.2 or newer, with <code>"lib"</code> including <code>"esnext"</code> (or <code>"esnext.disposable"</code>). With a <code>target</code> below <code>esnext</code>, TypeScript rewrites <code>using</code> into <code>try/finally</code> code for you (click <b>⇄ JS</b>). <b>Runtime:</b> <code>Symbol.dispose</code>, <code>Symbol.asyncDispose</code> and <code>DisposableStack</code> must exist: Node 24+, Chrome 134+, Firefox 141+. Older runtimes need a polyfill (for example from core-js). If a box above says <i>Symbol.dispose is not defined</i>, your browser is too old to run it, but the type-checking still works.</div>
+
+      <div class="callout tip"><span class="callout-title">Errors during cleanup</span>If the block throws <b>and</b> a dispose method also throws, nothing is lost: JavaScript throws a <code>SuppressedError</code> whose <code>.error</code> is the cleanup error and <code>.suppressed</code> is the original one.</div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>using</code> / Disposable</td><td>Something must always be closed or released: DB connection, file handle, lock, timer, temp folder</td><td>Cleanup runs even when errors happen; no forgotten <code>finally</code></td><td>The object holds nothing to release</td><td>DB transactions, test fixtures, file APIs, locks</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>using x = …</code> calls <code>x[Symbol.dispose]()</code> when the block ends, error or not.</li>
+          <li><code>await using</code> + <code>[Symbol.asyncDispose]()</code> for async cleanup.</li>
+          <li>Disposal runs in reverse order of creation.</li>
+          <li><code>DisposableStack</code> groups many cleanups (<code>use</code>, <code>defer</code>) into one.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. VALUE OBJECTS
+           ====================================================== -->
+      <h2 id="value-objects"><span class="sec-num">11</span> Value Objects and Equality</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>value object</b> is a small object that is defined only by its <b>values</b>, not by "which one" it is. Two ₹100 notes are the same to you: you don't care which note you hold. <code>Money</code>, <code>Email</code>, <code>DateRange</code>, <code>Colour</code> are value objects. They are <b>immutable</b> (they never change; you make a new one instead) and they <b>check their own rules</b> when created.</p>
+      </div>
+
+      <p>The opposite is an <b>entity</b>: something with an identity that lasts while its data changes. A <code>User</code> who changes her name is still the same user (same <code>id</code>). A <code>Money</code> that "changes" from ₹100 to ₹120 is simply a <b>different</b> amount.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Two different objects with the same values: === is false, equals is true">
+          <g class="c-blue"><rect class="d-tint" x="40" y="30" width="230" height="90" rx="10"/></g>
+          <text class="d-strong" x="56" y="58">object at address #1</text>
+          <text class="d-mono" x="56" y="90">Money(10000, "INR")</text>
+          <g class="c-blue"><rect class="d-tint" x="490" y="30" width="230" height="90" rx="10"/></g>
+          <text class="d-strong" x="506" y="58">object at address #2</text>
+          <text class="d-mono" x="506" y="90">Money(10000, "INR")</text>
+          <g class="c-red"><rect class="d-tint" x="230" y="150" width="300" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="172">a === b   → false (different objects)</text>
+          <g class="c-green"><rect class="d-tint" x="230" y="194" width="300" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="216">a.equals(b) → true (same value)</text>
+          <path class="d-line d-dash" d="M155,120 L300,150"/>
+          <path class="d-line d-dash" d="M605,120 L460,150"/>
+        </svg>
+        <figcaption><code>===</code> on objects asks "is it the <b>same object</b>?" A value object needs its own <code>equals()</code> that asks "is it the <b>same value</b>?"</figcaption>
+      </figure>
+
+      <h3>A real Money class</h3>
+      <p>All the ideas of this chapter meet here: private constructor, static factories, <code>readonly</code>, methods that return <b>new</b> objects, and <code>equals</code>:</p>
+
+<pre data-run data-title="money-value-object.ts"><code>type Currency = "INR" | "USD" | "EUR";
+
+class Money {
+  private constructor(
+    readonly cents: number,
+    readonly currency: Currency,
+  ) {
+    Object.freeze(this); // also immutable at runtime
+  }
+
+  static of(amount: number, currency: Currency): Money {
+    const cents = Math.round(amount * 100);
+    if (!Number.isFinite(cents)) throw new Error(`bad amount: ${amount}`);
+    return new Money(cents, currency);
+  }
+
+  add(other: Money): Money {
+    this.assertSameCurrency(other);
+    return new Money(this.cents + other.cents, this.currency); // a NEW object
+  }
+  times(factor: number): Money {
+    return new Money(Math.round(this.cents * factor), this.currency);
+  }
+  equals(other: Money): boolean {
+    return this.cents === other.cents &amp;&amp; this.currency === other.currency;
+  }
+  isMoreThan(other: Money): boolean {
+    this.assertSameCurrency(other);
+    return this.cents &gt; other.cents;
+  }
+  toString(): string {
+    return `${(this.cents / 100).toFixed(2)} ${this.currency}`;
+  }
+  private assertSameCurrency(other: Money): void {
+    if (other.currency !== this.currency) {
+      throw new Error(`can't mix ${this.currency} and ${other.currency}`);
+    }
+  }
+}
+
+const price = Money.of(499.99, "INR");
+const delivery = Money.of(40, "INR");
+const total = price.add(delivery);
+
+console.log(total.toString(), "| price unchanged:", price.toString());
+console.log("0.1 + 0.2 =", Money.of(0.1, "INR").add(Money.of(0.2, "INR")).toString()); // no float bug
+console.log("3 × price:", price.times(3).toString(), "| more than total?", price.isMoreThan(total));
+console.log("=== :", Money.of(5, "INR") === Money.of(5, "INR"));
+console.log("equals:", Money.of(5, "INR").equals(Money.of(5, "INR")));
+try {
+  total.add(Money.of(10, "USD"));
+} catch (e) {
+  console.log((e as Error).message);
+}
+
+Money.of(5, "GBP");            // ❌ not a known currency
+total.cents = 0;               // ❌ readonly: make a new Money instead</code></pre>
+
+      <p>Storing money in whole <b>cents</b> (paise) avoids the famous <code>0.1 + 0.2 = 0.30000000000000004</code> problem. That rule now lives in one place, and nobody can make a broken <code>Money</code>. (The last line would also fail at runtime, because <code>Object.freeze</code> plus the module's strict mode makes writing to a frozen object throw.)</p>
+
+      <h3>Stopping "primitive obsession"</h3>
+      <p><b>Primitive obsession</b> means using plain <code>string</code> and <code>number</code> for everything. Then <code>sendInvoice(amount, email)</code> with the arguments swapped compiles fine. A value object class with a <b>private</b> member can't be faked by a plain string or object, so TypeScript catches these mix-ups:</p>
+
+<pre data-run data-title="email-value-object.ts"><code>class Email {
+  private constructor(private readonly value: string) {}
+
+  static parse(text: string): Email {
+    const clean = text.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(clean)) {
+      throw new Error(`not an email: "${text}"`);
+    }
+    return new Email(clean);
+  }
+  get domain(): string {
+    return this.value.split("@")[1];
+  }
+  equals(other: Email): boolean {
+    return this.value === other.value;
+  }
+  toString(): string {
+    return this.value;
+  }
+}
+
+function sendInvoice(to: Email, amountInCents: number): void {
+  console.log(`invoice of ₹${amountInCents / 100} sent to ${to} (domain ${to.domain})`);
+}
+
+const asha = Email.parse("  Asha@Example.COM ");
+sendInvoice(asha, 49900);
+console.log(asha.equals(Email.parse("asha@example.com")));
+
+try {
+  Email.parse("asha.example.com");
+} catch (e) {
+  console.log((e as Error).message);
+}
+
+sendInvoice("asha@example.com", 49900); // ❌ a string is not a checked Email
+sendInvoice(49900, asha);               // ❌ arguments swapped</code></pre>
+
+      <h3>Immutable updates with with…() methods</h3>
+      <p>Because a value object never changes, you "change" it by making a copy with one value different. Name those methods <code>with…()</code>, like the newer JavaScript array methods <code>arr.with(i, v)</code> and <code>toSorted()</code>:</p>
+
+<pre data-run data-title="date-range.ts"><code>class DateRange {
+  private constructor(readonly start: Date, readonly end: Date) {}
+
+  static of(start: string, end: string): DateRange {
+    const s = new Date(start);
+    const e = new Date(end);
+    if (e &lt; s) throw new Error("end is before start");
+    return new DateRange(s, e);
+  }
+  withEnd(end: string): DateRange {
+    return DateRange.of(this.start.toISOString(), end); // re-uses the checks
+  }
+  get days(): number {
+    return Math.round((this.end.getTime() - this.start.getTime()) / 86_400_000);
+  }
+  overlaps(other: DateRange): boolean {
+    return this.start &lt;= other.end &amp;&amp; other.start &lt;= this.end;
+  }
+  equals(other: DateRange): boolean {
+    return this.start.getTime() === other.start.getTime() &amp;&amp; this.end.getTime() === other.end.getTime();
+  }
+}
+
+const trip = DateRange.of("2026-03-01", "2026-03-05");
+const longer = trip.withEnd("2026-03-10");
+console.log(trip.days, longer.days);              // trip itself didn't change
+console.log(trip.overlaps(DateRange.of("2026-03-04", "2026-03-06")));
+console.log(trip.equals(DateRange.of("2026-03-01", "2026-03-05")));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">readonly is shallow</span><code>readonly start: Date</code> stops <code>range.start = other</code>, but <code>range.start.setFullYear(1999)</code> still changes the <code>Date</code> inside. For real immutability, store safe values (numbers, strings, other value objects), or copy mutable things like <code>Date</code> when you take them in and give them out.</div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Value object</td><td>A concept is defined by its value, not by identity (<code>Money</code>, <code>Email</code>, <code>DateRange</code>)</td><td>Validation lives in one place; stops primitive obsession and mix-ups</td><td>The value has no rules at all: a plain <code>string</code> is fine</td><td>Domain-driven code, money handling, the <code>Temporal</code> date API</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A value object = small, immutable, checks itself on creation, compared by value.</li>
+          <li><code>===</code> compares object identity; write <code>equals()</code> for value equality.</li>
+          <li>"Change" = return a new object (<code>add</code>, <code>withEnd</code>).</li>
+          <li>A class with a private member can't be faked by a plain value, so swapped arguments become compile errors.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. SERIALIZATION
+           ====================================================== -->
+      <h2 id="serialization"><span class="sec-num">12</span> Serializing Classes: toJSON and fromJSON</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Serializing</b> means turning an object into text (usually JSON) so you can send it over the network or save it. <b>Deserializing</b> is the way back. JSON only knows plain data: strings, numbers, booleans, <code>null</code>, arrays and plain objects. It has <b>no idea</b> about classes, methods, <code>Date</code>, <code>Map</code>, <code>Set</code> or private fields.</p>
+      </div>
+
+      <h3>What goes wrong</h3>
+
+<pre data-run data-title="json-loses-classes.ts"><code>class User {
+  #password = "secret";        // private field
+  tags = new Set(["new"]);
+  constructor(public name: string, public joined: Date) {}
+  greet(): string { return `Hi, I'm ${this.name}`; }
+  get initials(): string { return this.name.slice(0, 1); }
+}
+
+const u = new User("Asha", new Date("2026-01-15"));
+const text = JSON.stringify(u);
+console.log(text); // methods, getter, #password gone; Set → {}; Date → string
+
+const back = JSON.parse(text) as User; // a LIE: this is a plain object
+console.log(back instanceof User, typeof back.joined);
+try {
+  console.log(back.greet());
+} catch (e) {
+  console.log("crash:", (e as Error).message);
+}</code></pre>
+
+      <p>Two lessons. First, <code>JSON.stringify</code> keeps only <b>own, enumerable</b> data: no methods, no getters, no <code>#private</code> fields, and a <code>Set</code> becomes <code>{}</code>. Second, <code>JSON.parse</code> <b>never</b> gives you a class instance, and <code>as User</code> only silences TypeScript. The crash happens anyway.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="toJSON turns a class instance into plain data; JSON text travels; fromJSON checks and rebuilds a real instance">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="160" height="90" rx="10"/></g>
+          <text class="d-strong d-center" x="100" y="94">User instance</text>
+          <text class="d-muted d-center" x="100" y="118">methods, Date</text>
+          <g class="c-yellow"><rect class="d-tint" x="300" y="60" width="160" height="90" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="94">JSON text</text>
+          <text class="d-muted d-center" x="380" y="118">only plain data</text>
+          <g class="c-green"><rect class="d-tint" x="580" y="60" width="160" height="90" rx="10"/></g>
+          <text class="d-strong d-center" x="660" y="94">User instance</text>
+          <text class="d-muted d-center" x="660" y="118">rebuilt + checked</text>
+          <path class="d-line d-arrow" d="M180,105 L296,105"/>
+          <path class="d-line d-arrow" d="M460,105 L576,105"/>
+          <text class="d-mono d-center" x="238" y="90">toJSON()</text>
+          <text class="d-muted d-center" x="238" y="135">stringify</text>
+          <text class="d-mono d-center" x="518" y="90">fromJSON()</text>
+          <text class="d-muted d-center" x="518" y="135">parse + check</text>
+          <text class="d-muted d-center" x="380" y="190">network · localStorage · file · database</text>
+        </svg>
+        <figcaption>You control both doors: <code>toJSON()</code> decides what leaves, <code>fromJSON()</code> checks what comes in and builds a <b>real</b> instance.</figcaption>
+      </figure>
+
+      <h3>The fix: toJSON out, fromJSON in</h3>
+      <p><code>JSON.stringify</code> looks for a method called <code>toJSON()</code> and uses what it returns. That's where you choose the shape. For the way back, write a <b>static factory</b> that takes <code>unknown</code> (because data from outside can be anything, Chapter 2), checks it, and calls the constructor:</p>
+
+<pre data-run data-title="to-from-json.ts"><code>class User {
+  #password: string;
+  constructor(
+    public name: string,
+    public joined: Date,
+    public tags: Set&lt;string&gt;,
+    password: string,
+  ) {
+    this.#password = password;
+  }
+  greet(): string {
+    return `Hi, I'm ${this.name} (since ${this.joined.getFullYear()})`;
+  }
+  checkPassword(attempt: string): boolean {
+    return attempt === this.#password;
+  }
+
+  // OUT: choose exactly what is saved (never the password!)
+  toJSON() {
+    return {
+      name: this.name,
+      joined: this.joined.toISOString(), // Date → string, on purpose
+      tags: [...this.tags],              // Set → array
+    };
+  }
+
+  // IN: check unknown data, then build a REAL User
+  static fromJSON(data: unknown): User {
+    if (typeof data !== "object" || data === null) throw new Error("not an object");
+    const d = data as Record&lt;string, unknown&gt;;
+    if (typeof d.name !== "string") throw new Error("name must be a string");
+    if (typeof d.joined !== "string" || isNaN(Date.parse(d.joined))) throw new Error("bad joined date");
+    if (!Array.isArray(d.tags) || !d.tags.every((t) =&gt; typeof t === "string")) throw new Error("bad tags");
+    return new User(d.name, new Date(d.joined), new Set(d.tags), "");
+  }
+}
+
+// the JSON shape, taken from toJSON so the two never drift apart
+type UserJSON = ReturnType&lt;User["toJSON"]&gt;;
+
+const original = new User("Asha", new Date("2026-01-15"), new Set(["admin"]), "hunter2");
+const text = JSON.stringify(original);
+console.log(text);
+
+const copy = User.fromJSON(JSON.parse(text));
+console.log(copy instanceof User, copy.greet(), copy.tags.has("admin"));
+
+const shape: UserJSON = { name: "Ravi", joined: "2026-02-01T00:00:00.000Z", tags: [] };
+console.log(User.fromJSON(shape).greet());
+
+try {
+  User.fromJSON(JSON.parse('{"name": 42}'));
+} catch (e) {
+  console.log("rejected:", (e as Error).message);
+}
+
+const fake: UserJSON = { name: "Meera", joined: new Date(), tags: [] }; // ❌ joined must be a string</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Don't write the checks by hand forever</span>The checks in <code>fromJSON</code> are long and easy to get wrong. In real projects, a validation library like <b>Zod</b> checks the shape and gives you the type for free; <code>fromJSON</code> then becomes "parse with the schema, then call the constructor". Chapter 15 shows how. For nested classes, each class gets its own <code>fromJSON</code>, and the parent calls the children's.</div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>toJSON</code> / <code>fromJSON</code></td><td>Class instances travel over the network or into storage</td><td>Controls what is saved (no secrets!) and rebuilds real, checked instances</td><td>You only ever have plain data: use plain types, no class needed</td><td>API mapping, <code>localStorage</code>, caches, message queues</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>JSON keeps only plain own data. Methods, getters, <code>#private</code>, <code>Set</code>, <code>Map</code> and <code>Date</code> don't survive as they are.</li>
+          <li><code>JSON.parse(text) as MyClass</code> is a lie; it never makes an instance.</li>
+          <li><code>toJSON()</code> chooses what goes out; <code>static fromJSON(data: unknown)</code> checks and rebuilds.</li>
+          <li><code>ReturnType&lt;MyClass["toJSON"]&gt;</code> gives you the JSON type for free.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. METHOD VARIANCE
+           ====================================================== -->
+      <h2 id="method-variance"><span class="sec-num">13</span> Method Variance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Variance</b> answers: "if a <code>Dog</code> is an <code>Animal</code>, is a <b>function that takes a Dog</b> OK where a <b>function that takes an Animal</b> is expected?" The safe answer is <b>no</b>: someone may give it a cat. TypeScript checks this strictly for <b>function properties</b> (<code>handle: (a: Animal) =&gt; void</code>), but loosely for <b>methods</b> (<code>handle(a: Animal): void</code>). The loose rule is called <b>bivariance</b>.</p>
+      </div>
+
+      <p>Imagine a job post: "We need someone who can care for <b>any animal</b>." A dog-only vet applies. If you hire them, the first cat that comes in is a problem. A function that only handles dogs can't safely replace one that must handle every animal.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="A function expecting any Animal can be replaced by one accepting Animal or wider, not by one that only accepts Dog">
+          <g class="c-blue"><rect class="d-tint" x="240" y="20" width="280" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="46">needed: (a: Animal) =&gt; void</text>
+          <text class="d-muted d-center" x="380" y="66">will be called with dogs AND cats</text>
+          <g class="c-green"><rect class="d-tint" x="40" y="150" width="280" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="180" y="180">(x: unknown) =&gt; void</text>
+          <text class="d-muted d-center" x="180" y="204">takes MORE: always safe ✔</text>
+          <g class="c-red"><rect class="d-tint" x="440" y="150" width="280" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="580" y="180">(d: Dog) =&gt; void</text>
+          <text class="d-muted d-center" x="580" y="204">takes LESS: a cat breaks it ✘</text>
+          <path class="d-line d-arrow" d="M220,150 L320,84"/>
+          <path class="d-line d-dash d-arrow" d="M540,150 L440,84"/>
+          <text class="d-muted" x="560" y="112">property: error</text>
+          <text class="d-muted" x="560" y="132">method: allowed (bivariant!)</text>
+        </svg>
+        <figcaption>Parameters may be <b>wider</b>, never narrower. TypeScript enforces this for function-typed properties, but skips it for methods.</figcaption>
+      </figure>
+
+<pre data-run data-title="method-vs-property.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+
+interface MethodStyle   { handle(animal: Animal): void }       // method syntax
+interface PropertyStyle { handle: (animal: Animal) =&gt; void }   // property syntax
+
+const dogOnly = (dog: Dog) =&gt; console.log(dog.bark());
+
+const a: MethodStyle = { handle: dogOnly };   // allowed: methods are bivariant
+const b: PropertyStyle = { handle: dogOnly }; // ❌ the strict check catches it
+
+// and here is why the loose rule is unsafe:
+const cat: Animal = { name: "Tom" };
+try {
+  a.handle(cat); // TypeScript saw no problem…
+} catch (e) {
+  console.log("crash:", (e as Error).message);
+}</code></pre>
+
+      <p>The strict check comes from the <code>strictFunctionTypes</code> flag (part of <code>strict</code>, Chapter 7). It is <b>on</b>, but by design it only applies to function <b>types</b>, not to <b>methods</b> and constructors.</p>
+
+      <h3>The same hole in class overriding</h3>
+      <p>Because class methods are methods, a subclass may override with a <b>narrower</b> parameter, and TypeScript won't complain. This breaks the Liskov rule you'll meet in Chapter 11:</p>
+
+<pre data-run data-title="override-variance.ts"><code>class Animal { constructor(public name: string) {} }
+class Dog extends Animal { bark() { return `${this.name}: woof`; } }
+
+class Vet {
+  treat(animal: Animal): string { return `treated ${animal.name}`; }
+}
+class DogVet extends Vet {
+  override treat(dog: Dog): string { // narrower parameter: no error!
+    return `${dog.bark()} (treated)`;
+  }
+}
+
+const vets: Vet[] = [new Vet(), new DogVet()];
+for (const vet of vets) {
+  try {
+    console.log(vet.treat(new Animal("Tom the cat")));
+  } catch (e) {
+    console.log("crash:", (e as Error).message);
+  }
+}</code></pre>
+
+      <h3>Why does TypeScript allow it?</h3>
+      <p>Not by accident. Many built-in types have methods with the type parameter in a parameter, like <code>Array&lt;T&gt;</code>'s <code>push(item: T)</code>. With a strict rule, a <code>Dog[]</code> could <b>not</b> be passed where an <code>Animal[]</code> is expected, which people do every day. The TypeScript team chose convenience here and kept methods loose.</p>
+
+<pre data-run data-title="array-bivariance.ts"><code>interface Animal { name: string }
+interface Dog extends Animal { bark(): string }
+
+const dogs: Dog[] = [{ name: "Rex", bark: () =&gt; "woof" }];
+const animals: Animal[] = dogs;   // allowed (very handy, a bit unsafe)
+animals.push({ name: "Tom" });    // a cat is now in the dog list!
+
+for (const d of dogs) {
+  console.log(d.name, typeof d.bark === "function" ? d.bark() : "← no bark(): not a dog!");
+}
+
+const safeView: readonly Animal[] = dogs;
+safeView.push({ name: "Kitty" }); // ❌ a readonly array has no push</code></pre>
+
+      <div class="callout tip"><span class="callout-title">What to do in your own code</span>
+        <ul>
+          <li>For <b>callbacks and handlers</b> in interfaces you write, prefer <b>property syntax</b>: <code>onSave: (doc: Doc) =&gt; void</code>. You get the strict check. The lint rule <code>@typescript-eslint/method-signature-style</code> set to <code>"property"</code> enforces this.</li>
+          <li>When overriding, never make a parameter <b>narrower</b>. Keep the same type or make it wider.</li>
+          <li>When you only read a list, accept <code>readonly Animal[]</code>: then nobody can <code>push</code> a cat into your dogs.</li>
+        </ul>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Safe rule: a function's parameters may be <b>wider</b>, never narrower.</li>
+          <li><code>strictFunctionTypes</code> enforces it for function-typed <b>properties</b> only.</li>
+          <li>Methods (and overrides) are checked loosely (bivariantly) for convenience, mainly for arrays.</li>
+          <li>Use property syntax for callbacks; don't narrow parameters when overriding. Chapter 14 covers variance in full.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">14</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🏭 Static factories</h4>
+<pre><code>class Money {
+  private constructor(readonly cents: number) {}
+  static fromCents(c: number) { return new Money(c); }
+  static async load() { /* await… */ }
+  static { /* runs once */ }
+}</code></pre></div>
+        <div class="card"><h4>📦 Generic classes</h4>
+<pre><code>class Stack&lt;T&gt; { push(x: T): this { … } }
+class Repo&lt;T extends { id: string }&gt; { … }
+// statics can't use T:
+static of&lt;U&gt;(...xs: U[]): Stack&lt;U&gt;</code></pre></div>
+        <div class="card"><h4>🔨 Constructor types</h4>
+<pre><code>type Ctor&lt;T = {}&gt; = new (...args: any[]) =&gt; T;
+function make&lt;T&gt;(C: new () =&gt; T): T
+InstanceType&lt;typeof Point&gt;      // Point
+ConstructorParameters&lt;typeof Point&gt;
+abstract new () =&gt; T            // abstract too</code></pre></div>
+        <div class="card"><h4>🧩 Mixins</h4>
+<pre><code>function Timestamped&lt;B extends Ctor&gt;(Base: B) {
+  return class extends Base { createdAt = new Date(); };
+}
+const Smart = Timestamped(User);
+type Smart = InstanceType&lt;typeof Smart&gt;;</code></pre></div>
+        <div class="card"><h4>🔀 Merging &amp; this</h4><ul>
+          <li><code>class X</code> + <code>interface X</code> = one type (types only, unchecked!)</li>
+          <li>return <code>this</code> → fluent chains keep the subclass</li>
+          <li><code>isFile(): this is FileNode</code> = guard method</li>
+          <li><code>hasValue(): this is { value: T }</code></li>
+        </ul></div>
+        <div class="card"><h4>🎀 Decorators (standard)</h4>
+<pre><code>function logged&lt;This, A extends unknown[], R&gt;(
+  fn: (this: This, ...a: A) =&gt; R,
+  ctx: ClassMethodDecoratorContext&lt;This, (this: This, ...a: A) =&gt; R&gt;,
+) { return function (this: This, ...a: A) { … } }
+
+@logged run() {}         // method
+@retry(3) async go() {}  // factory
+@clamp(0, 9) accessor v = 1;</code></pre></div>
+        <div class="card"><h4>🧠 Decorator facts</h4><ul>
+          <li>Run <b>once</b>, when the class is defined</li>
+          <li>Evaluated top→bottom, applied bottom→top</li>
+          <li><code>context</code>: kind, name, static, private, metadata, addInitializer</li>
+          <li><code>Class[Symbol.metadata]</code> = shared notes</li>
+          <li>Legacy: <code>experimentalDecorators</code> (NestJS, TypeORM, params)</li>
+        </ul></div>
+        <div class="card"><h4>🧹 using</h4>
+<pre><code>class F implements Disposable {
+  [Symbol.dispose]() { /* close */ }
+}
+{ using f = new F(); }     // closed here
+await using tx = …;        // asyncDispose
+const s = new DisposableStack();
+s.use(obj); s.defer(() =&gt; …);</code></pre></div>
+        <div class="card"><h4>💎 Value objects</h4><ul>
+          <li>private ctor + <code>static of()</code> that validates</li>
+          <li>all <code>readonly</code>, maybe <code>Object.freeze(this)</code></li>
+          <li>"change" = return a new one (<code>with…()</code>)</li>
+          <li><code>equals()</code>, never <code>===</code></li>
+        </ul></div>
+        <div class="card"><h4>📤 JSON</h4>
+<pre><code>toJSON() { return { name, joined: iso } }
+static fromJSON(data: unknown): User {
+  /* check, then */ return new User(…);
+}
+type UserJSON = ReturnType&lt;User["toJSON"]&gt;;</code></pre></div>
+        <div class="card"><h4>⚖️ Variance</h4><ul>
+          <li>params may be <b>wider</b>, never narrower</li>
+          <li><code>m(a: A): void</code> → loose (bivariant)</li>
+          <li><code>m: (a: A) =&gt; void</code> → strict</li>
+          <li>use property syntax for callbacks</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">15</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Why would you write <code>static async create()</code> with a <code>private constructor</code>?</p>
+          <div class="opts">
+            <button class="opt">Because static methods run faster</button>
+            <button class="opt" data-correct>A constructor can't be async, and the private constructor forces everyone through the checked factory</button>
+            <button class="opt">Because TypeScript forbids public constructors in classes with async methods</button>
+            <button class="opt">To make the class impossible to extend at runtime</button>
+          </div>
+          <div class="explain">Constructors must return the object right away, so they can't <code>await</code>. The factory does the slow work first, then calls the private constructor with complete data.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What's wrong with <code>class Box&lt;T&gt; { static empty: T; }</code>?</p>
+          <div class="opts">
+            <button class="opt">Nothing</button>
+            <button class="opt">Static fields need an initial value</button>
+            <button class="opt" data-correct>Static members belong to the one class object and can't know each instance's T</button>
+            <button class="opt">T must be constrained first</button>
+          </div>
+          <div class="explain">Error TS2302. There is one class object but many <code>T</code>s. Give a static method its own type parameter instead: <code>static of&lt;U&gt;(…)</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Given <code>class Point { constructor(x: number, y: number) {} }</code>, what is <code>InstanceType&lt;typeof Point&gt;</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>typeof Point</code></button>
+            <button class="opt" data-correct><code>Point</code></button>
+            <button class="opt"><code>[x: number, y: number]</code></button>
+            <button class="opt"><code>new (x: number, y: number) =&gt; Point</code></button>
+          </div>
+          <div class="explain"><code>typeof Point</code> is the constructor; <code>InstanceType</code> reads what <code>new</code> gives you: a <code>Point</code>. <code>[x: number, y: number]</code> is <code>ConstructorParameters&lt;typeof Point&gt;</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Two mixins both add a method <code>describe()</code>. What happens with <code>Loud(Quiet(Base))</code>?</p>
+          <div class="opts">
+            <button class="opt">A compile error about duplicate members</button>
+            <button class="opt">Both methods run, one after the other</button>
+            <button class="opt" data-correct>No error: the outer mixin's <code>describe</code> silently wins</button>
+            <button class="opt">A runtime error</button>
+          </div>
+          <div class="explain">Mixins build a normal inheritance chain, so the outer class overrides the inner one. Silent clashes are one of the main limits of mixins.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You merge <code>interface Account { balance: number }</code> into <code>class Account</code> but never set <code>balance</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">strictPropertyInitialization reports an error</button>
+            <button class="opt" data-correct>It compiles, and <code>acc.balance</code> is <code>undefined</code> at runtime</button>
+            <button class="opt">TypeScript sets it to 0</button>
+            <button class="opt">The interface is ignored</button>
+          </div>
+          <div class="explain">Members from a merged interface are types only, and nothing checks that they're really set. That's why merging is for members that are added at runtime by other code.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why should a fluent method in a base class return <code>this</code> instead of the class name?</p>
+          <div class="opts">
+            <button class="opt">It's shorter to type</button>
+            <button class="opt">It makes the method static</button>
+            <button class="opt" data-correct>So a chain on a subclass keeps the subclass type and its extra methods</button>
+            <button class="opt">Returning the class name is an error</button>
+          </div>
+          <div class="explain">The polymorphic <code>this</code> type is filled in with the real class at each call. Returning <code>Query</code> would make <code>new UserQuery().where(…)</code> forget it's a <code>UserQuery</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When does the body of a standard decorator function run?</p>
+          <div class="opts">
+            <button class="opt">Every time the decorated method is called</button>
+            <button class="opt">Every time <code>new</code> is called</button>
+            <button class="opt" data-correct>Once, when the class is defined</button>
+            <button class="opt">Only when the code is compiled, never at runtime</button>
+          </div>
+          <div class="explain">The decorator runs once at class definition. What it <b>returns</b> (a replacement method) runs on every call, and <code>addInitializer</code> callbacks run on every <code>new</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which needs the <code>accessor</code> keyword: a decorator that clamps <b>every</b> write to <code>volume</code> to 0–100?</p>
+          <div class="opts">
+            <button class="opt">No: a field decorator can see every write</button>
+            <button class="opt" data-correct>Yes: a field decorator only changes the start value; <code>accessor</code> gives get/set the decorator can wrap</button>
+            <button class="opt">No: use a class decorator</button>
+            <button class="opt">Yes, but only with <code>experimentalDecorators</code></button>
+          </div>
+          <div class="explain"><code>accessor volume = 50</code> turns the field into a getter/setter pair, and an accessor decorator returns new <code>get</code>/<code>set</code>/<code>init</code>. Accessor decorators exist only in the standard system.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why do NestJS and TypeORM still use <code>experimentalDecorators</code>?</p>
+          <div class="opts">
+            <button class="opt">Standard decorators are slower</button>
+            <button class="opt" data-correct>They need parameter decorators and emitDecoratorMetadata, which the standard doesn't have</button>
+            <button class="opt">Standard decorators don't work on classes</button>
+            <button class="opt">Legacy decorators are safer</button>
+          </div>
+          <div class="explain"><code>@Param()</code>, <code>@Inject()</code> and constructor-type metadata (for dependency injection) only exist in the legacy system today.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>using a = new A(); using b = new B();</code> and then an error is thrown. In what order do things happen?</p>
+          <div class="opts">
+            <button class="opt">a disposed, b disposed, error</button>
+            <button class="opt">error, then nothing is disposed</button>
+            <button class="opt" data-correct>b disposed, a disposed, then the error continues to the caller</button>
+            <button class="opt">only b is disposed</button>
+          </div>
+          <div class="explain">Disposal is last-in, first-out, and it happens before the error leaves the block. That's the whole point: cleanup can't be skipped.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const u = JSON.parse(text) as User; u.greet();</code> What happens?</p>
+          <div class="opts">
+            <button class="opt">It works: <code>as User</code> converts the object</button>
+            <button class="opt">A compile error</button>
+            <button class="opt" data-correct>It compiles, then crashes: JSON.parse returns a plain object with no methods</button>
+            <button class="opt">JSON.parse calls the User constructor</button>
+          </div>
+          <div class="explain"><code>as</code> changes only what TypeScript believes. Rebuild real instances with a checked <code>static fromJSON(data: unknown)</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which interface catches a dog-only handler being used as an any-animal handler?</p>
+          <div class="opts">
+            <button class="opt"><code>interface H { handle(a: Animal): void }</code></button>
+            <button class="opt" data-correct><code>interface H { handle: (a: Animal) =&gt; void }</code></button>
+            <button class="opt">Both</button>
+            <button class="opt">Neither</button>
+          </div>
+          <div class="explain"><code>strictFunctionTypes</code> checks function-typed <b>properties</b> strictly. Method syntax stays bivariant (loose), so it lets the unsafe handler in.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">16</span> Exercise 1: Typed Cache Library</h2>
+
+      <p>Build a small cache: a place that remembers values for a while, so you don't recompute or re-download them. It practises sections 1, 2 and 10: generic classes, static factories and <code>using</code>.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write a generic class <code>Cache&lt;K, V&gt;</code> with <code>set(key, value)</code> (returns <code>this</code>), <code>get(key)</code> (returns <code>V | undefined</code>), <code>has(key)</code> and a <code>size</code> getter.</li>
+          <li>Every entry has a <b>TTL</b> (time to live). After the TTL, <code>get</code> returns <code>undefined</code> and removes the entry.</li>
+          <li>Make the constructor <code>private</code>. Add a static factory <code>Cache.withTTL&lt;K, V&gt;(ttlMs, options)</code> that rejects a TTL ≤ 0. Options: <code>maxSize</code>, <code>now</code> (a clock function, for testing) and <code>sweepEveryMs</code>.</li>
+          <li>When <code>maxSize</code> is passed, adding one more entry removes the <b>oldest</b> one.</li>
+          <li>With <code>sweepEveryMs</code>, start a <code>setInterval</code> that removes expired entries. Implement <code>Disposable</code> so <code>using cache = Cache.withTTL(…)</code> stops the timer and clears the entries.</li>
+          <li>Test it with a fake clock (<code>let fakeNow = 0; now: () =&gt; fakeNow</code>) so you don't have to wait for real time.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="cache-starter.ts"><code>type Clock = () =&gt; number;
+
+interface CacheOptions {
+  maxSize?: number;
+  now?: Clock;
+  sweepEveryMs?: number;
+}
+
+class Cache&lt;K, V&gt; implements Disposable {
+  // TODO: storage for entries (value + expiry time) and the timer
+
+  private constructor(private readonly ttlMs: number) {}
+
+  static withTTL&lt;K, V&gt;(ttlMs: number, options: CacheOptions = {}): Cache&lt;K, V&gt; {
+    // TODO: validate ttlMs, read options, start the sweep timer
+    return new Cache&lt;K, V&gt;(ttlMs);
+  }
+
+  set(key: K, value: V): this {
+    // TODO
+    return this;
+  }
+
+  get(key: K): V | undefined {
+    // TODO
+    return undefined;
+  }
+
+  [Symbol.dispose](): void {
+    // TODO: stop the timer, clear the entries
+  }
+}
+
+let fakeNow = 0;
+{
+  using prices = Cache.withTTL&lt;string, number&gt;(1000, { now: () =&gt; fakeNow, maxSize: 2 });
+  prices.set("pen", 12);
+  console.log("pen:", prices.get("pen")); // want 12
+  fakeNow = 1500;
+  console.log("pen later:", prices.get("pen")); // want undefined
+}</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="cache-solution.ts"><code>type Clock = () =&gt; number;
+
+interface CacheOptions {
+  maxSize?: number;
+  now?: Clock;
+  sweepEveryMs?: number;
+}
+
+interface Entry&lt;V&gt; {
+  value: V;
+  expiresAt: number;
+}
+
+class Cache&lt;K, V&gt; implements Disposable {
+  #entries = new Map&lt;K, Entry&lt;V&gt;&gt;(); // a Map keeps insertion order: first = oldest
+  #timer: ReturnType&lt;typeof setInterval&gt; | undefined;
+
+  private constructor(
+    private readonly ttlMs: number,
+    private readonly maxSize: number,
+    private readonly now: Clock,
+  ) {}
+
+  static withTTL&lt;K, V&gt;(ttlMs: number, options: CacheOptions = {}): Cache&lt;K, V&gt; {
+    if (!(ttlMs &gt; 0)) throw new Error(`ttl must be positive, got ${ttlMs}`);
+    const cache = new Cache&lt;K, V&gt;(ttlMs, options.maxSize ?? Infinity, options.now ?? Date.now);
+    if (options.sweepEveryMs) {
+      cache.#timer = setInterval(() =&gt; cache.sweep(), options.sweepEveryMs);
+    }
+    return cache;
+  }
+
+  set(key: K, value: V): this {
+    this.#entries.delete(key); // re-adding moves the key to the "newest" end
+    this.#entries.set(key, { value, expiresAt: this.now() + this.ttlMs });
+    if (this.#entries.size &gt; this.maxSize) {
+      const oldest = this.#entries.keys().next();
+      if (!oldest.done) this.#entries.delete(oldest.value);
+    }
+    return this;
+  }
+
+  get(key: K): V | undefined {
+    const entry = this.#entries.get(key);
+    if (!entry) return undefined;
+    if (entry.expiresAt &lt;= this.now()) {
+      this.#entries.delete(key);
+      return undefined;
+    }
+    return entry.value;
+  }
+
+  has(key: K): boolean {
+    return this.get(key) !== undefined;
+  }
+
+  get size(): number {
+    return this.#entries.size;
+  }
+
+  sweep(): number {
+    const time = this.now();
+    let removed = 0;
+    for (const [key, entry] of this.#entries) {
+      if (entry.expiresAt &lt;= time) {
+        this.#entries.delete(key);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  [Symbol.dispose](): void {
+    clearInterval(this.#timer);
+    this.#entries.clear();
+    console.log("cache disposed: timer stopped, entries cleared");
+  }
+}
+
+let fakeNow = 0;
+{
+  using prices = Cache.withTTL&lt;string, number&gt;(1000, {
+    now: () =&gt; fakeNow,
+    maxSize: 2,
+    sweepEveryMs: 500,
+  });
+
+  prices.set("pen", 12).set("ink", 40);
+  console.log("pen:", prices.get("pen"));
+  fakeNow = 999;
+  console.log("pen at 999ms:", prices.get("pen"));
+  fakeNow = 1000;
+  console.log("pen at 1000ms:", prices.get("pen") ?? "expired");
+
+  prices.set("a", 1).set("b", 2).set("c", 3); // maxSize 2 → "a" is pushed out
+  console.log("has a?", prices.has("a"), "| has c?", prices.has("c"), "| size:", prices.size);
+
+  fakeNow = 5000;
+  console.log("swept:", prices.sweep(), "| size now:", prices.size);
+} // ← [Symbol.dispose]() runs here
+
+try {
+  Cache.withTTL(0);
+} catch (e) {
+  console.log((e as Error).message);
+}</code></pre>
+          <p><b>What you practised:</b></p>
+          <ul>
+            <li><b>Generic class</b> with two type parameters. The static factory has its own <code>&lt;K, V&gt;</code>, because statics can't see the class's.</li>
+            <li><b>Private constructor + factory</b>: a cache with a TTL of 0 can't exist.</li>
+            <li><b>Injecting a clock</b> (<code>now</code>) makes time testable. The same trick works for random numbers and IDs.</li>
+            <li><b>Disposable</b>: forgetting <code>clearInterval</code> would keep a Node process alive forever. With <code>using</code> you can't forget.</li>
+            <li>A <code>Map</code> remembers insertion order, so "the first key" is the oldest. Deleting and re-adding a key moves it to the end. This is the start of an <b>LRU</b> (least recently used) cache.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">17</span> Exercise 2: Cache Add-ons (Decorators, Mixin, Stack&lt;T&gt;)</h2>
+
+      <p>Now add the "advanced" tools to a cache. This practises sections 2, 4 and 8. Write each part, run it, then compare with the solution.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>Stack&lt;T&gt;</b>: rewrite the Stack from the OOP docs as a generic class with <code>push</code> (returns <code>this</code>), <code>pop</code>, <code>peek</code>, <code>size</code> and <code>toArray()</code>.</li>
+          <li><b>WithEvents mixin</b>: write <code>WithEvents&lt;Events&gt;()</code>, which returns a mixin that adds typed <code>on(event, fn)</code> and <code>emit(event, payload)</code>. (Two function layers are needed: one for the event types, one for the base class.)</li>
+          <li><b>SmartCache&lt;V&gt;</b>: a class that extends <code>WithEvents&lt;CacheEvents&gt;()(Empty)</code>, stores values by string key, emits <code>hit</code>, <code>miss</code> and <code>evict</code> events, and records every evicted key in a <code>Stack&lt;string&gt;</code> (the eviction log).</li>
+          <li><b>@logTime</b>: a method decorator that prints how long a call took.</li>
+          <li><b>@memoize</b>: a method decorator for one-argument methods that remembers results <b>per object</b> (use a <code>WeakMap</code>).</li>
+          <li>Put <code>@memoize @logTime</code> on a slow method. Why is the time only printed the first time? (Think about the order from section 8.)</li>
+        </ol>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Hint: generic class + mixin</span>A class's own type parameters can't be used in its <code>extends</code> expression (<i>TS2562: Base class expressions cannot reference class type parameters</i>). So the events use <code>key: string</code>, not <code>K</code>, and <code>SmartCache&lt;V&gt;</code> keeps <code>V</code> for its own members only.</div>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="cache-addons-solution.ts"><code>// ---------- 1. Stack&lt;T&gt; ----------
+class Stack&lt;T&gt; {
+  #items: T[] = [];
+  push(item: T): this { this.#items.push(item); return this; }
+  pop(): T | undefined { return this.#items.pop(); }
+  peek(): T | undefined { return this.#items.at(-1); }
+  get size(): number { return this.#items.length; }
+  toArray(): T[] { return [...this.#items]; }
+}
+
+// ---------- 2. WithEvents mixin ----------
+type Constructor&lt;T = {}&gt; = new (...args: any[]) =&gt; T;
+type Listener&lt;P&gt; = (payload: P) =&gt; void;
+
+function WithEvents&lt;Events extends Record&lt;string, unknown&gt;&gt;() {
+  return function &lt;TBase extends Constructor&gt;(Base: TBase) {
+    return class extends Base {
+      #listeners: { [E in keyof Events]?: Listener&lt;Events[E]&gt;[] } = {};
+      on&lt;E extends keyof Events&gt;(event: E, fn: Listener&lt;Events[E]&gt;): this {
+        (this.#listeners[event] ??= []).push(fn);
+        return this;
+      }
+      emit&lt;E extends keyof Events&gt;(event: E, payload: Events[E]): void {
+        for (const fn of this.#listeners[event] ?? []) fn(payload);
+      }
+    };
+  };
+}
+
+// ---------- 3. SmartCache&lt;V&gt; ----------
+type CacheEvents = {
+  hit: { key: string };
+  miss: { key: string };
+  evict: { key: string; reason: "full" };
+};
+
+class Empty {}
+
+class SmartCache&lt;V&gt; extends WithEvents&lt;CacheEvents&gt;()(Empty) {
+  #data = new Map&lt;string, V&gt;();
+  readonly evictions = new Stack&lt;string&gt;();
+
+  constructor(private readonly maxSize: number) {
+    super();
+  }
+  get(key: string): V | undefined {
+    const value = this.#data.get(key);
+    this.emit(value === undefined ? "miss" : "hit", { key });
+    return value;
+  }
+  set(key: string, value: V): this {
+    this.#data.delete(key);
+    this.#data.set(key, value);
+    if (this.#data.size &gt; this.maxSize) {
+      const oldest = this.#data.keys().next();
+      if (!oldest.done) {
+        this.#data.delete(oldest.value);
+        this.evictions.push(oldest.value);
+        this.emit("evict", { key: oldest.value, reason: "full" });
+      }
+    }
+    return this;
+  }
+}
+
+// ---------- 4 + 5. decorators ----------
+function logTime&lt;This, Args extends unknown[], R&gt;(
+  target: (this: This, ...args: Args) =&gt; R,
+  context: ClassMethodDecoratorContext&lt;This, (this: This, ...args: Args) =&gt; R&gt;,
+) {
+  return function (this: This, ...args: Args): R {
+    const start = performance.now();
+    try {
+      return target.call(this, ...args);
+    } finally {
+      const ms = performance.now() - start;
+      console.log(`  ⏱ ${String(context.name)}(${args.join(", ")}) took ${ms &lt; 1 ? "&lt;1" : ms.toFixed(0)}ms`);
+    }
+  };
+}
+
+function memoize&lt;This extends object, A, R&gt;(
+  target: (this: This, arg: A) =&gt; R,
+  context: ClassMethodDecoratorContext&lt;This, (this: This, arg: A) =&gt; R&gt;,
+) {
+  const perObject = new WeakMap&lt;This, Map&lt;A, R&gt;&gt;(); // objects can still be garbage-collected
+  return function (this: This, arg: A): R {
+    let memo = perObject.get(this);
+    if (!memo) {
+      memo = new Map&lt;A, R&gt;();
+      perObject.set(this, memo);
+    }
+    if (memo.has(arg)) {
+      console.log(`  💾 ${String(context.name)}(${arg}) from memory`);
+      return memo.get(arg) as R;
+    }
+    const result = target.call(this, arg);
+    memo.set(arg, result);
+    return result;
+  };
+}
+
+class PriceService {
+  @memoize
+  @logTime
+  priceOf(sku: string): number {
+    let x = 0;
+    for (let i = 0; i &lt; 2_000_000; i++) x += i % 7; // pretend this is slow
+    return sku.length * 10 + (x % 3);
+  }
+}
+
+// ---------- try it ----------
+const cache = new SmartCache&lt;number&gt;(2)
+  .on("hit", ({ key }) =&gt; console.log(`hit  ${key}`))
+  .on("miss", ({ key }) =&gt; console.log(`miss ${key}`))
+  .on("evict", ({ key, reason }) =&gt; console.log(`evict ${key} (${reason})`));
+
+const prices = new PriceService();
+for (const sku of ["PEN", "INK", "PEN", "PAPER", "INK"]) {
+  const cached = cache.get(sku);
+  if (cached === undefined) cache.set(sku, prices.priceOf(sku));
+}
+console.log("eviction log:", cache.evictions.toArray());
+console.log("again:", prices.priceOf("PEN"));</code></pre>
+          <p><b>Answer to task 6:</b> decorators are applied bottom to top. <code>@logTime</code> wraps <code>priceOf</code> first; <code>@memoize</code> then wraps <b>that</b>. When memoize finds a stored result, it returns without calling the inner function, so the timing code never runs. Swap the two lines and every call is timed, including the fast memory hits.</p>
+          <p><b>What you practised:</b></p>
+          <ul>
+            <li>A generic <code>Stack&lt;T&gt;</code> reused inside another class (composition).</li>
+            <li>A <b>generic mixin factory</b>: the outer function fixes the event types, the inner one is the real mixin.</li>
+            <li>Typed events: <code>emit("evict", { key })</code> without <code>reason</code> is a compile error. Try it!</li>
+            <li>Two typed method decorators, a <code>WeakMap</code> for per-object memory, and decorator order.</li>
+          </ul>
+          <p><b>README habit (from the roadmap):</b> write one line per tool. For example: <i>"I used a mixin for events because both caches and stores need them; I did not use inheritance because SmartCache is not a kind of EventEmitter."</i></p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 11 – SOLID Principles in TypeScript</b> you'll learn the five rules that tell you <b>how to arrange</b> classes like these: one job per class, open for extension, safe substitution (the variance hole from section 13 comes back!), small interfaces and depending on abstractions.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

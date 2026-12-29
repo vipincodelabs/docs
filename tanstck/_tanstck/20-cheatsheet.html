@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>20 · Cheat sheet and glossary — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="20">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 20 · Part 5 — Production</p>
+      <h1>Cheat sheet and glossary</h1>
+      <p class="lead">Everything from the course on one page, for when you are coding and just need the name of an option or the shape of a snippet. Each section links back to the chapter that explains it.</p>
+      <div class="meta">
+        <span class="chip">Bookmark this page</span>
+        <span class="chip">@tanstack/react-router v1</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>File naming</h2>
+    <p>Explained in <a href="04-file-naming.html">chapter 4</a> and <a href="05-nested-layouts.html">chapter 5</a>.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Name</th><th>Example</th><th>URL</th><th>Meaning</th></tr>
+      <tr><td><code>__root.tsx</code></td><td><code>routes/__root.tsx</code></td><td>(all)</td><td>The root route. Always matches, wraps everything.</td></tr>
+      <tr><td><code>index.tsx</code></td><td><code>projects/index.tsx</code></td><td><code>/projects</code> exactly</td><td>Index route: what the parent shows when the URL stops at it. Id ends in <code>/</code>.</td></tr>
+      <tr><td><code>route.tsx</code></td><td><code>projects/route.tsx</code></td><td><code>/projects/*</code></td><td>The folder's own route config (layout, guard, loader).</td></tr>
+      <tr><td><code>name.tsx</code></td><td><code>about.tsx</code></td><td><code>/about</code></td><td>A normal route.</td></tr>
+      <tr><td><code>a.b.tsx</code> (dots)</td><td><code>tasks.$taskId.tsx</code></td><td><code>/tasks/7</code></td><td>Flat file: each dot is a <code>/</code>. Same as folders.</td></tr>
+      <tr><td><code>$param</code></td><td><code>$projectId.tsx</code></td><td><code>/42</code></td><td>Dynamic segment → <code>params.projectId</code>.</td></tr>
+      <tr><td><code>$.tsx</code></td><td><code>docs/$.tsx</code></td><td><code>/docs/a/b/c</code></td><td>Splat (catch-all) → <code>params._splat</code>.</td></tr>
+      <tr><td><code>{-$param}</code></td><td><code>{-$lang}/about.tsx</code></td><td><code>/about</code> or <code>/en/about</code></td><td>Optional path param.</td></tr>
+      <tr><td><code>_name</code> (leading <code>_</code>)</td><td><code>_app/route.tsx</code></td><td>(nothing)</td><td>Pathless layout: wraps children, adds nothing to the URL.</td></tr>
+      <tr><td><code>name_</code> (trailing <code>_</code>)</td><td><code>projects_.$projectId.edit.tsx</code></td><td><code>/projects/42/edit</code></td><td>Non-nested: same URL prefix, but escapes the parent's layout.</td></tr>
+      <tr><td><code>(group)</code></td><td><code>(marketing)/about.tsx</code></td><td><code>/about</code></td><td>Route group: a folder only for tidiness. No URL part, no route, no layout.</td></tr>
+      <tr><td><code>-name</code></td><td><code>-components/card.tsx</code></td><td>—</td><td>Ignored by the generator (helpers next to routes).</td></tr>
+      <tr><td><code>[x]</code></td><td><code>script[.]js.tsx</code></td><td><code>/script.js</code></td><td>Escape a special character.</td></tr>
+      <tr><td><code>.lazy.tsx</code></td><td><code>about.lazy.tsx</code></td><td>—</td><td>Manual lazy part (component etc.). Not needed with <code>autoCodeSplitting</code>.</td></tr>
+    </table></div>
+
+    <h2>Route options</h2>
+    <p>Everything you can pass to <code>createFileRoute('/path')({ ... })</code>.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>What it does</th><th>Ch.</th></tr>
+      <tr><td><code>component</code></td><td>What to render. Layouts render <code>&lt;Outlet /&gt;</code>.</td><td>3</td></tr>
+      <tr><td><code>validateSearch</code></td><td>Schema/function that parses + types search params. Use <code>.catch()</code>/<code>.default()</code>.</td><td>7</td></tr>
+      <tr><td><code>search: { middlewares }</code></td><td><code>retainSearchParams([...])</code>, <code>stripSearchParams({...})</code> on links.</td><td>7</td></tr>
+      <tr><td><code>params: { parse, stringify }</code></td><td>Turn string params into typed values and back; throw <code>notFound()</code> on bad input.</td><td>6</td></tr>
+      <tr><td><code>beforeLoad</code></td><td>Runs first, parent → child, one after another. Guards (<code>throw redirect()</code>), returns extra context.</td><td>10, 13</td></tr>
+      <tr><td><code>context</code></td><td>Sync, cheap context from params; runs when the match is created/its deps change.</td><td>16</td></tr>
+      <tr><td><code>loaderDeps</code></td><td>Picks which search params the loader depends on (cache key).</td><td>11</td></tr>
+      <tr><td><code>loader</code></td><td>Loads data before render. All matched loaders run in parallel.</td><td>11, 12</td></tr>
+      <tr><td><code>staleTime</code> / <code>gcTime</code> / <code>preloadStaleTime</code></td><td>Router's built-in loader cache timing.</td><td>11</td></tr>
+      <tr><td><code>shouldReload</code></td><td>Control when the loader re-runs.</td><td>11</td></tr>
+      <tr><td><code>pendingComponent</code> / <code>pendingMs</code> / <code>pendingMinMs</code></td><td>Loading UI, when to show it, minimum time shown.</td><td>11</td></tr>
+      <tr><td><code>errorComponent</code> / <code>onError</code> / <code>onCatch</code></td><td>Error UI and hooks for this route and below.</td><td>14</td></tr>
+      <tr><td><code>notFoundComponent</code></td><td>UI when <code>notFound()</code> is thrown here or no child matches.</td><td>14</td></tr>
+      <tr><td><code>staticData</code></td><td>Fixed typed facts (title, nav key, crumb).</td><td>16</td></tr>
+      <tr><td><code>head</code></td><td>Title/meta tags, can use loaderData. Rendered by <code>&lt;HeadContent /&gt;</code>.</td><td>16</td></tr>
+      <tr><td><code>remountDeps</code></td><td>Remount the component when this value changes.</td><td>16</td></tr>
+      <tr><td><code>onEnter</code> / <code>onStay</code> / <code>onLeave</code></td><td>Side effects when a match enters, stays, leaves.</td><td>10</td></tr>
+      <tr><td><code>wrapInSuspense</code></td><td>Force a Suspense boundary around this route.</td><td>15</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="A complete route file">
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: {
+          parse: ({ projectId }) => ({ projectId: z.coerce.number().int().positive().parse(projectId) }),
+          stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+        },
+        validateSearch: z.object({ tab: z.enum(['overview', 'tasks']).default('overview').catch('overview') }),
+        beforeLoad: requireLogin,
+        loader: ({ context, params }) => context.queryClient.ensureQueryData(projectQuery(params.projectId)),
+        head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.name ?? 'Project'} · TaskBoard` }] }),
+        staticData: { nav: 'projects' },
+        pendingComponent: ProjectSkeleton,
+        errorComponent: RouteError,
+        notFoundComponent: ProjectNotFound,
+        component: ProjectLayoutPage,
+      });
+    </script>
+
+    <h2>Router options</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Typical value</th><th>Meaning</th></tr>
+      <tr><td><code>routeTree</code></td><td><code>routeTree</code> (generated)</td><td>Your routes.</td></tr>
+      <tr><td><code>context</code></td><td><code>{ queryClient, auth }</code></td><td>Initial router context (type it with <code>createRootRouteWithContext</code>).</td></tr>
+      <tr><td><code>defaultPreload</code></td><td><code>'intent'</code></td><td>Preload on hover/focus. Also <code>'viewport'</code>, <code>'render'</code>, <code>false</code>.</td></tr>
+      <tr><td><code>defaultPreloadDelay</code></td><td><code>50</code></td><td>ms of hover before preloading.</td></tr>
+      <tr><td><code>defaultPreloadStaleTime</code></td><td><code>0</code> with Query</td><td>Let TanStack Query decide freshness.</td></tr>
+      <tr><td><code>defaultStaleTime</code> / <code>defaultGcTime</code></td><td>—</td><td>Defaults for the built-in loader cache.</td></tr>
+      <tr><td><code>defaultPendingComponent</code> / <code>defaultPendingMs</code> / <code>defaultPendingMinMs</code></td><td><code>PendingState</code>, <code>150</code>, <code>500</code></td><td>Global loading UI.</td></tr>
+      <tr><td><code>defaultErrorComponent</code></td><td><code>RouteError</code></td><td>Global error UI.</td></tr>
+      <tr><td><code>defaultNotFoundComponent</code></td><td><code>NotFoundPage</code></td><td>Global 404.</td></tr>
+      <tr><td><code>notFoundMode</code></td><td><code>'fuzzy'</code> (default) / <code>'root'</code></td><td>Which route renders "not found".</td></tr>
+      <tr><td><code>scrollRestoration</code></td><td><code>true</code></td><td>Top on new page, old position on back.</td></tr>
+      <tr><td><code>defaultViewTransition</code></td><td><code>true</code></td><td>Animate every navigation.</td></tr>
+      <tr><td><code>defaultStructuralSharing</code></td><td><code>true</code></td><td>Keep unchanged parts of selected data stable (fewer re-renders).</td></tr>
+      <tr><td><code>routeMasks</code></td><td><code>[createRouteMask(...)]</code></td><td>Show a different URL than the real one.</td></tr>
+      <tr><td><code>parseSearch</code> / <code>stringifySearch</code></td><td><code>parseSearchWith(JSON.parse)</code></td><td>Custom query-string format.</td></tr>
+      <tr><td><code>history</code></td><td><code>createMemoryHistory()</code> in tests</td><td>Browser (default), hash or memory history.</td></tr>
+      <tr><td><code>basepath</code></td><td><code>'/app'</code></td><td>When the app is not served at <code>/</code>.</td></tr>
+    </table></div>
+
+    <h2>Hooks</h2>
+    <p>Explained in <a href="09-hooks.html">chapter 9</a>. Most hooks take <code>{ from, strict, select }</code>; <code>select</code> limits re-renders to the part you use.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Hook</th><th>Returns</th><th>Use it for</th></tr>
+      <tr><td><code>Route.useParams()</code> / <code>useParams({ from })</code></td><td>Path params</td><td><code>projectId</code> on a detail page</td></tr>
+      <tr><td><code>Route.useSearch()</code> / <code>useSearch({ from })</code></td><td>Validated search params</td><td>Filters, page, tab</td></tr>
+      <tr><td><code>Route.useLoaderData()</code></td><td>The loader's return value</td><td>Data from the router cache (without Query)</td></tr>
+      <tr><td><code>Route.useLoaderDeps()</code></td><td>The <code>loaderDeps</code> value</td><td>Build the same query key in the page</td></tr>
+      <tr><td><code>Route.useRouteContext()</code></td><td>The route's context</td><td><code>auth</code>, <code>queryClient</code>, beforeLoad extras</td></tr>
+      <tr><td><code>Route.useNavigate()</code> / <code>useNavigate()</code></td><td><code>navigate()</code></td><td>Navigation after an action</td></tr>
+      <tr><td><code>getRouteApi('/id')</code></td><td>All the above, by id</td><td>Pages in <code>modules/</code> (no route import)</td></tr>
+      <tr><td><code>useMatch({ from })</code></td><td>One match</td><td>Status, data of a specific route</td></tr>
+      <tr><td><code>useMatches()</code></td><td>All current matches</td><td>Breadcrumbs, title, active nav from <code>staticData</code></td></tr>
+      <tr><td><code>useParentMatches()</code> / <code>useChildMatches()</code></td><td>Matches above / below</td><td>Layout logic</td></tr>
+      <tr><td><code>useMatchRoute()</code> / <code>&lt;MatchRoute&gt;</code></td><td>"Does this path match?"</td><td>Show a spinner next to a link being loaded</td></tr>
+      <tr><td><code>useLocation()</code></td><td>Current location</td><td><code>pathname</code>, <code>search</code>, <code>hash</code></td></tr>
+      <tr><td><code>useRouterState({ select })</code></td><td>Any part of router state</td><td><code>isLoading</code>, pathname, pending matches</td></tr>
+      <tr><td><code>useRouter()</code></td><td>The router instance</td><td><code>router.invalidate()</code>, <code>router.history.back()</code></td></tr>
+      <tr><td><code>useBlocker()</code> / <code>&lt;Block&gt;</code></td><td>Block navigation</td><td>Unsaved form</td></tr>
+      <tr><td><code>useCanGoBack()</code></td><td><code>boolean</code></td><td>Show a Back button only if there's history</td></tr>
+      <tr><td><code>useLinkProps()</code></td><td>Props for an <code>&lt;a&gt;</code></td><td>Custom link components</td></tr>
+      <tr><td><code>useElementScrollRestoration()</code></td><td>Saved scroll entry</td><td>Virtualized lists</td></tr>
+    </table></div>
+
+    <h2>Link props</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Prop</th><th>Example</th><th>Meaning</th></tr>
+      <tr><td><code>to</code></td><td><code>to="/projects/$projectId"</code></td><td>Route path (type-checked). Relative: <code>".."</code>, <code>"."</code>.</td></tr>
+      <tr><td><code>from</code></td><td><code>from={Route.fullPath}</code></td><td>Base for relative <code>to</code>, better types.</td></tr>
+      <tr><td><code>params</code></td><td><code>params={{ projectId: 42 }}</code> or <code>(prev) =&gt; ...</code></td><td>Path params.</td></tr>
+      <tr><td><code>search</code></td><td><code>search={{ page: 2 }}</code>, <code>search={(prev) =&gt; ({ ...prev, page: 2 })}</code>, <code>search</code> (=keep)</td><td>Search params.</td></tr>
+      <tr><td><code>hash</code></td><td><code>hash="notes"</code></td><td><code>#notes</code></td></tr>
+      <tr><td><code>state</code></td><td><code>state={{ justCreated: true }}</code></td><td>History state (not in URL).</td></tr>
+      <tr><td><code>replace</code></td><td><code>replace</code></td><td>Replace history entry instead of push.</td></tr>
+      <tr><td><code>resetScroll</code></td><td><code>resetScroll={false}</code></td><td>Keep scroll (filters, tabs).</td></tr>
+      <tr><td><code>preload</code> / <code>preloadDelay</code></td><td><code>preload="viewport"</code>, <code>preload={false}</code></td><td>Override preloading.</td></tr>
+      <tr><td><code>activeProps</code> / <code>inactiveProps</code></td><td><code>activeProps={{ className: 'active' }}</code></td><td>Props when the link is active.</td></tr>
+      <tr><td><code>activeOptions</code></td><td><code>{{ exact: true, includeSearch: false }}</code></td><td>How "active" is decided.</td></tr>
+      <tr><td><code>mask</code></td><td><code>mask={{ to: '/tasks/$taskId', params }}</code></td><td>Show another URL.</td></tr>
+      <tr><td><code>viewTransition</code></td><td><code>viewTransition</code></td><td>Animate this navigation.</td></tr>
+      <tr><td><code>disabled</code></td><td><code>disabled={!canOpen}</code></td><td>Render without navigation.</td></tr>
+      <tr><td>children as function</td><td><code>{({ isActive }) =&gt; ...}</code></td><td>Render based on active state.</td></tr>
+    </table></div>
+
+    <h2>Navigation snippets</h2>
+    <script type="text/code" data-lang="tsx">
+      // Link with params and search
+      <Link to="/projects/$projectId/tasks" params={{ projectId: 42 }} search={{ done: false }}>Tasks</Link>
+
+      // keep current search, change one field
+      <Link to="." search={(prev) => ({ ...prev, page: prev.page + 1 })} resetScroll={false}>Next</Link>
+
+      // go up one level
+      <Link from={Route.fullPath} to="..">Back to project</Link>
+
+      // after an action
+      const navigate = useNavigate();
+      await navigate({ to: '/projects/$projectId', params: { projectId: created.id } });
+      navigate({ to: '.', search: (prev) => ({ ...prev, status: 'archived', page: 1 }), replace: true });
+
+      // redirect from beforeLoad / loader
+      throw redirect({ to: '/login', search: { redirect: location.href } });
+
+      // render-time redirect
+      return <Navigate to="/dashboard" replace />;
+
+      // reusable, type-checked link options
+      const projectLink = (id: number) => linkOptions({ to: '/projects/$projectId', params: { projectId: id } });
+      <Link {...projectLink(4)}>Open</Link>
+
+      // custom link component with all Link types
+      const ButtonLink = createLink(Button);
+
+      // history
+      const router = useRouter();
+      const canGoBack = useCanGoBack();
+      canGoBack ? router.history.back() : navigate({ to: '/dashboard' });
+
+      // re-run guards and loaders (after login/logout or a mutation)
+      await router.invalidate();
+    </script>
+
+    <h2>Search params snippet</h2>
+    <script type="text/code" data-lang="tsx">
+      const searchSchema = z.object({
+        status: z.enum(['active', 'archived']).optional().catch(undefined),
+        q: z.string().trim().max(100).optional().catch(undefined),
+        page: z.number().int().min(1).default(1).catch(1),
+      });
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: searchSchema,
+        search: { middlewares: [stripSearchParams({ page: 1 })] }, // keep ?page=1 out of the URL
+        loaderDeps: ({ search }) => search,
+        loader: ({ context, deps }) => context.queryClient.ensureQueryData(projectsListQuery(deps)),
+      });
+    </script>
+
+    <h2>Query + Router pattern</h2>
+    <p>The recommended setup from <a href="12-tanstack-query.html">chapter 12</a>: the router decides <em>when</em>, Query owns the <em>cache</em>.</p>
+    <script type="text/code" data-lang="tsx">
+      // 1. modules/projects/api/projects.queries.ts
+      export const projectKeys = {
+        all: ['projects'] as const,
+        list: (s: ProjectsSearch) => [...projectKeys.all, 'list', s] as const,
+        detail: (id: number) => [...projectKeys.all, 'detail', id] as const,
+      };
+      export const projectQuery = (id: number) =>
+        queryOptions({ queryKey: projectKeys.detail(id), queryFn: () => api.getProject(id), staleTime: 30_000 });
+
+      // 2. router.tsx
+      createRouter({ routeTree, context: { queryClient, auth }, defaultPreload: 'intent', defaultPreloadStaleTime: 0 });
+
+      // 3. route: critical data awaited, extra data prefetched (not awaited)
+      loader: async ({ context: { queryClient }, params }) => {
+        queryClient.prefetchQuery(tasksQuery(params.projectId));           // non-critical
+        await queryClient.ensureQueryData(projectQuery(params.projectId)); // critical
+      },
+
+      // 4. page
+      const { projectId } = route.useParams();
+      const { data: project } = useSuspenseQuery(projectQuery(projectId));
+
+      // 5. mutation
+      const qc = useQueryClient();
+      useMutation({
+        mutationFn: api.toggleTask,
+        onSuccess: () => qc.invalidateQueries({ queryKey: projectKeys.all }),
+      });
+    </script>
+
+    <h2>Guard snippet</h2>
+    <script type="text/code" data-lang="ts" data-file="src/middleware/auth.middleware.ts">
+      import { redirect, type ParsedLocation } from '@tanstack/react-router';
+      import type { Auth } from '@/lib/auth';
+      import type { Role } from '@/lib/fake-api';
+
+      type GuardArgs = { context: { auth: Auth }; location: Pick<ParsedLocation, 'href'> };
+
+      export function requireLogin({ context, location }: GuardArgs) {
+        if (!context.auth.isAuthenticated()) {
+          throw redirect({ to: '/login', search: { redirect: location.href } });
+        }
+      }
+
+      export function requireLoggedOut({ context }: GuardArgs) {
+        if (context.auth.isAuthenticated()) throw redirect({ to: '/dashboard' });
+      }
+
+      export const requireRole = (role: Role) => ({ context }: GuardArgs) => {
+        if (context.auth.getUser()?.role !== role) throw redirect({ to: '/dashboard' });
+      };
+
+      // routes/_app/route.tsx        beforeLoad: requireLogin
+      // routes/_app/admin/route.tsx  beforeLoad: requireRole('admin')
+      // routes/_public/login.tsx     beforeLoad: requireLoggedOut
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">Remember</span>
+      <p>Guards are UX. The API checks auth, role and tenant on every request (<a href="17-security.html">chapter 17</a>).</p>
+    </div>
+
+    <h2>The order things run in</h2>
+    <div class="flow">
+      <div class="step"><b>1</b>Match URL → routes</div><div class="arrow">→</div>
+      <div class="step"><b>2</b>params.parse + validateSearch</div><div class="arrow">→</div>
+      <div class="step"><b>3</b>beforeLoad: root → leaf, one by one</div><div class="arrow">→</div>
+      <div class="step"><b>4</b>loaders: all in parallel</div><div class="arrow">→</div>
+      <div class="step"><b>5</b>render (pending after pendingMs)</div>
+    </div>
+
+    <h2>The final TaskBoard tree</h2>
+    <div class="tree">src/routes/
+├── __root.tsx                               <span class="c">createRootRouteWithContext&lt;{ queryClient, auth }&gt;, HeadContent, DocumentTitle</span>
+├── index.tsx                                <span class="c">/  → redirect to /dashboard or /login</span>
+├── (marketing)/
+│   ├── about.tsx                            <span class="c">/about</span>
+│   └── pricing.tsx                          <span class="c">/pricing</span>
+├── _public/
+│   ├── route.tsx                            <span class="c">AuthLayout (no URL part)</span>
+│   ├── login.tsx                            <span class="c">/login?redirect=…   requireLoggedOut</span>
+│   └── register.tsx                         <span class="c">/register           requireLoggedOut</span>
+├── _app/
+│   ├── route.tsx                            <span class="c">requireLogin + AppShell</span>
+│   ├── dashboard.tsx                        <span class="c">/dashboard</span>
+│   ├── projects/
+│   │   ├── route.tsx                        <span class="c">/projects layout</span>
+│   │   ├── index.tsx                        <span class="c">/projects?status&amp;q&amp;page</span>
+│   │   ├── new.tsx                          <span class="c">/projects/new</span>
+│   │   └── $projectId/
+│   │       ├── route.tsx                    <span class="c">project layout + tabs, loader</span>
+│   │       ├── index.tsx                    <span class="c">/projects/42</span>
+│   │       ├── tasks.tsx                    <span class="c">/projects/42/tasks</span>
+│   │       └── tasks.$taskId.tsx            <span class="c">/projects/42/tasks/7</span>
+│   ├── projects_.$projectId.edit.tsx        <span class="c">/projects/42/edit (escapes project layout)</span>
+│   └── admin/
+│       ├── route.tsx                        <span class="c">requireRole('admin')</span>
+│       └── users.tsx                        <span class="c">/admin/users</span>
+├── _link/
+│   ├── route.tsx                            <span class="c">no login, no shell</span>
+│   └── share.$token.tsx                     <span class="c">/share/abc123</span>
+└── docs/
+    └── $.tsx                                <span class="c">/docs/anything/deep (splat)</span></div>
+
+    <h2>Glossary A–Z</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><strong>Active link</strong></td><td>A <code>Link</code> whose target matches the current URL; styled with <code>activeProps</code>.</td></tr>
+      <tr><td><strong>autoCodeSplitting</strong></td><td>Plugin option that moves each route's component (and other non-critical parts) into its own lazy chunk.</td></tr>
+      <tr><td><strong>beforeLoad</strong></td><td>Route option that runs before loaders, in order from root to leaf. For guards and context.</td></tr>
+      <tr><td><strong>Breadcrumbs</strong></td><td>"Projects › Website › Tasks", built from <code>useMatches()</code>.</td></tr>
+      <tr><td><strong>Cache (router)</strong></td><td>The router's built-in store of loader results, controlled by <code>staleTime</code>/<code>gcTime</code>.</td></tr>
+      <tr><td><strong>Code splitting</strong></td><td>Shipping JavaScript in pieces so a page loads only what it needs.</td></tr>
+      <tr><td><strong>Context (router context)</strong></td><td>Values every route can read in <code>beforeLoad</code>/<code>loader</code>/components, e.g. <code>queryClient</code>, <code>auth</code>.</td></tr>
+      <tr><td><strong>createFileRoute</strong></td><td>Function that creates a route in a file; the path string is managed by the plugin.</td></tr>
+      <tr><td><strong>createRootRouteWithContext</strong></td><td>Creates the root route and declares the type of the router context.</td></tr>
+      <tr><td><strong>CSP</strong></td><td>Content Security Policy: header that limits which scripts/connections a page may use.</td></tr>
+      <tr><td><strong>Deferred data</strong></td><td>Data a loader starts but doesn't wait for; the page shows it when it arrives.</td></tr>
+      <tr><td><strong>Devtools</strong></td><td>Panel showing matches, params, cache. Development only.</td></tr>
+      <tr><td><strong>Dynamic segment</strong></td><td>A <code>$param</code> part of the path.</td></tr>
+      <tr><td><strong>ensureQueryData</strong></td><td>Query method: return cached data if present, otherwise fetch and cache it. Used in loaders.</td></tr>
+      <tr><td><strong>errorComponent</strong></td><td>UI shown when a route's loader/beforeLoad/render throws.</td></tr>
+      <tr><td><strong>File-based routing</strong></td><td>Routes defined by files and folders in <code>src/routes/</code>.</td></tr>
+      <tr><td><strong>getRouteApi</strong></td><td>Typed route hooks by route id, without importing the route file.</td></tr>
+      <tr><td><strong>Guard</strong></td><td>A check in <code>beforeLoad</code> that redirects people who shouldn't see a page.</td></tr>
+      <tr><td><strong>Hash</strong></td><td>The part after <code>#</code> in a URL.</td></tr>
+      <tr><td><strong>head / HeadContent</strong></td><td>Route option for title/meta, and the component that writes them.</td></tr>
+      <tr><td><strong>History (browser/memory/hash)</strong></td><td>Where the router stores locations. Memory history is used in tests.</td></tr>
+      <tr><td><strong>History state</strong></td><td>Data attached to a history entry, not visible in the URL.</td></tr>
+      <tr><td><strong>Idempotent</strong></td><td>Doing it twice has the same effect as once (matters for retried writes).</td></tr>
+      <tr><td><strong>Index route</strong></td><td>The child shown when the URL ends exactly at the parent (<code>index.tsx</code>).</td></tr>
+      <tr><td><strong>invalidate</strong></td><td><code>router.invalidate()</code>: mark everything stale and re-run guards and loaders.</td></tr>
+      <tr><td><strong>Layout route</strong></td><td>A route that wraps its children with shared UI via <code>&lt;Outlet /&gt;</code>.</td></tr>
+      <tr><td><strong>Lazy route</strong></td><td>The part of a route loaded on demand (<code>.lazy.tsx</code> or auto split).</td></tr>
+      <tr><td><strong>linkOptions</strong></td><td>Helper to build reusable, type-checked link props.</td></tr>
+      <tr><td><strong>Loader</strong></td><td>Route function that loads data before render.</td></tr>
+      <tr><td><strong>loaderDeps</strong></td><td>Values (usually from search) the loader depends on; part of its cache key.</td></tr>
+      <tr><td><strong>Location</strong></td><td>Parsed current URL: pathname, search, hash, state.</td></tr>
+      <tr><td><strong>Match</strong></td><td>One route that fits the current URL, with its params, data and status.</td></tr>
+      <tr><td><strong>Module (feature module)</strong></td><td>A folder in <code>src/modules/</code> holding one feature's pages, components, queries and schemas.</td></tr>
+      <tr><td><strong>Mutation</strong></td><td>A write (create/update/delete) via <code>useMutation</code>.</td></tr>
+      <tr><td><strong>Navigation blocking</strong></td><td>Stopping a navigation (unsaved changes) with <code>useBlocker</code>.</td></tr>
+      <tr><td><strong>Nested routing</strong></td><td>Routes inside routes; parents stay on screen while children change.</td></tr>
+      <tr><td><strong>Non-nested route</strong></td><td>A route with trailing <code>_</code> that keeps the URL prefix but not the parent layout.</td></tr>
+      <tr><td><strong>notFound()</strong></td><td>Throw it to show the nearest <code>notFoundComponent</code>.</td></tr>
+      <tr><td><strong>Open redirect</strong></td><td>A bug where your site redirects to an attacker's site from a URL parameter.</td></tr>
+      <tr><td><strong>Optional param</strong></td><td><code>{-$param}</code>: a path part that may be missing.</td></tr>
+      <tr><td><strong>Outlet</strong></td><td>Where a parent route renders its matched child.</td></tr>
+      <tr><td><strong>Path param</strong></td><td>Value of a <code>$param</code> segment, read with <code>useParams</code>.</td></tr>
+      <tr><td><strong>Pathless route</strong></td><td>A route (<code>_name</code>) that adds nothing to the URL; used for layouts and guards.</td></tr>
+      <tr><td><strong>Pending state</strong></td><td>A route waiting for its loader; shown with <code>pendingComponent</code> after <code>pendingMs</code>.</td></tr>
+      <tr><td><strong>Preload</strong></td><td>Loading a route's code and data before navigation (on hover, in viewport…).</td></tr>
+      <tr><td><strong>queryOptions</strong></td><td>Helper that bundles a query key and function into one reusable, typed object.</td></tr>
+      <tr><td><strong>redirect()</strong></td><td>Throw it in <code>beforeLoad</code>/<code>loader</code> to send the user elsewhere.</td></tr>
+      <tr><td><strong>Register</strong></td><td>The TypeScript interface you augment with your router type to get global type safety.</td></tr>
+      <tr><td><strong>remountDeps</strong></td><td>Values that, when changed, make the route component remount.</td></tr>
+      <tr><td><strong>Root route</strong></td><td>The top of the tree (<code>__root.tsx</code>).</td></tr>
+      <tr><td><strong>Route group</strong></td><td>A <code>(folder)</code> that only organizes files; no URL, no route.</td></tr>
+      <tr><td><strong>Route id</strong></td><td>Unique name of a route including pathless parts, e.g. <code>/_app/projects/</code>.</td></tr>
+      <tr><td><strong>Route masking</strong></td><td>Showing one URL in the address bar while being on another route.</td></tr>
+      <tr><td><strong>Route tree</strong></td><td>All routes linked parent → child; generated into <code>routeTree.gen.ts</code>.</td></tr>
+      <tr><td><strong>routeTree.gen.ts</strong></td><td>Generated file with the tree and its types. Commit it, never edit it.</td></tr>
+      <tr><td><strong>Scroll restoration</strong></td><td>Restoring scroll position on back/forward.</td></tr>
+      <tr><td><strong>Search middleware</strong></td><td>Functions that adjust search params on every link (<code>retainSearchParams</code>, <code>stripSearchParams</code>).</td></tr>
+      <tr><td><strong>Search params</strong></td><td>The query string (<code>?a=1</code>), validated by <code>validateSearch</code>.</td></tr>
+      <tr><td><strong>select</strong></td><td>Option on hooks to pick part of the state, so the component re-renders only when that part changes.</td></tr>
+      <tr><td><strong>Splat route</strong></td><td><code>$.tsx</code>: catches the rest of the path into <code>_splat</code>.</td></tr>
+      <tr><td><strong>Stale time</strong></td><td>How long data counts as fresh before it's fetched again.</td></tr>
+      <tr><td><strong>staticData</strong></td><td>Fixed typed facts on a route (title, nav key, crumb).</td></tr>
+      <tr><td><strong>Strict mode (hooks)</strong></td><td><code>strict: false</code> lets a hook read from any route, with looser types.</td></tr>
+      <tr><td><strong>Structural sharing</strong></td><td>Reusing unchanged objects between updates so React can skip re-renders.</td></tr>
+      <tr><td><strong>Suspense</strong></td><td>React feature that shows a fallback while a component waits for data/code.</td></tr>
+      <tr><td><strong>Token link</strong></td><td>A URL that carries a secret token instead of a login (<code>/share/$token</code>).</td></tr>
+      <tr><td><strong>Type registration</strong></td><td>See <em>Register</em>.</td></tr>
+      <tr><td><strong>useSuspenseQuery</strong></td><td>Query hook that always returns data (suspends until ready). Pairs with loaders.</td></tr>
+      <tr><td><strong>validateSearch</strong></td><td>Route option that parses, validates and types search params.</td></tr>
+      <tr><td><strong>View transition</strong></td><td>Browser animation between two page states.</td></tr>
+      <tr><td><strong>Virtual file routes</strong></td><td>Describing the route tree in code while keeping route files.</td></tr>
+      <tr><td><strong>Waterfall</strong></td><td>Requests that wait for each other one by one instead of running in parallel.</td></tr>
+    </table></div>
+
+    <h2>Where to go next</h2>
+    <ul>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/overview" target="_blank" rel="noopener">TanStack Router docs: Overview</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/routing/file-based-routing" target="_blank" rel="noopener">File-based routing</a> and <a href="https://tanstack.com/router/latest/docs/framework/react/routing/file-naming-conventions" target="_blank" rel="noopener">file naming conventions</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/guide/search-params" target="_blank" rel="noopener">Guide: search params</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/guide/data-loading" target="_blank" rel="noopener">Guide: data loading</a> and <a href="https://tanstack.com/router/latest/docs/framework/react/guide/external-data-loading" target="_blank" rel="noopener">external data loading (TanStack Query)</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/guide/authenticated-routes" target="_blank" rel="noopener">Guide: authenticated routes</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/guide/code-splitting" target="_blank" rel="noopener">Guide: code splitting</a> and <a href="https://tanstack.com/router/latest/docs/framework/react/guide/preloading" target="_blank" rel="noopener">preloading</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/api/router" target="_blank" rel="noopener">API reference</a></li>
+      <li><a href="https://tanstack.com/router/latest/docs/framework/react/examples/kitchen-sink-react-query-file-based" target="_blank" rel="noopener">Example: kitchen sink, React Query, file-based</a></li>
+      <li><a href="https://tanstack.com/query/latest/docs/framework/react/overview" target="_blank" rel="noopener">TanStack Query docs</a></li>
+    </ul>
+    <p>And the best next step: open <code>norevia-platform/apps/web/src/routes/</code> and read it top to bottom. You now know every pattern in it.</p>
+
+    <div class="callout exercise">
+      <span class="callout-title">Final project</span>
+      <ol>
+        <li>Finish TaskBoard with every route in the tree above.</li>
+        <li>Add a third role, <code>viewer</code>, who can see projects but not edit them. Update guards, nav config and tests.</li>
+        <li>Add a <code>?sort=name|created</code> search param to the projects list, with a default stripped from the URL.</li>
+        <li>Write the access-rules test table for all roles and areas.</li>
+        <li>Run a production build and check that the admin pages are in their own chunk.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

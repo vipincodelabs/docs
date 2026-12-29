@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16. Expert Topics — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t16">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 16 — Expert Topics</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 16 · Part D: Mastering TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Expert Topics</h1>
+      <p class="lead">Up to now you have been a <b>user</b> of types: you wrote them for your own app and read the ones that libraries gave you. In this last chapter you move to the <b>other side</b>. You'll <b>publish</b> a typed library that other people install, <b>extend</b> the types of libraries you don't own, find out why a type makes your editor <b>slow</b> and fix it, learn to <b>read the release notes</b> so you keep up after this course ends, and look <b>inside the compiler</b> to see how it turns your text into errors and JavaScript.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs (then ongoing)</span>
+        <span class="pill">📊 Expert</span>
+        <span class="pill">▶ 14 runnable examples</span>
+        <span class="pill">🗺️ 9 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What a typed npm package really contains, and how <code>package.json</code> <code>"exports"</code> points to the types</li>
+            <li>ESM-only vs dual ESM/CJS packages, and how to test a package before you publish it</li>
+            <li>Why changing a <b>type</b> can be a breaking change (semver for types)</li>
+            <li>Adding your own fields to a library's types: <code>req.user</code> in Express, <code>Window</code>, and the "Register" pattern</li>
+            <li>Finding slow types with <code>--extendedDiagnostics</code> and <code>--generateTrace</code>, and fixing them</li>
+            <li>How to read TypeScript release notes and upgrade safely</li>
+            <li>The five parts of the compiler: scanner, parser, binder, checker, emitter</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Modules, <code>tsconfig.json</code> and <code>.d.ts</code> files (<a href="07-modules-config.html">Chapter 7</a>)</li>
+            <li>Declaration merging and interfaces (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+            <li>Generics, conditional types, <code>infer</code> and recursive types (<a href="06-generics.html">Chapter 6</a>, <a href="14-type-level.html">Chapter 14</a>)</li>
+            <li>Testing TypeScript code and types (<a href="15-real-world.html">Chapter 15</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">This chapter has fewer "rules" and more <b>judgement</b>. Many sections end with "it depends", and tell you what it depends on.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. PUBLISHING
+           ====================================================== -->
+      <h2 id="publishing"><span class="sec-num">01</span> Writing and Publishing a Typed npm Library</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>typed library</b> is a package on npm that comes with its own <b>type files</b> (<code>.d.ts</code>). People who install it get two things: <b>JavaScript</b> that runs, and <b>types</b> that their editor and <code>tsc</code> read. They never compile <b>your</b> <code>.ts</code> files. You compile them once, before you publish.</p>
+      </div>
+
+      <p>When you <code>npm install</code> a package, you don't get its source code. You get whatever the author put in the package: usually a <code>dist/</code> folder. For a typed package, that folder holds pairs of files: <code>index.js</code> (the code) and <code>index.d.ts</code> (its types, with no code inside).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Your src ts files go through tsc into dist with js and d.ts files, are published to npm, and in the user's project node runs the js while the editor reads the d.ts">
+          <!-- author -->
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="170" height="200" rx="12"/></g>
+          <text class="d-strong" x="36" y="66">👩‍💻 Your repo</text>
+          <text class="d-mono" x="36" y="96">src/index.ts</text>
+          <text class="d-mono" x="36" y="118">src/emitter.ts</text>
+          <text class="d-mono" x="36" y="140">src/*.test.ts</text>
+          <text class="d-mono" x="36" y="172">tsconfig.json</text>
+          <text class="d-mono" x="36" y="194">package.json</text>
+          <path class="d-line d-arrow" d="M190,140 L240,140"/>
+          <text class="d-muted d-center" x="215" y="128">tsc</text>
+          <!-- dist -->
+          <g class="c-green"><rect class="d-tint" x="245" y="60" width="180" height="160" rx="12"/></g>
+          <text class="d-strong" x="261" y="86">📦 dist/</text>
+          <text class="d-mono" x="261" y="114">index.js</text>
+          <text class="d-mono" x="261" y="136">index.d.ts</text>
+          <text class="d-mono" x="261" y="158">index.d.ts.map</text>
+          <text class="d-mono" x="261" y="180">emitter.js / .d.ts</text>
+          <text class="d-muted" x="261" y="204">no tests, no src</text>
+          <path class="d-line d-arrow" d="M425,140 L470,140"/>
+          <text class="d-muted d-center" x="448" y="128">npm</text>
+          <text class="d-muted d-center" x="448" y="158">publish</text>
+          <!-- user -->
+          <g class="c-purple"><rect class="d-tint" x="475" y="30" width="265" height="230" rx="12"/></g>
+          <text class="d-strong" x="491" y="56">🧑 User's project</text>
+          <text class="d-mono" x="491" y="82">node_modules/your-lib/dist</text>
+          <g class="c-orange"><rect class="d-tint" x="491" y="100" width="110" height="80" rx="8"/></g>
+          <text class="d-strong d-center" x="546" y="128">▶ Node</text>
+          <text class="d-muted d-center" x="546" y="150">runs</text>
+          <text class="d-mono d-center" x="546" y="170">index.js</text>
+          <g class="c-blue"><rect class="d-tint" x="615" y="100" width="110" height="80" rx="8"/></g>
+          <text class="d-strong d-center" x="670" y="128">💡 Editor</text>
+          <text class="d-muted d-center" x="670" y="150">reads</text>
+          <text class="d-mono d-center" x="670" y="170">index.d.ts</text>
+          <text class="d-muted" x="491" y="212">The user never sees or compiles</text>
+          <text class="d-muted" x="491" y="232">your .ts files.</text>
+        </svg>
+        <figcaption>A typed package = JavaScript for the runtime + <code>.d.ts</code> files for the type checker. Both are made by <code>tsc</code> from your <code>src/</code>.</figcaption>
+      </figure>
+
+      <h3>What the user really gets</h3>
+      <p>Here is a tiny "published" package, <code>slugify</code>, exactly as a user receives it: a JavaScript file and a <code>.d.ts</code> file next to it. The user's <code>main.ts</code> imports the <code>.js</code> path, and TypeScript quietly finds the <code>.d.ts</code> beside it. Run it, then click the <code>slugify.d.ts</code> tab:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="what a user gets from npm · runs main.ts">
+<pre data-file="main.ts"><code>// the USER's code: it only sees slugify.js + slugify.d.ts
+import { slugify, type SlugOptions } from "./slugify.js";
+
+const opts: SlugOptions = { separator: "_" };
+console.log(slugify("Hello TypeScript World"));
+console.log(slugify("Hello TypeScript World", opts));
+
+// mistakes are caught from the .d.ts alone (this function is never called)
+function mistakes() {
+  slugify(42); // ❌ the .d.ts says: text must be a string
+  slugify("x", { separator: "-", lower: "yes" }); // ❌ lower is a boolean
+}</code></pre>
+<pre data-file="slugify.d.ts"><code>// made by tsc from slugify.ts — types only, no code
+export interface SlugOptions {
+    /** what goes between words (default "-") */
+    separator?: string;
+    /** make it lower case (default true) */
+    lower?: boolean;
+}
+export declare function slugify(text: string, options?: SlugOptions): string;</code></pre>
+<pre data-file="slugify.js"><code data-lang="js">// made by tsc from slugify.ts — code only, no types
+export function slugify(text, options = {}) {
+    const { separator = "-", lower = true } = options;
+    const words = text.trim().split(/\s+/);
+    const joined = words.join(separator);
+    return lower ? joined.toLowerCase() : joined;
+}</code></pre>
+      </div>
+
+      <p>Notice: the <code>.d.ts</code> even keeps the <code>/** … */</code> comments. That is how hover-docs appear in your editor for packages like <code>zod</code> or <code>express</code>. Write good doc comments on your public API: they become your library's built-in manual.</p>
+
+      <h3>Step 1: a tsconfig.json for a library</h3>
+      <p>An app only needs JavaScript. A library also needs <code>.d.ts</code> files, so a few options change:</p>
+
+<pre data-title="tsconfig.json (a library)"><code data-lang="json">{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",           // real Node.js rules: works for every user
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,            // write .d.ts files
+    "declarationMap": true,         // "go to definition" jumps to your .ts source
+    "sourceMap": true,
+    "isolatedDeclarations": true,   // every export has an explicit type (see below)
+    "verbatimModuleSyntax": true,   // import type stays honest (Chapter 7)
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]   // don't ship your tests
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Option</th><th>What it does</th><th>Why a library wants it</th></tr>
+        <tr><td><code>declaration</code></td><td>Writes a <code>.d.ts</code> next to every <code>.js</code></td><td>Without it your package is "untyped": users get <code>any</code> or an error</td></tr>
+        <tr><td><code>declarationMap</code></td><td>Writes <code>.d.ts.map</code> files</td><td>F12 in the user's editor opens your real <code>.ts</code> (if you also ship <code>src/</code>) instead of the <code>.d.ts</code></td></tr>
+        <tr><td><code>module: "nodenext"</code></td><td>Follows Node's real import rules</td><td>If it works under the strictest rules, it works in bundlers too. Don't use <code>"bundler"</code> for a library: you might write imports Node can't load.</td></tr>
+        <tr><td><code>isolatedDeclarations</code></td><td>Requires an explicit type on every <b>exported</b> function and variable</td><td>Other tools (not only <code>tsc</code>) can then write your <code>.d.ts</code> very fast, file by file; and your public types never change by accident</td></tr>
+        <tr><td><code>emitDeclarationOnly</code></td><td>Writes only <code>.d.ts</code>, no <code>.js</code></td><td>For when a bundler (tsup, tsdown, esbuild…) makes the <code>.js</code> and <code>tsc</code> only makes the types</td></tr>
+        <tr><td><code>stripInternal</code></td><td>Leaves out anything with a <code>/** @internal */</code> comment from the <code>.d.ts</code></td><td>Hide helpers that are exported between your own files but are not for users</td></tr>
+      </table></div>
+
+      <h3>isolatedDeclarations: say the type out loud</h3>
+      <p>To write <code>slugify.d.ts</code>, the compiler must know the <b>return type</b> of every exported function. If you didn't write it, <code>tsc</code> must <b>check</b> the whole function body to infer it. That is slow, and it means only <code>tsc</code> can make your <code>.d.ts</code>. With <code>isolatedDeclarations</code> on, TypeScript asks you to write the type on every export, so the <code>.d.ts</code> can be produced by just <b>copying</b> what you wrote:</p>
+
+<pre data-title="src/math.ts (with &quot;isolatedDeclarations&quot;: true)"><code>// ✅ every export says its type: the .d.ts is a simple copy
+export function add(a: number, b: number): number {
+  return a + b;
+}
+export const VERSION = "1.2.0";          // ✅ a plain literal is fine: the type is obvious
+export const defaults = { retries: 3 };  // ✅ simple object literal: also obvious
+
+// these two need the checker to work out the type
+export function total(prices: number[]) {             // ✖ return type missing
+  return prices.reduce((s, p) =&gt; s + p, 0);
+}
+export const doubled = [1, 2, 3].map((n) =&gt; n * 2);   // ✖ type comes from calling map()
+
+// not exported → no rule: inference is fine inside your library
+function helper(x: number) { return x * 10; }</code></pre>
+
+      <div class="tsc-out">$ npx tsc
+<span class="loc">src/math.ts:9:17</span> - <span class="err">error TS9007</span>: Function must have an explicit return type annotation with --isolatedDeclarations.
+<span class="loc">src/math.ts:12:14</span> - <span class="err">error TS9010</span>: Variable must have an explicit type annotation with --isolatedDeclarations.
+
+<span class="dim">Found 2 errors in the same file, starting at: src/math.ts:9</span></div>
+
+      <p style="color:var(--muted);font-size:14px">(These errors come from the <code>.d.ts</code> step, which the in-page checker doesn't run, so this box is view-only.)</p>
+
+      <p>Fix the two errors by writing <code>: number</code> and <code>: number[]</code>. Your editor's quick fix (<kbd>Ctrl</kbd> + <kbd>.</kbd>) can write them for you. Bonus: you can no longer change your public API by accident, because every exported type is written down.</p>
+
+      <h3>Step 2: package.json, the map of your package</h3>
+      <p>The <code>"exports"</code> field is a <b>map</b>: "when someone imports <i>this path</i> of my package, give them <i>this file</i>". It can give different files to different "askers". Each asker is a <b>condition</b>: <code>"types"</code> (asked by TypeScript), <code>"import"</code> (asked by <code>import</code>), <code>"require"</code> (asked by <code>require()</code>), <code>"default"</code> (anyone).</p>
+
+<pre data-title="package.json (ESM-only library, the modern default)"><code data-lang="json">{
+  "name": "@asha/tiny-emitter",
+  "version": "1.0.0",
+  "description": "A tiny, fully typed event emitter",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "lint:pkg": "publint &amp;&amp; attw --pack . --profile esm-only",
+    "prepublishOnly": "npm run check &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npm run lint:pkg"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "latest",
+    "publint": "latest",
+    "typescript": "^7.0.0",
+    "vitest": "latest"
+  }
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="An import of the package is looked up in the exports map; conditions are read top to bottom and the first one that matches wins">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="200" height="70" rx="10"/></g>
+          <text class="d-mono" x="34" y="70">import { on } from</text>
+          <text class="d-mono" x="34" y="92">  "@asha/tiny-emitter"</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="160" width="200" height="70" rx="10"/></g>
+          <text class="d-strong" x="34" y="188">who is asking?</text>
+          <text class="d-muted" x="34" y="210">tsc · Node · a bundler</text>
+          <path class="d-line d-arrow" d="M220,75 L290,110"/>
+          <path class="d-line d-arrow" d="M220,195 L290,160"/>
+          <g class="c-green"><rect class="d-tint" x="295" y="30" width="250" height="220" rx="12"/></g>
+          <text class="d-strong" x="311" y="56">"exports" → "."</text>
+          <text class="d-muted" x="311" y="78">read top to bottom, first match wins</text>
+          <text class="d-mono" x="311" y="112">1. "types"</text>
+          <text class="d-mono" x="311" y="146">2. "import"</text>
+          <text class="d-mono" x="311" y="180">3. "require"</text>
+          <text class="d-mono" x="311" y="214">4. "default"</text>
+          <path class="d-line d-arrow" d="M545,108 L600,80"/>
+          <path class="d-line d-arrow" d="M545,142 L600,150"/>
+          <path class="d-line d-arrow" d="M545,210 L600,220"/>
+          <text class="d-mono" x="606" y="84">index.d.ts</text>
+          <text class="d-muted" x="606" y="102">tsc / editor</text>
+          <text class="d-mono" x="606" y="154">index.js</text>
+          <text class="d-muted" x="606" y="172">Node, bundlers</text>
+          <text class="d-mono" x="606" y="224">fallback</text>
+        </svg>
+        <figcaption>TypeScript looks for the <code>"types"</code> condition. Because the first match wins, <b><code>"types"</code> must come first</b> in every block.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Field</th><th>Meaning</th></tr>
+        <tr><td><code>"type": "module"</code></td><td>The <code>.js</code> files in this package are ES modules</td></tr>
+        <tr><td><code>"exports"</code></td><td>The <b>only</b> paths users may import. Anything not listed (like <code>dist/internal.js</code>) is private. Modern tools (Node 12+, TypeScript with <code>nodenext</code> or <code>bundler</code>) read only this field</td></tr>
+        <tr><td><code>"main"</code>, <code>"types"</code></td><td>Old fields for old tools that don't understand <code>"exports"</code>. Harmless to keep</td></tr>
+        <tr><td><code>"files"</code></td><td>What goes into the package. Everything else (src, tests, configs) stays on your computer</td></tr>
+        <tr><td><code>"sideEffects": false</code></td><td>Tells bundlers that importing a file does nothing by itself, so unused parts can be removed ("tree-shaking")</td></tr>
+        <tr><td><code>"engines"</code></td><td>Which Node versions you support</td></tr>
+        <tr><td><code>"prepublishOnly"</code></td><td>Runs automatically before <code>npm publish</code>: never publish an unchecked or unbuilt package</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: "types" in the wrong place</span>If you write <code>{ "default": "./dist/index.js", "types": "./dist/index.d.ts" }</code>, <code>"default"</code> matches first, TypeScript gets a <code>.js</code> file and your users see <i>Could not find a declaration file for module…</i>. Put <code>"types"</code> first. The tools below catch this for you.</div>
+
+      <h3>ESM-only or dual ESM/CJS?</h3>
+      <p>Node has two module systems: <b>ESM</b> (<code>import</code>) and the older <b>CommonJS</b> (<code>require</code>). For years, libraries shipped <b>both</b> ("dual packages"), because a CommonJS app could not <code>require()</code> an ES module. That changed: since <b>Node 20.19 and 22.12</b>, <code>require()</code> can load an ES module (as long as it has no top-level <code>await</code>). So:</p>
+
+      <div class="grid two">
+        <div class="card accent-top"><h4>✅ ESM-only (recommended for new libraries)</h4><p>One build, one set of <code>.d.ts</code> files, the simple <code>package.json</code> above. Works for <code>import</code> everywhere and for <code>require()</code> on modern Node. Set <code>"engines"</code> so users on old Node get a clear message.</p></div>
+        <div class="card accent-top"><h4>⚖️ Dual (only if you must support old Node or old tools)</h4><p>Two builds: <code>index.js</code> + <code>index.d.ts</code> for ESM, <code>index.cjs</code> + <code>index.d.cts</code> for CommonJS. Each format needs <b>its own</b> <code>.d.ts</code>. Use a bundler like <b>tsdown</b> or <b>tsup</b> to make both.</p></div>
+      </div>
+
+<pre data-title="package.json &quot;exports&quot; for a dual package"><code data-lang="json">"exports": {
+  ".": {
+    "import": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "require": {
+      "types": "./dist/index.d.cts",
+      "default": "./dist/index.cjs"
+    }
+  }
+}</code></pre>
+
+      <div class="callout danger"><span class="callout-title">The dual package hazard</span>In a dual package, one app can end up loading <b>both</b> copies: the ESM one (from an <code>import</code>) and the CJS one (from a <code>require</code> somewhere in a dependency). Now there are two different <code>class Emitter</code>s, so <code>x instanceof Emitter</code> can be <code>false</code> for a real emitter, and a "single" shared cache exists twice. This is one more reason to prefer ESM-only today.</div>
+
+      <h3>Step 3: check the package before you publish</h3>
+      <p>"It works on my computer" means nothing for a package: you must check what <b>other people's</b> tools will see. Three quick checks:</p>
+
+<pre data-title="terminal"><code data-lang="bash">$ npm run build
+$ npm pack --dry-run          # lists every file that WOULD be published
+npm notice 📦  @asha/tiny-emitter@1.0.0
+npm notice Tarball Contents
+npm notice 1.1kB README.md
+npm notice 512B  dist/index.d.ts
+npm notice 1.4kB dist/index.js
+npm notice 812B  package.json
+...
+$ npx publint                 # checks package.json against the files
+$ npx @arethetypeswrong/cli --pack .   # "are the types wrong?"</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Tool</th><th>What it catches</th></tr>
+        <tr><td><code>npm pack --dry-run</code></td><td>Forgotten <code>dist/</code>, published tests or secrets, a missing <code>README</code></td></tr>
+        <tr><td><b>publint</b></td><td><code>"exports"</code> pointing to files that don't exist, wrong field order, ESM/CJS file-extension mix-ups</td></tr>
+        <tr><td><b>@arethetypeswrong/cli</b> (<code>attw</code>)</td><td>Resolves your package the way TypeScript does under each setting (<code>node10</code>, <code>node16</code> CJS, <code>node16</code> ESM, <code>bundler</code>) and reports when types are missing or describe the wrong format ("masquerading as ESM/CJS")</td></tr>
+      </table></div>
+
+      <h3>Step 4: semver for types</h3>
+      <p>npm versions follow <b>semver</b>: <code>MAJOR.MINOR.PATCH</code>. A <b>MAJOR</b> bump means "this may break your code". Here is the expert part: in a typed library, your <b>types are part of your API</b>. A change that doesn't touch any JavaScript can still break your users' build.</p>
+
+<pre data-run data-title="types-can-break.ts"><code>// version 1.0 of your library said:
+type FormatV1 = (input: string | number) =&gt; string;
+// in 1.1 you "cleaned up" and removed number:
+type FormatV2 = (input: string) =&gt; string;
+
+const formatV2: FormatV2 = (input) =&gt; input.toUpperCase();
+
+// a user's code that compiled fine with 1.0 …
+const callWithNumber = (f: FormatV1) =&gt; f(42);
+
+// making inputs WIDER is safe:
+type FormatV3 = (input: string | number | boolean) =&gt; string;
+const formatV3: FormatV3 = (input) =&gt; String(input);
+console.log(callWithNumber(formatV3));
+
+// making them NARROWER breaks the user's build after a "minor" update:
+callWithNumber(formatV2); // ❌ FormatV2 can't take a number
+// (ignore the error and it really crashes: 42.toUpperCase is not a function)</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Change in your public types</th><th>Safe for users?</th><th>Version bump</th></tr>
+        <tr><td>Add a new exported function or type</td><td>✅ yes</td><td>minor</td></tr>
+        <tr><td>Add an <b>optional</b> parameter or option</td><td>✅ yes</td><td>minor</td></tr>
+        <tr><td>Accept <b>more</b> input types (<code>string</code> → <code>string | number</code>)</td><td>✅ yes</td><td>minor</td></tr>
+        <tr><td>Accept <b>fewer</b> input types</td><td>❌ breaks callers</td><td>major</td></tr>
+        <tr><td>Add a <b>required</b> property to an interface users implement or create</td><td>❌ breaks their objects</td><td>major</td></tr>
+        <tr><td>Return a <b>wider</b> type (<code>string</code> → <code>string | null</code>)</td><td>❌ breaks code that used the result</td><td>major</td></tr>
+        <tr><td>Rename or remove an exported type</td><td>❌ breaks imports</td><td>major</td></tr>
+        <tr><td>Fix a type that was plainly wrong</td><td>⚠️ technically breaking</td><td>many libraries use minor and say so in the changelog</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">The rule to remember</span>Be <b>generous</b> in what you accept (inputs can only get wider) and <b>strict</b> in what you give back (outputs can only get narrower) inside one major version. And add <b>type tests</b> (<a href="15-real-world.html">Chapter 15</a>) for your public API, so you notice when a type changes.</div>
+
+      <h3>Step 5: publish</h3>
+      <ol class="steps">
+        <li><strong>Log in once</strong><code>npm login</code> (create an account on npmjs.com first). For a scoped name like <code>@asha/…</code> the scope must be your user name or an npm organization.</li>
+        <li><strong>Pick the version</strong><code>npm version patch</code> / <code>minor</code> / <code>major</code> updates <code>package.json</code> and makes a git tag.</li>
+        <li><strong>Publish</strong><code>npm publish --access public</code>. <code>prepublishOnly</code> runs first: check, test, build, lint the package.</li>
+        <li><strong>Better: publish from CI</strong>Publishing from GitHub Actions with <b>provenance</b> lets npm show a "built and signed by this repo" badge, so users know the package came from your code.</li>
+      </ol>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A typed package ships <code>.js</code> + <code>.d.ts</code> (made by <code>declaration: true</code>). Users never compile your source.</li>
+          <li><code>"exports"</code> is the map of your package. Conditions match top to bottom: <code>"types"</code> goes <b>first</b>.</li>
+          <li>Prefer <b>ESM-only</b> on modern Node. Dual packages need two builds and two sets of types, and risk the dual package hazard.</li>
+          <li><code>isolatedDeclarations</code> makes you write the type of every export: faster builds, no accidental API changes.</li>
+          <li>Check with <code>npm pack --dry-run</code>, <b>publint</b> and <b>attw</b> before every publish.</li>
+          <li>Types are API: accepting less or returning more is a <b>breaking change</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. AUGMENTATION IN REAL LIBRARIES
+           ====================================================== -->
+      <h2 id="augmentation-real"><span class="sec-num">02</span> Module Augmentation in Real Libraries</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Module augmentation</b> means adding fields to a type that lives <b>inside someone else's package</b>, without editing their files. It works because of <b>declaration merging</b> (<a href="04-objects-interfaces.html">Chapter 4</a>): two <code>interface</code>s with the same name, in the same place, become <b>one</b> interface with all the fields.</p>
+      </div>
+
+      <p>You met <code>declare global</code> and <code>declare module</code> in <a href="07-modules-config.html">Chapter 7</a>. Here you'll see the <b>real situations</b> where experts use them, and the pattern libraries use to <b>invite</b> you to augment them.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="The library's Request interface and your augmentation merge into one Request interface with all fields">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="220" height="120" rx="12"/></g>
+          <text class="d-strong" x="36" y="56">📦 node_modules/express</text>
+          <text class="d-mono" x="36" y="86">interface Request {</text>
+          <text class="d-mono" x="36" y="106">  params; body; query; …</text>
+          <text class="d-mono" x="36" y="126">}</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="165" width="220" height="60" rx="12"/></g>
+          <text class="d-strong" x="36" y="190">✍️ your types/express.d.ts</text>
+          <text class="d-mono" x="36" y="212">interface Request { user? }</text>
+          <path class="d-line d-arrow" d="M240,90 L420,120"/>
+          <path class="d-line d-arrow" d="M240,195 L420,150"/>
+          <text class="d-muted d-center" x="330" y="128">same name,</text>
+          <text class="d-muted d-center" x="330" y="146">same place → merge</text>
+          <g class="c-purple"><rect class="d-tint" x="425" y="60" width="315" height="130" rx="12"/></g>
+          <text class="d-strong" x="441" y="88">What TypeScript sees</text>
+          <text class="d-mono" x="441" y="116">interface Request {</text>
+          <text class="d-mono" x="441" y="136">  params; body; query; …</text>
+          <text class="d-mono" x="441" y="156">  user?: User;   ← yours</text>
+          <text class="d-mono" x="441" y="176">}</text>
+        </svg>
+        <figcaption>Augmentation never changes the library's files. TypeScript just <b>merges</b> your declaration into theirs while it checks.</figcaption>
+      </figure>
+
+      <h3>Case 1: <code>req.user</code> in Express</h3>
+      <p>The classic problem: an auth middleware finds the logged-in user and puts it on the request. Later handlers read <code>req.user</code>. But Express's <code>Request</code> type has no <code>user</code> field, so TypeScript says <i>Property 'user' does not exist on type 'Request'</i>. The fix is a small <code>.d.ts</code> file in <b>your</b> project:</p>
+
+<pre data-title="src/types/express.d.ts"><code>import type { User } from "../models/user.js";
+
+// Express's own types put Request inside a GLOBAL namespace called Express,
+// on purpose, so that apps can add fields like this:
+declare global {
+  namespace Express {
+    interface Request {
+      user?: User;        // optional: not every request is logged in
+      requestId: string;  // set by an early middleware on every request
+    }
+  }
+}
+
+export {}; // makes this file a module, so "declare global" is allowed</code></pre>
+
+<pre data-title="src/middleware/auth.ts"><code>import type { Request, Response, NextFunction } from "express";
+
+export async function auth(req: Request, res: Response, next: NextFunction) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (token) req.user = await findUserByToken(token); // ✅ user exists now
+  next();
+}
+
+// in a route:
+app.get("/me", auth, (req, res) =&gt; {
+  if (!req.user) return res.status(401).json({ error: "log in first" });
+  res.json({ name: req.user.name }); // ✅ narrowed: User
+});</code></pre>
+
+      <p>Three things trip people up. Check them in this order when "it doesn't work":</p>
+      <ol>
+        <li><b>The file must be a module</b> for <code>declare global</code>: keep the <code>import</code> or the <code>export {}</code>.</li>
+        <li><b>The file must be part of the program</b>: it must be matched by <code>"include"</code> in <code>tsconfig.json</code>. A <code>.d.ts</code> that nothing includes is silently ignored.</li>
+        <li><b>Optional or not?</b> If you write <code>user: User</code> (not optional), every handler believes a user is always there, even on public routes. That's a lie the type checker can't catch. Use <code>user?: User</code> and check it.</li>
+      </ol>
+
+      <h3>Case 2: augmenting a module by name</h3>
+      <p>Some libraries keep their types in a normal module instead of a global namespace. Then you use <code>declare module "the-package-name"</code>. Below, <code>router.ts</code> plays the role of a library; <code>app.ts</code> adds a field to its <code>Request</code> without touching it:</p>
+
+      <div class="files" data-run-files="esm" data-entry="app.ts" data-title="augmenting a module · runs app.ts">
+<pre data-file="app.ts"><code>import { handle, type Request } from "./router.ts";
+
+// add a field to the "library's" Request interface
+declare module "./router.ts" {
+  interface Request {
+    user?: { id: string; role: "admin" | "member" };
+  }
+}
+
+const req: Request = { url: "/admin", user: { id: "u1", role: "admin" } };
+console.log(handle(req));
+console.log("role:", req.user?.role);
+
+const bad: Request = { url: "/", user: { id: "u2", role: "boss" } }; // ❌ not a valid role</code></pre>
+<pre data-file="router.ts"><code>// pretend this file is inside node_modules: you can't edit it
+export interface Request {
+  url: string;
+}
+
+export function handle(req: Request): string {
+  return `handled ${req.url}`;
+}</code></pre>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Augmentation adds, it never replaces</span>You can add <b>new</b> fields and <b>new</b> overloads. You can't change the type of an existing field: writing <code>url: number</code> in your augmentation gives <i>Subsequent property declarations must have the same type</i>. And you can only merge into <code>interface</code>s (and namespaces, enums, classes): a <code>type X = { … }</code> alias can never be augmented. That's one practical reason libraries use <code>interface</code> for anything users may extend.</div>
+
+      <h3>Case 3: globals (<code>Window</code>, <code>globalThis</code>, <code>process.env</code>)</h3>
+      <p>The same trick works on the built-in global types. A few real examples:</p>
+
+<pre data-title="src/types/globals.d.ts"><code>export {};
+
+declare global {
+  // a value a script tag puts on the page: window.__APP_CONFIG__
+  interface Window {
+    __APP_CONFIG__: { apiUrl: string; version: string };
+  }
+
+  // environment variables, typed (needs @types/node)
+  namespace NodeJS {
+    interface ProcessEnv {
+      DATABASE_URL: string;
+      NODE_ENV: "development" | "production" | "test";
+    }
+  }
+}</code></pre>
+
+      <p>A global variable created with <code>var</code> inside <code>declare global</code> also becomes a property of <code>globalThis</code>. This one runs here:</p>
+
+<pre data-run data-title="global-augment.ts"><code>declare global {
+  // eslint-disable-next-line no-var
+  var appVersion: string;   // must be "var" (let/const don't go on globalThis)
+}
+
+globalThis.appVersion = "2.4.1";
+console.log("version", appVersion);
+
+globalThis.appVersion = 2; // ❌ the global is typed as a string
+globalThis.appVersoin = "x"; // ❌ typo: no such global</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Typing process.env is a promise, not a check</span><code>DATABASE_URL: string</code> says "this is always set". If it's missing at runtime, you get <code>undefined</code> and TypeScript can't warn you (types disappear!). For config, the safer way is to <b>validate</b> <code>process.env</code> once at startup with Zod (<a href="15-real-world.html">Chapter 15</a>) and export a typed <code>config</code> object.</div>
+
+      <h3>Case 4: libraries that <b>ask</b> to be augmented: the "Register" pattern</h3>
+      <p>Modern libraries (TanStack Router and Query, Vue, Pinia, i18next, styled-components…) leave an <b>empty interface</b> on purpose, and tell you: "add your app's types here". The library then reads that interface with a conditional type. This way <b>your</b> types flow into <b>their</b> functions, without you passing a generic on every call.</p>
+
+      <div class="files" data-run-files="esm" data-entry="app.ts" data-title="the Register pattern · runs app.ts">
+<pre data-file="app.ts"><code>import { emit, on } from "./events-lib.ts";
+
+// "register" this app's events, once, for the whole program
+declare module "./events-lib.ts" {
+  interface Register {
+    events: {
+      login: { userId: string };
+      logout: { userId: string; reason: "timeout" | "click" };
+      "cart:add": { sku: string; qty: number };
+    };
+  }
+}
+
+on("login", (p) =&gt; console.log("hello", p.userId)); // p is typed!
+on("cart:add", (p) =&gt; console.log(`added ${p.qty} × ${p.sku}`));
+
+emit("login", { userId: "u42" });
+emit("cart:add", { sku: "PEN-1", qty: 3 });
+
+emit("login", { id: 42 }); // ❌ wrong payload for "login"
+emit("signup", {});        // ❌ "signup" was never registered</code></pre>
+<pre data-file="events-lib.ts"><code>// ----- the LIBRARY (pretend it is in node_modules) -----
+
+/** Users add an `events` field to this interface. */
+export interface Register {}
+
+// if the user registered events, use them; if not, allow anything
+type EventMap = Register extends { events: infer E extends Record&lt;string, unknown&gt; }
+  ? E
+  : Record&lt;string, unknown&gt;;
+
+type Handler&lt;K extends keyof EventMap&gt; = (payload: EventMap[K]) =&gt; void;
+
+const handlers = new Map&lt;PropertyKey, Array&lt;(payload: never) =&gt; void&gt;&gt;();
+
+export function on&lt;K extends keyof EventMap&gt;(name: K, handler: Handler&lt;K&gt;): void {
+  const list = handlers.get(name) ?? [];
+  list.push(handler);
+  handlers.set(name, list);
+}
+
+export function emit&lt;K extends keyof EventMap&gt;(name: K, payload: EventMap[K]): void {
+  for (const h of handlers.get(name) ?? []) (h as Handler&lt;K&gt;)(payload);
+}</code></pre>
+      </div>
+
+      <p>Look at the trick in <code>events-lib.ts</code>: <code>Register</code> starts <b>empty</b>, so <code>EventMap</code> falls back to "anything goes". Once the app augments <code>Register</code>, the conditional type finds <code>events</code> and every <code>on</code> and <code>emit</code> in the whole program becomes strict. The library didn't need to know your events when it was written.</p>
+
+<pre data-title="the same idea in TanStack Router (from its docs)"><code>const router = createRouter({ routeTree });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;   // now every &lt;Link to="…"&gt; knows your real routes
+  }
+}</code></pre>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Situation</th><th>Use</th><th>Example</th><th>Avoid</th></tr>
+        <tr><td>Library puts its types in a global namespace</td><td><code>declare global { namespace X { interface … } }</code></td><td>Express <code>Request</code>, <code>NodeJS.ProcessEnv</code></td><td>Making fields required when they are sometimes missing</td></tr>
+        <tr><td>Library exports an interface from a module</td><td><code>declare module "pkg" { interface … }</code></td><td>Vue <code>ComponentCustomProperties</code>, styled-components <code>DefaultTheme</code></td><td>Augmenting a <code>type</code> alias (impossible)</td></tr>
+        <tr><td>Library has an empty "Register" interface</td><td>Fill it once in one file</td><td>TanStack Router, i18next</td><td>Registering in many files: keep one place</td></tr>
+        <tr><td>Built-in browser/JS globals</td><td><code>declare global { interface Window … }</code></td><td><code>window.dataLayer</code></td><td>Adding methods to <code>Array.prototype</code>: it changes everyone's arrays</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Augmentation = declaration merging into a type you don't own. It only <b>adds</b>.</li>
+          <li><code>declare global</code> needs a <b>module</b> file (<code>export {}</code>) that tsconfig <b>includes</b>.</li>
+          <li>Use <code>declare module "pkg"</code> when the type lives in a module, <code>declare global</code> when it's global.</li>
+          <li>Libraries invite augmentation with an empty <code>interface Register {}</code> read by a conditional type. You can use the same pattern in your own libraries.</li>
+          <li>An augmented type is still only a promise. Make fields optional when they may be missing.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. TYPE PERFORMANCE
+           ====================================================== -->
+      <h2 id="type-performance"><span class="sec-num">03</span> Type Performance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Type performance</b> is how long the compiler takes to <b>check</b> your types. Your code may run fast while your <b>types</b> are slow: the editor needs seconds to show a red line, autocomplete freezes, and <code>tsc</code> in CI takes minutes. A <b>slow type</b> is a type that makes the checker do a huge amount of work.</p>
+      </div>
+
+      <p>Most projects never have this problem. It shows up in big codebases, and in code that uses heavy type-level tricks (<a href="14-type-level.html">Chapter 14</a>). The good news: you don't need to guess. TypeScript can <b>measure</b> itself.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="A loop: measure with extendedDiagnostics, find the slow file with generateTrace, fix the type, measure again">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="100" y="92">1. Measure</text>
+          <text class="d-mono d-center" x="100" y="116">--extendedDiagnostics</text>
+          <path class="d-line d-arrow" d="M180,100 L215,100"/>
+          <g class="c-purple"><rect class="d-tint" x="220" y="60" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="300" y="92">2. Find</text>
+          <text class="d-mono d-center" x="300" y="116">--generateTrace</text>
+          <path class="d-line d-arrow" d="M380,100 L415,100"/>
+          <g class="c-orange"><rect class="d-tint" x="420" y="60" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="500" y="92">3. Fix</text>
+          <text class="d-muted d-center" x="500" y="116">simpler type</text>
+          <path class="d-line d-arrow" d="M580,100 L615,100"/>
+          <g class="c-green"><rect class="d-tint" x="620" y="60" width="120" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="680" y="92">4. Compare</text>
+          <text class="d-muted d-center" x="680" y="116">numbers down?</text>
+          <path class="d-line d-dash d-arrow" d="M680,140 L680,175 L100,175 L100,142"/>
+          <text class="d-muted d-center" x="390" y="192">not fast enough? go again</text>
+          <text class="d-muted d-center" x="390" y="34">never "optimize" a type you didn't measure</text>
+        </svg>
+        <figcaption>The performance loop. Same idea as speeding up normal code: measure first, change one thing, measure again.</figcaption>
+      </figure>
+
+      <h3>Step 1: measure with <code>--extendedDiagnostics</code></h3>
+      <p>Add the flag to a normal check. After the check, <code>tsc</code> prints a small report:</p>
+
+      <div class="tsc-out ok">$ npx tsc --noEmit --extendedDiagnostics
+Files:              1290       <span class="dim">← how many files were checked (yours + libraries)</span>
+Lines:            412808
+Identifiers:      381102
+Symbols:          402533
+Types:            188770       <span class="dim">← how many different types were created</span>
+Instantiations: 2950361        <span class="dim">← how often generics were "filled in": the #1 number to watch</span>
+Memory used:     812031K
+Memory allocs:   9384521
+Parse time:       0.412s
+Bind time:        0.163s
+Check time:       6.884s       <span class="dim">← the checker: almost always the slow part</span>
+Total time:       7.536s</div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Line</th><th>What it tells you</th><th>Looks wrong when…</th></tr>
+        <tr><td><b>Files</b></td><td>How many files were loaded</td><td>Far more than you expected: you're checking things you don't need (see <code>--explainFiles</code> below)</td></tr>
+        <tr><td><b>Types</b></td><td>How many distinct types exist</td><td>It jumps a lot after one change: a type is creating many new types</td></tr>
+        <tr><td><b>Instantiations</b></td><td>How many times a generic type was filled in with real types</td><td>In the millions for a medium project: a recursive or heavily generic type is the usual cause</td></tr>
+        <tr><td><b>Check time</b></td><td>Time spent checking types</td><td>Much bigger than Parse + Bind time together</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">First, check you're not checking too much</span>Run <code>npx tsc --explainFiles &gt; files.txt</code>. It lists every file and <b>why</b> it was included ("Matched by include pattern", "Imported via … from …", "Entry point for implicit type library 'jest'"). Often half the files are test helpers, old <code>@types</code> packages, or a <code>dist/</code> folder that <code>"include"</code> picked up by accident. Fix <code>"include"</code>/<code>"exclude"</code>, set <code>"types": ["node"]</code> to stop loading every <code>@types</code> package, and keep <code>"skipLibCheck": true</code>.</div>
+
+      <h3>Step 2: find the slow spot with <code>--generateTrace</code></h3>
+
+<pre data-title="terminal"><code data-lang="bash">$ npx tsc --noEmit --generateTrace trace
+$ ls trace
+legend.json  trace.json  types_0.json  types_1.json  types_2.json  types_3.json</code></pre>
+
+      <p><code>trace.json</code> is a timeline of everything the compiler did. Open <a href="https://ui.perfetto.dev" target="_blank" rel="noopener">ui.perfetto.dev</a> (or <code>about:tracing</code> in Chrome) and drop the file in. You'll see bars like <code>checkSourceFile</code> → <code>checkExpression</code> → <code>structuredTypeRelatedTo</code>. <b>Wide bars are slow</b>. Click the widest one: it shows the file and position, and the <code>types_N.json</code> files tell you which type each id is. (TypeScript 7 checks with several threads, which is why there is one <code>types_N.json</code> per checker.)</p>
+
+      <div class="callout note"><span class="callout-title">In the editor</span>If only the <b>editor</b> is slow, run <b>"TypeScript: Open TS Server log"</b> from the VS Code command palette (after setting <code>"typescript.tsserver.log": "verbose"</code>) or restart the server with <b>"TypeScript: Restart TS Server"</b>. A slow editor with a fast <code>tsc</code> often means a huge file that changes on every keystroke, or an extension doing extra work.</div>
+
+      <h3>Step 3: the usual suspects, and their fixes</h3>
+
+      <h4>Suspect 1: intersections where an interface would do</h4>
+      <p><code>interface B extends A</code> and <code>type B = A &amp; {…}</code> look the same, but the compiler treats them differently. An <b>interface</b> is a named type: its members are worked out <b>once</b> and cached, and a conflict is reported <b>right away</b>. An <b>intersection</b> is recomputed in many places, its parts are compared one by one, and a conflict silently becomes <code>never</code>:</p>
+
+<pre data-run data-title="interface-vs-intersection.ts"><code>interface Base { id: number; createdAt: Date }
+
+// interface: checked once, conflicts are reported where you wrote them
+interface UserA extends Base { name: string }
+interface BadA extends Base { id: string } // ❌ caught here, with a clear message
+
+// intersection: no error here …
+type UserB = Base &amp; { name: string };
+type BadB = Base &amp; { id: string };
+
+// … the problem only shows up later, far away, as a confusing "never"
+const b: BadB = { id: "x", createdAt: new Date() }; // ❌ string is not assignable to never
+
+const a: UserA = { id: 1, createdAt: new Date(), name: "Asha" };
+const u: UserB = a; // both styles are compatible when there is no conflict
+console.log(u.name);</code></pre>
+
+      <p>The TypeScript team's own performance guide says: <b>prefer <code>interface … extends</code> over intersections</b> for object types you build on, especially big ones used everywhere (like <code>Props</code> in a React app). Keep <code>&amp;</code> for small, local combinations and for mixing in generics (<code>T &amp; { id: string }</code>).</p>
+
+      <h4>Suspect 2: unions that explode</h4>
+      <p>Comparing two unions can take <b>size × size</b> steps. And a template literal type multiplies: 10 digits × 10 digits × 10 digits… Past 100,000 members TypeScript gives up:</p>
+
+<pre data-run data-title="union-explosion.ts"><code>type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+
+type Pin3 = `${Digit}${Digit}${Digit}`;                       // 1,000 members: OK but heavy
+type Pin5 = `${Digit}${Digit}${Digit}${Digit}${Digit}`; // ❌ 100,000 members: too complex
+
+// ✅ cheaper: a PATTERN type. TypeScript checks the shape, it doesn't list every value
+type PinCode = `${number}`;
+const ok: PinCode = "40001";
+const bad: PinCode = "40OO1"; // ❌ letters O, not zeros
+
+const pin: Pin3 = "042";
+console.log(ok, pin);</code></pre>
+
+      <p>The same goes for unions built from big objects, like "every possible path in this JSON schema" or "every CSS property × every value". If a union has thousands of members, ask: do I really need each one listed, or would a pattern (<code>`${number}`</code>), a <code>string</code> with a <b>brand</b> (<a href="14-type-level.html">Chapter 14</a>) or a runtime check do?</p>
+
+      <h4>Suspect 3: deep recursion</h4>
+      <p>Recursive types (<a href="14-type-level.html">Chapter 14</a>) are powerful, and they are the most common cause of the dreaded <b>TS2589: Type instantiation is excessively deep and possibly infinite</b>. TypeScript limits how deep a type may go. But there are two kinds of recursion, with very different limits:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Non tail recursion keeps every step waiting on a stack and fails after about 50 levels; tail recursion carries the answer in an accumulator and can go to about 1000">
+          <g class="c-red"><rect class="d-tint" x="20" y="20" width="350" height="210" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">❌ Not tail-recursive</text>
+          <text class="d-mono" x="36" y="70">[unknown, ...Slow&lt;N, …&gt;]</text>
+          <g class="c-red"><rect class="d-box" x="40" y="85" width="140" height="24" rx="4"/></g>
+          <text class="d-mono" x="48" y="102">[unknown, …waiting</text>
+          <g class="c-red"><rect class="d-box" x="56" y="113" width="140" height="24" rx="4"/></g>
+          <text class="d-mono" x="64" y="130">[unknown, …waiting</text>
+          <g class="c-red"><rect class="d-box" x="72" y="141" width="140" height="24" rx="4"/></g>
+          <text class="d-mono" x="80" y="158">[unknown, …waiting</text>
+          <text class="d-muted" x="90" y="184">⋮  every level waits for the next</text>
+          <text class="d-text" x="36" y="214">limit ≈ 50 levels → TS2589</text>
+          <g class="c-green"><rect class="d-tint" x="390" y="20" width="350" height="210" rx="12"/></g>
+          <text class="d-strong" x="406" y="46">✅ Tail-recursive (accumulator)</text>
+          <text class="d-mono" x="406" y="70">Tuple&lt;N, [...Acc, unknown]&gt;</text>
+          <g class="c-green"><rect class="d-box" x="410" y="90" width="90" height="24" rx="4"/></g>
+          <text class="d-mono" x="418" y="107">Acc: []</text>
+          <path class="d-line d-arrow" d="M500,102 L520,102"/>
+          <g class="c-green"><rect class="d-box" x="522" y="90" width="90" height="24" rx="4"/></g>
+          <text class="d-mono" x="530" y="107">Acc: [u]</text>
+          <path class="d-line d-arrow" d="M612,102 L632,102"/>
+          <g class="c-green"><rect class="d-box" x="634" y="90" width="96" height="24" rx="4"/></g>
+          <text class="d-mono" x="642" y="107">Acc: [u,u]</text>
+          <text class="d-muted" x="406" y="146">the recursive call is the WHOLE answer,</text>
+          <text class="d-muted" x="406" y="166">so nothing waits: the compiler loops</text>
+          <text class="d-text" x="406" y="214">limit ≈ 1000 levels</text>
+        </svg>
+        <figcaption>If the recursive call is the <b>whole</b> result of a branch (nothing wraps it), TypeScript can run it as a loop. Carry the partial answer in an extra type parameter, the <b>accumulator</b>.</figcaption>
+      </figure>
+
+<pre data-run data-title="tail-recursion.ts"><code>// NOT tail-recursive: the recursive call is wrapped in [unknown, ...here]
+type Slow&lt;N extends number, Count extends unknown[] = []&gt; =
+  Count["length"] extends N ? [] : [unknown, ...Slow&lt;N, [...Count, unknown]&gt;];
+
+type S40 = Slow&lt;40&gt;;  // fine
+type S60 = Slow&lt;60&gt;;  // ❌ TS2589: too deep
+
+// tail-recursive: the recursive call IS the answer; the result grows in Acc
+type Tuple&lt;N extends number, Acc extends unknown[] = []&gt; =
+  Acc["length"] extends N ? Acc : Tuple&lt;N, [...Acc, unknown]&gt;;
+
+type T900 = Tuple&lt;900&gt;;   // fine, even 900 levels deep
+type T1200 = Tuple&lt;1200&gt;; // ❌ past the ~1000 limit for tail calls
+
+const len: T900["length"] = 900;
+const s: S40["length"] = 40;
+console.log(len, s);</code></pre>
+
+      <p>When you meet TS2589 in real code, the fix is usually one of these: make the type tail-recursive; put a <b>depth limit</b> in the type (an extra counter parameter that stops at, say, 5 levels); or stop computing the type and <b>write it out</b>. A deep <code>Paths&lt;T&gt;</code> type for a huge config object is a classic case where a simple <code>string</code> plus a runtime check is the better engineering choice.</p>
+
+      <h4>Suspect 4: huge inferred types</h4>
+      <p>When you don't write a return type, TypeScript infers it, and may print a giant inferred type into every <code>.d.ts</code> that uses it, then compare it again and again. Named types are compared <b>by name</b> and cached; anonymous giant types are compared <b>member by member</b>. Writing return types on exported functions (or turning on <code>isolatedDeclarations</code>, section 1) and giving big object types a <b>name</b> with <code>interface</code> both help.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+        <tr><td>Files count is huge</td><td><code>include</code> too wide, all <code>@types</code> loaded</td><td>Narrow <code>include</code>, set <code>"types"</code>, <code>skipLibCheck</code></td></tr>
+        <tr><td>Instantiations in the millions</td><td>Recursive or deeply generic types</td><td>Tail recursion, depth limit, simpler type</td></tr>
+        <tr><td>TS2589 "excessively deep"</td><td>Recursion past the limit</td><td>Accumulator, depth counter, or write the type out</td></tr>
+        <tr><td>TS2590 "union too complex"</td><td>Template literal or union explosion</td><td>Pattern types, brands, runtime checks</td></tr>
+        <tr><td>One file is slow in the trace</td><td>A big intersection or a giant inferred type</td><td><code>interface extends</code>, named types, explicit return types</td></tr>
+        <tr><td>Whole monorepo is slow</td><td>Checking everything every time</td><td>Project references + <code>incremental</code> (<a href="07-modules-config.html">Chapter 7</a>)</td></tr>
+      </table></div>
+
+      <div class="callout note"><span class="callout-title">TypeScript 7 is fast, but it can't fix a bad type</span>The native compiler in TypeScript 7 is about 10× faster and checks files in parallel (you can tune it with <code>--checkers</code>, or turn parallel work off with <code>--singleThreaded</code> when you debug). That makes many projects fast "for free". But a type that needs 50 million instantiations is still 50 million instantiations. The loop above stays the same.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Measure first: <code>--extendedDiagnostics</code> (watch <b>Instantiations</b> and <b>Check time</b>), then <code>--generateTrace</code> to find the spot.</li>
+          <li><code>--explainFiles</code> shows why each file is checked. Often the fix is "check fewer files".</li>
+          <li>Prefer <code>interface … extends</code> over big intersections: cached, and conflicts are reported early.</li>
+          <li>Avoid giant unions; use pattern types or brands instead.</li>
+          <li>Recursive types: make them tail-recursive (accumulator) or add a depth limit.</li>
+          <li>Name your big types and write return types on exports.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. RELEASE NOTES
+           ====================================================== -->
+      <h2 id="release-notes"><span class="sec-num">04</span> Reading the Release Notes</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Release notes</b> are the article the TypeScript team writes for every new version: what's new, what changed, and what might break. Reading them is how experts <b>keep learning after the course ends</b>. TypeScript changes a few times a year; this course is a snapshot, the release notes are the live feed.</p>
+      </div>
+
+      <h3>Where to find them</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Source</th><th>What's there</th><th>When to read it</th></tr>
+        <tr><td><b>The TypeScript blog</b> (devblogs.microsoft.com/typescript)</td><td>"Announcing TypeScript X.Y Beta", "… RC", "… X.Y": the main release notes with examples</td><td>Every release. The Beta post is the longest and best explained</td></tr>
+        <tr><td><b>The Handbook's "What's New" pages</b> (typescriptlang.org)</td><td>The same notes, kept for every past version</td><td>When you meet a feature and want to know when it arrived</td></tr>
+        <tr><td><b>GitHub: microsoft/TypeScript</b></td><td>The "Iteration Plan" issue for each version (what's planned and when), and the full list of breaking changes</td><td>Before a big upgrade, or to see what's coming</td></tr>
+        <tr><td><b>GitHub: microsoft/typescript-go</b></td><td>The native compiler behind TypeScript 7</td><td>If you hit a difference between TS 6 and TS 7</td></tr>
+      </table></div>
+
+      <h3>How a version travels</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Each version goes from nightly builds to beta to release candidate to stable, then patch releases">
+          <path class="d-line" d="M30,110 L730,110"/>
+          <g class="c-purple"><rect class="d-tint" x="30" y="70" width="130" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="95" y="100">🌙 nightly</text>
+          <text class="d-mono d-center" x="95" y="124">typescript@next</text>
+          <g class="c-blue"><rect class="d-tint" x="190" y="70" width="130" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="255" y="100">🧪 Beta</text>
+          <text class="d-mono d-center" x="255" y="124">typescript@beta</text>
+          <g class="c-yellow"><rect class="d-tint" x="350" y="70" width="130" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="415" y="100">🔍 RC</text>
+          <text class="d-mono d-center" x="415" y="124">typescript@rc</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="70" width="130" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="575" y="100">✅ Stable</text>
+          <text class="d-mono d-center" x="575" y="124">typescript@latest</text>
+          <g class="c-orange"><rect class="d-tint" x="660" y="80" width="80" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="700" y="106">x.y.1</text>
+          <text class="d-muted d-center" x="700" y="126">fixes</text>
+          <text class="d-muted d-center" x="255" y="178">features may still change</text>
+          <text class="d-muted d-center" x="415" y="178">only bug fixes now</text>
+          <text class="d-muted d-center" x="390" y="40">roughly one new minor version every few months</text>
+        </svg>
+        <figcaption>You can try any stage: <code>npm i -D typescript@beta</code>. Testing your project on the RC is the kindest thing you can do for the TypeScript team (and yourself).</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">TypeScript is not strict semver</span>For most packages, a minor version (1.4 → 1.5) never breaks you. TypeScript is different: <b>every minor version may add new errors</b>, because the checker gets smarter and finds bugs it missed before. That's why projects pin TypeScript with <code>~</code> (patches only) or an exact version, and upgrade it on purpose, in its own pull request.</div>
+
+      <h3>The parts of a release note</h3>
+      <ol class="steps">
+        <li><strong>The headline features</strong>Each with a "before" problem and an "after" example. Read the <b>problem</b> first: if you never had it, skim the feature.</li>
+        <li><strong>Behavior changes / breaking changes</strong>Read this part <b>every</b> time. It lists new errors, changed inference, and <code>lib.d.ts</code> updates (DOM types change with browsers).</li>
+        <li><strong>Deprecations</strong>Options marked "deprecated" keep working for one major version, then disappear. You can silence the warning for a while with <code>"ignoreDeprecations"</code>, but plan to move off them. (TypeScript 6 deprecated old settings like <code>target: "es5"</code>; TypeScript 7 removed them.)</li>
+        <li><strong>What's next</strong>A hint at the next version: useful to plan ahead.</li>
+      </ol>
+
+      <h3>The features you learned, and when they arrived</h3>
+      <p>Knowing the version of a feature helps you read old code ("why do they use this odd trick? Because <code>satisfies</code> didn't exist yet") and old Stack Overflow answers.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Version</th><th>What arrived</th><th>Chapter</th></tr>
+        <tr><td>2.0</td><td><code>strictNullChecks</code>, <code>never</code></td><td>2, 5</td></tr>
+        <tr><td>3.0</td><td><code>unknown</code></td><td>2</td></tr>
+        <tr><td>3.7</td><td><code>?.</code> and <code>??</code>, assertion functions</td><td>5</td></tr>
+        <tr><td>4.1</td><td>Template literal types, key remapping with <code>as</code></td><td>14</td></tr>
+        <tr><td>4.9</td><td><code>satisfies</code></td><td>14</td></tr>
+        <tr><td>5.0</td><td>Standard decorators, <code>const</code> type parameters</td><td>6, 10</td></tr>
+        <tr><td>5.2</td><td><code>using</code> and <code>Symbol.dispose</code></td><td>10</td></tr>
+        <tr><td>5.4</td><td><code>NoInfer&lt;T&gt;</code></td><td>below</td></tr>
+        <tr><td>5.5</td><td>Inferred type predicates, <code>isolatedDeclarations</code></td><td>5, 16</td></tr>
+        <tr><td>5.8</td><td><code>erasableSyntaxOnly</code></td><td>1, 7</td></tr>
+        <tr><td>6.0</td><td><code>strict</code> on by default; the last compiler written in JavaScript</td><td>1</td></tr>
+        <tr><td>7.0</td><td>The native compiler in Go, about 10× faster</td><td>7</td></tr>
+      </table></div>
+
+      <h3>How to "read" a feature: try it</h3>
+      <p>Don't just read the example in the post; paste it somewhere and <b>break it</b>. Here are two small, recent features as you'd try them. Both run here:</p>
+
+<pre data-run data-title="trying-new-features.ts"><code>// 5.5: inferred type predicates. filter() now knows null is gone.
+const raw = [3, null, 7, null, 10];
+const nums = raw.filter((n) =&gt; n !== null); // number[] — before 5.5 it was (number | null)[]
+console.log(nums.map((n) =&gt; n * 2));
+
+// 5.4: NoInfer&lt;T&gt;. "Don't guess T from this argument, only check it."
+function pickColor&lt;C extends string&gt;(allowed: C[], fallback: NoInfer&lt;C&gt;): C {
+  return allowed[0] ?? fallback;
+}
+pickColor(["red", "green"], "red");   // ✅
+pickColor(["red", "green"], "blue");  // ❌ without NoInfer, T would grow to include "blue"
+
+// break it on purpose: remove NoInfer above and run again. The error disappears!</code></pre>
+
+      <h3>Upgrading safely</h3>
+<pre data-title="terminal: upgrade in a branch"><code data-lang="bash">$ git switch -c upgrade-typescript
+$ npm i -D typescript@latest
+$ npx tsc --noEmit              # new errors? read each one: many are real bugs
+$ npm test
+$ git commit -am "Upgrade TypeScript to 7.x"</code></pre>
+
+      <div class="callout tip"><span class="callout-title">A 15-minute habit</span>When a new version comes out, read the post, try two features in the playground, and check the "breaking changes" list against your project. Fifteen minutes, four times a year, and you'll never be "behind" on TypeScript.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Release notes live on the TypeScript blog; the Handbook keeps the "What's New" for every version.</li>
+          <li>Each version goes nightly → Beta → RC → stable. You can test any of them with npm tags.</li>
+          <li>TypeScript minors can add new errors: pin the version and upgrade on purpose.</li>
+          <li>Always read the <b>breaking changes</b> and <b>deprecations</b> part.</li>
+          <li>Learn a feature by trying and breaking its example.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. COMPILER INTERNALS
+           ====================================================== -->
+      <h2 id="compiler-internals"><span class="sec-num">05</span> How the Compiler Works</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The compiler is a <b>pipeline</b>: your text passes through five workers, one after another. The <b>scanner</b> cuts text into words, the <b>parser</b> builds a tree from the words, the <b>binder</b> finds out what every name refers to, the <b>checker</b> works out the types and finds errors, and the <b>emitter</b> writes the JavaScript. You don't need this to use TypeScript, but it explains <b>a lot</b> of its behavior.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Source text goes through scanner, parser, binder, checker and emitter; producing tokens, a syntax tree, symbols, types and errors, and finally js, d.ts and map files">
+          <g class="c-blue"><rect class="d-tint" x="10" y="40" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="65" y="70">📄 text</text>
+          <text class="d-mono d-center" x="65" y="94">app.ts</text>
+          <path class="d-line d-arrow" d="M120,80 L140,80"/>
+          <g class="c-purple"><rect class="d-tint" x="145" y="40" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="200" y="70">1. Scanner</text>
+          <text class="d-muted d-center" x="200" y="94">a.k.a. lexer</text>
+          <path class="d-line d-arrow" d="M255,80 L275,80"/>
+          <g class="c-purple"><rect class="d-tint" x="280" y="40" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="335" y="70">2. Parser</text>
+          <path class="d-line d-arrow" d="M390,80 L410,80"/>
+          <g class="c-purple"><rect class="d-tint" x="415" y="40" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="470" y="70">3. Binder</text>
+          <path class="d-line d-arrow" d="M525,80 L545,80"/>
+          <g class="c-red"><rect class="d-tint" x="550" y="40" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="605" y="70">4. Checker</text>
+          <text class="d-muted d-center" x="605" y="94">the big one</text>
+          <path class="d-line d-arrow" d="M605,120 L605,175"/>
+          <g class="c-green"><rect class="d-tint" x="550" y="180" width="110" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="605" y="210">5. Emitter</text>
+          <path class="d-line d-arrow" d="M660,220 L685,220"/>
+          <text class="d-mono" x="690" y="200">.js</text>
+          <text class="d-mono" x="690" y="222">.d.ts</text>
+          <text class="d-mono" x="690" y="244">.map</text>
+          <path class="d-line d-arrow" d="M660,80 L685,80"/>
+          <text class="d-text" x="690" y="76">errors</text>
+          <text class="d-muted" x="690" y="96">TS2322…</text>
+          <!-- outputs under each step -->
+          <text class="d-mono d-center" x="200" y="146">tokens</text>
+          <text class="d-muted d-center" x="200" y="166">let · age · : · …</text>
+          <text class="d-mono d-center" x="335" y="146">AST</text>
+          <text class="d-muted d-center" x="335" y="166">a tree of nodes</text>
+          <text class="d-mono d-center" x="470" y="146">symbols</text>
+          <text class="d-muted d-center" x="470" y="166">+ flow graph</text>
+          <!-- fast tools -->
+          <path class="d-line d-dash" d="M145,200 L390,200"/>
+          <text class="d-text" x="145" y="226">esbuild, swc, Node "strip types":</text>
+          <text class="d-muted" x="145" y="246">only scan + parse, then delete types.</text>
+          <text class="d-muted" x="145" y="266">That's why they're fast and never report type errors.</text>
+        </svg>
+        <figcaption>The five steps. Each step's output is the next step's input. Tools that only <b>remove</b> types stop after parsing and never run the checker.</figcaption>
+      </figure>
+
+      <h3>1. The scanner: characters → tokens</h3>
+      <p>The scanner reads the file one character at a time and groups them into <b>tokens</b>, the "words" of the language: <code>let</code>, <code>age</code>, <code>:</code>, <code>number</code>, <code>=</code>, <code>25</code>, <code>;</code>. It throws away spaces and comments (it remembers where they were, so the editor can keep them). Errors here are rare: an unclosed string, a strange character.</p>
+
+      <h3>2. The parser: tokens → syntax tree</h3>
+      <p>The parser reads the tokens and builds an <b>Abstract Syntax Tree (AST)</b>: a tree where each node is one piece of grammar. <b>Syntax errors</b> (a missing <code>)</code>, <code>let = 5</code>) come from here. The parser knows nothing about types yet: <code>let age: number = "25"</code> is a perfectly good tree.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The syntax tree for let age colon number equals quote 25 quote: SourceFile, VariableStatement, VariableDeclarationList, VariableDeclaration with three children Identifier age, NumberKeyword and StringLiteral 25">
+          <text class="d-mono" x="20" y="24">let age: number = "25";</text>
+          <g class="c-blue"><rect class="d-tint" x="300" y="10" width="160" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="32">SourceFile</text>
+          <path class="d-line" d="M380,44 L380,62"/>
+          <g class="c-blue"><rect class="d-tint" x="280" y="62" width="200" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="84">VariableStatement</text>
+          <path class="d-line" d="M380,96 L380,114"/>
+          <g class="c-blue"><rect class="d-tint" x="265" y="114" width="230" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="136">VariableDeclarationList</text>
+          <path class="d-line" d="M380,148 L380,166"/>
+          <g class="c-purple"><rect class="d-tint" x="275" y="166" width="210" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="188">VariableDeclaration</text>
+          <path class="d-line" d="M330,200 L180,228"/>
+          <path class="d-line" d="M380,200 L380,228"/>
+          <path class="d-line" d="M430,200 L580,228"/>
+          <g class="c-green"><rect class="d-tint" x="100" y="228" width="160" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="180" y="250">Identifier "age"</text>
+          <g class="c-orange"><rect class="d-tint" x="310" y="228" width="140" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="250">NumberKeyword</text>
+          <g class="c-yellow"><rect class="d-tint" x="490" y="228" width="180" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="580" y="250">StringLiteral "25"</text>
+          <text class="d-muted" x="20" y="60">name, type and</text>
+          <text class="d-muted" x="20" y="78">initializer are three</text>
+          <text class="d-muted" x="20" y="96">children of one node</text>
+        </svg>
+        <figcaption>The real node names from TypeScript's AST. Paste any code into <b>ts-ast-viewer.com</b> to see its tree: it's the best way to learn how the compiler "sees" your code.</figcaption>
+      </figure>
+
+      <h3>3. The binder: names → symbols</h3>
+      <p>The binder walks the tree and makes a <b>symbol</b> for every declaration: "<code>age</code> is a variable declared here", "<code>User</code> is an interface declared in two places" (that's where <b>declaration merging</b> happens: two declarations, one symbol). It also builds the <b>scopes</b>, and a <b>flow graph</b>: a map of every <code>if</code>, <code>return</code> and assignment. Later, the checker walks this graph backwards to do <b>narrowing</b> (<a href="05-unions-narrowing.html">Chapter 5</a>). That's why narrowing follows your <code>if</code>s and <code>return</code>s so precisely.</p>
+
+      <h3>4. The checker: symbols → types and errors</h3>
+      <p>The checker is the heart of TypeScript (in the old JavaScript compiler, <code>checker.ts</code> was a single file of more than 50,000 lines). It answers questions like "what's the type of this expression?" and "is type A assignable to type B?". Two things to know:</p>
+      <ul>
+        <li><b>It is lazy.</b> It only works out a type when someone asks. When you hover in the editor, it checks just what it needs for that spot. That's how the editor stays fast in huge projects.</li>
+        <li><b>It caches.</b> Once it knows the type of a symbol, or that "A is assignable to B", it remembers. That's why <b>named</b> types (interfaces) are cheaper than anonymous ones (section 3).</li>
+      </ul>
+
+      <h3>5. The emitter: tree → files</h3>
+      <p>The emitter runs <b>transforms</b> on the tree (remove types, turn new syntax into older syntax for your <code>target</code>) and prints <code>.js</code>, <code>.d.ts</code> and <code>.map</code> files. By default it runs <b>even if the checker found errors</b> (that's what <code>noEmitOnError</code> changes). This is type erasure (<a href="01-getting-started.html">Chapter 1</a>) seen from the inside.</p>
+
+      <h3>A toy compiler with the same five steps</h3>
+      <p>The best way to understand a pipeline is to build a small one. This toy compiler understands a tiny language with one kind of line, <code>let NAME: TYPE = VALUE;</code>, and has the same five steps as the real one. Run it, then change the <code>source</code> text at the bottom:</p>
+
+<pre data-run data-title="toy-compiler.ts"><code>// A toy compiler. Language: only lines like   let NAME: TYPE = VALUE;
+type Token = { kind: "word" | "number" | "string" | "punct"; text: string; pos: number };
+
+// ---------- 1. SCANNER: characters → tokens ----------
+function scan(src: string): Token[] {
+  const tokens: Token[] = [];
+  let i = 0;
+  while (i &lt; src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }          // skip spaces
+    if (":=;".includes(ch)) {
+      tokens.push({ kind: "punct", text: ch, pos: i });
+      i++; continue;
+    }
+    if (ch === '"') {                               // a string: up to the next "
+      const end = src.indexOf('"', i + 1);
+      tokens.push({ kind: "string", text: src.slice(i + 1, end), pos: i });
+      i = end + 1; continue;
+    }
+    const m = /^[0-9]+|^[A-Za-z_]\w*/.exec(src.slice(i));
+    if (!m) throw new Error(`scanner: unexpected "${ch}" at ${i}`);
+    tokens.push({ kind: /^[0-9]/.test(m[0]) ? "number" : "word", text: m[0], pos: i });
+    i += m[0].length;
+  }
+  return tokens;
+}
+
+// ---------- 2. PARSER: tokens → syntax tree (AST) ----------
+type Expr =
+  | { kind: "NumberLiteral"; value: number }
+  | { kind: "StringLiteral"; value: string }
+  | { kind: "Identifier"; name: string };
+type LetStatement = { kind: "LetStatement"; name: string; typeName: string; init: Expr; pos: number };
+
+function parse(tokens: Token[]): LetStatement[] {
+  let p = 0;
+  const expect = (kind: Token["kind"], text?: string): Token =&gt; {
+    const t = tokens[p];
+    if (!t || t.kind !== kind || (text !== undefined &amp;&amp; t.text !== text)) {
+      throw new Error(`syntax error: expected ${text ?? kind} at token ${p}`);
+    }
+    p++;
+    return t;
+  };
+  const statements: LetStatement[] = [];
+  while (p &lt; tokens.length) {
+    const pos = expect("word", "let").pos;
+    const name = expect("word").text;
+    expect("punct", ":");
+    const typeName = expect("word").text;
+    expect("punct", "=");
+    const t = tokens[p++];
+    const init: Expr =
+      t.kind === "number" ? { kind: "NumberLiteral", value: Number(t.text) }
+      : t.kind === "string" ? { kind: "StringLiteral", value: t.text }
+      : { kind: "Identifier", name: t.text };
+    expect("punct", ";");
+    statements.push({ kind: "LetStatement", name, typeName, init, pos });
+  }
+  return statements;
+}
+
+// ---------- 3. BINDER: declarations → symbols ----------
+type Sym = { name: string; declaredType: string };
+
+function bind(statements: LetStatement[], errors: string[]): Map&lt;string, Sym&gt; {
+  const symbols = new Map&lt;string, Sym&gt;();
+  for (const s of statements) {
+    if (symbols.has(s.name)) {
+      errors.push(`error TS2451: Cannot redeclare block-scoped variable '${s.name}'.`);
+      continue;
+    }
+    symbols.set(s.name, { name: s.name, declaredType: s.typeName });
+  }
+  return symbols;
+}
+
+// ---------- 4. CHECKER: does each value fit its type? ----------
+function typeOf(e: Expr, symbols: Map&lt;string, Sym&gt;, errors: string[]): string {
+  switch (e.kind) {
+    case "NumberLiteral": return "number";
+    case "StringLiteral": return "string";
+    case "Identifier": {
+      const sym = symbols.get(e.name);
+      if (!sym) { errors.push(`error TS2304: Cannot find name '${e.name}'.`); return "any"; }
+      return sym.declaredType;
+    }
+  }
+}
+
+function check(statements: LetStatement[], symbols: Map&lt;string, Sym&gt;, errors: string[]): void {
+  const known = ["number", "string", "boolean"];
+  for (const s of statements) {
+    if (!known.includes(s.typeName)) {
+      errors.push(`error TS2304: Cannot find name '${s.typeName}'.`);
+      continue;
+    }
+    const actual = typeOf(s.init, symbols, errors);
+    if (actual !== "any" &amp;&amp; actual !== s.typeName) {
+      errors.push(`error TS2322: Type '${actual}' is not assignable to type '${s.typeName}'. (let ${s.name})`);
+    }
+  }
+}
+
+// ---------- 5. EMITTER: AST → JavaScript, types erased ----------
+function emit(statements: LetStatement[]): string {
+  return statements.map((s) =&gt; {
+    const value =
+      s.init.kind === "NumberLiteral" ? String(s.init.value)
+      : s.init.kind === "StringLiteral" ? JSON.stringify(s.init.value)
+      : s.init.name;
+    return `let ${s.name} = ${value};`;   // ": TYPE" is simply not printed
+  }).join("\n");
+}
+
+// ---------- the program: run the five steps ----------
+const source = `
+let age: number = 25;
+let city: string = "Pune";
+let copy: number = city;
+let score: number = "100";
+let x: string = missing;
+`;
+
+const errors: string[] = [];
+const tokens = scan(source);
+console.log(`1. scanner: ${tokens.length} tokens:`, tokens.slice(0, 7).map((t) =&gt; t.text).join(" "), "…");
+const ast = parse(tokens);
+console.log("2. parser: first node:", JSON.stringify(ast[0]));
+const symbols = bind(ast, errors);
+console.log("3. binder: symbols:", [...symbols.keys()].join(", "));
+check(ast, symbols, errors);
+console.log(`4. checker: ${errors.length} errors`);
+for (const e of errors) console.log("   " + e);
+console.log("5. emitter (it runs even with errors, like tsc):\n" + emit(ast));</code></pre>
+
+      <p>Try these: add <code>let age: number = 1;</code> (the <b>binder</b> complains), write <code>let y number = 1;</code> (the <b>parser</b> throws a syntax error), write <code>let z: Date = 1;</code> (the <b>checker</b> doesn't know <code>Date</code>). The real compiler is the same idea with thousands more rules.</p>
+
+      <h3>Program, language service, and your editor</h3>
+      <p>A <b>Program</b> is the compiler's view of a whole project: all files + the options from <code>tsconfig.json</code>. On top of it sits the <b>language service</b>: the part that answers editor questions ("what can I autocomplete here?", "rename this everywhere", "quick fix"). Your editor talks to it through a background process (<b>tsserver</b>, and in TypeScript 7 the native server speaks the standard <b>Language Server Protocol</b>). Every red squiggle you've seen in this course came from these same five steps, run again on every keystroke, but only for the parts that changed.</p>
+
+      <div class="callout note"><span class="callout-title">Want to go deeper?</span>Read the TypeScript repo's <b>"compiler notes"</b> and the <b>TypeScript Compiler API</b> docs (the same <code>ts</code> object this course's playground uses: <code>ts.createProgram</code>, <code>ts.transpileModule</code>). With the Compiler API you can write your own lint rules, code generators and codemods. Error messages live in one file, <code>diagnosticMessages.json</code>: that's where every <code>TS2322</code> gets its text.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Scanner → tokens, parser → AST (syntax errors), binder → symbols and flow graph, checker → types and type errors, emitter → <code>.js</code>/<code>.d.ts</code>/<code>.map</code>.</li>
+          <li>Declaration merging happens in the binder; narrowing uses the binder's flow graph.</li>
+          <li>The checker is lazy and caches: that's why named types are cheaper.</li>
+          <li>Strip-only tools stop after parsing: fast, but they never find type errors.</li>
+          <li>The editor uses the same compiler through the language service.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. WHAT'S NEXT
+           ====================================================== -->
+      <h2 id="whats-next"><span class="sec-num">06</span> Where to Go from Here</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>You've finished the map. Now you need <b>miles</b>: real code, real libraries, real bugs. This section is a plan for the next few months, so your TypeScript keeps growing after the last page.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The course in four parts: Foundations chapters 1 to 4, Core chapters 5 to 7, Object-oriented chapters 8 to 13, Mastering chapters 14 to 16; then practice, open source and teaching">
+          <path class="d-line d-arrow" d="M30,130 L730,130"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="150" height="130" rx="12"/></g>
+          <text class="d-strong" x="34" y="66">A · Foundations</text>
+          <text class="d-muted" x="34" y="90">1 Getting Started</text>
+          <text class="d-muted" x="34" y="108">2 Basic Types</text>
+          <text class="d-muted" x="34" y="126">3 Functions</text>
+          <text class="d-muted" x="34" y="144">4 Objects</text>
+          <g class="c-purple"><rect class="d-tint" x="180" y="40" width="150" height="130" rx="12"/></g>
+          <text class="d-strong" x="194" y="66">B · Core</text>
+          <text class="d-muted" x="194" y="90">5 Narrowing</text>
+          <text class="d-muted" x="194" y="108">6 Generics</text>
+          <text class="d-muted" x="194" y="126">7 Modules &amp; config</text>
+          <g class="c-orange"><rect class="d-tint" x="340" y="40" width="150" height="130" rx="12"/></g>
+          <text class="d-strong" x="354" y="66">C · OOP</text>
+          <text class="d-muted" x="354" y="90">8–10 Classes</text>
+          <text class="d-muted" x="354" y="108">11 SOLID</text>
+          <text class="d-muted" x="354" y="126">12 Patterns</text>
+          <text class="d-muted" x="354" y="144">13 Architecture</text>
+          <g class="c-red"><rect class="d-tint" x="500" y="40" width="150" height="130" rx="12"/></g>
+          <text class="d-strong" x="514" y="66">D · Mastering</text>
+          <text class="d-muted" x="514" y="90">14 Type-level</text>
+          <text class="d-muted" x="514" y="108">15 Real world</text>
+          <text class="d-muted" x="514" y="126">16 Expert ← you</text>
+          <g class="c-green"><rect class="d-tint" x="660" y="60" width="90" height="90" rx="45"/></g>
+          <text class="d-strong d-center" x="705" y="100">🚀 You</text>
+          <text class="d-muted d-center" x="705" y="120">build</text>
+          <text class="d-text d-center" x="160" y="210">learn the language</text>
+          <text class="d-text d-center" x="420" y="210">learn to design</text>
+          <text class="d-text d-center" x="600" y="210">learn the edges</text>
+          <text class="d-muted d-center" x="390" y="250">next: practice daily, read other people's types, share what you build</text>
+        </svg>
+        <figcaption>Sixteen chapters, four parts. The next part of the journey has no chapters: it's practice.</figcaption>
+      </figure>
+
+      <h3>You're ready for real TypeScript work when you can…</h3>
+      <div class="card">
+        <ul>
+          <li>☐ Start a strict project from zero and explain every line of its <code>tsconfig.json</code> (Ch 1, 7)</li>
+          <li>☐ Model data with unions and discriminated unions, and make bad states impossible (Ch 5)</li>
+          <li>☐ Write a generic function with constraints, and read the generics in a library's <code>.d.ts</code> (Ch 6)</li>
+          <li>☐ Design classes and interfaces, and say <b>when</b> a class is the wrong tool (Ch 8–13)</li>
+          <li>☐ Build a mapped or conditional type, and know when it's too clever (Ch 14)</li>
+          <li>☐ Validate outside data at runtime and get the types from the schema (Ch 15)</li>
+          <li>☐ Publish a typed package and keep its types stable across versions (Ch 16)</li>
+        </ul>
+      </div>
+
+      <h3>A plan for the next three months</h3>
+      <div class="table-wrap"><table>
+        <tr><th>When</th><th>Do this</th><th>Why</th></tr>
+        <tr><td>Weeks 1–4</td><td>Build the <a href="../index.html">five OOP projects</a> from the course home page, in strict TypeScript</td><td>Turns reading into skill. Two hours of writing for every hour of reading</td></tr>
+        <tr><td>Weeks 1–12</td><td>One <b>type-challenges</b> puzzle a day (GitHub: type-challenges/type-challenges): all "easy", then "medium"</td><td>Makes Chapter 14 feel natural. Stop at "hard" unless you enjoy it</td></tr>
+        <tr><td>Weeks 5–8</td><td>Read the <code>.d.ts</code> of one library you use (zod, express, a React library). Hover, F12, follow the types</td><td>The best way to learn "expert" patterns is to read experts' types</td></tr>
+        <tr><td>Weeks 5–8</td><td>Finish and publish the final project (Exercise 1 below)</td><td>Nothing teaches API design like users</td></tr>
+        <tr><td>Weeks 9–12</td><td>Fix one type in <b>DefinitelyTyped</b> or a library you use, or answer TypeScript questions for others</td><td>Explaining and contributing turns knowledge into understanding</td></tr>
+        <tr><td>Every release</td><td>The 15-minute release-notes habit (section 4)</td><td>Stay current without effort</td></tr>
+      </table></div>
+
+      <h3>Resources worth your time</h3>
+      <div class="grid two">
+        <div class="card accent-top"><h4>📘 Official</h4><ul>
+          <li><b>The TypeScript Handbook</b> and the <b>TSConfig reference</b> (typescriptlang.org)</li>
+          <li>The <b>TypeScript Playground</b>, with its "Share" links for asking questions</li>
+          <li>The release notes (section 4)</li>
+        </ul></div>
+        <div class="card accent-top"><h4>🧩 Practice &amp; depth</h4><ul>
+          <li><b>type-challenges</b> on GitHub</li>
+          <li><b>ts-ast-viewer.com</b> to see how the compiler reads code</li>
+          <li><b>Effective TypeScript</b> (book by Dan Vanderkam): short, practical rules</li>
+          <li><b>refactoring.guru</b> for design patterns with pictures</li>
+        </ul></div>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">The last rule of the course</span>Types are a tool for <b>people</b>: you, your teammates, your users. The best TypeScript isn't the cleverest. It's the code where a new teammate can hover over anything and understand it, and where the compiler catches the mistakes your team actually makes. When in doubt, choose the <b>simpler</b> type.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Next step: <b>build</b>. The OOP projects and the final library are your practice plan.</li>
+          <li>Read other people's types (library <code>.d.ts</code> files) to learn expert patterns.</li>
+          <li>Small daily practice (type-challenges) beats rare long sessions.</li>
+          <li>Keep up with the release notes, and contribute back when you can.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">07</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📦 Library tsconfig</h4>
+<pre><code data-lang="json">{
+  "compilerOptions": {
+    "module": "nodenext",
+    "declaration": true,
+    "declarationMap": true,
+    "isolatedDeclarations": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  }
+}</code></pre></div>
+        <div class="card"><h4>🗺️ package.json exports</h4>
+<pre><code data-lang="json">"type": "module",
+"exports": {
+  ".": {
+    "types": "./dist/index.d.ts",
+    "default": "./dist/index.js"
+  }
+},
+"files": ["dist"]</code></pre></div>
+        <div class="card"><h4>✅ Before publishing</h4>
+<pre><code data-lang="bash">$ npm pack --dry-run
+$ npx publint
+$ npx @arethetypeswrong/cli --pack .
+$ npm publish --access public</code></pre></div>
+        <div class="card"><h4>🔢 Semver for types</h4><ul>
+          <li>Accept <b>more</b> input → minor</li>
+          <li>Accept <b>less</b> input → <b>major</b></li>
+          <li>Return a <b>wider</b> type → <b>major</b></li>
+          <li>New required field users must set → <b>major</b></li>
+          <li>Pin TypeScript itself: minors can add errors</li>
+        </ul></div>
+        <div class="card"><h4>🧩 Augmentation</h4>
+<pre><code>// global namespace (Express)
+declare global {
+  namespace Express {
+    interface Request { user?: User }
+  }
+}
+// a module
+declare module "pkg" {
+  interface Register { events: MyEvents }
+}
+export {};</code></pre></div>
+        <div class="card"><h4>🐢 Slow types</h4>
+<pre><code data-lang="bash">$ npx tsc --noEmit --extendedDiagnostics
+$ npx tsc --noEmit --generateTrace trace
+$ npx tsc --explainFiles &gt; files.txt</code></pre><ul>
+          <li>Watch <b>Instantiations</b> and <b>Check time</b></li>
+          <li><code>interface extends</code> &gt; big <code>&amp;</code></li>
+          <li>Tail recursion: accumulator, ~1000 deep</li>
+          <li>TS2589 too deep · TS2590 union too complex</li>
+        </ul></div>
+        <div class="card"><h4>⚙️ The compiler</h4><ul>
+          <li><b>Scanner</b>: text → tokens</li>
+          <li><b>Parser</b>: tokens → AST (syntax errors)</li>
+          <li><b>Binder</b>: symbols, scopes, flow graph</li>
+          <li><b>Checker</b>: types, type errors (lazy, cached)</li>
+          <li><b>Emitter</b>: .js, .d.ts, .map</li>
+        </ul></div>
+        <div class="card"><h4>📰 Keeping up</h4><ul>
+          <li>nightly → <code>@beta</code> → <code>@rc</code> → <code>@latest</code></li>
+          <li>Read: features, <b>breaking changes</b>, deprecations</li>
+          <li>Upgrade TypeScript in its own branch / PR</li>
+          <li>Try every new feature, then break it</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">08</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does a user get when they install your typed library from npm?</p>
+          <div class="opts">
+            <button class="opt">Your <code>.ts</code> source files, which their <code>tsc</code> compiles</button>
+            <button class="opt" data-correct>Compiled <code>.js</code> files plus <code>.d.ts</code> type files</button>
+            <button class="opt">Only <code>.d.ts</code> files</button>
+            <button class="opt">A single bundled <code>.ts</code> file</button>
+          </div>
+          <div class="explain">You compile once with <code>declaration: true</code>. Node runs the <code>.js</code>; the user's editor and <code>tsc</code> read the <code>.d.ts</code>. Users never compile your source.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In a package.json <code>"exports"</code> block, where must the <code>"types"</code> condition go?</p>
+          <div class="opts">
+            <button class="opt" data-correct>First, because conditions are matched top to bottom</button>
+            <button class="opt">Last, as a fallback</button>
+            <button class="opt">Anywhere: order doesn't matter in JSON</button>
+            <button class="opt">Outside "exports", in "main"</button>
+          </div>
+          <div class="explain">The first condition that matches wins. If <code>"default"</code> comes before <code>"types"</code>, TypeScript gets the <code>.js</code> file and the package looks untyped.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your library's function took <code>string | number</code>. In the next version it only takes <code>string</code>. Which version bump is honest?</p>
+          <div class="opts">
+            <button class="opt">Patch: no JavaScript changed</button>
+            <button class="opt">Minor: it's a small cleanup</button>
+            <button class="opt" data-correct>Major: callers passing numbers will stop compiling</button>
+            <button class="opt">None: types aren't part of the API</button>
+          </div>
+          <div class="explain">Types <b>are</b> part of your API. Accepting fewer inputs breaks callers, so it's a breaking change even if the JavaScript is identical.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>isolatedDeclarations</code> require?</p>
+          <div class="opts">
+            <button class="opt">Every file must be a module</button>
+            <button class="opt" data-correct>Exported functions and variables must have types that can be read without running the checker</button>
+            <button class="opt">No <code>.d.ts</code> files may be written</button>
+            <button class="opt">Every variable, even local ones, needs a type</button>
+          </div>
+          <div class="explain">Only <b>exports</b> need explicit (or obvious) types. Then any tool can write the <code>.d.ts</code> quickly, file by file, and your public API can't change by accident. Local code still uses inference.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is ESM-only a reasonable choice for a new library today?</p>
+          <div class="opts">
+            <button class="opt">CommonJS was removed from Node</button>
+            <button class="opt" data-correct>Modern Node can <code>require()</code> ES modules, so one ESM build serves both</button>
+            <button class="opt">TypeScript can't write CommonJS any more</button>
+            <button class="opt">npm rejects dual packages</button>
+          </div>
+          <div class="explain">Since Node 20.19 / 22.12, <code>require(esm)</code> works (without top-level await). One build means one set of types and no dual package hazard.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your <code>types/express.d.ts</code> adds <code>user</code> to <code>Express.Request</code> with <code>declare global</code>, but TypeScript still says <code>user</code> doesn't exist. What's the most likely cause?</p>
+          <div class="opts">
+            <button class="opt">Express can't be augmented</button>
+            <button class="opt">You need <code>any</code></button>
+            <button class="opt" data-correct>The file isn't a module (no import/export) or isn't in tsconfig's <code>include</code></button>
+            <button class="opt">You must restart your computer</button>
+          </div>
+          <div class="explain"><code>declare global</code> is only allowed in a module (add <code>export {}</code>), and a <code>.d.ts</code> nothing includes is ignored. Check both.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why do libraries like TanStack Router ship an empty <code>interface Register {}</code>?</p>
+          <div class="opts">
+            <button class="opt">It's a mistake left in the code</button>
+            <button class="opt" data-correct>So apps can augment it once, and the library's functions pick up the app's types</button>
+            <button class="opt">To make the bundle smaller</button>
+            <button class="opt">To turn off type checking</button>
+          </div>
+          <div class="explain">The library reads <code>Register</code> with a conditional type. When you augment it, your types flow into every function of the library without passing generics everywhere.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In <code>--extendedDiagnostics</code> output, which number most often points to an expensive type?</p>
+          <div class="opts">
+            <button class="opt">Lines</button>
+            <button class="opt">Parse time</button>
+            <button class="opt" data-correct>Instantiations</button>
+            <button class="opt">Memory allocs</button>
+          </div>
+          <div class="explain">Instantiations count how often generic types were filled in. Millions in a medium project usually mean a recursive or heavily generic type. Check time tells you <i>that</i> it's slow; the trace tells you <i>where</i>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why prefer <code>interface B extends A</code> over <code>type B = A &amp; {…}</code> for big, shared object types?</p>
+          <div class="opts">
+            <button class="opt">Intersections don't work with objects</button>
+            <button class="opt" data-correct>Interfaces are cached by name and report conflicts right away; intersections are recomputed and conflicts silently become never</button>
+            <button class="opt">Interfaces produce smaller JavaScript</button>
+            <button class="opt">There's no difference at all</button>
+          </div>
+          <div class="explain">Both are erased, so the JavaScript is the same. The difference is in the checker's work and in error messages.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A recursive type fails with TS2589 at about 50 levels. What change most often fixes it?</p>
+          <div class="opts">
+            <button class="opt">Add <code>// @ts-ignore</code> on the type</button>
+            <button class="opt" data-correct>Make it tail-recursive by carrying the result in an accumulator parameter</button>
+            <button class="opt">Turn off <code>strict</code></button>
+            <button class="opt">Switch from <code>type</code> to <code>interface</code></button>
+          </div>
+          <div class="explain">When the recursive call is the <b>whole</b> result of the branch, TypeScript can evaluate it like a loop, up to about 1000 levels.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which compiler step reports <i>Type 'string' is not assignable to type 'number'</i>?</p>
+          <div class="opts">
+            <button class="opt">The scanner</button>
+            <button class="opt">The parser</button>
+            <button class="opt">The binder</button>
+            <button class="opt" data-correct>The checker</button>
+          </div>
+          <div class="explain">The parser only knows grammar (it reports syntax errors); the binder makes symbols; the <b>checker</b> works out types and compares them.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why do tools like esbuild or <code>node file.ts</code> run TypeScript so fast but never show type errors?</p>
+          <div class="opts">
+            <button class="opt">They use a secret faster checker</button>
+            <button class="opt" data-correct>They only scan and parse, then delete the types; they never run the binder and checker</button>
+            <button class="opt">They check types in the background and hide errors</button>
+            <button class="opt">They convert TypeScript to Go</button>
+          </div>
+          <div class="explain">Type erasure only needs the syntax tree. The expensive part, the checker, is skipped. That's why you still run <code>tsc --noEmit</code>.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">09</span> Exercise 1: Final Project: a Typed npm Library</h2>
+
+      <p>This is the final project of the course: build a small library, give it great types, test it (code <b>and</b> types), and publish it (or pack it, if you don't want to publish). Our pick is a <b>typed event emitter</b>: small enough to finish, rich enough to need generics, conditional types and good API design. It practises sections 1–3 and much of Chapters 6, 14 and 15.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>API:</b> <code>createEmitter&lt;Events&gt;()</code> returns an object with <code>on(name, listener)</code> (returns an "unsubscribe" function), <code>once(name, listener)</code>, <code>emit(name, payload)</code> and <code>listenerCount(name)</code>.</li>
+          <li><b>Types:</b> event names must come from <code>Events</code>; each listener gets the right payload type; an event whose payload is <code>undefined</code> is emitted with <b>no</b> second argument: <code>emit("quit")</code>.</li>
+          <li><b>Runtime tests:</b> on/emit, unsubscribe, once fires once, a listener that unsubscribes itself during emit doesn't break the loop.</li>
+          <li><b>Type tests:</b> with an <code>Expect&lt;Equal&lt;…&gt;&gt;</code> helper and <code>// @ts-expect-error</code> (<a href="15-real-world.html">Chapter 15</a>).</li>
+          <li><b>Package:</b> the library <code>tsconfig.json</code> and ESM-only <code>package.json</code> from section 1, with <code>isolatedDeclarations</code> on.</li>
+          <li><b>Check:</b> <code>npm pack --dry-run</code>, <code>publint</code>, <code>attw</code>. Then install the packed <code>.tgz</code> in a fresh project (<code>npm i ../tiny-emitter/asha-tiny-emitter-1.0.0.tgz</code>) and use it from a <code>.ts</code> file.</li>
+          <li><b>Docs &amp; CI:</b> a README with one example, <code>/** */</code> comments on every export, and a GitHub Actions workflow that runs check, tests and build on every push.</li>
+          <li><b>Publish</b> with <code>npm publish --access public</code> (optional).</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="emitter-starter.ts — design the types here first"><code>export type Listener&lt;P&gt; = (payload: P) =&gt; void;
+
+// TODO: make emit("quit") need NO payload when the event's payload is undefined
+export interface Emitter&lt;E extends object&gt; {
+  on&lt;K extends keyof E &amp; string&gt;(name: K, listener: Listener&lt;E[K]&gt;): () =&gt; void;
+  emit&lt;K extends keyof E &amp; string&gt;(name: K, payload: E[K]): void;
+  // TODO: once, listenerCount
+}
+
+export function createEmitter&lt;E extends object&gt;(): Emitter&lt;E&gt; {
+  // TODO: store listeners in a Map&lt;string, Set&lt;…&gt;&gt;
+  return {
+    on: () =&gt; () =&gt; {},
+    emit: () =&gt; {},
+  };
+}
+
+// try it
+interface AppEvents { login: { user: string }; quit: undefined }
+const bus = createEmitter&lt;AppEvents&gt;();
+bus.on("login", (p) =&gt; console.log("hello", p.user));
+bus.emit("login", { user: "Asha" }); // should print "hello Asha" when you're done
+bus.emit("quit", undefined);         // goal: allow plain bus.emit("quit")</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p>The library (<code>index.ts</code>), its type tests (<code>type-tests.ts</code>, never run, only checked) and runtime tests (<code>main.ts</code>). Run it: all tests print ✓, and the type tests produce <b>no</b> errors because every <code>@ts-expect-error</code> really finds an error.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="tiny-emitter · runs the tests in main.ts">
+<pre data-file="main.ts"><code>import { createEmitter } from "./index.ts";
+
+let passed = 0;
+function test(name: string, fn: () =&gt; void): void {
+  try { fn(); passed++; console.log("✓", name); }
+  catch (e) { console.log("✗", name, "→", (e as Error).message); }
+}
+function equal&lt;T&gt;(actual: T, expected: T): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+interface Events { ping: { at: number }; quit: undefined }
+
+test("on + emit delivers the payload", () =&gt; {
+  const bus = createEmitter&lt;Events&gt;();
+  const seen: number[] = [];
+  bus.on("ping", (p) =&gt; seen.push(p.at));
+  bus.emit("ping", { at: 1 });
+  bus.emit("ping", { at: 2 });
+  equal(seen, [1, 2]);
+});
+
+test("the returned function unsubscribes", () =&gt; {
+  const bus = createEmitter&lt;Events&gt;();
+  let count = 0;
+  const off = bus.on("quit", () =&gt; count++);
+  bus.emit("quit");
+  off();
+  bus.emit("quit");
+  equal(count, 1);
+  equal(bus.listenerCount("quit"), 0);
+});
+
+test("once fires only once", () =&gt; {
+  const bus = createEmitter&lt;Events&gt;();
+  let count = 0;
+  bus.once("ping", () =&gt; count++);
+  bus.emit("ping", { at: 1 });
+  bus.emit("ping", { at: 2 });
+  equal(count, 1);
+});
+
+test("unsubscribing during emit doesn't skip others", () =&gt; {
+  const bus = createEmitter&lt;Events&gt;();
+  const order: string[] = [];
+  const offA = bus.on("quit", () =&gt; { order.push("a"); offA(); });
+  bus.on("quit", () =&gt; order.push("b"));
+  bus.emit("quit");
+  equal(order, ["a", "b"]);
+});
+
+console.log(`${passed}/4 tests passed`);</code></pre>
+<pre data-file="index.ts"><code>/** A function called with an event's payload. */
+export type Listener&lt;P&gt; = (payload: P) =&gt; void;
+
+/** No second argument when the payload type is undefined. */
+export type EmitArgs&lt;P&gt; = [P] extends [undefined] ? [] : [payload: P];
+
+/** A typed event emitter. `E` maps event names to payload types. */
+export interface Emitter&lt;E extends object&gt; {
+  /** Listen to an event. Returns a function that stops listening. */
+  on&lt;K extends keyof E &amp; string&gt;(name: K, listener: Listener&lt;E[K]&gt;): () =&gt; void;
+  /** Listen to the next emit only. */
+  once&lt;K extends keyof E &amp; string&gt;(name: K, listener: Listener&lt;E[K]&gt;): () =&gt; void;
+  /** Call every listener of `name` with the payload. */
+  emit&lt;K extends keyof E &amp; string&gt;(name: K, ...args: EmitArgs&lt;E[K]&gt;): void;
+  /** How many listeners `name` has. */
+  listenerCount(name: keyof E &amp; string): number;
+}
+
+/** Create an emitter: `createEmitter&lt;{ login: { user: string } }&gt;()`. */
+export function createEmitter&lt;E extends object&gt;(): Emitter&lt;E&gt; {
+  // inside, payloads are unknown; the public types keep users safe
+  const listeners = new Map&lt;string, Set&lt;(payload: unknown) =&gt; void&gt;&gt;();
+
+  const emitter: Emitter&lt;E&gt; = {
+    on(name, listener) {
+      const fn = listener as (payload: unknown) =&gt; void;
+      const set = listeners.get(name) ?? new Set();
+      set.add(fn);
+      listeners.set(name, set);
+      return () =&gt; { set.delete(fn); };
+    },
+    once(name, listener) {
+      const off = emitter.on(name, (payload) =&gt; { off(); listener(payload); });
+      return off;
+    },
+    emit(name, ...args) {
+      const [payload] = args as unknown[];
+      // copy first: a listener may unsubscribe while we loop
+      for (const fn of [...(listeners.get(name) ?? [])]) fn(payload);
+    },
+    listenerCount(name) {
+      return listeners.get(name)?.size ?? 0;
+    },
+  };
+  return emitter;
+}</code></pre>
+<pre data-file="type-tests.ts"><code>// Type tests: this file is only CHECKED, never run.
+import { createEmitter } from "./index.ts";
+
+type Equal&lt;A, B&gt; =
+  (&lt;T&gt;() =&gt; T extends A ? 1 : 2) extends (&lt;T&gt;() =&gt; T extends B ? 1 : 2) ? true : false;
+type Expect&lt;T extends true&gt; = T;
+
+interface Events { ping: { at: number }; quit: undefined }
+const e = createEmitter&lt;Events&gt;();
+
+// listeners get the right payload type
+e.on("ping", (p) =&gt; {
+  type Test = Expect&lt;Equal&lt;typeof p, { at: number }&gt;&gt;;
+});
+
+// these must compile
+e.emit("quit");
+e.emit("ping", { at: 1 });
+
+// these must NOT compile (if one starts compiling, @ts-expect-error fails)
+// @ts-expect-error unknown event name
+e.on("pong", () =&gt; {});
+// @ts-expect-error wrong payload type
+e.emit("ping", { at: "now" });
+// @ts-expect-error payload is required for ping
+e.emit("ping");
+// @ts-expect-error quit takes no payload
+e.emit("quit", 1);</code></pre>
+      </div>
+
+<pre data-title=".github/workflows/ci.yml"><code data-lang="yaml">name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check      # tsc --noEmit: also runs the type tests
+      - run: npm test
+      - run: npm run build
+      - run: npm run lint:pkg   # publint + attw</code></pre>
+
+          <p><b>Design choices worth noticing:</b></p>
+          <ul>
+            <li><b><code>[P] extends [undefined]</code></b>, not <code>P extends undefined</code>. The square brackets stop the conditional type from <b>distributing</b> over a union (<a href="14-type-level.html">Chapter 14</a>): a payload of <code>string | undefined</code> still needs an argument.</li>
+            <li><b><code>E extends object</code></b>, not <code>Record&lt;string, unknown&gt;</code>. With <code>Record</code>, users could not pass an <code>interface</code> (interfaces have no index signature). Small constraint choices decide how pleasant a library is.</li>
+            <li><b>Inside: <code>unknown</code>; outside: precise types.</b> The <code>Map</code> can't know each event's payload, so the implementation uses <code>unknown</code> and two small casts, while the public <code>Emitter&lt;E&gt;</code> interface keeps every caller exact. This "loose inside, strict at the edge" style is how most real libraries are written.</li>
+            <li><b>Every export has an explicit type</b>, so <code>isolatedDeclarations</code> is happy and the <code>.d.ts</code> is a clean copy of your doc comments.</li>
+            <li><b>Copy before looping</b> in <code>emit</code>: the fourth test fails without <code>[...set]</code>, because deleting from a <code>Set</code> while looping changes what the loop sees.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">10</span> Exercise 2: Make a Slow Type Fast</h2>
+
+      <p>A teammate wrote the types below for a settings screen. They "work" for small numbers, but the editor is slow and two lines fail. Fix them <b>without losing safety</b>. It practises section 3.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><code>Percent</code> should be the numbers 0 to 100. <code>EnumerateSlow</code> fails with TS2589. Rewrite it to be <b>tail-recursive</b>.</li>
+          <li><code>ZipCode</code> (5 digits) fails with TS2590. Replace it with a cheaper type that still rejects letters.</li>
+          <li><code>AdminSettings</code> is built from intersections and hides a conflict (<code>theme</code>). Rewrite the three settings types with <code>interface … extends</code>, and fix the conflict the compiler now shows you.</li>
+          <li><b>On your computer:</b> put the starter in a project, run <code>npx tsc --noEmit --extendedDiagnostics</code>, write down <b>Types</b> and <b>Instantiations</b>, apply your fixes, and run it again. Compare.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="slow-types-starter.ts"><code>// 1. numbers 0..N-1 (not tail-recursive)
+type EnumerateSlow&lt;N extends number, C extends unknown[] = []&gt; =
+  C["length"] extends N ? never : C["length"] | EnumerateSlow&lt;N, [...C, unknown]&gt;;
+type Percent = EnumerateSlow&lt;101&gt;; // ❌ TS2589: too deep
+
+// 2. a 5-digit zip code, listed value by value
+type D = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+type ZipCode = `${D}${D}${D}${D}${D}`; // ❌ TS2590: 100,000 members
+
+// 3. settings built with intersections
+type BaseSettings = { theme: "light" | "dark"; fontSize: number };
+type UserSettings = BaseSettings &amp; { language: string };
+type AdminSettings = UserSettings &amp; { theme: "light" | "dark" | "high-contrast"; auditLog: boolean };
+
+const volume: Percent = 80;
+const zip: ZipCode = "41100";
+const admin: AdminSettings = {
+  theme: "high-contrast", // ❌ conflict found only here, as a confusing message
+  fontSize: 16,
+  language: "en",
+  auditLog: true,
+};
+console.log(volume, zip, admin);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="slow-types-solution.ts"><code>// 1. tail-recursive: the answer grows in Acc; the recursive call is the whole branch
+type Enumerate&lt;N extends number, Acc extends number[] = []&gt; =
+  Acc["length"] extends N ? Acc[number] : Enumerate&lt;N, [...Acc, Acc["length"]]&gt;;
+type Percent = Enumerate&lt;101&gt;; // 0 | 1 | … | 100
+
+// 2. a pattern type: TypeScript checks the shape instead of listing values
+type ZipCode = `${number}`;
+
+// 3. interfaces: named, cached, and conflicts are reported where they happen
+interface BaseSettings { fontSize: number }
+interface UserSettings extends BaseSettings {
+  theme: "light" | "dark";
+  language: string;
+}
+interface AdminSettings extends BaseSettings {
+  theme: "light" | "dark" | "high-contrast"; // admins get one more theme
+  language: string;
+  auditLog: boolean;
+}
+
+const volume: Percent = 80;
+const zip: ZipCode = "41100";
+const admin: AdminSettings = { theme: "high-contrast", fontSize: 16, language: "en", auditLog: true };
+console.log(volume, zip, admin);
+
+const tooLoud: Percent = 101; // ❌ still safe: 101 is rejected
+const badZip: ZipCode = "4I1OO"; // ❌ still safe: letters are rejected</code></pre>
+          <p><b>What changed, and why:</b></p>
+          <ol>
+            <li><b>Tail recursion.</b> In <code>C["length"] | EnumerateSlow&lt;…&gt;</code>, the recursive call is wrapped in a union, so every level waits for the next: TypeScript stops at about 50 levels. In <code>Enumerate</code>, the recursive call <b>is</b> the result of the branch and the numbers collect in <code>Acc</code>, so TypeScript runs it as a loop (up to about 1000).</li>
+            <li><b>Pattern type.</b> <code>`${number}`</code> accepts any string that reads as a number. It's not exactly "5 digits" (it would accept <code>"12"</code>), so if the length matters, add a runtime check or a <b>brand</b> made by a validating function (<a href="14-type-level.html">Chapter 14</a>). That's the usual trade: a cheap type + one runtime check beats a 100,000-member union.</li>
+            <li><b>The conflict.</b> With interfaces, <code>interface AdminSettings extends UserSettings { theme: "…" | "high-contrast" }</code> gives an error <b>at the declaration</b>: an admin's theme can't be wider than a user's. That's a real design question the intersection hid. We answered it by making both extend <code>BaseSettings</code> (which no longer has <code>theme</code>), so each one says its own <code>theme</code>.</li>
+            <li><b>Measuring.</b> Expect <b>Types</b> and <b>Instantiations</b> to drop a lot after fixes 1 and 2, mostly from removing the 100,000-member union. Exact numbers depend on your machine and TypeScript version: what matters is the before/after <b>difference</b>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>That's the whole course: <b>sixteen chapters</b>, from <code>let age: number</code> to the inside of the compiler. Go back to <a href="#whats-next">Where to Go from Here</a> for your practice plan, pick your first project from the <a href="../index.html">course home</a>, and keep the <a href="#cheat-sheet">cheat sheets</a> close. Happy typing! 🎉</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

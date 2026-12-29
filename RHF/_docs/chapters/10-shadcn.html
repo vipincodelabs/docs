@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Connect shadcn Input and Select, then turn the wiring into reusable typed fields."><meta name="color-scheme" content="light dark"><title>Reusable shadcn form components · RHF Handbook</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><script src="../assets/app.js" defer></script></head><body data-chapter="10-shadcn"><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" href="../index.html"><span class="brand-icon">{ }</span><span>RHF<span class="brand-light"> Handbook</span></span></a><div class="top-actions"><span class="version">RHF 7 / Zod 4</span><button type="button" id="theme-toggle" aria-label="Switch color theme">Theme</button><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Chapters</button></div></header><aside class="sidebar" id="sidebar"><div class="search-wrap"><label for="chapter-search">Find a chapter</label><input id="chapter-search" type="search" placeholder="Search topics…" autocomplete="off"><p id="search-status" role="status"></p></div><nav aria-label="Learning path"><a class="nav-home " href="../index.html">Overview & learning path</a><div class="nav-group"><p>Start here</p><a href="../chapters/01-fundamentals.html" ><span class="nav-num">01</span><span>Form fundamentals</span></a><a href="../chapters/02-useform.html" ><span class="nav-num">02</span><span>useForm: your first form</span></a><a href="../chapters/03-validation.html" ><span class="nav-num">03</span><span>Zod validation that helps users</span></a></div><div class="nav-group"><p>Core APIs</p><a href="../chapters/04-usecontroller.html" ><span class="nav-num">04</span><span>useController & Controller</span></a><a href="../chapters/05-useformcontext.html" ><span class="nav-num">05</span><span>useFormContext & FormProvider</span></a><a href="../chapters/06-usewatch.html" ><span class="nav-num">06</span><span>useWatch: react to values</span></a><a href="../chapters/07-useformstate.html" ><span class="nav-num">07</span><span>useFormState: react to status</span></a><a href="../chapters/08-usefieldarray.html" ><span class="nav-num">08</span><span>useFieldArray: dynamic rows</span></a></div><div class="nav-group"><p>Build real forms</p><a href="../chapters/09-reusable-components.html" ><span class="nav-num">09</span><span>Reusable fields: basic to advanced</span></a><a href="../chapters/10-shadcn.html" aria-current="page" class="active"><span class="nav-num">10</span><span>Reusable shadcn form components</span></a><a href="../chapters/11-file-uploads.html" ><span class="nav-num">11</span><span>Images & multiple file uploads</span></a><a href="../chapters/12-multistep-fundamentals.html" ><span class="nav-num">12</span><span>Multistep form fundamentals</span></a><a href="../chapters/13-validated-wizard.html" ><span class="nav-num">13</span><span>A multistep form with validation</span></a></div><div class="nav-group"><p>Go further</p><a href="../chapters/14-uselens.html" ><span class="nav-num">14</span><span>useLens: reusable nested sections</span></a><a href="../chapters/15-createformcontrol.html" ><span class="nav-num">15</span><span>createFormControl: outside React</span></a><a href="../chapters/16-editing-server-errors.html" ><span class="nav-num">16</span><span>Editing saved data & server errors</span></a><a href="../chapters/17-transform-conditional.html" ><span class="nav-num">17</span><span>Transform values & conditional fields</span></a><a href="../chapters/18-custom-resolver.html" ><span class="nav-num">18</span><span>Custom resolvers & submit types</span></a><a href="../chapters/19-smart-context-performance.html" ><span class="nav-num">19</span><span>Smart forms, ConnectForm & performance</span></a><a href="../chapters/20-virtualized-opaque.html" ><span class="nav-num">20</span><span>Virtualized lists & opaque types</span></a><a href="../chapters/21-server-actions.html" ><span class="nav-num">21</span><span>React 19 & Next.js Server Actions</span></a><a href="../chapters/22-accessibility-testing.html" ><span class="nav-num">22</span><span>Accessible errors & testing forms</span></a><a href="../chapters/23-reference.html" ><span class="nav-num">23</span><span>Reference, recipes & learning checklist</span></a></div><a href="../chapters/23-reference.html#sources-and-freshness">Sources & freshness</a></nav><div class="sidebar-note">Small steps. Real examples.<br>Learn by building.</div></aside><div class="page-layout"><main id="main" tabindex="-1"><div class="eyebrow">Build real forms <span>/</span> Chapter 10</div><h1>Reusable shadcn form components</h1><p class="lead">Connect shadcn Input and Select, then turn the wiring into reusable typed fields.</p><div class="lesson-meta"><span>27 min lesson</span><span>Intermediate</span><button class="mark-complete" type="button" aria-pressed="false">Mark as learned</button></div><div class="learn-box"><span class="label">Your goal</span><p>Use the current Field + Controller pattern and map each UI component’s actual event API.</p></div><section id="what-each-library-does"><h2>What each library does</h2><p>shadcn supplies the visual components. RHF supplies values, validation, and submission. The current shadcn RHF guide uses <code>Controller</code> with <code>Field</code>, <code>FieldLabel</code>, and <code>FieldError</code>. Older projects may use the older <code>FormField</code> helpers; keep a consistent pattern within your project.</p><p>The Select examples here assume the <strong>Radix-based</strong> shadcn components with <code>onValueChange</code>. shadcn also offers other bases. Inspect your generated components and use their actual prop API instead of assuming all bases are identical.</p></section><section id="prepare-an-existing-react-project"><h2>Prepare an existing React project</h2><p>Complete the official installation steps for your framework first: styling, the <code>@/</code> import alias, and shadcn configuration. Then run these commands in that React app, not in this documentation folder.</p><div class="code-block"><div class="code-bar"><span>bash</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-bash">npm install react-hook-form@7 @hookform/resolvers@5 zod@4
+npx shadcn@latest init
+npx shadcn@latest add field input button select checkbox</code></pre></div><p>If the project already has shadcn configured, skip <code>init</code>. Read the CLI prompts before replacing an existing component. Generated UI code normally lives under <code>src/components/ui</code>; the reusable wrappers below live under <code>src/components/forms</code>.</p></section><section id="a-reusable-typed-input"><h2>A reusable typed Input</h2><div class="code-block"><div class="code-bar"><span>RhfInput.tsx</span><div><a href="../examples/RhfInput.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="RhfInput.tsx" class="language-tsx">import { useId, type InputHTMLAttributes } from &quot;react&quot;;
+import {
+  useController, type Control, type FieldPathByValue,
+  type FieldValues,
+} from &quot;react-hook-form&quot;;
+import { Field, FieldLabel, FieldDescription, FieldError } from &quot;@/components/ui/field&quot;;
+import { Input } from &quot;@/components/ui/input&quot;;
+
+type Props&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;, O extends FieldValues&gt; = {
+  control: Control&lt;T, unknown, O&gt;;
+  name: N;
+  label: string;
+  description?: string;
+  type?: &quot;text&quot; | &quot;email&quot; | &quot;password&quot; | &quot;tel&quot; | &quot;url&quot;;
+} &amp; Pick&lt;InputHTMLAttributes&lt;HTMLInputElement&gt;, &quot;placeholder&quot; | &quot;autoComplete&quot; | &quot;inputMode&quot; | &quot;readOnly&quot;&gt;;
+
+export function RhfInput&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;, O extends FieldValues = T&gt;({
+  control, name, label, description, type = &quot;text&quot;, ...props
+}: Props&lt;T, N, O&gt;) {
+  const id = useId();
+  const { field, fieldState } = useController({ control, name });
+  const describedBy = [description &amp;&amp; `${id}-hint`, fieldState.error &amp;&amp; `${id}-error`]
+    .filter(Boolean).join(&quot; &quot;) || undefined;
+  return (
+    &lt;Field data-invalid={fieldState.invalid}&gt;
+      &lt;FieldLabel htmlFor={id}&gt;{label}&lt;/FieldLabel&gt;
+      &lt;Input {...props} {...field} value={String(field.value ?? &quot;&quot;)} id={id} type={type}
+        aria-invalid={fieldState.invalid} aria-describedby={describedBy} /&gt;
+      {description &amp;&amp; &lt;FieldDescription id={`${id}-hint`}&gt;{description}&lt;/FieldDescription&gt;}
+      {fieldState.error &amp;&amp; &lt;FieldError id={`${id}-error`} errors={[fieldState.error]} /&gt;}
+    &lt;/Field&gt;
+  );
+}</code></pre></div><p><code>FieldPathByValue&lt;T, string&gt;</code> limits the name to string input fields. The output generic O keeps the control compatible with a form whose schema transforms another field, such as an amount string into a number. It does not change which values this text wrapper accepts. <code>useId</code> prevents duplicate labels across forms.</p></section><section id="a-reusable-typed-select"><h2>A reusable typed Select</h2><div class="code-block"><div class="code-bar"><span>RhfSelect.tsx</span><div><a href="../examples/RhfSelect.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="RhfSelect.tsx" class="language-tsx">import { useId } from &quot;react&quot;;
+import {
+  useController, type Control, type FieldPathByValue,
+  type FieldValues,
+} from &quot;react-hook-form&quot;;
+import { Field, FieldLabel, FieldError } from &quot;@/components/ui/field&quot;;
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from &quot;@/components/ui/select&quot;;
+
+type Props&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;, O extends FieldValues&gt; = {
+  control: Control&lt;T, unknown, O&gt;;
+  name: N;
+  label: string;
+  options: readonly { value: string; label: string }[];
+};
+
+export function RhfSelect&lt;T extends FieldValues, N extends FieldPathByValue&lt;T, string&gt;, O extends FieldValues = T&gt;({
+  control, name, label, options,
+}: Props&lt;T, N, O&gt;) {
+  const id = useId();
+  const { field, fieldState } = useController({ control, name });
+  return (
+    &lt;Field data-invalid={fieldState.invalid}&gt;
+      &lt;FieldLabel htmlFor={id}&gt;{label}&lt;/FieldLabel&gt;
+      &lt;Select name={field.name} value={String(field.value ?? &quot;&quot;)}
+        onValueChange={field.onChange} disabled={field.disabled}&gt;
+        &lt;SelectTrigger id={id} ref={field.ref} onBlur={field.onBlur}
+          aria-invalid={fieldState.invalid}
+          aria-describedby={fieldState.error ? `${id}-error` : undefined}&gt;
+          &lt;SelectValue placeholder=&quot;Choose one&quot; /&gt;
+        &lt;/SelectTrigger&gt;
+        &lt;SelectContent&gt;
+          {options.map(option =&gt; (
+            &lt;SelectItem key={option.value} value={option.value}&gt;{option.label}&lt;/SelectItem&gt;
+          ))}
+        &lt;/SelectContent&gt;
+      &lt;/Select&gt;
+      {fieldState.error &amp;&amp; &lt;FieldError id={`${id}-error`} errors={[fieldState.error]} /&gt;}
+    &lt;/Field&gt;
+  );
+}</code></pre></div><p>The value and change callback belong on the Select root. The ref and blur callback belong on its focusable trigger. This enables RHF error focus and blur-based feedback. Keep option values nonempty; <code>""</code> is the initial “nothing selected” value.</p></section><section id="use-both-fields-in-one-form"><h2>Use both fields in one form</h2><p>preferencesSchema owns email and language validation. The reusable wrappers only connect values and render errors. The accepted language values are checked by the schema, not trusted just because the dropdown displayed them.</p><div class="code-block"><div class="code-bar"><span>PreferencesForm.tsx</span><div><a href="../examples/PreferencesForm.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="PreferencesForm.tsx" class="language-tsx">import type { z } from &quot;zod&quot;;
+import { zodResolver } from &quot;@hookform/resolvers/zod&quot;;
+import { preferencesSchema } from &quot;./preferences-schema&quot;;
+import { useForm } from &quot;react-hook-form&quot;;
+import { Button } from &quot;@/components/ui/button&quot;;
+import { RhfInput } from &quot;@/components/forms/RhfInput&quot;;
+import { RhfSelect } from &quot;@/components/forms/RhfSelect&quot;;
+
+type Preferences = z.input&lt;typeof preferencesSchema&gt;;
+
+export default function PreferencesForm() {
+  const { control, handleSubmit, formState: { isSubmitting } } = useForm&lt;Preferences&gt;({
+    resolver: zodResolver(preferencesSchema),
+    defaultValues: { email: &quot;&quot;, language: &quot;&quot; }, mode: &quot;onBlur&quot;,
+  });
+  return (
+    &lt;form noValidate className=&quot;space-y-6&quot; onSubmit={handleSubmit(values =&gt; alert(
+      `Language: ${values.language}`
+    ))}&gt;
+      &lt;RhfInput control={control} name=&quot;email&quot; label=&quot;Email&quot; type=&quot;email&quot;
+        description=&quot;We will send account updates here.&quot; /&gt;
+      &lt;RhfSelect control={control} name=&quot;language&quot; label=&quot;Language&quot;
+        options={[{ value: &quot;en&quot;, label: &quot;English&quot; }, { value: &quot;hi&quot;, label: &quot;Hindi&quot; }]} /&gt;
+      &lt;Button type=&quot;submit&quot; disabled={isSubmitting}&gt;Save preferences&lt;/Button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></div><details class="companion-files"><summary>Companion files (4)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/preferences-schema.ts" download>preferences-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li><li><a href="../examples/RhfInput.tsx" download>RhfInput.tsx</a></li><li><a href="../examples/RhfSelect.tsx" download>RhfSelect.tsx</a></li></ul></details></section><section id="checkboxes-use-checked-not-value"><h2>Checkboxes use checked, not value</h2><p>Inside a <code>Controller</code> render function for a boolean field, the Radix-based Checkbox wiring looks like this. Import Checkbox from the generated UI file.</p><div class="code-block"><div class="code-bar"><span>tsx</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-tsx">&lt;Checkbox
+  name={field.name}
+  ref={field.ref}
+  onBlur={field.onBlur}
+  checked={field.value}
+  onCheckedChange={checked =&gt; field.onChange(checked === true)}
+  disabled={field.disabled}
+  aria-label=&quot;Receive product updates&quot;
+  aria-invalid={fieldState.invalid}
+/&gt;</code></pre></div><p>A Radix checkbox can report an indeterminate state. The conversion above stores a plain boolean. A checkbox group that stores several selected options needs an array and add/remove logic instead.</p><div class="exercise"><strong>Try it yourself</strong><p>Create a reusable boolean RhfCheckbox using the same label/error pattern. Use FieldPathByValue&lt;T, boolean&gt; for its name. Keep text, select, and checkbox wrappers separate.</p></div></section><section id="official-reading"><h2>Official reading</h2><ul><li><a href="https://ui.shadcn.com/docs/forms/react-hook-form" target="_blank" rel="noreferrer">shadcn React Hook Form guide</a></li><li><a href="https://ui.shadcn.com/docs/installation" target="_blank" rel="noreferrer">shadcn installation</a></li><li><a href="https://ui.shadcn.com/docs/components/radix/select" target="_blank" rel="noreferrer">shadcn Select</a></li></ul></section><nav class="chapter-pagination" aria-label="Chapter navigation"><a href="09-reusable-components.html"><small>Previous chapter</small>Reusable fields: basic to advanced</a><a href="11-file-uploads.html"><small>Next chapter</small>Images & multiple file uploads</a></nav><footer class="site-footer">Written in simple English · Checked 9 December 2026<br>Schemas, services, and deployment responsibilities are explained where used.</footer></main><aside class="toc" aria-label="On this page"><p>On this page</p><a href="#what-each-library-does">What each library does</a><a href="#prepare-an-existing-react-project">Prepare an existing React project</a><a href="#a-reusable-typed-input">A reusable typed Input</a><a href="#a-reusable-typed-select">A reusable typed Select</a><a href="#use-both-fields-in-one-form">Use both fields in one form</a><a href="#checkboxes-use-checked-not-value">Checkboxes use checked, not value</a><a href="#official-reading">Official reading</a></aside></div><div class="toast" role="status" id="toast"></div></body></html>

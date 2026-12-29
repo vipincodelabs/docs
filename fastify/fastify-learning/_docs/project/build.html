@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A complete first slice: create a task, retrieve it, and change its status with atomic history. Add the remaining CRUD endpoints as deliberate exercises."><title>Follow one request through every layer. · Fastify Field Guide</title><link rel="stylesheet" href="../assets/course.css"><script src="../assets/course.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><div class="layout"><aside class="sidebar"><a class="brand" href="../index.html"><b>F<span>↗</span></b> BACKEND<br><small>THE LEARNING LIBRARY</small></a><p class="edition">Fastify 5 · Drizzle · PostgreSQL · Researched 13 November 2026</p><nav aria-label="Course"><a href="../index.html" >Learning hub</a><details class="track-nav" ><summary>Fastify essentials</summary><a href="../fastify/index.html" ><span>01</span>Foundations</a><a href="../fastify/chapter-02.html" ><span>02</span>Composition and testing</a></details><details class="track-nav" ><summary>Products API · MongoDB</summary><a href="../fastify/architecture.html" ><span>01</span>Architecture and request flow</a><a href="../products/persistence.html" ><span>02</span>Persistence with Mongoose</a><a href="../products/crud.html" ><span>03</span>Products CRUD workshop</a><a href="../products/operations.html" ><span>04</span>Load and failure</a></details><details class="track-nav" ><summary>Drizzle classroom · PostgreSQL</summary><a href="../drizzle/index.html" ><span>01</span>Drizzle: start here</a><a href="../drizzle/foundations.html" ><span>02</span>Drizzle: foundations</a><a href="../drizzle/queries.html" ><span>03</span>Drizzle: daily queries</a><a href="../drizzle/relations.html" ><span>04</span>Drizzle: connected data</a><a href="../drizzle/advanced.html" ><span>05</span>Drizzle: advanced</a><a href="../drizzle/project.html" ><span>06</span>Drizzle: blog workshop</a></details><details class="track-nav" open><summary>Task Desk · Capstone</summary><a href="index.html" ><span>01</span>Task Desk · Plan</a><a href="database.html" ><span>02</span>Task Desk · Database</a><a href="build.html" aria-current="page"><span>03</span>Task Desk · Build</a><a href="practice.html" ><span>04</span>Task Desk · Practice</a></details><details class="track-nav" ><summary>Fastify integrations · Optional</summary><a href="../ecosystem/index.html" ><span>01</span>Ecosystem reading map</a><a href="../ecosystem/concepts.html" ><span>02</span>Cookies, identity and OpenAPI</a><a href="../ecosystem/practice.html" ><span>03</span>Ecosystem · Hands-on</a></details><details class="track-nav" ><summary>MCP · Optional study</summary><a href="../mcp/index.html" ><span>01</span>Fastify &amp; MCP</a></details></nav><label class="search-label" for="search">Find a section on this page</label><input id="search" type="search" placeholder="Find a concept…"><div id="search-status" role="status"></div><p class="side-note">One track at a time.<br>Lessons open offline; exercises need their listed tools.</p></aside>
+<div class="workspace"><header class="topbar"><span>THE BACKEND NOTEBOOK</span><a href="https://fastify.dev/docs/latest/">Official docs ↗</a></header><main id="main"><div class="hero"><p class="track-position"><a href="../index.html#track-project">Task Desk · Capstone</a> / Lesson 3 of 4</p><p class="eyebrow">TASK DESK / PROJECT-BASED LEARNING</p><h1>Follow one request through every layer.</h1><p class="intro">A complete first slice: create a task, retrieve it, and change its status with atomic history. Add the remaining CRUD endpoints as deliberate exercises.</p><div class="tags"><span>Task Desk · Capstone</span><span>TypeScript + ESM</span><span>Practice and checkpoints</span></div></div><div class="lesson-layout"><article><section id="your-place" data-section><p class="section-number">01 / LESSON</p><h2>Before you start</h2><p><strong>Prerequisites:</strong> Create and migrate your separate Task Desk database before building this slice.</p><p><strong>Learning goal:</strong> Build create task → read task → change status. The service chooses allowed transitions; the repository locks the row and commits status plus event together.</p><p><strong>Working files:</strong> The filenames below belong to the new project. Compare <a href="../../src/modules/products/product.routes.ts">src/modules/products/product.routes.ts</a> for HTTP mapping, <a href="../../src/modules/products/product.service.ts">src/modules/products/product.service.ts</a> for decisions and <a href="../../src/modules/products/product.repository.ts">src/modules/products/product.repository.ts</a> for persistence.</p><aside class="note"><strong>Workspace · Task Desk · Capstone</strong><p>A new directory and a separate PostgreSQL database. Guide and example snippets; you build the application.</p></aside><p class="section-next">Next on this page: <a href="#order">Build these files in dependency order</a>.</p></section><section id="order" data-section><p class="section-number">02 / LESSON</p><h2>Build these files in dependency order</h2><p>First create the models, config and scripts from the database page. Then create every file below, in order. This slice exposes health/live, POST /api/projects/:projectId/tasks, GET /api/tasks/:id and PATCH /api/tasks/:id/status. The other endpoints in the plan are milestone exercises, not hidden implementations.</p><aside class="note"><strong>Before running</strong><p>Create a project using the seed SQL at the end of this page. Finish the project-create endpoint in milestone 4. Code labels name files in your new Task Desk project, not working files in this existing repository.</p></aside><p class="section-next">Next on this page: <a href="#config">Validate startup configuration and own the pool</a>.</p></section><section id="config" data-section><p class="section-number">03 / LESSON</p><h2>Validate startup configuration and own the pool</h2><figure class="code"><figcaption>Task Desk example · src/config/env.ts</figcaption><pre><code>export function readConfig() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL is required');
+  const port = Number(process.env.PORT ?? 3000);
+  if (!Number.isInteger(port) || port &lt; 1 || port &gt; 65535) {
+    throw new Error('PORT must be an integer from 1 to 65535');
+  }
+  const logLevel = process.env.LOG_LEVEL ?? 'info';
+  if (!['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'].includes(logLevel)) {
+    throw new Error('LOG_LEVEL is invalid');
+  }
+  return { databaseUrl, port, logLevel };
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><figure class="code"><figcaption>Task Desk example · src/db/client.ts</figcaption><pre><code>import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+
+export function createDatabase(url: string) {
+  const pool = new pg.Pool({
+    connectionString: url, max: 5,
+    connectionTimeoutMillis: 2000, idleTimeoutMillis: 30000,
+    statement_timeout: 3000,
+  });
+  const db = drizzle({ client: pool });
+  return { db, pool };
+}
+export type Database = ReturnType&lt;typeof createDatabase&gt;['db'];</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Create one pool per application instance, not one per request. The application owns pool.end() through onClose. Register a pool error listener for idle-client errors and verify connectivity at startup. Time limits keep a blocked status update from waiting indefinitely. A typed database client does not require global Fastify decoration; explicit dependency injection keeps this first slice straightforward.</p><p>Official reading for this lesson:</p><ul><li><a href="https://orm.drizzle.team/docs/get-started-postgresql">Drizzle node-postgres connection</a></li><li><a href="https://node-postgres.com/apis/pool">node-postgres pool API</a></li></ul><p class="section-next">Next on this page: <a href="#schemas">Define HTTP contracts once</a>.</p></section><section id="schemas" data-section><p class="section-number">04 / LESSON</p><h2>Define HTTP contracts once</h2><figure class="code"><figcaption>Task Desk example · src/modules/tasks/task.schemas.ts</figcaption><pre><code>import type { FromSchema } from 'json-schema-to-ts';
+
+export const statusSchema = { type: 'string', enum: ['todo', 'doing', 'done'] } as const;
+const uuidSchema = { type: 'string', format: 'uuid' } as const;
+export const projectParams = {
+  type: 'object', additionalProperties: false, required: ['projectId'],
+  properties: { projectId: uuidSchema },
+} as const;
+export const taskParams = {
+  type: 'object', additionalProperties: false, required: ['id'],
+  properties: { id: uuidSchema },
+} as const;
+export const createTaskBody = {
+  type: 'object', additionalProperties: false, required: ['title'],
+  properties: {
+    title: { type: 'string', minLength: 1, maxLength: 160 },
+    description: { type: 'string', maxLength: 2000 },
+  },
+} as const;
+export const changeStatusBody = {
+  type: 'object', additionalProperties: false, required: ['fromStatus', 'status'],
+  properties: { fromStatus: statusSchema, status: statusSchema },
+} as const;
+export const taskResponse = {
+  type: 'object', additionalProperties: false,
+  required: ['id', 'projectId', 'title', 'description', 'status', 'createdAt', 'updatedAt'],
+  properties: {
+    id: uuidSchema, projectId: uuidSchema,
+    title: { type: 'string' }, description: { type: ['string', 'null'] },
+    status: statusSchema,
+    createdAt: { type: 'string', format: 'date-time' },
+    updatedAt: { type: 'string', format: 'date-time' },
+  },
+} as const;
+export const errorResponse = {
+  type: 'object', additionalProperties: false, required: ['error'],
+  properties: { error: {
+    type: 'object', additionalProperties: false, required: ['code', 'message'],
+    properties: { code: { type: 'string' }, message: { type: 'string' } },
+  } },
+} as const;
+export const errors = {
+  400: errorResponse, 404: errorResponse, 409: errorResponse,
+  415: errorResponse, 500: errorResponse,
+} as const;
+export type CreateTaskInput = FromSchema&lt;typeof createTaskBody&gt;;
+export type ChangeStatusInput = FromSchema&lt;typeof changeStatusBody&gt;;
+export type TaskDto = FromSchema&lt;typeof taskResponse&gt;;
+export type TaskStatus = FromSchema&lt;typeof statusSchema&gt;;
+export type ProjectParams = FromSchema&lt;typeof projectParams&gt;;
+export type TaskParams = FromSchema&lt;typeof taskParams&gt;;</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Full object schemas are used for Fastify v5. JSON Schema validates at runtime; FromSchema supplies compile-time types. A title of spaces passes the length check, so the service trims and rejects it. Configure removeAdditional: false to reject extra fields rather than silently removing them. Response schemas control serialization; map DTOs explicitly as well.</p><p>Official reading for this lesson:</p><ul><li><a href="https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/">Fastify validation and serialization</a></li><li><a href="https://fastify.dev/docs/latest/Reference/Type-Providers/">Fastify type providers and scope</a></li></ul><p class="section-next">Next on this page: <a href="#errors">Use one public error policy</a>.</p></section><section id="errors" data-section><p class="section-number">05 / LESSON</p><h2>Use one public error policy</h2><figure class="code"><figcaption>Task Desk example · src/lib/app-error.ts</figcaption><pre><code>export class AppError extends Error {
+  constructor(
+    public readonly statusCode: 400 | 404 | 409,
+    public readonly code: string,
+    message: string,
+  ) { super(message); }
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Expected failures have a public code and message. The app’s error handler below maps validation failures and other HTTP errors, logs unexpected errors, and keeps internal error details out of responses. Database-specific interpretation belongs near the query. Catch only constraints you deliberately recognize; do not turn every database failure into 400.</p><p class="section-next">Next on this page: <a href="#repository">Repository: SQL and an atomic status operation</a>.</p></section><section id="repository" data-section><p class="section-number">06 / LESSON</p><h2>Repository: SQL and an atomic status operation</h2><figure class="code"><figcaption>Task Desk example · src/modules/tasks/task.repository.ts</figcaption><pre><code>import { eq } from 'drizzle-orm';
+import type { Database } from '../../db/client.js';
+import { AppError } from '../../lib/app-error.js';
+import { projects } from '../projects/project.model.js';
+import { tasks, taskEvents, type TaskRow } from './task.model.js';
+import type { CreateTaskInput, TaskDto, TaskStatus } from './task.schemas.js';
+
+type NewTask = CreateTaskInput &amp; { projectId: string };
+// Service supplies policy; repository owns the SQL transaction and lock.
+export interface TaskRepository {
+  projectExists(id: string): Promise&lt;boolean&gt;;
+  create(input: NewTask): Promise&lt;TaskDto&gt;;
+  findById(id: string): Promise&lt;TaskDto | null&gt;;
+  changeStatus(id: string, decide: (current: TaskStatus) =&gt; TaskStatus): Promise&lt;TaskDto | null&gt;;
+}
+
+function dto(row: TaskRow): TaskDto {
+  return {
+    id: row.id, projectId: row.projectId, title: row.title,
+    description: row.description, status: row.status,
+    createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
+  };
+}
+function isProjectForeignKey(error: unknown): boolean {
+  // Drizzle may wrap the pg error in cause. Inspect only known fields.
+  for (let depth = 0; depth &lt; 3 &amp;&amp; error &amp;&amp; typeof error === 'object'; depth++) {
+    const e = error as { code?: string; constraint?: string; cause?: unknown };
+    if (e.code === '23503' &amp;&amp; e.constraint === 'tasks_project_id_projects_id_fk') return true;
+    error = e.cause;
+  }
+  return false;
+}
+
+export function createTaskRepository(db: Database): TaskRepository {
+  return {
+    async projectExists(id) {
+      const [row] = await db.select({ id: projects.id }).from(projects)
+        .where(eq(projects.id, id)).limit(1);
+      return Boolean(row);
+    },
+    async create(input) {
+      try {
+        const [row] = await db.insert(tasks).values({
+          projectId: input.projectId, title: input.title,
+          description: input.description ?? null,
+        }).returning();
+        return dto(row!);
+      } catch (error) {
+        if (isProjectForeignKey(error)) {
+          throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+        }
+        throw error;
+      }
+    },
+    async findById(id) {
+      const [row] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+      return row ? dto(row) : null;
+    },
+    async changeStatus(id, decide) {
+      return db.transaction(async (tx) =&gt; {
+        const [current] = await tx.select().from(tasks)
+          .where(eq(tasks.id, id)).for('update');
+        if (!current) return null;
+        const next = decide(current.status);
+        if (next === current.status) return dto(current);
+        const [changed] = await tx.update(tasks)
+          .set({ status: next, updatedAt: new Date() })
+          .where(eq(tasks.id, id)).returning();
+        await tx.insert(taskEvents).values({
+          taskId: id, fromStatus: current.status, toStatus: next,
+        });
+        return dto(changed!);
+      });
+    },
+  };
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Verify the generated foreign-key constraint name in your migration; adjust the named-error mapping if your pinned Kit release generates a different name. A pre-check improves the ordinary missing-project message; the foreign key still handles a deletion racing that check. Parameterized Drizzle operators receive specific values, never an arbitrary HTTP filter.</p><p>The service’s synchronous decide callback runs after SELECT FOR UPDATE, while the row is locked. A second writer waits and then sees the latest committed status under Read Committed. Throwing inside the transaction rolls back both writes. This small callback boundary keeps the business rule in the service without inventing a generic transaction framework. Never make network requests while holding this lock.</p><p>Official reading for this lesson:</p><ul><li><a href="https://orm.drizzle.team/docs/transactions">Drizzle transactions</a></li><li><a href="https://orm.drizzle.team/docs/select">Drizzle select and locking</a></li><li><a href="https://www.postgresql.org/docs/current/explicit-locking.html">PostgreSQL row locks</a></li><li><a href="https://www.postgresql.org/docs/current/transaction-iso.html">PostgreSQL Read Committed</a></li></ul><p class="section-next">Next on this page: <a href="#service">Service: normalization and workflow policy</a>.</p></section><section id="service" data-section><p class="section-number">07 / LESSON</p><h2>Service: normalization and workflow policy</h2><figure class="code"><figcaption>Task Desk example · src/modules/tasks/task.service.ts</figcaption><pre><code>import { AppError } from '../../lib/app-error.js';
+import type { TaskRepository } from './task.repository.js';
+import type { CreateTaskInput, ChangeStatusInput, TaskStatus } from './task.schemas.js';
+
+const allowed: Record&lt;TaskStatus, readonly TaskStatus[]&gt; = {
+  todo: ['doing'], doing: ['todo', 'done'], done: ['doing'],
+};
+export function createTaskService(repo: TaskRepository) {
+  return {
+    async create(projectId: string, input: CreateTaskInput) {
+      const title = input.title.trim();
+      if (!title) throw new AppError(400, 'INVALID_TITLE', 'Title cannot be blank');
+      if (!await repo.projectExists(projectId)) {
+        throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+      }
+      return repo.create({ projectId, title, description: input.description });
+    },
+    async get(id: string) {
+      const task = await repo.findById(id);
+      if (!task) throw new AppError(404, 'TASK_NOT_FOUND', 'Task not found');
+      return task;
+    },
+    async changeStatus(id: string, input: ChangeStatusInput) {
+      const task = await repo.changeStatus(id, (current) =&gt; {
+        if (current !== input.fromStatus) {
+          throw new AppError(409, 'STALE_STATUS', 'Task status has changed; reload the task');
+        }
+        if (current === input.status) return current;
+        if (!allowed[current].includes(input.status)) {
+          throw new AppError(409, 'INVALID_TRANSITION', 'Status transition is not allowed');
+        }
+        return input.status;
+      });
+      if (!task) throw new AppError(404, 'TASK_NOT_FOUND', 'Task not found');
+      return task;
+    },
+  };
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Services accept typed data, not FastifyRequest. HTTP validation is still required: TypeScript cannot validate bytes from a client. Keep direct non-HTTP callers behind their own validation boundary if you add them.</p><p class="section-next">Next on this page: <a href="#routes">Route handlers perform the controller role</a>.</p></section><section id="routes" data-section><p class="section-number">08 / LESSON</p><h2>Route handlers perform the controller role</h2><figure class="code"><figcaption>Task Desk example · src/modules/tasks/task.routes.ts</figcaption><pre><code>import type { FastifyPluginAsync } from 'fastify';
+import type { TaskRepository } from './task.repository.js';
+import { createTaskService } from './task.service.js';
+import {
+  createTaskBody, changeStatusBody, taskResponse, projectParams, taskParams, errors,
+  type CreateTaskInput, type ChangeStatusInput, type ProjectParams, type TaskParams,
+} from './task.schemas.js';
+
+export const taskRoutes: FastifyPluginAsync&lt;{ repository: TaskRepository }&gt; = async (app, opts) =&gt; {
+  const service = createTaskService(opts.repository);
+  app.post&lt;{ Params: ProjectParams; Body: CreateTaskInput }&gt;('/projects/:projectId/tasks', {
+    schema: { params: projectParams, body: createTaskBody, response: { 201: taskResponse, ...errors } },
+  }, async (request, reply) =&gt; {
+    const task = await service.create(request.params.projectId, request.body);
+    return reply.code(201).header('Location', '/api/tasks/' + task.id).send(task);
+  });
+  app.get&lt;{ Params: TaskParams }&gt;('/tasks/:id', {
+    schema: { params: taskParams, response: { 200: taskResponse, ...errors } },
+  }, async (request) =&gt; service.get(request.params.id));
+  app.patch&lt;{ Params: TaskParams; Body: ChangeStatusInput }&gt;('/tasks/:id/status', {
+    schema: { params: taskParams, body: changeStatusBody, response: { 200: taskResponse, ...errors } },
+  }, async (request) =&gt; service.changeStatus(request.params.id, request.body));
+};</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>These route generics reference types inferred from schemas; they do not duplicate the contracts. An alternative is the official json-schema-to-ts type provider. If you use it, apply withTypeProvider inside each plugin scope because type-provider inference does not automatically propagate to child scopes. Avoid mixing async return handlers with done callbacks.</p><p class="section-next">Next on this page: <a href="#app">Compose, close and start the application</a>.</p></section><section id="app" data-section><p class="section-number">09 / LESSON</p><h2>Compose, close and start the application</h2><figure class="code"><figcaption>Task Desk example · src/app.ts</figcaption><pre><code>import Fastify from 'fastify';
+import { createDatabase } from './db/client.js';
+import { AppError } from './lib/app-error.js';
+import { createTaskRepository, type TaskRepository } from './modules/tasks/task.repository.js';
+import { taskRoutes } from './modules/tasks/task.routes.js';
+
+type Options = { databaseUrl?: string; repository?: TaskRepository; logLevel?: string };
+export async function buildApp(options: Options = {}) {
+  const app = Fastify({
+    logger: options.logLevel ? {
+      level: options.logLevel,
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
+    } : false,
+    bodyLimit: 64 * 1024,
+    ajv: { customOptions: { removeAdditional: false } },
+  });
+  app.setErrorHandler((error, request, reply) =&gt; {
+    const err = error as { validation?: unknown; statusCode?: number };
+    if (error instanceof AppError) {
+      return reply.code(error.statusCode).send({ error: { code: error.code, message: error.message } });
+    }
+    if (err.validation) {
+      return reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Request does not match the schema' } });
+    }
+    const status = err.statusCode &amp;&amp; err.statusCode &gt;= 400 &amp;&amp; err.statusCode &lt; 500
+      ? err.statusCode : 500;
+    if (status === 500) request.log.error({ err: error }, 'request failed');
+    return reply.code(status).send({ error: {
+      code: status === 500 ? 'INTERNAL_ERROR' : 'HTTP_ERROR',
+      message: status === 500 ? 'Unexpected server error' : 'Request rejected',
+    } });
+  });
+  app.setNotFoundHandler((_request, reply) =&gt; reply.code(404)
+    .send({ error: { code: 'ROUTE_NOT_FOUND', message: 'Route not found' } }));
+  try {
+    let repository = options.repository;
+    if (!repository) {
+      if (!options.databaseUrl) throw new Error('databaseUrl or repository is required');
+      const { db, pool } = createDatabase(options.databaseUrl);
+      app.addHook('onClose', async () =&gt; { await pool.end(); });
+      pool.on('error', (err) =&gt; app.log.error({ err }, 'idle database client error'));
+      await pool.query('select 1');
+      repository = createTaskRepository(db);
+      app.get('/health/ready', async (_request, reply) =&gt; {
+        try { await pool.query('select 1'); return { status: 'ok' }; }
+        catch { return reply.code(503).send({ status: 'unavailable' }); }
+      });
+    }
+    app.get('/health/live', async () =&gt; ({ status: 'ok' }));
+    await app.register(taskRoutes, { prefix: '/api', repository });
+    await app.ready();
+    return app;
+  } catch (error) { await app.close(); throw error; }
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><figure class="code"><figcaption>Task Desk example · src/server.ts</figcaption><pre><code>import { buildApp } from './app.js';
+import { readConfig } from './config/env.js';
+
+try {
+  const config = readConfig();
+  const app = await buildApp({ databaseUrl: config.databaseUrl, logLevel: config.logLevel });
+  let stopping = false;
+  async function stop() {
+    if (stopping) return;
+    stopping = true;
+    const deadline = setTimeout(() =&gt; process.exit(1), 10000);
+    deadline.unref();
+    try { await app.close(); }
+    catch (err) { app.log.error({ err }, 'shutdown failed'); process.exitCode = 1; }
+    finally { clearTimeout(deadline); }
+  }
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  try { await app.listen({ port: config.port, host: '127.0.0.1' }); }
+  catch (err) {
+    app.log.error({ err }, 'listen failed');
+    await app.close();
+    process.exitCode = 1;
+  }
+} catch {
+  // Avoid printing configuration or connection errors containing credentials.
+  console.error('Startup failed. Check configuration and database availability.');
+  process.exitCode = 1;
+}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Tests inject a repository and never create a pool. Readiness is registered only in the real-database mode; it is not a fake green check in unit tests. The pool’s connection and statement timeouts bound that probe. app.ready catches plugin boot errors before listen. The shutdown deadline covers stuck requests; onClose releases the pool after Fastify drains requests.</p><p>Official reading for this lesson:</p><ul><li><a href="https://fastify.dev/docs/latest/Reference/Hooks/">Fastify hooks</a></li><li><a href="https://fastify.dev/docs/latest/Reference/Errors/">Fastify errors</a></li><li><a href="https://fastify.dev/docs/latest/Reference/Logging/">Fastify logging</a></li></ul><p class="section-next">Next on this page: <a href="#run">Run the first slice and inspect the result</a>.</p></section><section id="run" data-section><p class="section-number">10 / LESSON</p><h2>Run the first slice and inspect the result</h2><figure class="code"><figcaption>SQL · temporary seed until project-create exists</figcaption><pre><code>-- Run in a local SQL client connected to taskdesk_dev after migration:
+INSERT INTO projects (name) VALUES ('Learn Fastify') RETURNING id;
+-- Copy the returned UUID for the requests below.</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><figure class="code"><figcaption>PowerShell · smoke test</figcaption><pre><code>npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run dev
+# In another PowerShell terminal:
+$projectId = 'REPLACE_WITH_RETURNED_UUID'
+$task = Invoke-RestMethod -Method Post -Uri &quot;http://127.0.0.1:3000/api/projects/$projectId/tasks&quot; -ContentType 'application/json' -Body '{&quot;title&quot;:&quot;Learn validation&quot;}'
+Invoke-RestMethod -Uri &quot;http://127.0.0.1:3000/api/tasks/$($task.id)&quot;
+Invoke-RestMethod -Method Patch -Uri &quot;http://127.0.0.1:3000/api/tasks/$($task.id)/status&quot; -ContentType 'application/json' -Body '{&quot;fromStatus&quot;:&quot;todo&quot;,&quot;status&quot;:&quot;doing&quot;}'
+# Inspect tasks and task_events in your SQL client / Drizzle Studio.
+# Repeat the old fromStatus=todo request: expect 409.</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure><p>Check that the response excludes unexpected database fields, description is null when omitted, dates are strings and one event exists after the transition. Change todo directly to done on a fresh task and expect 409 with no row change or event. Now continue to the practice page rather than adding unrelated features.</p><p class="section-next">Next on this page: <a href="#use-it">Practice and checkpoint</a>.</p></section><section id="use-it" data-section><p class="section-number">11 / LESSON</p><h2>Practice and checkpoint</h2><p><strong>Try without the answer:</strong> Create a task, move todo to doing, then repeat the old fromStatus=todo request. Inspect both tasks and task_events after each request.</p><p><strong>Evidence of understanding:</strong> Expect 201 on create, 200 on the first transition and 409 for the stale request. The rejected request must not add an event. Verify SQL behavior with a real database.</p><p>Continue within this track: <a href="practice.html">Task Desk · Practice</a>.</p></section><p id="no-results" hidden>No matching sections. Clear the search to show this page again.</p></article><aside class="toc"><strong>ON THIS PAGE</strong><nav aria-label="On this page"><a href="#your-place">Before you start</a><a href="#order">Build these files in dependency order</a><a href="#config">Validate startup configuration and own the pool</a><a href="#schemas">Define HTTP contracts once</a><a href="#errors">Use one public error policy</a><a href="#repository">Repository: SQL and an atomic status operation</a><a href="#service">Service: normalization and workflow policy</a><a href="#routes">Route handlers perform the controller role</a><a href="#app">Compose, close and start the application</a><a href="#run">Run the first slice and inspect the result</a><a href="#use-it">Practice and checkpoint</a></nav><button type="button" id="print">Print / save PDF</button></aside></div><nav class="pager" aria-label="Lesson pagination"><a href="database.html">← Task Desk · Database</a><a href="practice.html">Task Desk · Practice →</a></nav><footer>Fastify Field Guide · Original learning examples · Sources linked within each lesson.<br>Installed versions are recorded in package-lock.json. Recheck compatibility before upgrading.</footer></main></div></div></body></html>

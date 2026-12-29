@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2. Functions — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b2">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 2 — Functions</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 02</span>
+      <h1 style="border:0;margin-top:8px">Functions</h1>
+      <p class="lead">A <b>function</b> is a small machine you build once and use again and again. You give it some input, it does some work, and it gives you back a result. Functions are the most important building block in JavaScript. In this chapter you will learn how to write them, how they "see" variables (<b>scope</b>), why some code works before it is written (<b>hoisting</b>), and the famous idea that confuses everyone at first: <b>closures</b>. We go slowly, with pictures.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 69 runnable examples</span>
+        <span class="pill">🗺️ 23 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to write, call and name functions</li>
+            <li>Three ways to make a function: declaration, expression, arrow</li>
+            <li>Parameters, default values, rest parameters and <code>return</code></li>
+            <li><b>Scope</b>: which code can see which variable</li>
+            <li><b>Hoisting</b> and the <b>Temporal Dead Zone</b></li>
+            <li><b>Closures</b>: functions that remember</li>
+            <li>Callbacks, higher-order functions, IIFE and recursion</li>
+            <li>Pure functions, currying, composition and memoization</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Variables: <code>let</code>, <code>const</code> (and why <code>var</code> is old)</li>
+            <li>Strings, numbers, booleans and <code>typeof</code></li>
+            <li><code>if</code>, <code>switch</code> and loops</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">All of this is in <a href="01-fundamentals.html">Chapter 1</a>. In Chapter 1 you already met tiny helpers like <code>const money = (n) =&gt; "₹" + n.toFixed(2);</code>. Now you will learn exactly how they work.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <!-- ======================================================
+           1. INTRODUCTION TO FUNCTIONS
+           ====================================================== -->
+      <h2 id="intro-functions"><span class="sec-num">01</span> Introduction to Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>function</b> is a named block of code that does one job. You write it <b>once</b>. Then you can <b>call</b> it (ask it to run) as many times as you want, from anywhere in your program.</p>
+      </div>
+
+      <p>Think of a <b>juice machine</b>. You put fruit in the top (the <b>input</b>), the machine does its work inside (the <b>body</b>), and juice comes out at the bottom (the <b>output</b>). You don't need to know how the motor works to use it. You just put fruit in and take juice out.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="A function takes inputs, runs its body and returns an output">
+          <g class="c-blue"><rect class="d-tint" x="20" y="70" width="170" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="105" y="102">INPUT</text>
+          <text class="d-text d-center" x="105" y="126">(arguments)</text>
+          <text class="d-mono d-center" x="105" y="148">3, 4</text>
+
+          <line class="d-line" x1="190" y1="115" x2="262" y2="115" marker-end="url(#arrow)"/>
+
+          <g class="c-yellow"><rect class="d-tint" x="270" y="30" width="220" height="170" rx="16"/></g>
+          <text class="d-title d-center" x="380" y="62">⚙️ function</text>
+          <text class="d-mono d-center" x="380" y="96">add(a, b)</text>
+          <rect class="d-box-plain" x="295" y="112" width="170" height="64" rx="10"/>
+          <text class="d-muted d-center" x="380" y="134">BODY (the work)</text>
+          <text class="d-mono d-center" x="380" y="160">return a + b;</text>
+
+          <line class="d-line" x1="490" y1="115" x2="562" y2="115" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="570" y="70" width="170" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="655" y="102">OUTPUT</text>
+          <text class="d-text d-center" x="655" y="126">(return value)</text>
+          <text class="d-mono d-center" x="655" y="148">7</text>
+          <text class="d-muted d-center" x="380" y="222">put values in → the body runs → one value comes out</text>
+        </svg>
+        <figcaption>A function is like a machine: <b>inputs</b> go in, the <b>body</b> works on them, one <b>output</b> comes back.</figcaption>
+      </figure>
+
+      <h3>Why do we need functions?</h3>
+      <p>Imagine you need to greet three users. Without functions you copy the same lines three times. If you later want to change the greeting, you must change it in three places, and you will forget one. With a function, the greeting lives in <b>one</b> place.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Copy and paste</span>
+<pre data-run data-title="no-function.js"><code>console.log("Hello, Asha! 👋");
+console.log("Welcome back.");
+
+console.log("Hello, Ravi! 👋");
+console.log("Welcome back.");
+
+console.log("Hello, Meera! 👋");
+console.log("Welcome back.");
+// Want to change "Welcome back"?
+// Edit it 3 times… and hope you
+// don't miss one.</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ One function</span>
+<pre data-run data-title="with-function.js"><code>function greet(name) {
+  console.log("Hello, " + name + "! 👋");
+  console.log("Welcome back.");
+}
+
+greet("Asha");
+greet("Ravi");
+greet("Meera");
+// Change the text once, inside greet,
+// and all three calls get the change.</code></pre>
+        </div>
+      </div>
+
+      <p>Functions give you four big wins:</p>
+      <ul>
+        <li><b>Reuse</b>: write once, use many times. (This idea has a name: <b>DRY</b>, "Don't Repeat Yourself".)</li>
+        <li><b>Names</b>: <code>calculateTax(price)</code> tells the reader <em>what</em> happens without showing <em>how</em>.</li>
+        <li><b>Small pieces</b>: a big problem becomes many small functions, each easy to understand and test.</li>
+        <li><b>Safety</b>: variables made inside a function stay inside it, so they can't clash with other code (you'll see this in <a href="#scope">Scope</a>).</li>
+      </ul>
+
+      <h3>The parts of a function</h3>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="The parts of a function declaration">
+          <rect class="d-box" x="150" y="60" width="460" height="130" rx="12"/>
+          <text class="d-mono" x="172" y="96" style="font-size:17px">function area(width, height) {</text>
+          <text class="d-mono" x="196" y="132" style="font-size:17px">const result = width * height;</text>
+          <text class="d-mono" x="196" y="162" style="font-size:17px">return result;</text>
+          <text class="d-mono" x="172" y="184" style="font-size:17px">}</text>
+
+          <g class="c-purple"><rect class="d-tint" x="160" y="10" width="92" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="206" y="30">keyword</text>
+          <line class="d-line" x1="206" y1="40" x2="206" y2="78" marker-end="url(#arrow)"/>
+
+          <g class="c-yellow"><rect class="d-tint" x="262" y="10" width="76" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="300" y="30">name</text>
+          <line class="d-line" x1="284" y1="40" x2="284" y2="78" marker-end="url(#arrow)"/>
+
+          <g class="c-blue"><rect class="d-tint" x="350" y="10" width="140" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="420" y="30">parameters</text>
+          <line class="d-line" x1="380" y1="40" x2="380" y2="78" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="630" y="110" width="120" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="690" y="130">body { … }</text>
+          <line class="d-line" x1="630" y1="125" x2="560" y2="125" marker-end="url(#arrow)"/>
+
+          <g class="c-orange"><rect class="d-tint" x="10" y="148" width="130" height="30" rx="6"/></g>
+          <text class="d-text d-center" x="75" y="168">return value</text>
+          <line class="d-line" x1="140" y1="163" x2="190" y2="160" marker-end="url(#arrow)"/>
+
+          <text class="d-mono d-center" x="380" y="228" style="font-size:16px">area(5, 3);   // a CALL → gives back 15</text>
+        </svg>
+        <figcaption>Writing the function <b>defines</b> it. Nothing runs yet. Writing <code>area(5, 3)</code> with round brackets <b>calls</b> it, and only then does the body run.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Word</th><th>Meaning</th><th>In the example</th></tr>
+        <tr><td><b>define / declare</b></td><td>write the function so JavaScript knows it</td><td><code>function area(…) { … }</code></td></tr>
+        <tr><td><b>call / invoke</b></td><td>ask the function to run now</td><td><code>area(5, 3)</code></td></tr>
+        <tr><td><b>parameter</b></td><td>a name for an input, written in the definition</td><td><code>width</code>, <code>height</code></td></tr>
+        <tr><td><b>argument</b></td><td>the real value you pass in the call</td><td><code>5</code>, <code>3</code></td></tr>
+        <tr><td><b>body</b></td><td>the code between <code>{ }</code></td><td>the two lines inside</td></tr>
+        <tr><td><b>return value</b></td><td>what the call gives back</td><td><code>15</code></td></tr>
+      </table></div>
+
+<pre data-run data-title="first-function.js"><code>// 1. DEFINE the function (nothing is printed yet)
+function area(width, height) {
+  const result = width * height;
+  return result;
+}
+
+// 2. CALL it, and keep the answer in a variable
+const room = area(5, 3);
+console.log("Room area:", room);          // 15
+
+// 3. Call it again with different arguments
+console.log("Table area:", area(2, 1.5)); // 3
+
+// 4. Use a call inside a bigger expression
+const total = area(5, 3) + area(4, 4);
+console.log("Both rooms:", total);        // 31
+
+// A function is a value too. Without () you get the function itself:
+console.log(typeof area);                 // "function"</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't forget the brackets</span><code>area</code> is the machine. <code>area(5, 3)</code> is <b>using</b> the machine. A very common bug is writing <code>const x = area;</code> when you meant <code>const x = area(5, 3);</code>. The first one copies the machine; it doesn't run it.</div>
+
+      <h3>Naming functions</h3>
+      <p>A function <b>does</b> something, so start its name with a <b>verb</b>: <code>getTotal</code>, <code>sendEmail</code>, <code>isValid</code>, <code>formatDate</code>. Use camelCase, like variables. Functions that answer yes/no usually start with <code>is</code>, <code>has</code> or <code>can</code>: <code>isAdult(age)</code>, <code>hasItems(cart)</code>.</p>
+
+      <div class="callout tip"><span class="callout-title">One function, one job</span>If you need the word "and" to describe your function ("it checks the form <em>and</em> saves the user <em>and</em> sends an email"), split it into smaller functions. Small functions are easier to name, read and fix.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A function is a reusable, named block of code: inputs in, result out.</li>
+          <li><b>Defining</b> a function does not run it. <b>Calling</b> it with <code>()</code> does.</li>
+          <li><b>Parameters</b> are the names in the definition; <b>arguments</b> are the values in the call.</li>
+          <li>Name functions with a verb and give each one a single job.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. DECLARATION VS EXPRESSION
+           ====================================================== -->
+      <h2 id="declaration-vs-expression"><span class="sec-num">02</span> Function Declaration vs Expression</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>There are two classic ways to create a function. A <b>function declaration</b> is a statement that starts with the word <code>function</code>. A <b>function expression</b> creates a function as a <b>value</b> and stores it in a variable, like any other value.</p>
+      </div>
+
+<pre data-run data-title="two-ways.js"><code>// 1. Function DECLARATION: the line starts with "function"
+function square(n) {
+  return n * n;
+}
+
+// 2. Function EXPRESSION: a function value stored in a variable
+const cube = function (n) {
+  return n * n * n;
+};   // ← note the semicolon: this is a normal "const x = value;" line
+
+console.log(square(4));  // 16
+console.log(cube(3));    // 27</code></pre>
+
+      <p>Both functions work the same way when you call them. The difference is <b>when</b> they become available. A declaration is ready <b>before</b> any code in its scope runs (JavaScript "lifts" it to the top; this is called <b>hoisting</b>, see <a href="#hoisting">section 8</a>). An expression is only ready <b>after</b> the line that creates it has run, just like any variable.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="A declaration is ready from the start; an expression only after its line runs">
+          <g class="c-green"><rect class="d-tint" x="20" y="20" width="350" height="220" rx="14"/></g>
+          <text class="d-strong" x="40" y="50">Declaration</text>
+          <text class="d-mono" x="40" y="88">sayHi();</text>
+          <text class="d-text" x="200" y="88">✅ works</text>
+          <text class="d-mono" x="40" y="124">function sayHi() {</text>
+          <text class="d-mono" x="60" y="150">console.log("hi");</text>
+          <text class="d-mono" x="40" y="176">}</text>
+          <text class="d-muted" x="40" y="220">ready from the very start</text>
+          <g class="c-green"><rect class="d-solid" x="350" y="60" width="8" height="140" rx="3"/></g>
+
+          <g class="c-red"><rect class="d-tint" x="390" y="20" width="350" height="220" rx="14"/></g>
+          <text class="d-strong" x="410" y="50">Expression</text>
+          <text class="d-mono" x="410" y="88">sayBye();</text>
+          <text class="d-text" x="570" y="88">❌ ReferenceError</text>
+          <text class="d-mono" x="410" y="124">const sayBye = function () {</text>
+          <text class="d-mono" x="430" y="150">console.log("bye");</text>
+          <text class="d-mono" x="410" y="176">};</text>
+          <text class="d-muted" x="410" y="220">ready only after this line runs</text>
+          <g class="c-green"><rect class="d-solid" x="720" y="160" width="8" height="40" rx="3"/></g>
+        </svg>
+        <figcaption>The green bar shows where each function can be used. A declaration can be called from anywhere in its scope; an expression only below its line.</figcaption>
+      </figure>
+
+<pre data-run data-title="when-ready.js"><code>// Calling a DECLARATION before it is written: works
+console.log(double(5));   // 10
+
+function double(n) {
+  return n * 2;
+}
+
+// Calling an EXPRESSION before it is written: error
+try {
+  console.log(triple(5));
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}
+
+const triple = function (n) {
+  return n * 3;
+};
+
+console.log(triple(5));   // 15, now it works</code></pre>
+
+      <p>(<code>try { … } catch (err) { … }</code> catches an error so the rest of the code can keep running. You will learn it properly in <a href="04-core-concepts.html">Chapter 4</a>. For now, just read it as "try this, and if it breaks, print the error".)</p>
+
+      <h3>Functions are values</h3>
+      <p>The expression form shows an important truth: in JavaScript, a function is a <b>value</b>, just like <code>42</code> or <code>"hello"</code>. People say functions are <b>first-class citizens</b>. It means you can:</p>
+      <ul>
+        <li>store a function in a variable,</li>
+        <li>pass a function into another function (a <a href="#callbacks">callback</a>),</li>
+        <li>return a function from a function (a <a href="#closures">closure</a>),</li>
+        <li>put functions in arrays and objects.</li>
+      </ul>
+
+<pre data-run data-title="functions-are-values.js"><code>const shout = function (text) {
+  return text.toUpperCase() + "!";
+};
+
+// copy the function into another variable: both names point to the SAME function
+const yell = shout;
+console.log(yell("hello"));        // "HELLO!"
+
+// put functions in an array
+const tools = [shout, function (t) { return t.length; }];
+console.log(tools[0]("hi"));       // "HI!"
+console.log(tools[1]("hi"));       // 2
+
+// put functions in an object
+const math = {
+  add: function (a, b) { return a + b; },
+  sub: function (a, b) { return a - b; },
+};
+console.log(math.add(2, 3), math.sub(9, 4));   // 5 5</code></pre>
+
+      <h3>Named function expressions</h3>
+      <p>A function expression can have its own name too. That name is only visible <b>inside</b> the function. It is useful for two things: error messages show the name (easier debugging), and the function can call itself.</p>
+
+<pre data-run data-title="named-expression.js"><code>const countDown = function tick(n) {
+  console.log(n);
+  if (n > 0) tick(n - 1);     // "tick" works inside
+};
+
+countDown(3);                 // 3 2 1 0
+console.log(typeof tick);     // "undefined": the name does not leak outside</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Declaration</th><th>Expression</th></tr>
+        <tr><td>Looks like</td><td><code>function f() {}</code></td><td><code>const f = function () {};</code></td></tr>
+        <tr><td>Can call before the line?</td><td>✅ yes (hoisted)</td><td>❌ no</td></tr>
+        <tr><td>Needs a name?</td><td>yes</td><td>no (it's optional)</td></tr>
+        <tr><td>Ends with <code>;</code></td><td>no</td><td>yes (it's an assignment)</td></tr>
+        <tr><td>Good for</td><td>main, top-level helpers</td><td>functions passed around, stored, or created on the fly</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Which should I use?</span>Both are fine. Many teams use <b>declarations</b> for the main functions of a file (they read nicely from top to bottom), and <b>arrow functions</b> (next section) for small helpers and callbacks. Pick one style and stay consistent.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Declaration: <code>function name() {}</code>. Expression: <code>const name = function () {};</code></li>
+          <li>Declarations are hoisted (usable before their line); expressions are not.</li>
+          <li>Functions are <b>values</b>: store them, pass them, return them, put them in arrays and objects.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. ARROW FUNCTIONS
+           ====================================================== -->
+      <h2 id="arrow-functions"><span class="sec-num">03</span> Arrow Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>arrow function</b> is a shorter way to write a function expression. It uses an arrow <code>=&gt;</code> instead of the word <code>function</code>. It was added in 2015 (ES6) and is now used everywhere, especially for small functions.</p>
+      </div>
+
+      <p>Let's shrink a normal function expression, step by step:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Turning a function expression into a short arrow function in three steps">
+          <rect class="d-box" x="20" y="16" width="720" height="52" rx="10"/>
+          <text class="d-muted" x="36" y="47">start</text>
+          <text class="d-mono" x="130" y="47" style="font-size:16px">const double = function (n) { return n * 2; };</text>
+
+          <line class="d-line" x1="380" y1="68" x2="380" y2="84" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="86" width="720" height="52" rx="10"/></g>
+          <text class="d-muted" x="36" y="117">step 1</text>
+          <text class="d-mono" x="130" y="117" style="font-size:16px">const double = (n) =&gt; { return n * 2; };</text>
+          <text class="d-muted d-end" x="728" y="117">drop "function", add =&gt;</text>
+
+          <line class="d-line" x1="380" y1="138" x2="380" y2="154" marker-end="url(#arrow)"/>
+          <g class="c-purple"><rect class="d-tint" x="20" y="156" width="720" height="52" rx="10"/></g>
+          <text class="d-muted" x="36" y="187">step 2</text>
+          <text class="d-mono" x="130" y="187" style="font-size:16px">const double = (n) =&gt; n * 2;</text>
+          <text class="d-muted d-end" x="728" y="187">one expression: drop { } and return</text>
+
+          <line class="d-line" x1="380" y1="208" x2="380" y2="224" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="20" y="226" width="720" height="40" rx="10"/></g>
+          <text class="d-muted" x="36" y="251">step 3</text>
+          <text class="d-mono" x="130" y="251" style="font-size:16px">const double = n =&gt; n * 2;</text>
+          <text class="d-muted d-end" x="728" y="251">one parameter: ( ) are optional</text>
+        </svg>
+        <figcaption>All four lines make the same function. The short form <code>n =&gt; n * 2</code> reads as "n goes to n times two".</figcaption>
+      </figure>
+
+      <h3>The rules</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Situation</th><th>How to write it</th></tr>
+        <tr><td>No parameters</td><td><code>() =&gt; "hi"</code> (empty brackets are required)</td></tr>
+        <tr><td>One parameter</td><td><code>x =&gt; x + 1</code> or <code>(x) =&gt; x + 1</code></td></tr>
+        <tr><td>Two or more parameters</td><td><code>(a, b) =&gt; a + b</code> (brackets required)</td></tr>
+        <tr><td>Body is one expression</td><td>no <code>{ }</code>, no <code>return</code>: the value is returned automatically (<b>implicit return</b>)</td></tr>
+        <tr><td>Body has several lines</td><td>use <code>{ }</code> and write <code>return</code> yourself</td></tr>
+        <tr><td>Return an object directly</td><td>wrap it in round brackets: <code>() =&gt; ({ ok: true })</code></td></tr>
+      </table></div>
+
+<pre data-run data-title="arrows.js"><code>const sayHi = () =&gt; "Hi!";                  // no parameters
+const addOne = x =&gt; x + 1;                  // one parameter
+const add = (a, b) =&gt; a + b;                // two parameters
+
+const describe = (name, age) =&gt; {           // many lines: { } + return
+  const group = age &gt;= 18 ? "adult" : "child";
+  return `${name} is an ${group}.`;
+};
+
+const makeUser = (name) =&gt; ({ name, active: true });   // object: wrap in ( )
+
+console.log(sayHi());
+console.log(addOne(9));
+console.log(add(2, 3));
+console.log(describe("Asha", 25));
+console.log(makeUser("Ravi"));
+
+// Remember the helper from Chapter 1's receipt? Now you can read it:
+const money = (n) =&gt; "₹" + n.toFixed(2);
+console.log(money(45.5));                   // "₹45.50"</code></pre>
+
+      <div class="callout warn"><span class="callout-title">The { } trap</span>With curly braces, an arrow function does <b>not</b> return anything automatically. <code>const add = (a, b) =&gt; { a + b };</code> returns <code>undefined</code>! Either remove the braces or add <code>return</code>. And to return an object, write <code>() =&gt; ({ … })</code>, otherwise JavaScript thinks <code>{</code> starts the body.</div>
+
+<pre data-run data-title="arrow-trap.js"><code>const addBroken = (a, b) =&gt; { a + b };       // braces, no return
+const addFixed  = (a, b) =&gt; a + b;
+
+console.log(addBroken(2, 3));   // undefined 😱
+console.log(addFixed(2, 3));    // 5
+
+const userBroken = () =&gt; { name: "Asha" };  // { is read as a body!
+const userFixed  = () =&gt; ({ name: "Asha" });
+console.log(userBroken());      // undefined
+console.log(userFixed());       // { name: "Asha" }</code></pre>
+
+      <h3>Where arrows shine: short callbacks</h3>
+      <p>Arrow functions are perfect when you pass a small function to another function. You will do this all the time in <a href="03-arrays-objects.html">Chapter 3</a> with array methods:</p>
+
+<pre data-run data-title="arrow-callback.js"><code>const prices = [100, 250, 50];
+
+// with a normal function expression
+const withTax1 = prices.map(function (p) { return p * 1.18; });
+
+// the same with an arrow: much easier to read
+const withTax2 = prices.map(p =&gt; p * 1.18);
+
+console.log(withTax1);
+console.log(withTax2);</code></pre>
+
+      <h3>How arrows are different</h3>
+      <p>Arrow functions are not just shorter. They are a bit "lighter" than normal functions:</p>
+      <ul>
+        <li>They have <b>no own <code>this</code></b>. They use the <code>this</code> of the code around them. This is very handy inside methods, and it is also why you should not use an arrow as an object method. (<code>this</code> is fully explained in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>.)</li>
+        <li>They have <b>no <code>arguments</code> object</b> (see <a href="#parameters">the next section</a>; use rest parameters instead).</li>
+        <li>They <b>cannot be used with <code>new</code></b> to build objects (constructors are in <a href="../../02-oops/chapters/04-prototypical-inheritance.html">OOP Chapter 4</a>).</li>
+        <li>Like any expression, they are <b>not hoisted</b>.</li>
+      </ul>
+
+      <div class="callout tip"><span class="callout-title">A simple rule</span>Use arrow functions for small helpers and callbacks. Use a normal <code>function</code> when you want hoisting, when the function is long and important, or when you write an object method that uses <code>this</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>(a, b) =&gt; a + b</code> is a short function expression.</li>
+          <li>One expression after <code>=&gt;</code> is returned automatically; with <code>{ }</code> you must write <code>return</code>.</li>
+          <li>To return an object: <code>() =&gt; ({ … })</code>.</li>
+          <li>Arrows have no own <code>this</code> and no <code>arguments</code>; they are great for callbacks.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. PARAMETERS AND ARGUMENTS
+           ====================================================== -->
+      <h2 id="parameters"><span class="sec-num">04</span> Parameters and Arguments</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Parameters</b> are the empty "slots" a function lists in its definition. <b>Arguments</b> are the real values you put into those slots when you call it. When the call happens, each argument is copied into its parameter, <b>in order</b>: first to first, second to second.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Arguments are matched to parameters by position">
+          <text class="d-muted" x="20" y="40">definition</text>
+          <text class="d-mono" x="130" y="40" style="font-size:17px">function order(</text>
+          <g class="c-blue"><rect class="d-tint" x="290" y="18" width="90" height="32" rx="6"/></g>
+          <text class="d-mono d-center" x="335" y="40">item</text>
+          <g class="c-green"><rect class="d-tint" x="396" y="18" width="70" height="32" rx="6"/></g>
+          <text class="d-mono d-center" x="431" y="40">qty</text>
+          <g class="c-purple"><rect class="d-tint" x="482" y="18" width="90" height="32" rx="6"/></g>
+          <text class="d-mono d-center" x="527" y="40">size</text>
+          <text class="d-mono" x="580" y="40" style="font-size:17px">) { … }</text>
+          <text class="d-muted" x="130" y="74">PARAMETERS (names)</text>
+
+          <text class="d-muted" x="20" y="180">call</text>
+          <text class="d-mono" x="130" y="180" style="font-size:17px">order(</text>
+          <g class="c-blue"><rect class="d-tint" x="270" y="158" width="110" height="32" rx="6"/></g>
+          <text class="d-mono d-center" x="325" y="180">"Pizza"</text>
+          <g class="c-green"><rect class="d-tint" x="396" y="158" width="70" height="32" rx="6"/></g>
+          <text class="d-mono d-center" x="431" y="180">2</text>
+          <rect class="d-box" x="482" y="158" width="90" height="32" rx="6" style="stroke-dasharray:5 4"/>
+          <text class="d-muted d-center" x="527" y="180">(none)</text>
+          <text class="d-mono" x="580" y="180" style="font-size:17px">);</text>
+          <text class="d-muted" x="130" y="212">ARGUMENTS (values)</text>
+
+          <line class="d-line" x1="325" y1="156" x2="335" y2="54" marker-end="url(#arrow-blue)"/>
+          <line class="d-line" x1="431" y1="156" x2="431" y2="54" marker-end="url(#arrow-green)"/>
+          <text class="d-text" x="590" y="118">size = undefined</text>
+          <line class="d-line d-dash" x1="527" y1="156" x2="527" y2="54"/>
+        </svg>
+        <figcaption>Arguments fill parameters by <b>position</b>. A parameter with no argument gets <code>undefined</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="params.js"><code>function order(item, qty, size) {
+  console.log(`item=${item}, qty=${qty}, size=${size}`);
+}
+
+order("Pizza", 2, "large");    // all three filled
+order("Pizza", 2);             // size is undefined
+order("Pizza", 2, "large", "extra cheese");  // the 4th argument is ignored
+order();                       // everything undefined, no error!</code></pre>
+
+      <div class="callout note"><span class="callout-title">JavaScript does not count your arguments</span>Many languages give an error if you pass too few or too many arguments. JavaScript does not. Missing ones become <code>undefined</code>, extra ones are ignored (but still reachable, see below). This is flexible, but it also means you must handle missing values yourself, for example with <a href="#default-parameters">default parameters</a>.</div>
+
+      <h3>Parameters are local variables</h3>
+      <p>Inside the function, a parameter behaves like a normal <code>let</code> variable that was filled in for you. Changing it does <b>not</b> change the variable you passed in from outside:</p>
+
+<pre data-run data-title="param-local.js"><code>function addBonus(points) {
+  points = points + 10;        // changes only the LOCAL copy
+  return points;
+}
+
+let myPoints = 50;
+const newPoints = addBonus(myPoints);
+console.log(newPoints);   // 60
+console.log(myPoints);    // 50: the outside variable did not change</code></pre>
+
+      <p>(With objects and arrays it is a bit different: the function gets access to the <b>same</b> object, so changing its insides is visible outside. That is the topic "value vs reference", taught in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>.)</p>
+
+      <h3>Rest parameters: "and all the rest"</h3>
+      <p>Sometimes you don't know how many arguments will come. <code>Math.max(1, 5, 3)</code> takes any number. You can write functions like that with a <b>rest parameter</b>: three dots before the last parameter name. It collects all the remaining arguments into a real <b>array</b>.</p>
+
+<pre data-run data-title="rest.js"><code>function sum(...numbers) {
+  console.log("numbers is", numbers);    // a real array
+  let total = 0;
+  for (const n of numbers) total += n;
+  return total;
+}
+
+console.log(sum(1, 2));              // 3
+console.log(sum(1, 2, 3, 4, 5));     // 15
+console.log(sum());                  // 0
+
+// normal parameters first, then "the rest"
+function invite(host, ...guests) {
+  console.log(`${host} invites ${guests.length} people: ${guests.join(", ")}`);
+}
+invite("Asha", "Ravi", "Meera", "Kabir");</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="The rest parameter collects remaining arguments into an array">
+          <text class="d-mono" x="20" y="40" style="font-size:16px">invite("Asha", "Ravi", "Meera", "Kabir")</text>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="80" width="150" height="60" rx="10"/></g>
+          <text class="d-muted d-center" x="95" y="102">host</text>
+          <text class="d-mono d-center" x="95" y="126">"Asha"</text>
+          <g class="c-blue"><rect class="d-tint" x="220" y="80" width="520" height="60" rx="10"/></g>
+          <text class="d-muted" x="236" y="102">...guests  (an array)</text>
+          <text class="d-mono" x="236" y="126">[ "Ravi", "Meera", "Kabir" ]</text>
+          <line class="d-line" x1="100" y1="48" x2="95" y2="78" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="200" y1="48" x2="290" y2="78" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="285" y1="48" x2="390" y2="78" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="372" y1="48" x2="490" y2="78" marker-end="url(#arrow)"/>
+        </svg>
+        <figcaption>The rest parameter must be the <b>last</b> one, and there can be only one.</figcaption>
+      </figure>
+
+      <h3>The old way: the <code>arguments</code> object</h3>
+      <p>Before rest parameters existed, every normal function had a hidden variable called <code>arguments</code>. It holds all the arguments of the call. You will see it in older code, so you should recognise it, but don't write new code with it:</p>
+
+<pre data-run data-title="arguments-object.js"><code>function oldSum() {
+  console.log(arguments.length, arguments[0]);   // works like an array…
+  let total = 0;
+  for (let i = 0; i &lt; arguments.length; i++) total += arguments[i];
+  return total;
+}
+console.log(oldSum(4, 5, 6));    // 15
+
+function check() {
+  console.log(Array.isArray(arguments));   // false: it is NOT a real array
+}
+check(1, 2);
+
+// Arrow functions have NO arguments of their own.
+// Inside an arrow, "arguments" means the arguments of the function AROUND it:
+function outer() {
+  const arrow = () =&gt; arguments[0];
+  return arrow("given to the arrow");
+}
+console.log(outer("given to outer"));   // "given to outer" 🤯</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ arguments (old)</span>
+<pre><code>function avg() {
+  // not a real array, hidden,
+  // missing in arrow functions
+  let t = 0;
+  for (const n of arguments) t += n;
+  return t / arguments.length;
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ rest parameter (modern)</span>
+<pre><code>const avg = (...nums) =&gt; {
+  // a real array, clearly named,
+  // works everywhere
+  let t = 0;
+  for (const n of nums) t += n;
+  return t / nums.length;
+};</code></pre>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Three dots in a call: spread</span>The same <code>...</code> used in a <b>call</b> does the opposite: it spreads an array out into separate arguments. <code>Math.max(...[3, 9, 2])</code> is the same as <code>Math.max(3, 9, 2)</code>. Spread and rest get their own section in <a href="03-arrays-objects.html">Chapter 3</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Arguments fill parameters by position. Missing → <code>undefined</code>, extra → ignored.</li>
+          <li>A parameter is a local variable; reassigning it doesn't change the caller's variable.</li>
+          <li><code>...rest</code> collects "all the rest" into a real array. It must be last.</li>
+          <li><code>arguments</code> is the old, array-like version; arrows don't have it. Prefer rest.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. DEFAULT PARAMETERS
+           ====================================================== -->
+      <h2 id="default-parameters"><span class="sec-num">05</span> Default Parameters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>default parameter</b> is a backup value written right in the parameter list: <code>function greet(name = "friend")</code>. If the caller gives no value (or gives <code>undefined</code>), the backup value is used.</p>
+      </div>
+
+<pre data-run data-title="defaults.js"><code>function greet(name = "friend", emoji = "👋") {
+  return `Hello, ${name} ${emoji}`;
+}
+
+console.log(greet("Asha", "🌸"));   // both given
+console.log(greet("Ravi"));         // emoji uses its default
+console.log(greet());               // both use defaults
+console.log(greet(undefined, "🎉")); // undefined → default is used for name</code></pre>
+
+      <h3>Only <code>undefined</code> triggers the default</h3>
+      <p>This is the important detail. A default is used <b>only</b> when the value is <code>undefined</code>. Other "empty-looking" values like <code>null</code>, <code>0</code> or <code>""</code> are real values, so they are kept:</p>
+
+<pre data-run data-title="default-only-undefined.js"><code>function setVolume(level = 50) {
+  return "Volume: " + level;
+}
+
+console.log(setVolume());           // 50 (missing)
+console.log(setVolume(undefined));  // 50
+console.log(setVolume(0));          // 0  ← kept! the user chose mute
+console.log(setVolume(null));       // null ← kept, null is a real value</code></pre>
+
+      <p>Before 2015, people wrote defaults by hand with <code>||</code>. That has the same problem you saw in Chapter 1: <code>||</code> also replaces <code>0</code> and <code>""</code>.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Old trick with ||</span>
+<pre data-run data-title="old-default.js"><code>function setVolume(level) {
+  level = level || 50;   // 0 is falsy!
+  return "Volume: " + level;
+}
+console.log(setVolume(0)); // 50 😱 mute lost</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Default parameter</span>
+<pre data-run data-title="new-default.js"><code>function setVolume(level = 50) {
+  return "Volume: " + level;
+}
+console.log(setVolume(0)); // 0 ✅ mute kept</code></pre>
+        </div>
+      </div>
+
+      <h3>Defaults can be expressions</h3>
+      <p>A default can be any expression: a calculation, a function call, or even an earlier parameter. It is worked out <b>fresh at each call</b>, and only when it is needed.</p>
+
+<pre data-run data-title="default-expressions.js"><code>let ticket = 0;
+function nextId() {
+  ticket++;
+  return "T" + ticket;
+}
+
+// the default calls nextId() only when no id is given
+function createTicket(title, id = nextId(), createdBy = "system") {
+  return `${id}: ${title} (by ${createdBy})`;
+}
+
+console.log(createTicket("Printer broken"));          // T1
+console.log(createTicket("Wi-Fi slow", "VIP-7"));     // nextId() is NOT called
+console.log(createTicket("Coffee empty"));            // T2
+
+// a default can use an EARLIER parameter
+function rectangle(width, height = width) {          // a square by default
+  return width * height;
+}
+console.log(rectangle(4, 2));   // 8
+console.log(rectangle(4));      // 16</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Required parameters</span>You can even make a parameter "required" with a default that throws an error: <code>function required(name) { throw new Error(name + " is required"); }</code> then <code>function pay(amount = required("amount")) { … }</code>. Calling <code>pay()</code> now fails loudly instead of quietly using <code>undefined</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>function f(x = 10)</code>: 10 is used when <code>x</code> is <code>undefined</code>.</li>
+          <li><code>0</code>, <code>""</code>, <code>null</code> and <code>false</code> are kept; that's better than the old <code>x || 10</code>.</li>
+          <li>Defaults are evaluated at call time and may use earlier parameters.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. RETURN STATEMENT
+           ====================================================== -->
+      <h2 id="return"><span class="sec-num">06</span> Return Statement</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>return</code> does two things at once: it <b>stops</b> the function right there, and it <b>sends a value back</b> to the place that called it. The call expression then "becomes" that value.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Return sends a value back to where the function was called">
+          <rect class="d-box" x="20" y="20" width="330" height="200" rx="12"/>
+          <text class="d-muted" x="38" y="46">caller</text>
+          <text class="d-mono" x="38" y="90">const price =</text>
+          <g class="c-blue"><rect class="d-tint" x="178" y="70" width="150" height="30" rx="6"/></g>
+          <text class="d-mono d-center" x="253" y="90">withTax(100)</text>
+          <text class="d-mono" x="38" y="140">console.log(price);</text>
+          <text class="d-muted" x="38" y="190">→ 118</text>
+
+          <g class="c-green"><rect class="d-tint" x="420" y="20" width="320" height="200" rx="12"/></g>
+          <text class="d-muted" x="438" y="46">function</text>
+          <text class="d-mono" x="438" y="80">function withTax(amount) {</text>
+          <text class="d-mono" x="458" y="110">const tax = amount * 0.18;</text>
+          <g class="c-orange"><rect class="d-tint" x="452" y="122" width="240" height="30" rx="6"/></g>
+          <text class="d-mono" x="458" y="142">return amount + tax;</text>
+          <text class="d-mono" x="458" y="172">console.log("never");</text>
+          <text class="d-mono" x="438" y="202">}</text>
+
+          <path class="d-line" d="M330,78 C 380,60 400,60 436,74" marker-end="url(#arrow-blue)"/>
+          <text class="d-text" x="352" y="56">1. call (100)</text>
+          <path class="d-line" d="M450,140 C 390,160 380,110 332,96" marker-end="url(#arrow-green)"/>
+          <text class="d-text" x="358" y="170">2. back: 118</text>
+          <line class="d-line d-dash" x1="660" y1="167" x2="730" y2="167"/>
+          <text class="d-muted" x="650" y="196">skipped</text>
+        </svg>
+        <figcaption>The call <code>withTax(100)</code> is replaced by the returned value <code>118</code>. Code after <code>return</code> never runs.</figcaption>
+      </figure>
+
+<pre data-run data-title="return.js"><code>function withTax(amount) {
+  const tax = amount * 0.18;
+  return amount + tax;
+  console.log("never printed");   // unreachable code
+}
+
+const price = withTax(100);
+console.log(price);                       // 118
+console.log(withTax(50) + withTax(50));   // 118: calls can be used in math
+console.log(`Total: ₹${withTax(200)}`);   // and inside template literals</code></pre>
+
+      <h3>No return? You get <code>undefined</code></h3>
+      <p>Every function call gives back <b>something</b>. If there is no <code>return</code>, or just <code>return;</code> with no value, the result is <code>undefined</code>. A very common beginner mistake is to <b>print</b> a result instead of <b>returning</b> it:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Prints, but returns nothing</span>
+<pre data-run data-title="log-not-return.js"><code>function double(n) {
+  console.log(n * 2);   // shows 10…
+}
+const x = double(5);
+console.log(x + 1);     // NaN 😱
+// x is undefined, undefined + 1 = NaN</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Returns the value</span>
+<pre data-run data-title="return-not-log.js"><code>function double(n) {
+  return n * 2;
+}
+const x = double(5);
+console.log(x + 1);     // 11 ✅
+// the caller decides what to do with it</code></pre>
+        </div>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Printing vs returning</span><code>console.log</code> is like the chef <b>shouting</b> "your soup is ready!" into the room. <code>return</code> is the chef <b>handing you the bowl</b>. Shouting doesn't put soup in your hands. If other code needs the result, return it.</div>
+
+      <h3>Early return (guard clauses)</h3>
+      <p>Because <code>return</code> stops the function, you can use it to exit early when something is wrong. This keeps the "happy path" flat and easy to read, instead of nesting <code>if</code> inside <code>if</code>.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Deep nesting</span>
+<pre><code>function canVote(person) {
+  if (person) {
+    if (person.age &gt;= 18) {
+      if (person.isCitizen) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  } else {
+    return false;
+  }
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Guard clauses</span>
+<pre data-run data-title="guards.js"><code>function canVote(person) {
+  if (!person) return false;
+  if (person.age &lt; 18) return false;
+  if (!person.isCitizen) return false;
+  return true;
+}
+
+console.log(canVote({ age: 30, isCitizen: true }));
+console.log(canVote({ age: 15, isCitizen: true }));
+console.log(canVote(null));</code></pre>
+        </div>
+      </div>
+
+      <h3>Returning more than one value</h3>
+      <p>A function can return only <b>one</b> value. To send back several things, put them into an object (or an array) and return that one value:</p>
+
+<pre data-run data-title="return-object.js"><code>function stats(a, b, c) {
+  const total = a + b + c;
+  return {
+    total: total,
+    average: total / 3,
+    max: Math.max(a, b, c),
+  };
+}
+
+const result = stats(70, 85, 91);
+console.log(result);
+console.log("Average:", result.average.toFixed(1));
+// In Chapter 3 you'll learn destructuring:
+// const { total, average } = stats(70, 85, 91);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't break the line after return</span>JavaScript adds a hidden semicolon after a lone <code>return</code>. So <code>return</code> on one line and the value on the next line returns <code>undefined</code>! Keep the start of the value on the same line: <code>return {</code> or <code>return (</code>.</div>
+
+<pre data-run data-title="return-asi.js"><code>function broken() {
+  return
+    "hello";        // never reached: JS reads "return;" above
+}
+function fixed() {
+  return (
+    "hello"
+  );
+}
+console.log(broken());   // undefined
+console.log(fixed());    // "hello"</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>return value</code> stops the function and hands the value to the caller.</li>
+          <li>No return → the call gives <code>undefined</code>. Return results; don't just print them.</li>
+          <li>Use early returns (guard clauses) to avoid deep nesting.</li>
+          <li>Return an object or array to give back several values.</li>
+          <li>Never put a line break right after <code>return</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. SCOPE
+           ====================================================== -->
+      <h2 id="scope"><span class="sec-num">07</span> Scope: Global, Function and Block</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Scope</b> is the area of your code where a variable can be <b>seen and used</b>. A variable made inside a function can't be seen outside it. A variable made inside <code>{ }</code> with <code>let</code> or <code>const</code> can't be seen outside those braces. Scope answers the question: "from here, which variables can I use?"</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Rooms in a house</span>Think of your program as a <b>house</b>. The garden is the <b>global scope</b>: everyone can see what's there. Each room is a <b>function scope</b>: what you put in your bedroom is private. A cupboard inside a room is a <b>block scope</b>. From inside the cupboard you can see the room and look out the window to the garden. But from the garden you can't see inside the cupboard. <b>Looking out works. Looking in doesn't.</b></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Nested scopes: global contains function contains block">
+          <g class="c-blue"><rect class="d-tint" x="10" y="10" width="740" height="310" rx="16"/></g>
+          <text class="d-strong" x="30" y="40">🌍 Global scope</text>
+          <text class="d-mono" x="30" y="68">const shop = "Corner Café";</text>
+
+          <g class="c-green"><rect class="d-tint" x="50" y="88" width="660" height="216" rx="14"/></g>
+          <text class="d-strong" x="70" y="116">🚪 Function scope: makeOrder()</text>
+          <text class="d-mono" x="70" y="144">const item = "tea";</text>
+
+          <g class="c-purple"><rect class="d-tint" x="90" y="162" width="580" height="126" rx="12"/></g>
+          <text class="d-strong" x="110" y="190">📦 Block scope: if (…) { }</text>
+          <text class="d-mono" x="110" y="218">const extra = "sugar";</text>
+          <text class="d-text" x="110" y="248">✅ can use extra, item and shop</text>
+          <text class="d-text" x="110" y="272">(inner scopes see everything outside them)</text>
+
+          <text class="d-text d-end" x="690" y="144">✅ item, shop   ❌ extra</text>
+          <text class="d-text d-end" x="730" y="68">✅ shop only   ❌ item, extra</text>
+        </svg>
+        <figcaption>Scopes are boxes inside boxes. Code can use variables from its own box and any box <b>around</b> it, never from a box <b>inside</b> it.</figcaption>
+      </figure>
+
+      <h3>1. Global scope</h3>
+      <p>A variable declared outside every function and block is <b>global</b>. Every part of the program can read and change it. That sounds handy, but it's dangerous: any code, anywhere, might change it by accident. Keep globals to a minimum.</p>
+
+      <h3>2. Function scope</h3>
+      <p>Variables declared inside a function (with <code>let</code>, <code>const</code> <b>or</b> <code>var</code>) and its parameters live only inside that function. Each call gets <b>fresh</b> copies, and they disappear when the call ends.</p>
+
+<pre data-run data-title="function-scope.js"><code>const shop = "Corner Café";          // global
+
+function makeOrder() {
+  const item = "tea";                // function scope
+  console.log(`${shop}: one ${item}`);   // can see shop ✅
+}
+
+makeOrder();
+
+try {
+  console.log(item);                 // outside the function ❌
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}</code></pre>
+
+      <h3>3. Block scope</h3>
+      <p>A <b>block</b> is any code between <code>{ }</code>: the body of an <code>if</code>, a <code>for</code> loop, a <code>while</code>, or just a bare <code>{ }</code>. Variables declared with <code>let</code> and <code>const</code> inside a block live only inside that block.</p>
+
+<pre data-run data-title="block-scope.js"><code>const age = 20;
+
+if (age &gt;= 18) {
+  const message = "You can vote";    // block scope
+  let stamp = "✅";
+  console.log(message, stamp);
+}
+
+console.log(typeof message);         // "undefined": not visible here
+
+for (let i = 0; i &lt; 3; i++) {
+  // each round of the loop gets its own i
+}
+console.log(typeof i);               // "undefined"</code></pre>
+
+      <h3>The <code>var</code> problem</h3>
+      <p>You learned in Chapter 1 that <code>var</code> is old. Here is the main reason: <code>var</code> <b>ignores blocks</b>. It only respects function scope. So a <code>var</code> inside an <code>if</code> or a loop leaks out:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ var leaks out of blocks</span>
+<pre data-run data-title="var-leak.js"><code>if (true) {
+  var secret = "oops";
+}
+console.log(secret);  // "oops" — leaked!
+
+for (var i = 0; i &lt; 3; i++) {}
+console.log(i);       // 3 — leaked!</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ let / const stay inside</span>
+<pre data-run data-title="let-stays.js"><code>if (true) {
+  let secret = "safe";
+}
+console.log(typeof secret); // "undefined"
+
+for (let j = 0; j &lt; 3; j++) {}
+console.log(typeof j);      // "undefined"</code></pre>
+        </div>
+      </div>
+
+      <h3>Shadowing: same name, inner box</h3>
+      <p>If an inner scope declares a variable with the same name as an outer one, the inner one <b>hides</b> ("shadows") the outer one inside that box. The outer variable is not changed.</p>
+
+<pre data-run data-title="shadowing.js"><code>const color = "blue";
+
+function paint() {
+  const color = "red";               // a NEW variable that shadows the global one
+  console.log("inside:", color);     // red
+}
+
+paint();
+console.log("outside:", color);      // blue: the global was never touched</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Changing vs declaring</span>Writing <code>const color = …</code> inside makes a <b>new</b> variable. Writing <code>color = …</code> (no keyword) <b>changes</b> the outer one. And in sloppy mode, assigning to a name that doesn't exist anywhere creates an accidental global. That's one reason to use <code>"use strict"</code>.</div>
+
+      <h3>Why scope is a good thing</h3>
+      <ul>
+        <li><b>No name clashes</b>: two functions can both have a variable called <code>total</code> without fighting.</li>
+        <li><b>Fewer bugs</b>: code outside a function can't change its private variables by mistake.</li>
+        <li><b>Memory</b>: local variables can be thrown away when the function ends (unless a closure keeps them, see <a href="#closures">section 10</a>).</li>
+      </ul>
+
+      <div class="callout tip"><span class="callout-title">Rule of thumb</span>Declare each variable in the <b>smallest</b> scope that needs it, as close as possible to where it is used.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Scope = where a variable is visible. Inner code sees outer variables, never the other way.</li>
+          <li>Three kinds: <b>global</b>, <b>function</b>, <b>block</b> (<code>{ }</code>, only for <code>let</code>/<code>const</code>).</li>
+          <li><code>var</code> ignores blocks and leaks out of <code>if</code>/<code>for</code>; prefer <code>let</code>/<code>const</code>.</li>
+          <li>An inner variable with the same name shadows the outer one.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. HOISTING AND THE TDZ
+           ====================================================== -->
+      <h2 id="hoisting"><span class="sec-num">08</span> Hoisting and the Temporal Dead Zone (TDZ)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Hoisting</b> means JavaScript knows about your variables and functions <b>before</b> it runs your code line by line. It's as if the declarations were "lifted" (hoisted) to the top of their scope. But each kind is lifted differently: some are ready to use, some are set to <code>undefined</code>, and some are locked until their line runs.</p>
+      </div>
+
+      <h3>Why does this happen?</h3>
+      <p>JavaScript runs each scope in <b>two passes</b>:</p>
+      <ol class="steps">
+        <li><strong>Pass 1: setup (creation phase)</strong>The engine scans the scope and makes room for every declaration it finds: functions, <code>var</code>, <code>let</code>, <code>const</code>. No code runs yet.</li>
+        <li><strong>Pass 2: run (execution phase)</strong>Now it runs the code from top to bottom, filling in values as it reaches each line.</li>
+      </ol>
+      <p>Nothing actually moves in your file. The "lifting" is just a picture of what pass 1 does. (You'll see these two phases again in <a href="04-core-concepts.html">Chapter 4: Execution Context</a>.)</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="What each kind of declaration contains after the setup pass">
+          <text class="d-muted d-center" x="380" y="24">after PASS 1 (setup), before any line has run</text>
+
+          <g class="c-green"><rect class="d-tint" x="10" y="40" width="235" height="240" rx="14"/></g>
+          <text class="d-strong d-center" x="127" y="70">function declaration</text>
+          <text class="d-mono d-center" x="127" y="100">function greet() {}</text>
+          <g class="c-green"><rect class="d-solid" x="47" y="125" width="160" height="50" rx="10"/></g>
+          <text class="d-center" x="127" y="156" style="font:700 14px var(--mono);fill:#111">the whole fn</text>
+          <text class="d-text d-center" x="127" y="212">✅ fully ready</text>
+          <text class="d-text d-center" x="127" y="236">call it anywhere</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="262" y="40" width="235" height="240" rx="14"/></g>
+          <text class="d-strong d-center" x="379" y="70">var</text>
+          <text class="d-mono d-center" x="379" y="100">var count = 5;</text>
+          <rect class="d-box" x="299" y="125" width="160" height="50" rx="10"/>
+          <text class="d-mono d-center" x="379" y="156">undefined</text>
+          <text class="d-text d-center" x="379" y="212">⚠️ exists, but empty</text>
+          <text class="d-text d-center" x="379" y="236">reading gives undefined</text>
+
+          <g class="c-red"><rect class="d-tint" x="514" y="40" width="235" height="240" rx="14"/></g>
+          <text class="d-strong d-center" x="631" y="70">let / const / class</text>
+          <text class="d-mono d-center" x="631" y="100">let total = 0;</text>
+          <rect class="d-box" x="551" y="125" width="160" height="50" rx="10" style="stroke-dasharray:6 4"/>
+          <text class="d-center" x="631" y="158" font-size="22">🔒</text>
+          <text class="d-text d-center" x="631" y="212">❌ exists, but LOCKED</text>
+          <text class="d-text d-center" x="631" y="236">reading → ReferenceError</text>
+          <text class="d-muted d-center" x="631" y="262">(the Temporal Dead Zone)</text>
+        </svg>
+        <figcaption>All three are hoisted: the engine knows the names. The difference is what is <b>inside</b> before the line runs.</figcaption>
+      </figure>
+
+<pre data-run data-title="hoisting-kinds.js"><code>// 1. Function declaration: fully hoisted
+console.log(greet());          // "hi" ✅
+
+function greet() {
+  return "hi";
+}
+
+// 2. var: hoisted, but set to undefined until its line runs
+console.log(count);            // undefined (not an error!)
+var count = 5;
+console.log(count);            // 5
+
+// 3. let / const: hoisted, but locked (TDZ) until their line runs
+try {
+  console.log(total);
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}
+let total = 0;
+console.log(total);            // 0</code></pre>
+
+      <h3>The Temporal Dead Zone</h3>
+      <p>"Temporal" means "about time". The <b>Temporal Dead Zone</b> (TDZ) is the <b>time</b> between the start of a scope and the line where a <code>let</code> or <code>const</code> is declared. During that time the variable exists but is "dead": touching it throws a <code>ReferenceError</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Timeline of the temporal dead zone">
+          <rect class="d-box-plain" x="20" y="20" width="420" height="190" rx="12"/>
+          <text class="d-muted" x="36" y="46">{   ← scope starts</text>
+          <text class="d-mono" x="56" y="80">console.log(city);  // ❌</text>
+          <text class="d-mono" x="56" y="110">const show = () =&gt; city;</text>
+          <text class="d-mono" x="56" y="142">let city = "Pune";</text>
+          <text class="d-mono" x="56" y="172">console.log(show());  // ✅</text>
+          <text class="d-muted" x="36" y="200">}</text>
+
+          <g class="c-red"><rect class="d-tint" x="470" y="30" width="270" height="100" rx="10"/></g>
+          <text class="d-strong" x="490" y="58">🔒 TDZ for city</text>
+          <text class="d-text" x="490" y="84">from "{" until the</text>
+          <text class="d-text" x="490" y="106">let city line runs</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="140" width="270" height="62" rx="10"/></g>
+          <text class="d-strong" x="490" y="168">✅ alive</text>
+          <text class="d-text" x="490" y="190">after the line has run</text>
+
+          <line class="d-line" x1="448" y1="40" x2="448" y2="130" style="stroke:var(--red);stroke-width:4"/>
+          <line class="d-line" x1="448" y1="138" x2="448" y2="200" style="stroke:var(--green);stroke-width:4"/>
+        </svg>
+        <figcaption>It's about <b>time</b>, not position. <code>show</code> is written above <code>let city</code>, but it is <b>called</b> after, so it works.</figcaption>
+      </figure>
+
+<pre data-run data-title="tdz-time.js"><code>// The function is WRITTEN before city exists…
+const show = () =&gt; "City: " + city;
+
+let city = "Pune";
+
+// …but CALLED after the let line ran, so it's fine.
+console.log(show());   // "City: Pune"
+
+// A sneaky TDZ case: a default parameter that reads a later parameter
+function f(a = b, b = 2) {
+  return a + b;
+}
+try {
+  f();
+} catch (err) {
+  console.error(err.name + ": " + err.message);   // b is in its TDZ
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why is the TDZ a good thing?</span>With <code>var</code>, reading a variable too early silently gives <code>undefined</code>, and your program keeps going with a wrong value. The TDZ turns that hidden mistake into a loud, clear error at the exact line. Loud bugs are easy to fix.</div>
+
+      <h3>Function expressions follow their variable</h3>
+      <p>A function expression or arrow is hoisted like the variable that holds it. With <code>const</code> it is in the TDZ; with <code>var</code> it is <code>undefined</code>, so calling it gives "is not a function":</p>
+
+<pre data-run data-title="hoist-expressions.js"><code>try { a(); } catch (e) { console.error("a:", e.name + ": " + e.message); }
+try { b(); } catch (e) { console.error("b:", e.name + ": " + e.message); }
+
+var a = function () { return "A"; };     // a is undefined before this line
+const b = () =&gt; "B";                     // b is in the TDZ before this line
+
+console.log(a(), b());   // now both work</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Declaration</th><th>Hoisted?</th><th>Value before its line</th><th>Scope</th></tr>
+        <tr><td><code>function f() {}</code></td><td>yes</td><td>the whole function ✅</td><td>function / block</td></tr>
+        <tr><td><code>var x</code></td><td>yes</td><td><code>undefined</code></td><td>function</td></tr>
+        <tr><td><code>let x</code> / <code>const x</code></td><td>yes</td><td>🔒 TDZ → ReferenceError</td><td>block</td></tr>
+        <tr><td><code>const f = () =&gt; {}</code></td><td>like its <code>const</code></td><td>🔒 TDZ</td><td>block</td></tr>
+        <tr><td><code>var f = function () {}</code></td><td>like its <code>var</code></td><td><code>undefined</code> → "not a function"</td><td>function</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">The simple habit</span>Declare variables at the top of their block, before you use them. Then hoisting will never surprise you. The only thing worth "using before writing" is a function declaration, for example a <code>main()</code> at the top and helpers below it.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The engine sets up all declarations before running code. That is <b>hoisting</b>.</li>
+          <li>Function declarations are fully ready; <code>var</code> is <code>undefined</code>; <code>let</code>/<code>const</code> are locked in the <b>TDZ</b>.</li>
+          <li>The TDZ is about <b>time</b>: a function written earlier can use a <code>let</code> if it's called after the line runs.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. LEXICAL SCOPE AND THE SCOPE CHAIN
+           ====================================================== -->
+      <h2 id="lexical-scope"><span class="sec-num">09</span> Lexical Scope and the Scope Chain</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Lexical</b> means "about where the words are written". <b>Lexical scope</b> means: a function can see the variables of the place where it was <b>written</b> in the code, not the place where it is <b>called</b>. When a variable is used, JavaScript looks for it in the current scope, then in the scope around it, then the next one out… up to the global scope. This path is the <b>scope chain</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 320" role="img" aria-label="The scope chain: lookup goes outward one scope at a time">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="300" height="80" rx="12"/></g>
+          <text class="d-strong" x="38" y="48">Global</text>
+          <text class="d-mono" x="38" y="78">const a = "A";</text>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="120" width="300" height="80" rx="12"/></g>
+          <text class="d-strong" x="38" y="148">outer()</text>
+          <text class="d-mono" x="38" y="178">const b = "B";</text>
+
+          <g class="c-purple"><rect class="d-tint" x="20" y="220" width="300" height="80" rx="12"/></g>
+          <text class="d-strong" x="38" y="248">inner()</text>
+          <text class="d-mono" x="38" y="278">const c = "C"; log(a, b, c, d)</text>
+
+          <line class="d-line" x1="170" y1="220" x2="170" y2="202" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="170" y1="120" x2="170" y2="102" marker-end="url(#arrow)"/>
+
+          <text class="d-strong" x="370" y="48">Looking up each name from inner():</text>
+          <text class="d-mono" x="370" y="88">c</text><text class="d-text" x="400" y="88">found in inner (step 1) ✅</text>
+          <text class="d-mono" x="370" y="122">b</text><text class="d-text" x="400" y="122">not in inner → found in outer ✅</text>
+          <text class="d-mono" x="370" y="156">a</text><text class="d-text" x="400" y="156">inner → outer → found in global ✅</text>
+          <text class="d-mono" x="370" y="190">d</text><text class="d-text" x="400" y="190">inner → outer → global → nowhere</text>
+          <text class="d-text" x="400" y="214">❌ ReferenceError: d is not defined</text>
+          <text class="d-muted" x="370" y="270">The search only goes OUTWARD (up),</text>
+          <text class="d-muted" x="370" y="292">and it stops at the first match.</text>
+        </svg>
+        <figcaption>The scope chain: each scope has a link to the scope it was written inside. Lookups follow those links outward.</figcaption>
+      </figure>
+
+<pre data-run data-title="scope-chain.js"><code>const a = "A (global)";
+
+function outer() {
+  const b = "B (outer)";
+
+  function inner() {
+    const c = "C (inner)";
+    console.log(c);   // own scope
+    console.log(b);   // one step out
+    console.log(a);   // two steps out
+    try {
+      console.log(d); // nowhere
+    } catch (err) {
+      console.error(err.message);
+    }
+  }
+
+  inner();
+}
+
+outer();</code></pre>
+
+      <h3>Written, not called: the key point</h3>
+      <p>This surprises many people. The scope chain is fixed when you <b>write</b> the function, by its position in the code. It doesn't matter <b>who calls it</b> or from where.</p>
+
+<pre data-run data-title="lexical-not-dynamic.js"><code>const name = "Global Asha";
+
+function sayName() {
+  console.log(name);   // which name? the one around where sayName was WRITTEN
+}
+
+function caller() {
+  const name = "Local Ravi";   // this is in caller's scope…
+  sayName();                   // …but sayName can't see it
+}
+
+caller();   // prints "Global Asha", not "Local Ravi"</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="sayName&#39;s scope chain goes to global, not to caller">
+          <g class="c-blue"><rect class="d-tint" x="10" y="10" width="740" height="220" rx="14"/></g>
+          <text class="d-strong" x="30" y="38">Global:  name = "Global Asha"</text>
+          <g class="c-green"><rect class="d-tint" x="40" y="70" width="300" height="100" rx="12"/></g>
+          <text class="d-strong" x="58" y="98">sayName()</text>
+          <text class="d-text" x="58" y="124">uses name</text>
+          <g class="c-orange"><rect class="d-tint" x="420" y="70" width="300" height="100" rx="12"/></g>
+          <text class="d-strong" x="438" y="98">caller()</text>
+          <text class="d-text" x="438" y="124">name = "Local Ravi"</text>
+          <text class="d-text" x="438" y="150">calls sayName()</text>
+          <line class="d-line" x1="150" y1="70" x2="150" y2="46" marker-end="url(#arrow-green)"/>
+          <text class="d-text" x="160" y="62">its outer scope (where it was written)</text>
+          <line class="d-line d-dash" x1="420" y1="140" x2="342" y2="140" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="380" y="198">caller() calls sayName(), but caller is NOT in sayName&#39;s scope chain</text>
+        </svg>
+        <figcaption>sayName was written in the global scope, so its chain is <b>sayName → global</b>. The caller's variables are invisible to it.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">Your home address</span>A function's scope chain is like its <b>home address</b>, decided on the day it was born. When it needs something it doesn't have, it always asks its own family (outer scopes at home), not the family of whoever invited it over.</div>
+
+      <div class="callout note"><span class="callout-title">Lexical scope makes closures possible</span>Because the link to the outer scope is fixed at write time, a function keeps that link <b>forever</b>, even after the outer function has finished. That is exactly what a closure is. Next section!</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Lexical scope: what a function can see depends on <b>where it is written</b>.</li>
+          <li>Lookups walk the scope chain outward: own → outer → … → global → ReferenceError.</li>
+          <li>The caller's variables are <b>not</b> visible to the function it calls.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. CLOSURES
+           ====================================================== -->
+      <h2 id="closures"><span class="sec-num">10</span> Closures</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>closure</b> is a function that <b>remembers</b> the variables from the place where it was created, even after that place has finished running. The function "closes over" those variables and carries them with it, like a backpack.</p>
+      </div>
+
+      <p>Normally, when a function finishes, its local variables are thrown away. But if the function creates an <b>inner function</b> that uses those variables, and that inner function survives (for example, it is returned), then the variables survive too, because the inner function still needs them.</p>
+
+<pre data-run data-title="first-closure.js"><code>function makeCounter() {
+  let count = 0;                 // a local variable of makeCounter
+
+  return function () {           // an inner function that USES count
+    count++;
+    return count;
+  };
+}
+
+const counter = makeCounter();   // makeCounter has finished now…
+console.log(counter());          // 1  …but count is still alive!
+console.log(counter());          // 2
+console.log(counter());          // 3</code></pre>
+
+      <p>Let's see what happens, step by step:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="The returned function keeps a link to the count variable after makeCounter finishes">
+          <text class="d-strong" x="20" y="30">1. makeCounter() runs</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="44" width="220" height="110" rx="12"/></g>
+          <text class="d-muted" x="36" y="68">makeCounter's scope</text>
+          <g class="c-yellow"><rect class="d-solid" x="50" y="84" width="160" height="50" rx="10"/></g>
+          <text class="d-center" x="130" y="115" style="font:700 15px var(--mono);fill:#111">count = 0</text>
+
+          <text class="d-strong" x="280" y="30">2. it returns the inner fn</text>
+          <g class="c-blue"><rect class="d-tint" x="290" y="60" width="180" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="90">counter</text>
+          <text class="d-mono d-center" x="380" y="114">function () {…}</text>
+          <line class="d-line" x1="290" y1="95" x2="244" y2="100" marker-end="url(#arrow-blue)"/>
+          <text class="d-text d-center" x="380" y="158">keeps a link 🎒</text>
+
+          <text class="d-strong" x="520" y="30">3. call counter()</text>
+          <rect class="d-box-plain" x="520" y="44" width="220" height="110" rx="12"/>
+          <text class="d-mono" x="536" y="76">counter() → 1</text>
+          <text class="d-mono" x="536" y="104">counter() → 2</text>
+          <text class="d-mono" x="536" y="132">counter() → 3</text>
+
+          <rect class="d-box" x="20" y="190" width="720" height="124" rx="12"/>
+          <text class="d-strong" x="40" y="218">Why does count survive?</text>
+          <text class="d-text" x="40" y="246">When makeCounter finished, its scope would normally be thrown away.</text>
+          <text class="d-text" x="40" y="272">But the returned function still points to it (the blue arrow), so JavaScript keeps it.</text>
+          <text class="d-text" x="40" y="298">The function + the variables it remembers = a CLOSURE.</text>
+        </svg>
+        <figcaption>A closure is a function with a backpack. The backpack holds the outer variables the function uses.</figcaption>
+      </figure>
+
+      <h3>Each call makes a new backpack</h3>
+      <p>Every time you call <code>makeCounter()</code>, it creates a <b>new</b> <code>count</code> variable. So each counter has its own, separate memory:</p>
+
+<pre data-run data-title="separate-closures.js"><code>function makeCounter() {
+  let count = 0;
+  return () =&gt; ++count;
+}
+
+const apples = makeCounter();
+const oranges = makeCounter();
+
+apples(); apples(); apples();
+oranges();
+
+console.log("apples:", apples());   // 4
+console.log("oranges:", oranges()); // 2  (a completely separate count)</code></pre>
+
+      <h3>Why closures are useful</h3>
+
+      <p><b>1. Private data.</b> Nobody outside can touch <code>count</code> directly. They can only use the functions you give them. This is a simple way to protect data:</p>
+
+<pre data-run data-title="private-wallet.js"><code>function createWallet(start) {
+  let balance = start;                     // private: no one can reach it directly
+
+  return {
+    deposit(amount) {
+      if (amount &lt;= 0) return "Amount must be positive";
+      balance += amount;
+      return "Balance: ₹" + balance;
+    },
+    spend(amount) {
+      if (amount &gt; balance) return "Not enough money 😢";
+      balance -= amount;
+      return "Balance: ₹" + balance;
+    },
+    getBalance() {
+      return balance;
+    },
+  };
+}
+
+const wallet = createWallet(100);
+console.log(wallet.deposit(50));    // 150
+console.log(wallet.spend(500));     // refused
+console.log(wallet.spend(30));      // 120
+console.log(wallet.balance);        // undefined: the variable is hidden
+console.log(wallet.getBalance());   // 120</code></pre>
+
+      <p>(Classes have real <code>#private</code> fields for this today; see <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>. Closures were the way to do it before, and they still work great.)</p>
+
+      <p><b>2. Function factories.</b> A function that <b>builds</b> other functions, each with its own settings baked in:</p>
+
+<pre data-run data-title="factory.js"><code>function makeMultiplier(factor) {
+  return (n) =&gt; n * factor;     // remembers factor
+}
+
+const double = makeMultiplier(2);
+const triple = makeMultiplier(3);
+const addGST = makeMultiplier(1.18);
+
+console.log(double(10));   // 20
+console.log(triple(10));   // 30
+console.log(addGST(100));  // 118
+
+function makeGreeter(greeting) {
+  return (name) =&gt; `${greeting}, ${name}!`;
+}
+const hindi = makeGreeter("Namaste");
+const english = makeGreeter("Hello");
+console.log(hindi("Asha"), "|", english("Asha"));</code></pre>
+
+      <p><b>3. Remembering state between calls</b>, for example a function that may only run once:</p>
+
+<pre data-run data-title="once.js"><code>function once(fn) {
+  let done = false;
+  let result;
+  return (...args) =&gt; {
+    if (!done) {
+      done = true;
+      result = fn(...args);
+    }
+    return result;
+  };
+}
+
+const sendWelcomeEmail = once((name) =&gt; {
+  console.log("📧 Sending welcome email to " + name);
+  return "sent";
+});
+
+sendWelcomeEmail("Asha");   // sends
+sendWelcomeEmail("Asha");   // does nothing
+sendWelcomeEmail("Asha");   // does nothing</code></pre>
+
+      <h3>Closures remember variables, not values</h3>
+      <p>A closure keeps a <b>live link</b> to the variable, not a photo of its value. If the variable changes later, the closure sees the new value:</p>
+
+<pre data-run data-title="live-link.js"><code>let mood = "happy";
+const tellMood = () =&gt; "I am " + mood;
+
+console.log(tellMood());   // I am happy
+mood = "sleepy";
+console.log(tellMood());   // I am sleepy: it reads the variable NOW</code></pre>
+
+      <h3>The classic loop bug</h3>
+      <p>This famous puzzle shows why <code>let</code> is better than <code>var</code>. We make three functions in a loop and call them later:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ var: one shared i</span>
+<pre data-run data-title="loop-var.js"><code>const fns = [];
+for (var i = 1; i &lt;= 3; i++) {
+  fns.push(() =&gt; i);
+}
+console.log(fns[0](), fns[1](), fns[2]());
+// 4 4 4 😱  all three remember
+// the SAME i, which ended at 4</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ let: a new i each round</span>
+<pre data-run data-title="loop-let.js"><code>const fns = [];
+for (let i = 1; i &lt;= 3; i++) {
+  fns.push(() =&gt; i);
+}
+console.log(fns[0](), fns[1](), fns[2]());
+// 1 2 3 ✅  let creates a fresh i
+// for every round of the loop</code></pre>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="With var all closures share one variable; with let each has its own">
+          <text class="d-strong" x="20" y="28">var</text>
+          <g class="c-red"><rect class="d-tint" x="140" y="120" width="100" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="190" y="150">i = 4</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="60" y="66">fn 1</text>
+          <g class="c-blue"><rect class="d-tint" x="150" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="190" y="66">fn 2</text>
+          <g class="c-blue"><rect class="d-tint" x="280" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="320" y="66">fn 3</text>
+          <line class="d-line" x1="60" y1="80" x2="160" y2="118" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="190" y1="80" x2="190" y2="118" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="320" y1="80" x2="220" y2="118" marker-end="url(#arrow)"/>
+
+          <text class="d-strong" x="420" y="28">let</text>
+          <g class="c-blue"><rect class="d-tint" x="420" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="460" y="66">fn 1</text>
+          <g class="c-blue"><rect class="d-tint" x="540" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="580" y="66">fn 2</text>
+          <g class="c-blue"><rect class="d-tint" x="660" y="40" width="80" height="40" rx="8"/></g><text class="d-mono d-center" x="700" y="66">fn 3</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="120" width="80" height="50" rx="10"/></g><text class="d-mono d-center" x="460" y="150">i = 1</text>
+          <g class="c-green"><rect class="d-tint" x="540" y="120" width="80" height="50" rx="10"/></g><text class="d-mono d-center" x="580" y="150">i = 2</text>
+          <g class="c-green"><rect class="d-tint" x="660" y="120" width="80" height="50" rx="10"/></g><text class="d-mono d-center" x="700" y="150">i = 3</text>
+          <line class="d-line" x1="460" y1="80" x2="460" y2="118" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="580" y1="80" x2="580" y2="118" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="700" y1="80" x2="700" y2="118" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="190" y="194">one variable for the whole loop</text>
+          <text class="d-muted d-center" x="580" y="194">a new variable for every round</text>
+        </svg>
+        <figcaption>Closures link to <b>variables</b>. With <code>var</code> there is only one <code>i</code>; with <code>let</code> there is one per round.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Closures and memory</span>A closure keeps its variables alive as long as the function itself is alive. Usually that's exactly what you want. But if you keep a closure around forever (for example, in an event listener you never remove) that holds a huge array, that array can never be freed. You'll learn about this in <a href="08-internals.html">Chapter 8: Memory Leaks</a>.</div>
+
+      <div class="callout tip"><span class="callout-title">You use closures all the time</span>Every callback that uses a variable from outside it, every event handler, every <code>setTimeout</code> that prints a variable later: all closures. Once you see them, you see them everywhere.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A closure = a function + the outer variables it remembers.</li>
+          <li>Outer variables stay alive as long as an inner function still uses them.</li>
+          <li>Each call of the outer function creates a fresh set of variables.</li>
+          <li>Uses: private data, function factories, remembering state (<code>once</code>, counters, caches).</li>
+          <li>Closures link to the <b>variable</b>, not a copy of its value. Use <code>let</code> in loops.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. CALLBACK FUNCTIONS
+           ====================================================== -->
+      <h2 id="callbacks"><span class="sec-num">11</span> Callback Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>callback</b> is a function that you <b>give</b> to another function, so that the other function can <b>call it back</b> later, at the right moment. You hand over the "what to do", and the other function decides the "when".</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Leaving your phone number</span>At a busy restaurant you leave your phone number and say "call me back when my table is ready". You don't stand at the door asking every minute. The restaurant calls you back <b>when it's time</b>. Your phone number is the callback.</div>
+
+<pre data-run data-title="callback-basic.js"><code>// doTwice receives a function as its parameter "action"
+function doTwice(action) {
+  action();      // call it back once
+  action();      // and again
+}
+
+function sayHello() {
+  console.log("Hello! 👋");
+}
+
+doTwice(sayHello);          // pass the function itself: NO () here!
+
+// you can also write the callback right there, as an arrow
+doTwice(() =&gt; console.log("Bye! 👋"));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="You pass a callback into a function which calls it later">
+          <rect class="d-box" x="20" y="40" width="210" height="130" rx="12"/>
+          <text class="d-strong" x="40" y="70">your code</text>
+          <text class="d-mono" x="40" y="104">doTwice(sayHello)</text>
+          <g class="c-yellow"><rect class="d-tint" x="40" y="120" width="140" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="110" y="142">sayHello</text>
+
+          <g class="c-blue"><rect class="d-tint" x="310" y="20" width="430" height="170" rx="14"/></g>
+          <text class="d-strong" x="330" y="50">function doTwice(action) {</text>
+          <g class="c-yellow"><rect class="d-tint" x="350" y="70" width="150" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="425" y="92">action()</text>
+          <g class="c-yellow"><rect class="d-tint" x="350" y="116" width="150" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="425" y="138">action()</text>
+          <text class="d-text" x="520" y="92">← "calling back"</text>
+          <text class="d-text" x="520" y="138">← again</text>
+          <text class="d-strong" x="330" y="178">}</text>
+
+          <path class="d-line" d="M180,137 C 250,137 260,60 346,80" marker-end="url(#arrow)"/>
+          <text class="d-muted" x="200" y="30">1. you hand it over</text>
+        </svg>
+        <figcaption>You pass the function <b>without</b> <code>()</code>. The receiving function adds the <code>()</code> when it's time.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Pass it, don't call it</span><code>doTwice(sayHello)</code> passes the function. <code>doTwice(sayHello())</code> calls <code>sayHello</code> <b>right now</b> and passes its <b>result</b> (<code>undefined</code>), which is a bug. If you need to pass arguments, wrap it: <code>doTwice(() =&gt; greet("Asha"))</code>.</div>
+
+      <h3>Callbacks can receive data</h3>
+      <p>The function that calls back usually gives the callback some information. You decide what to do with it:</p>
+
+<pre data-run data-title="callback-data.js"><code>// repeat calls the callback with the round number each time
+function repeat(times, callback) {
+  for (let i = 1; i &lt;= times; i++) {
+    callback(i);
+  }
+}
+
+repeat(3, (n) =&gt; console.log("Round " + n));
+repeat(4, (n) =&gt; console.log("⭐".repeat(n)));
+
+// the same loop, very different jobs. The callback is the "custom part".</code></pre>
+
+      <h3>Where you'll meet callbacks</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Place</th><th>Example</th><th>Called back when…</th></tr>
+        <tr><td>Array methods (<a href="03-arrays-objects.html">Ch 3</a>)</td><td><code>prices.map(p =&gt; p * 2)</code></td><td>for each item</td></tr>
+        <tr><td>Events (<a href="05-dom.html">Ch 5</a>)</td><td><code>button.addEventListener("click", onClick)</code></td><td>the user clicks</td></tr>
+        <tr><td>Timers (<a href="06-async.html">Ch 6</a>)</td><td><code>setTimeout(() =&gt; …, 1000)</code></td><td>after 1 second</td></tr>
+        <tr><td>Sorting (<a href="03-arrays-objects.html">Ch 3</a>)</td><td><code>list.sort((a, b) =&gt; a - b)</code></td><td>to compare two items</td></tr>
+      </table></div>
+
+      <h3>Synchronous vs asynchronous callbacks</h3>
+      <p>Some callbacks run <b>immediately</b>, during the call (like <code>repeat</code> above). Others run <b>later</b>, after something happens, like a timer:</p>
+
+<pre data-run data-title="async-callback.js"><code>console.log("1. order placed");
+
+setTimeout(() =&gt; {
+  console.log("3. 🍕 pizza is here! (after 1 second)");
+}, 1000);
+
+console.log("2. watching TV while waiting…");</code></pre>
+
+      <p>Notice the order: 1, 2, then 3. <code>setTimeout</code> doesn't wait; it just remembers your callback and calls it later. How this works is the big topic of <a href="06-async.html">Chapter 6: Asynchronous JavaScript</a>.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A callback is a function passed to another function, to be called by it.</li>
+          <li>Pass <code>fn</code>, not <code>fn()</code>. To pass arguments, wrap it in an arrow.</li>
+          <li>Callbacks let one general function do many different jobs.</li>
+          <li>Some run right away (sync), some later (async, like timers and events).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. HIGHER-ORDER FUNCTIONS
+           ====================================================== -->
+      <h2 id="higher-order"><span class="sec-num">12</span> Higher-Order Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>higher-order function</b> is a function that works with other functions: it <b>takes a function as an argument</b>, or <b>returns a function</b>, or both. A normal function works with data (numbers, strings). A higher-order function works with <b>behaviour</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Two kinds of higher-order functions">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="350" height="170" rx="14"/></g>
+          <text class="d-strong" x="40" y="50">Kind 1: takes a function</text>
+          <g class="c-yellow"><rect class="d-tint" x="40" y="74" width="80" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="80" y="100">fn</text>
+          <line class="d-line" x1="120" y1="94" x2="168" y2="94" marker-end="url(#arrow)"/>
+          <rect class="d-box" x="170" y="70" width="180" height="48" rx="10"/>
+          <text class="d-mono d-center" x="260" y="100">repeat(3, fn)</text>
+          <text class="d-text" x="40" y="146">examples: map, filter,</text>
+          <text class="d-text" x="40" y="170">forEach, setTimeout</text>
+
+          <g class="c-purple"><rect class="d-tint" x="390" y="20" width="350" height="170" rx="14"/></g>
+          <text class="d-strong" x="410" y="50">Kind 2: returns a function</text>
+          <rect class="d-box" x="410" y="70" width="190" height="48" rx="10"/>
+          <text class="d-mono d-center" x="505" y="100">makeMultiplier(2)</text>
+          <line class="d-line" x1="600" y1="94" x2="648" y2="94" marker-end="url(#arrow)"/>
+          <g class="c-yellow"><rect class="d-tint" x="650" y="74" width="80" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="690" y="100">fn</text>
+          <text class="d-text" x="410" y="146">examples: factories, once,</text>
+          <text class="d-text" x="410" y="170">currying, memoize</text>
+        </svg>
+        <figcaption>"Higher-order" just means "one level up": a function about functions.</figcaption>
+      </figure>
+
+      <h3>Why bother? Separate the "how" from the "what"</h3>
+      <p>Look at these two functions. They are almost the same. Only one line is different:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Two near-copies</span>
+<pre><code>function doubleAll(nums) {
+  const out = [];
+  for (const n of nums) out.push(n * 2);
+  return out;
+}
+
+function squareAll(nums) {
+  const out = [];
+  for (const n of nums) out.push(n * n);
+  return out;
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ One higher-order function</span>
+<pre data-run data-title="transform-all.js"><code>function transformAll(nums, change) {
+  const out = [];
+  for (const n of nums) out.push(change(n));
+  return out;
+}
+
+const nums = [1, 2, 3, 4];
+console.log(transformAll(nums, n =&gt; n * 2));
+console.log(transformAll(nums, n =&gt; n * n));
+console.log(transformAll(nums, n =&gt; "#" + n));</code></pre>
+        </div>
+      </div>
+
+      <p>The loop (the "how") is written <b>once</b>. The changing part (the "what") is passed in as a function. You just wrote your own version of the built-in array method <code>map</code>! JavaScript already has <code>map</code>, <code>filter</code>, <code>reduce</code> and many more; they are all higher-order functions, and they are a main topic of <a href="03-arrays-objects.html">Chapter 3</a>.</p>
+
+<pre data-run data-title="keep-if.js"><code>// Your own "filter": keep only the items the test function likes
+function keepIf(list, test) {
+  const out = [];
+  for (const item of list) {
+    if (test(item)) out.push(item);
+  }
+  return out;
+}
+
+const ages = [12, 25, 17, 40, 8, 19];
+console.log("adults:", keepIf(ages, a =&gt; a &gt;= 18));
+console.log("kids:", keepIf(ages, a =&gt; a &lt; 13));
+console.log("even:", keepIf(ages, a =&gt; a % 2 === 0));
+
+// The built-in versions do the same thing:
+console.log(ages.filter(a =&gt; a &gt;= 18));
+console.log(ages.map(a =&gt; a + 1));</code></pre>
+
+      <h3>Returning functions: wrappers</h3>
+      <p>A higher-order function can also <b>wrap</b> another function to add extra behaviour, without changing the original. Here's a wrapper that logs every call:</p>
+
+<pre data-run data-title="with-logging.js"><code>function withLogging(fn, name) {
+  return (...args) =&gt; {
+    console.log(`→ ${name}(${args.join(", ")})`);
+    const result = fn(...args);
+    console.log(`← ${name} returned ${result}`);
+    return result;
+  };
+}
+
+const add = (a, b) =&gt; a + b;
+const loggedAdd = withLogging(add, "add");
+
+loggedAdd(2, 3);
+loggedAdd(10, 20);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Higher-order + closure = power</span>The wrapper above is a higher-order function (it takes and returns functions) <b>and</b> a closure (the returned arrow remembers <code>fn</code> and <code>name</code>). Most "clever" function tricks, like <code>once</code>, debounce (<a href="05-dom.html">Ch 5</a>), currying and memoization (below), are built from these two ideas.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A higher-order function takes a function, returns a function, or both.</li>
+          <li>It separates the general "how" (loop, timing, logging) from the specific "what" (the callback).</li>
+          <li>Built-in examples: <code>map</code>, <code>filter</code>, <code>forEach</code>, <code>setTimeout</code>, <code>addEventListener</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. IIFE
+           ====================================================== -->
+      <h2 id="iife"><span class="sec-num">13</span> IIFE (Immediately Invoked Function Expressions) <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>IIFE</b> (say "iffy") is a function that is <b>created and called in the same moment</b>. It runs once, right away, and is never used again. Its purpose is to make a private scope: a closed room where variables can't leak out.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="Anatomy of an IIFE">
+          <text class="d-mono" x="40" y="90" style="font-size:22px">(</text>
+          <text class="d-mono" x="60" y="90" style="font-size:22px">function () { … }</text>
+          <text class="d-mono" x="300" y="90" style="font-size:22px">)</text>
+          <text class="d-mono" x="320" y="90" style="font-size:22px">()</text>
+          <text class="d-mono" x="350" y="90" style="font-size:22px">;</text>
+          <g class="c-blue"><rect class="d-tint" x="34" y="104" width="286" height="8" rx="3"/></g>
+          <g class="c-green"><rect class="d-tint" x="318" y="104" width="34" height="8" rx="3"/></g>
+          <text class="d-text" x="40" y="140">1. brackets make it an EXPRESSION</text>
+          <text class="d-text" x="320" y="40">2. () CALLS it immediately</text>
+          <line class="d-line" x1="335" y1="46" x2="335" y2="66" marker-end="url(#arrow)"/>
+          <text class="d-muted" x="430" y="84">arrow version:</text>
+          <text class="d-mono" x="430" y="112" style="font-size:18px">(() =&gt; { … })();</text>
+        </svg>
+        <figcaption>Wrap the function in <code>( )</code> so it becomes an expression, then add <code>()</code> to call it.</figcaption>
+      </figure>
+
+<pre data-run data-title="iife.js"><code>(function () {
+  const secret = "only in here";
+  console.log("IIFE ran:", secret);
+})();
+
+console.log(typeof secret);   // "undefined": nothing leaked out
+
+// Arrow version, with arguments, returning a value
+const total = ((a, b) =&gt; {
+  const sum = a + b;
+  return sum * 2;
+})(3, 4);
+console.log(total);           // 14</code></pre>
+
+      <p>Why the extra brackets? If a line <b>starts</b> with the word <code>function</code>, JavaScript reads it as a <b>declaration</b>, and a declaration can't be called on the spot. The brackets turn it into an <b>expression</b>, which can.</p>
+
+      <h3>Why IIFEs were so popular</h3>
+      <p>Before 2015 there was no <code>let</code>, <code>const</code> or modules. Every <code>var</code> at the top level of a script became a <b>global</b>, and different script files could overwrite each other's variables. The IIFE was the only way to keep variables private. You'll still see this in older libraries:</p>
+
+<pre data-run data-title="module-pattern.js"><code>// The "module pattern": an IIFE that returns a small public API
+const cart = (function () {
+  const items = [];                       // private
+
+  function add(name, price) {
+    items.push({ name, price });
+  }
+  function total() {
+    let sum = 0;
+    for (const item of items) sum += item.price;
+    return sum;
+  }
+
+  return { add, total };                  // only these are public
+})();
+
+cart.add("Pen", 20);
+cart.add("Book", 250);
+console.log("Total:", cart.total());      // 270
+console.log(cart.items);                  // undefined: private</code></pre>
+
+      <h3>Is it still useful today?</h3>
+      <ul>
+        <li>For privacy, <b>modules</b> (<a href="../../02-oops/chapters/06-modules-tooling.html">OOP Chapter 6</a>) and a simple block <code>{ let x = …; }</code> now do the job better.</li>
+        <li>But an IIFE is still handy to run <b>async</b> code where top-level <code>await</code> isn't allowed: <code>(async () =&gt; { await … })();</code>. You'll use this in <a href="06-async.html">Chapter 6</a>.</li>
+        <li>And to compute a value with several steps, in one expression (like <code>total</code> above).</li>
+      </ul>
+
+      <div class="callout warn"><span class="callout-title">The missing semicolon trap</span>If the line before an IIFE has no semicolon, JavaScript may glue them together: <code>const a = 1</code> newline <code>(function(){})()</code> is read as <code>1(function(){})()</code> → "1 is not a function". That's why you sometimes see IIFEs written with a leading semicolon: <code>;(function () { … })();</code></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>IIFE = <code>(function () { … })();</code> — defined and run at once.</li>
+          <li>It creates a private scope; nothing leaks out.</li>
+          <li>Common in old code (module pattern). Today: modules and blocks for privacy, async IIFEs for <code>await</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. RECURSION
+           ====================================================== -->
+      <h2 id="recursion"><span class="sec-num">14</span> Recursion <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Recursion</b> is when a function <b>calls itself</b>. Each call solves a <b>smaller</b> piece of the same problem, until the piece is so small that the answer is obvious. That smallest case is called the <b>base case</b>, and it's where the function stops calling itself.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Russian dolls</span>To find the tiny doll, you open a doll, and inside is a smaller doll, so you do the same thing again: open it. You keep going until you find the doll that doesn't open (the base case). Then you're done.</div>
+
+      <p>Every recursive function needs exactly two parts:</p>
+      <ol>
+        <li><b>Base case</b>: "if the problem is tiny, return the answer directly." Without it, the function calls itself forever.</li>
+        <li><b>Recursive case</b>: "otherwise, call myself with a <b>smaller</b> problem and use that answer."</li>
+      </ol>
+
+<pre data-run data-title="countdown.js"><code>function countdown(n) {
+  if (n === 0) {                  // BASE CASE: stop here
+    console.log("🚀 Lift off!");
+    return;
+  }
+  console.log(n);
+  countdown(n - 1);               // RECURSIVE CASE: a smaller problem
+}
+
+countdown(5);</code></pre>
+
+      <h3>How recursion returns values: factorial</h3>
+      <p>The <b>factorial</b> of a number (written <code>4!</code>) is that number times every smaller whole number: <code>4! = 4 × 3 × 2 × 1 = 24</code>. Notice that <code>4! = 4 × 3!</code>. The problem contains a smaller copy of itself. Perfect for recursion.</p>
+
+<pre data-run data-title="factorial.js"><code>function factorial(n) {
+  if (n &lt;= 1) return 1;              // base case: 1! = 1
+  return n * factorial(n - 1);       // n! = n × (n-1)!
+}
+
+console.log(factorial(4));   // 24
+console.log(factorial(5));   // 120
+console.log(factorial(10));  // 3628800</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="factorial(4) calls go down to the base case, then answers come back up">
+          <text class="d-strong" x="20" y="26">Going down (calling)</text>
+          <text class="d-strong" x="480" y="26">Coming back up (returning)</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="300" height="46" rx="10"/></g>
+          <text class="d-mono" x="36" y="69">factorial(4) = 4 × factorial(3)</text>
+          <g class="c-blue"><rect class="d-tint" x="60" y="100" width="300" height="46" rx="10"/></g>
+          <text class="d-mono" x="76" y="129">factorial(3) = 3 × factorial(2)</text>
+          <g class="c-blue"><rect class="d-tint" x="100" y="160" width="300" height="46" rx="10"/></g>
+          <text class="d-mono" x="116" y="189">factorial(2) = 2 × factorial(1)</text>
+          <g class="c-green"><rect class="d-tint" x="140" y="220" width="300" height="46" rx="10"/></g>
+          <text class="d-mono" x="156" y="249">factorial(1) = 1   ← base case</text>
+
+          <line class="d-line" x1="80" y1="86" x2="100" y2="100" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="120" y1="146" x2="140" y2="160" marker-end="url(#arrow)"/>
+          <line class="d-line" x1="160" y1="206" x2="180" y2="220" marker-end="url(#arrow)"/>
+
+          <text class="d-mono" x="500" y="249">returns 1</text>
+          <text class="d-mono" x="500" y="189">2 × 1 = 2</text>
+          <text class="d-mono" x="500" y="129">3 × 2 = 6</text>
+          <text class="d-mono" x="500" y="69">4 × 6 = 24 ✅</text>
+          <line class="d-line" x1="540" y1="232" x2="540" y2="200" marker-end="url(#arrow-green)"/>
+          <line class="d-line" x1="540" y1="172" x2="540" y2="140" marker-end="url(#arrow-green)"/>
+          <line class="d-line" x1="540" y1="112" x2="540" y2="80" marker-end="url(#arrow-green)"/>
+          <text class="d-muted" x="20" y="292">Each unfinished call waits on the call stack until the one below it returns.</text>
+        </svg>
+        <figcaption>First the calls go <b>down</b> until the base case. Then the answers come back <b>up</b>, and each waiting call finishes its multiplication.</figcaption>
+      </figure>
+
+      <h3>Where recursion is natural: nested data</h3>
+      <p>Recursion really shines with data that contains <b>smaller copies of itself</b>: folders inside folders, comments with replies with replies, a menu with sub-menus. A loop doesn't know how deep it goes; recursion doesn't need to know.</p>
+
+<pre data-run data-title="folder-size.js"><code>const folder = {
+  name: "Documents", files: [120, 80],
+  folders: [
+    { name: "Photos", files: [500, 700], folders: [
+      { name: "2024", files: [300], folders: [] },
+    ] },
+    { name: "Notes", files: [5, 10], folders: [] },
+  ],
+};
+
+function totalSize(f) {
+  let size = 0;
+  for (const s of f.files) size += s;          // my own files
+  for (const sub of f.folders) {
+    size += totalSize(sub);                    // ask each sub-folder the SAME question
+  }
+  return size;                                 // base case: no sub-folders → loop does nothing
+}
+
+console.log("Total:", totalSize(folder), "KB");   // 1715
+
+// print the tree with indentation
+function printTree(f, depth = 0) {
+  console.log("  ".repeat(depth) + "📁 " + f.name);
+  for (const sub of f.folders) printTree(sub, depth + 1);
+}
+printTree(folder);</code></pre>
+
+      <h3>When recursion goes wrong: stack overflow</h3>
+      <p>Each call that is still waiting takes a bit of memory on the <b>call stack</b> (a list of unfinished calls, see <a href="04-core-concepts.html">Chapter 4</a>). If there is no base case, or the problem never gets smaller, the calls pile up until the stack is full, and JavaScript stops with a <code>RangeError</code>:</p>
+
+<pre data-run data-title="stack-overflow.js"><code>function forever(n) {
+  return forever(n + 1);         // no base case!
+}
+
+try {
+  forever(1);
+} catch (err) {
+  console.error(err.name + ": " + err.message);
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Use recursion when…</th><th>Use a loop when…</th></tr>
+        <tr><td>the data is nested (trees, folders, menus, JSON)</td><td>you just repeat something N times</td></tr>
+        <tr><td>the problem naturally splits into smaller same-shaped problems</td><td>you walk through a flat list</td></tr>
+        <tr><td>the depth is small or unknown but limited</td><td>the depth could be huge (tens of thousands)</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">How to write a recursive function</span>1) Find the base case first: the tiniest input with an obvious answer. 2) Trust that the function already works for a smaller input. 3) Use that answer to build the answer for the current input. Step 2 feels like magic at first; that's normal.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Recursion = a function calling itself on a smaller problem.</li>
+          <li>Always have a base case, and make sure every call gets closer to it.</li>
+          <li>Great for nested, tree-shaped data. Loops are simpler for flat repetition.</li>
+          <li>Too deep → "Maximum call stack size exceeded" (stack overflow).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           15. PURE FUNCTIONS AND SIDE EFFECTS
+           ====================================================== -->
+      <h2 id="pure-functions"><span class="sec-num">15</span> Pure Functions and Side Effects <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>pure function</b> follows two rules: (1) the <b>same inputs always give the same output</b>, and (2) it <b>changes nothing outside itself</b>. A <b>side effect</b> is anything a function does to the outside world besides returning a value: changing an outside variable, printing, saving a file, calling a server, changing the page.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A calculator vs a vending machine</span>A <b>calculator</b> is pure: <code>2 + 3</code> is always 5, and pressing the keys doesn't change anything in the room. A <b>vending machine</b> is not pure: the same button can give a drink or "sold out" (it depends on hidden stock), and every press changes the stock (a side effect).</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="A pure function only uses its inputs; an impure one reads or changes the outside world">
+          <g class="c-green"><rect class="d-tint" x="20" y="20" width="340" height="190" rx="14"/></g>
+          <text class="d-strong" x="40" y="48">✅ Pure</text>
+          <text class="d-mono" x="40" y="104">inputs</text>
+          <line class="d-line" x1="100" y1="100" x2="140" y2="100" marker-end="url(#arrow)"/>
+          <rect class="d-box" x="144" y="78" width="100" height="44" rx="10"/>
+          <text class="d-mono d-center" x="194" y="105">fn</text>
+          <line class="d-line" x1="244" y1="100" x2="284" y2="100" marker-end="url(#arrow)"/>
+          <text class="d-mono" x="290" y="104">output</text>
+          <text class="d-text" x="40" y="160">same input → same output</text>
+          <text class="d-text" x="40" y="186">touches nothing else</text>
+
+          <g class="c-red"><rect class="d-tint" x="400" y="20" width="340" height="190" rx="14"/></g>
+          <text class="d-strong" x="420" y="48">⚠️ Impure (side effects)</text>
+          <rect class="d-box" x="524" y="78" width="100" height="44" rx="10"/>
+          <text class="d-mono d-center" x="574" y="105">fn</text>
+          <text class="d-text" x="420" y="156">reads/changes a global ↔</text>
+          <text class="d-text" x="420" y="178">prints, saves, fetches, clicks</text>
+          <text class="d-text" x="420" y="200">uses Date.now(), Math.random()</text>
+          <line class="d-line" x1="574" y1="122" x2="574" y2="140" marker-end="url(#arrow-red)"/>
+          <line class="d-line" x1="624" y1="100" x2="700" y2="70" marker-end="url(#arrow-red)"/>
+          <line class="d-line" x1="524" y1="100" x2="460" y2="70" marker-end="url(#arrow-red)"/>
+        </svg>
+        <figcaption>A pure function is a sealed box: you can predict it from its inputs alone. Impure functions have "holes" to the outside.</figcaption>
+      </figure>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Impure</span>
+<pre data-run data-title="impure.js"><code>let taxRate = 0.18;
+let total = 0;
+
+function addToTotal(price) {
+  total += price * (1 + taxRate); // changes outside
+  return total;                   // depends on history
+}
+
+console.log(addToTotal(100)); // 118
+console.log(addToTotal(100)); // 236 ← same input,
+                              // different output!</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Pure</span>
+<pre data-run data-title="pure.js"><code>function withTax(price, taxRate) {
+  return price * (1 + taxRate);   // only inputs
+}
+
+console.log(withTax(100, 0.18)); // 118
+console.log(withTax(100, 0.18)); // 118 ✅ always
+
+// the caller keeps the running total
+let total = 0;
+total += withTax(100, 0.18);
+total += withTax(100, 0.18);
+console.log(total);              // 236</code></pre>
+        </div>
+      </div>
+
+      <h3>Don't change your inputs</h3>
+      <p>A sneaky side effect is changing an array or object that was passed in. The caller's data changes too, which surprises them. A pure function makes a <b>new</b> array instead:</p>
+
+<pre data-run data-title="no-mutation.js"><code>// ❌ impure: push changes the caller's array
+function addItemBad(cart, item) {
+  cart.push(item);
+  return cart;
+}
+
+// ✅ pure: build a NEW array with spread (Chapter 3), leave the old one alone
+function addItemGood(cart, item) {
+  return [...cart, item];
+}
+
+const myCart = ["pen"];
+const newCart = addItemGood(myCart, "book");
+console.log(myCart);    // ["pen"]          unchanged
+console.log(newCart);   // ["pen", "book"]
+
+addItemBad(myCart, "bag");
+console.log(myCart);    // ["pen", "bag"]   changed behind your back!</code></pre>
+
+      <h3>Why pure functions are great</h3>
+      <ul>
+        <li><b>Easy to test</b>: give inputs, check the output. No setup, no clean-up.</li>
+        <li><b>Easy to understand</b>: everything the function uses is in its parameter list.</li>
+        <li><b>Safe to reuse and reorder</b>: calling it doesn't break anything else.</li>
+        <li><b>Can be cached</b>: same input = same output, so you can save results. That's <a href="#memoization">memoization</a>.</li>
+      </ul>
+
+      <div class="callout note"><span class="callout-title">Side effects are not "bad"</span>A program with zero side effects does nothing useful: it can't show anything or save anything! The goal is not to remove side effects but to <b>keep them in a few clear places</b>. Do the thinking in small pure functions; do the printing, saving and fetching at the edges.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Pure = same input → same output, and no changes outside.</li>
+          <li>Side effects: changing outside variables or inputs, logging, network, DOM, random, current time.</li>
+          <li>Keep the core logic pure; push side effects to the edges of your program.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           16. CURRYING AND COMPOSITION
+           ====================================================== -->
+      <h2 id="currying"><span class="sec-num">16</span> Currying and Function Composition <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Currying</b> turns a function that takes several arguments at once, <code>f(a, b, c)</code>, into a chain of functions that each take <b>one</b> argument: <code>f(a)(b)(c)</code>. <b>Composition</b> means joining small functions into a pipeline, where the output of one becomes the input of the next.</p>
+      </div>
+
+      <h3>Currying</h3>
+      <p>(The strange name comes from the mathematician Haskell <b>Curry</b>, not from food 🍛.)</p>
+
+<pre data-run data-title="currying.js"><code>// normal: all arguments at once
+function addNormal(a, b, c) {
+  return a + b + c;
+}
+
+// curried: one argument at a time; each step returns a new function
+const addCurried = (a) =&gt; (b) =&gt; (c) =&gt; a + b + c;
+
+console.log(addNormal(1, 2, 3));     // 6
+console.log(addCurried(1)(2)(3));    // 6
+
+// the magic: you can stop halfway and keep the "half-filled" function
+const addTen = addCurried(10);        // remembers a = 10 (a closure!)
+const addTenAndFive = addTen(5);      // remembers b = 5
+console.log(addTenAndFive(1));       // 16
+console.log(addTenAndFive(100));     // 115</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="Curried function fills one argument at a time">
+          <rect class="d-box" x="20" y="60" width="150" height="56" rx="10"/>
+          <text class="d-mono d-center" x="95" y="93">addCurried</text>
+          <line class="d-line" x1="170" y1="88" x2="218" y2="88" marker-end="url(#arrow)"/>
+          <text class="d-mono d-center" x="194" y="78">(10)</text>
+          <g class="c-blue"><rect class="d-tint" x="220" y="60" width="150" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="295" y="86">fn</text>
+          <text class="d-muted d-center" x="295" y="106">a = 10</text>
+          <line class="d-line" x1="370" y1="88" x2="418" y2="88" marker-end="url(#arrow)"/>
+          <text class="d-mono d-center" x="394" y="78">(5)</text>
+          <g class="c-purple"><rect class="d-tint" x="420" y="60" width="150" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="495" y="86">fn</text>
+          <text class="d-muted d-center" x="495" y="106">a = 10, b = 5</text>
+          <line class="d-line" x1="570" y1="88" x2="618" y2="88" marker-end="url(#arrow)"/>
+          <text class="d-mono d-center" x="594" y="78">(1)</text>
+          <g class="c-green"><rect class="d-tint" x="620" y="60" width="120" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="680" y="94">16</text>
+          <text class="d-muted d-center" x="380" y="150">each call fills one slot and gives back a new function, until all slots are full</text>
+        </svg>
+        <figcaption>Currying is closures in a row: each returned function remembers the arguments given so far.</figcaption>
+      </figure>
+
+      <p><b>Why would you want this?</b> To make <b>specialised</b> functions from a general one, by filling in the first arguments ahead of time. This is called <b>partial application</b>:</p>
+
+<pre data-run data-title="partial.js"><code>// a general function, curried
+const formatPrice = (currency) =&gt; (decimals) =&gt; (amount) =&gt;
+  currency + amount.toFixed(decimals);
+
+// specialised versions, made once, used many times
+const rupees = formatPrice("₹")(2);
+const dollarsRounded = formatPrice("$")(0);
+
+console.log(rupees(99.5));          // ₹99.50
+console.log(rupees(1200));          // ₹1200.00
+console.log(dollarsRounded(19.99)); // $20
+
+// very handy with callbacks:
+const discount = (percent) =&gt; (price) =&gt; price - price * percent / 100;
+const prices = [100, 250, 80];
+console.log(prices.map(discount(10)));  // 10% off every price
+console.log(prices.map(discount(50)));  // 50% off</code></pre>
+
+      <h3>Function composition</h3>
+      <p>Imagine a factory line: one machine washes, the next cuts, the next packs. Each machine is simple. Joined together, they make a whole product. <b>Composition</b> does this with functions:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 140" role="img" aria-label="A value flows through a pipeline of functions">
+          <text class="d-mono" x="20" y="76">"  Asha  "</text>
+          <line class="d-line" x1="118" y1="72" x2="148" y2="72" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="150" y="46" width="110" height="52" rx="10"/></g>
+          <text class="d-mono d-center" x="205" y="77">trim</text>
+          <line class="d-line" x1="260" y1="72" x2="300" y2="72" marker-end="url(#arrow)"/>
+          <g class="c-purple"><rect class="d-tint" x="302" y="46" width="130" height="52" rx="10"/></g>
+          <text class="d-mono d-center" x="367" y="77">upperCase</text>
+          <line class="d-line" x1="432" y1="72" x2="472" y2="72" marker-end="url(#arrow)"/>
+          <g class="c-orange"><rect class="d-tint" x="474" y="46" width="110" height="52" rx="10"/></g>
+          <text class="d-mono d-center" x="529" y="77">exclaim</text>
+          <line class="d-line" x1="584" y1="72" x2="624" y2="72" marker-end="url(#arrow)"/>
+          <text class="d-mono" x="630" y="76">"ASHA!"</text>
+          <text class="d-muted d-center" x="380" y="128">pipe(trim, upperCase, exclaim)  — the output of each is the input of the next</text>
+        </svg>
+        <figcaption>A pipeline of small, pure functions. Easy to read, easy to change: add, remove or reorder steps.</figcaption>
+      </figure>
+
+<pre data-run data-title="compose.js"><code>const trim = (s) =&gt; s.trim();
+const upperCase = (s) =&gt; s.toUpperCase();
+const exclaim = (s) =&gt; s + "!";
+
+// by hand: read it inside-out (hard to read when it grows)
+console.log(exclaim(upperCase(trim("  Asha  "))));
+
+// pipe: run functions left to right
+function pipe(...fns) {
+  return (value) =&gt; {
+    let result = value;
+    for (const fn of fns) result = fn(result);
+    return result;
+  };
+}
+
+const shout = pipe(trim, upperCase, exclaim);
+console.log(shout("  Asha  "));    // "ASHA!"
+console.log(shout(" hello "));     // "HELLO!"
+
+// compose is the same idea, but runs right to left (like maths: f(g(x)))
+const compose = (...fns) =&gt; pipe(...fns.reverse());
+const shout2 = compose(exclaim, upperCase, trim);
+console.log(shout2("  ravi "));    // "RAVI!"</code></pre>
+
+      <p>Currying and composition work beautifully together. Curried functions with one argument fit perfectly into a pipeline:</p>
+
+<pre data-run data-title="pipeline.js"><code>const pipe = (...fns) =&gt; (x) =&gt; {
+  for (const fn of fns) x = fn(x);
+  return x;
+};
+
+const addTax = (rate) =&gt; (n) =&gt; n * (1 + rate);
+const minus = (off) =&gt; (n) =&gt; n - off;
+const round2 = (n) =&gt; Math.round(n * 100) / 100;
+const toRupees = (n) =&gt; "₹" + n.toFixed(2);
+
+const finalPrice = pipe(minus(50), addTax(0.18), round2, toRupees);
+
+console.log(finalPrice(499));   // (499 - 50) × 1.18 = ₹529.82
+console.log(finalPrice(1000));  // ₹1121.00</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Use it when it helps</span>You don't have to curry everything. Currying and composition are tools for building small, reusable pieces. If a plain function with two parameters is clearer, use that. You will see these ideas a lot in libraries like Lodash, Ramda and in React code.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Currying: <code>f(a, b, c)</code> → <code>f(a)(b)(c)</code>, built from closures.</li>
+          <li>Partial application: fill the first arguments now, get a specialised function.</li>
+          <li>Composition: <code>pipe(f, g, h)(x)</code> = <code>h(g(f(x)))</code>, small steps joined into a pipeline.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           17. MEMOIZATION
+           ====================================================== -->
+      <h2 id="memoization"><span class="sec-num">17</span> Memoization <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Memoization</b> means saving the results of a slow function so that, when it is called again with the <b>same input</b>, you return the saved answer instead of working it out again. The saved answers are kept in a <b>cache</b> (a storage box), and a closure keeps that cache alive.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Writing it down</span>If someone asks you "what is 37 × 49?", you work it out on paper. If they ask the same question again tomorrow, you don't redo it: you look at your note. Memoization is keeping that note.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Memoized function checks its cache before doing the slow work">
+          <rect class="d-box" x="20" y="90" width="130" height="56" rx="10"/>
+          <text class="d-mono d-center" x="85" y="123">call f(5)</text>
+          <line class="d-line" x1="150" y1="118" x2="218" y2="118" marker-end="url(#arrow)"/>
+          <g class="c-yellow"><rect class="d-tint" x="220" y="80" width="180" height="76" rx="12"/></g>
+          <text class="d-strong d-center" x="310" y="110">Is 5 in the</text>
+          <text class="d-strong d-center" x="310" y="134">cache? 🗂️</text>
+
+          <line class="d-line" x1="400" y1="100" x2="508" y2="50" marker-end="url(#arrow-green)"/>
+          <text class="d-text" x="420" y="60">yes</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="20" width="230" height="56" rx="10"/></g>
+          <text class="d-text" x="526" y="44">⚡ return saved answer</text>
+          <text class="d-muted" x="526" y="64">instant, no work</text>
+
+          <line class="d-line" x1="400" y1="140" x2="508" y2="180" marker-end="url(#arrow-red)"/>
+          <text class="d-text" x="420" y="186">no</text>
+          <g class="c-red"><rect class="d-tint" x="510" y="150" width="230" height="76" rx="10"/></g>
+          <text class="d-text" x="526" y="176">🐢 do the slow work</text>
+          <text class="d-text" x="526" y="198">💾 save it in the cache</text>
+          <text class="d-text" x="526" y="220">↩ return it</text>
+        </svg>
+        <figcaption>The first call for an input is slow. Every later call with the same input is instant.</figcaption>
+      </figure>
+
+<pre data-run data-title="memo-basic.js"><code>function slowSquare(n) {
+  // pretend this is heavy work: a pointless loop to waste time
+  for (let i = 0; i &lt; 50_000_000; i++) {}
+  return n * n;
+}
+
+function memoize(fn) {
+  const cache = {};                      // the closure keeps this alive
+  return (n) =&gt; {
+    if (n in cache) {
+      console.log(`  cache hit for ${n} ⚡`);
+      return cache[n];
+    }
+    console.log(`  computing ${n}… 🐢`);
+    const result = fn(n);
+    cache[n] = result;
+    return result;
+  };
+}
+
+const fastSquare = memoize(slowSquare);
+
+console.time("first call");
+console.log(fastSquare(9));
+console.timeEnd("first call");
+
+console.time("second call");
+console.log(fastSquare(9));
+console.timeEnd("second call");</code></pre>
+
+      <h3>The famous example: Fibonacci</h3>
+      <p>In the Fibonacci numbers, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … The recursive version is short but terribly slow, because it computes the same values again and again:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Naive fibonacci repeats the same calls many times">
+          <g class="c-blue"><rect class="d-tint" x="330" y="10" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="380" y="34">fib(5)</text>
+          <g class="c-blue"><rect class="d-tint" x="170" y="70" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="220" y="94">fib(4)</text>
+          <g class="c-red"><rect class="d-tint" x="490" y="70" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="540" y="94">fib(3)</text>
+          <g class="c-red"><rect class="d-tint" x="80" y="130" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="130" y="154">fib(3)</text>
+          <g class="c-orange"><rect class="d-tint" x="260" y="130" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="310" y="154">fib(2)</text>
+          <g class="c-orange"><rect class="d-tint" x="440" y="130" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="490" y="154">fib(2)</text>
+          <rect class="d-box" x="580" y="130" width="100" height="36" rx="8"/><text class="d-mono d-center" x="630" y="154">fib(1)</text>
+          <g class="c-orange"><rect class="d-tint" x="20" y="190" width="100" height="36" rx="8"/></g><text class="d-mono d-center" x="70" y="214">fib(2)</text>
+          <rect class="d-box" x="140" y="190" width="100" height="36" rx="8"/><text class="d-mono d-center" x="190" y="214">fib(1)</text>
+          <line class="d-line" x1="360" y1="46" x2="240" y2="70"/>
+          <line class="d-line" x1="400" y1="46" x2="520" y2="70"/>
+          <line class="d-line" x1="200" y1="106" x2="140" y2="130"/>
+          <line class="d-line" x1="240" y1="106" x2="300" y2="130"/>
+          <line class="d-line" x1="520" y1="106" x2="500" y2="130"/>
+          <line class="d-line" x1="560" y1="106" x2="620" y2="130"/>
+          <line class="d-line" x1="110" y1="166" x2="80" y2="190"/>
+          <line class="d-line" x1="150" y1="166" x2="180" y2="190"/>
+          <text class="d-text" x="440" y="206">fib(3) is computed 2 times,</text>
+          <text class="d-text" x="440" y="226">fib(2) is computed 3 times…</text>
+        </svg>
+        <figcaption>The same colour = the same work done again. For <code>fib(40)</code> this tree has over 300 million calls!</figcaption>
+      </figure>
+
+<pre data-run data-title="fibonacci-memo.js"><code>let slowCalls = 0;
+function slowFib(n) {
+  slowCalls++;
+  if (n &lt; 2) return n;
+  return slowFib(n - 1) + slowFib(n - 2);
+}
+
+let fastCalls = 0;
+const memo = {};
+function fastFib(n) {
+  fastCalls++;
+  if (n &lt; 2) return n;
+  if (n in memo) return memo[n];            // already solved? use it
+  memo[n] = fastFib(n - 1) + fastFib(n - 2);
+  return memo[n];
+}
+
+console.log("slow fib(25) =", slowFib(25), "calls:", slowCalls);
+console.log("fast fib(25) =", fastFib(25), "calls:", fastCalls);
+console.log("fast fib(70) =", fastFib(70)); // the slow one would take hours</code></pre>
+
+      <h3>A general memoize for any arguments</h3>
+      <p>Our first <code>memoize</code> only worked for one argument. We can make a <b>key</b> out of all the arguments by turning them into a string with <code>JSON.stringify</code> (Chapter 3):</p>
+
+<pre data-run data-title="memoize-general.js"><code>function memoize(fn) {
+  const cache = {};
+  return (...args) =&gt; {
+    const key = JSON.stringify(args);       // [2, 10] → "[2,10]"
+    if (!(key in cache)) {
+      cache[key] = fn(...args);
+    }
+    return cache[key];
+  };
+}
+
+let realCalls = 0;
+const power = memoize((base, exp) =&gt; {
+  realCalls++;
+  return base ** exp;
+});
+
+console.log(power(2, 10), power(2, 10), power(3, 3), power(2, 10));
+console.log("real calculations:", realCalls);   // 2, not 4</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Only memoize pure functions</span>Memoization assumes "same input → same output". If a function depends on the time, a random number or outside data that can change, the cached answer will become <b>wrong</b>. Also remember the cache grows with every new input; for endless different inputs it can use a lot of memory. (A <code>Map</code>, from <a href="03-arrays-objects.html">Chapter 3</a>, is an even better cache than a plain object.)</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Memoization = cache results by input; return the saved one next time.</li>
+          <li>It's built from a closure (the cache) and a higher-order function (the wrapper).</li>
+          <li>Huge win for recursive problems that repeat work, like Fibonacci.</li>
+          <li>Use it only on pure functions, and watch the cache size.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">18</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🛠️ Three ways to write</h4>
+<pre><code>function add(a, b) { return a + b; }    // declaration
+const add = function (a, b) {           // expression
+  return a + b;
+};
+const add = (a, b) =&gt; a + b;            // arrow</code></pre></div>
+        <div class="card"><h4>➡️ Arrow rules</h4>
+<pre><code>() =&gt; "hi"            // no params
+x =&gt; x * 2            // one param
+(a, b) =&gt; a + b       // two+ params
+(a) =&gt; { return a; }  // braces need return
+() =&gt; ({ ok: true })  // object: wrap in ( )</code></pre></div>
+        <div class="card"><h4>📥 Parameters</h4>
+<pre><code>function f(a, b = 10, ...rest) {}
+f(1)          // a=1, b=10, rest=[]
+f(1, 2, 3, 4) // a=1, b=2, rest=[3, 4]
+// missing → undefined, extra → ignored
+// default only for undefined (not 0/null)</code></pre></div>
+        <div class="card"><h4>↩️ Return</h4><ul>
+          <li><code>return x</code> stops and gives back <code>x</code></li>
+          <li>no return → <code>undefined</code></li>
+          <li>return, don't just <code>console.log</code></li>
+          <li>guard clause: <code>if (!ok) return;</code></li>
+          <li>many values → return an object</li>
+        </ul></div>
+        <div class="card"><h4>🏠 Scope</h4><ul>
+          <li><b>global</b> → everyone</li>
+          <li><b>function</b> → inside the function</li>
+          <li><b>block</b> <code>{ }</code> → <code>let</code>/<code>const</code> only</li>
+          <li>inner sees outer, never the reverse</li>
+          <li>lexical: decided where it's <b>written</b></li>
+        </ul></div>
+        <div class="card"><h4>🏗️ Hoisting</h4>
+<pre><code>function f() {}  // ready from the start
+var x;           // undefined until its line
+let y; const z;  // 🔒 TDZ → ReferenceError
+const g = () =&gt; {} // like const: TDZ</code></pre></div>
+        <div class="card"><h4>🎒 Closures</h4>
+<pre><code>function makeCounter() {
+  let count = 0;          // remembered
+  return () =&gt; ++count;
+}
+const c = makeCounter();
+c(); c();  // 1, 2</code></pre></div>
+        <div class="card"><h4>📞 Callbacks &amp; HOFs</h4>
+<pre><code>doTwice(sayHi)          // pass, no ()
+doTwice(() =&gt; greet("A")) // with args
+// higher-order = takes or returns a fn
+const triple = makeMultiplier(3);</code></pre></div>
+        <div class="card"><h4>🔁 Recursion &amp; IIFE</h4>
+<pre><code>function fact(n) {
+  if (n &lt;= 1) return 1;       // base case
+  return n * fact(n - 1);     // smaller problem
+}
+(() =&gt; { /* private scope */ })();</code></pre></div>
+        <div class="card"><h4>🧪 Functional ideas</h4>
+<pre><code>// pure: same in → same out, no side effects
+const add = (a) =&gt; (b) =&gt; a + b; // curried
+const pipe = (...fns) =&gt; (x) =&gt;
+  fns.reduce((v, f) =&gt; f(v), x);
+// memoize: cache results of pure fns</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">19</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">In <code>function area(w, h) { … }</code> and the call <code>area(5, 3)</code>, what are <code>5</code> and <code>3</code>?</p>
+          <div class="opts">
+            <button class="opt">Parameters</button>
+            <button class="opt" data-correct>Arguments</button>
+            <button class="opt">Return values</button>
+            <button class="opt">Variables in the global scope</button>
+          </div>
+          <div class="explain"><b>Arguments</b> are the real values passed in a call. <b>Parameters</b> (<code>w</code>, <code>h</code>) are the names in the definition that receive them.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>const f = (a, b) =&gt; { a + b }; f(2, 3)</code> return?</p>
+          <div class="opts">
+            <button class="opt">5</button>
+            <button class="opt">"23"</button>
+            <button class="opt" data-correct>undefined</button>
+            <button class="opt">An error</button>
+          </div>
+          <div class="explain">With curly braces, an arrow function needs an explicit <code>return</code>. Write <code>(a, b) =&gt; a + b</code> (no braces) or <code>{ return a + b; }</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which one can be called on a line <b>before</b> it is written?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>function go() {}</code></button>
+            <button class="opt"><code>const go = function () {};</code></button>
+            <button class="opt"><code>const go = () =&gt; {};</code></button>
+            <button class="opt"><code>let go = () =&gt; {};</code></button>
+          </div>
+          <div class="explain">Only function <b>declarations</b> are fully hoisted. Expressions and arrows stored in <code>const</code>/<code>let</code> are in the Temporal Dead Zone until their line runs.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>function vol(level = 50) { return level; }</code> — what is <code>vol(0)</code>?</p>
+          <div class="opts">
+            <button class="opt">50</button>
+            <button class="opt" data-correct>0</button>
+            <button class="opt">undefined</button>
+            <button class="opt">null</button>
+          </div>
+          <div class="explain">A default is used <b>only</b> when the argument is <code>undefined</code>. <code>0</code> is a real value, so it is kept.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>function f(...nums) {}</code> put in <code>nums</code> for <code>f(1, 2, 3)</code>?</p>
+          <div class="opts">
+            <button class="opt">The number 1</button>
+            <button class="opt">The number 6</button>
+            <button class="opt" data-correct>The array [1, 2, 3]</button>
+            <button class="opt">An array-like <code>arguments</code> object</button>
+          </div>
+          <div class="explain">A rest parameter collects all remaining arguments into a <b>real array</b>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does this print? <code>let x = 1; { let x = 2; } console.log(x);</code></p>
+          <div class="opts">
+            <button class="opt" data-correct>1</button>
+            <button class="opt">2</button>
+            <button class="opt">undefined</button>
+            <button class="opt">ReferenceError</button>
+          </div>
+          <div class="explain">The inner <code>let x</code> is a new variable that lives only in the block (it shadows the outer one). The outer <code>x</code> is still 1.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens with <code>console.log(a); let a = 5;</code>?</p>
+          <div class="opts">
+            <button class="opt">Prints 5</button>
+            <button class="opt">Prints undefined</button>
+            <button class="opt" data-correct>ReferenceError (Temporal Dead Zone)</button>
+            <button class="opt">Prints null</button>
+          </div>
+          <div class="explain"><code>let</code> is hoisted but locked until its line runs. With <code>var</code> it would print <code>undefined</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A function uses a variable it doesn't declare. Where does JavaScript look for it first, after the function's own scope?</p>
+          <div class="opts">
+            <button class="opt">In the scope of the code that <b>called</b> the function</button>
+            <button class="opt" data-correct>In the scope where the function was <b>written</b></button>
+            <button class="opt">Always straight in the global scope</button>
+            <button class="opt">It doesn't look; it throws an error</button>
+          </div>
+          <div class="explain">JavaScript uses <b>lexical</b> scope: the chain follows where the function is written in the code, not where it is called.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does this print? <code>const fns = []; for (var i = 0; i &lt; 3; i++) fns.push(() =&gt; i); console.log(fns[0]());</code></p>
+          <div class="opts">
+            <button class="opt">0</button>
+            <button class="opt">2</button>
+            <button class="opt" data-correct>3</button>
+            <button class="opt">undefined</button>
+          </div>
+          <div class="explain">With <code>var</code> there is only <b>one</b> <code>i</code>, and all closures share it. After the loop it is 3. Using <code>let</code> gives each round its own <code>i</code>, so it would print 0.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is a <b>bug</b> when passing a callback?</p>
+          <div class="opts">
+            <button class="opt"><code>setTimeout(sayHi, 1000)</code></button>
+            <button class="opt" data-correct><code>setTimeout(sayHi(), 1000)</code></button>
+            <button class="opt"><code>setTimeout(() =&gt; sayHi(), 1000)</code></button>
+            <button class="opt"><code>setTimeout(() =&gt; greet("Asha"), 1000)</code></button>
+          </div>
+          <div class="explain"><code>sayHi()</code> runs <b>right now</b> and passes its result (probably <code>undefined</code>) to <code>setTimeout</code>. Pass the function itself, or wrap it in an arrow.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Every recursive function must have…</p>
+          <div class="opts">
+            <button class="opt">a loop inside it</button>
+            <button class="opt" data-correct>a base case that stops the recursion</button>
+            <button class="opt">at least two parameters</button>
+            <button class="opt">a closure</button>
+          </div>
+          <div class="explain">Without a base case (or if the problem never gets smaller), the function calls itself until the call stack overflows: "Maximum call stack size exceeded".</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which function is <b>pure</b>?</p>
+          <div class="opts">
+            <button class="opt"><code>(n) =&gt; n + Math.random()</code></button>
+            <button class="opt"><code>(list) =&gt; { list.push(1); return list; }</code></button>
+            <button class="opt" data-correct><code>(a, b) =&gt; a * b</code></button>
+            <button class="opt"><code>(n) =&gt; { total += n; return total; }</code></button>
+          </div>
+          <div class="explain"><code>a * b</code> depends only on its inputs and changes nothing. The others use randomness, change their input, or change an outside variable. Only pure functions are safe to memoize.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">20</span> Exercise 1: Bill Splitter</h2>
+
+      <p>Friends went out for dinner and want to split the bill fairly. Build it from <b>small functions</b>: each one does one job and returns a value. Only the last function prints.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li><code>addTip(amount, percent = 10)</code> returns the amount plus the tip. <b>Pure</b>: no printing.</li>
+          <li><code>formatMoney(n)</code> is an <b>arrow function</b> that returns a string like <code>"₹123.40"</code>.</li>
+          <li><code>splitBill(total, ...names)</code> uses a <b>rest parameter</b> for the people. It returns an object <code>{ each, shares }</code> where <code>shares</code> is a list of <code>{ name, pay }</code>.</li>
+          <li>Use a <b>guard clause</b>: if there are no names, return <code>null</code>.</li>
+          <li>Money must add up exactly. Work in <b>paise</b> (whole numbers). If the paise don't divide evenly, the first people pay 1 paisa more.</li>
+          <li><code>printBill(bill, tipPercent, ...names)</code> uses the functions above and prints a neat result. This is the only function with side effects.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="bill-starter.js"><code>// TODO 1: addTip(amount, percent = 10)
+
+// TODO 2: const formatMoney = (n) =&gt; ...
+
+// TODO 3: splitBill(total, ...names) → { each, shares } or null
+//   hint: const totalPaise = Math.round(total * 100);
+//         const base = Math.floor(totalPaise / names.length);
+//         const extra = totalPaise % names.length;   // first "extra" people pay +1
+
+// TODO 4: printBill(bill, tipPercent, ...names)
+
+// Tests (uncomment when ready):
+// printBill(1000, 10, "Asha", "Ravi", "Meera");
+// printBill(999, undefined, "Kabir", "Zoya");   // default tip
+// printBill(500, 0);                            // nobody → message</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="bill-solution.js"><code>// 1. pure: works out the new amount, prints nothing
+function addTip(amount, percent = 10) {
+  return amount + (amount * percent) / 100;
+}
+
+// 2. small arrow helper
+const formatMoney = (n) =&gt; "₹" + n.toFixed(2);
+
+// 3. pure: splits fairly, in paise, so the total is exact
+function splitBill(total, ...names) {
+  if (names.length === 0) return null;            // guard clause
+
+  const totalPaise = Math.round(total * 100);
+  const base = Math.floor(totalPaise / names.length);
+  let extra = totalPaise % names.length;          // leftover paise
+
+  const shares = [];
+  for (const name of names) {
+    let pay = base;
+    if (extra &gt; 0) {                              // first people get +1 paisa
+      pay++;
+      extra--;
+    }
+    shares.push({ name, pay: pay / 100 });
+  }
+  return { each: base / 100, shares };
+}
+
+// 4. the only function with side effects (printing)
+function printBill(bill, tipPercent, ...names) {
+  const total = addTip(bill, tipPercent);         // undefined → default 10%
+  const result = splitBill(total, ...names);      // spread names back out
+
+  console.log("─".repeat(28));
+  if (!result) {
+    console.warn("Nobody to split the bill with 🤷");
+    return;
+  }
+  console.log(`Bill ${formatMoney(bill)} + tip = ${formatMoney(total)}`);
+  let check = 0;
+  for (const share of result.shares) {
+    console.log(`  ${share.name.padEnd(8)} pays ${formatMoney(share.pay)}`);
+    check += Math.round(share.pay * 100);
+  }
+  console.log(`  check: ${formatMoney(check / 100)} ✅`);
+}
+
+printBill(1000, 10, "Asha", "Ravi", "Meera");
+printBill(999, undefined, "Kabir", "Zoya");
+printBill(500, 0);</code></pre>
+          <p><b>Try these changes:</b> give a tip of <code>0</code> and check that the default does <b>not</b> kick in (because 0 is not <code>undefined</code>). Add a fourth friend. Make <code>addTip</code> curried (<code>addTip(15)(1000)</code>) and use it inside <code>printBill</code>.</p>
+          <p><b>What you practised:</b> declarations and arrows, default and rest parameters, spread in a call, guard clauses, returning objects, and keeping side effects in one place.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">21</span> Exercise 2: Function Toolkit</h2>
+
+      <p>Build four tiny but powerful <b>higher-order functions</b>, the kind real libraries ship. Each one takes a function and returns a new, "upgraded" function. All of them need a <b>closure</b> to remember something between calls.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li><code>limit(fn, max)</code>: the new function runs <code>fn</code> at most <code>max</code> times. After that it returns <code>"limit reached"</code>.</li>
+          <li><code>countCalls(fn)</code>: works like <code>fn</code>, but also has a way to ask how many times it was called. Return an object <code>{ run, count }</code> where <code>count()</code> returns the number.</li>
+          <li><code>memoize(fn)</code>: caches results by arguments (as in section 17).</li>
+          <li><code>pipe(...fns)</code>: runs the functions left to right, passing each result on.</li>
+          <li>Then combine them: a memoized, slow <code>isPrime(n)</code>, and a pipeline that turns a user's raw name into a username.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="toolkit-starter.js"><code>function limit(fn, max) {
+  // TODO: remember how many times we ran (closure!)
+  return fn;   // placeholder: replace me
+}
+
+function countCalls(fn) {
+  // TODO: return { run: (...args) =&gt; ..., count: () =&gt; ... }
+  return { run: fn, count: () =&gt; 0 };   // placeholder
+}
+
+function memoize(fn) {
+  // TODO
+  return fn;   // placeholder
+}
+
+function pipe(...fns) {
+  // TODO
+  return (value) =&gt; value;   // placeholder
+}
+
+// Tests
+const vote = limit((name) =&gt; `${name} voted ✅`, 2);
+console.log(vote("Asha"));
+console.log(vote("Asha"));
+console.log(vote("Asha"));   // should be "limit reached"</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="toolkit-solution.js"><code>function limit(fn, max) {
+  let used = 0;                         // remembered between calls
+  return (...args) =&gt; {
+    if (used &gt;= max) return "limit reached";
+    used++;
+    return fn(...args);
+  };
+}
+
+function countCalls(fn) {
+  let calls = 0;
+  return {
+    run: (...args) =&gt; {
+      calls++;
+      return fn(...args);
+    },
+    count: () =&gt; calls,
+  };
+}
+
+function memoize(fn) {
+  const cache = {};
+  return (...args) =&gt; {
+    const key = JSON.stringify(args);
+    if (!(key in cache)) cache[key] = fn(...args);
+    return cache[key];
+  };
+}
+
+function pipe(...fns) {
+  return (value) =&gt; {
+    let result = value;
+    for (const fn of fns) result = fn(result);
+    return result;
+  };
+}
+
+// ---- 1. limit
+const vote = limit((name) =&gt; `${name} voted ✅`, 2);
+console.log(vote("Asha"), "|", vote("Asha"), "|", vote("Asha"));
+
+// ---- 2 + 3. count how often the REAL isPrime runs, behind a memo cache
+function isPrime(n) {
+  if (n &lt; 2) return false;
+  for (let d = 2; d * d &lt;= n; d++) {
+    if (n % d === 0) return false;
+  }
+  return true;
+}
+const counted = countCalls(isPrime);
+const fastIsPrime = memoize(counted.run);
+
+const checks = [97, 100, 97, 7919, 97, 100];
+for (const n of checks) console.log(n, fastIsPrime(n) ? "is prime" : "is not prime");
+console.log(`asked ${checks.length} times, real work done ${counted.count()} times`);
+
+// ---- 4. pipe: raw name → username
+const trim = (s) =&gt; s.trim();
+const lower = (s) =&gt; s.toLowerCase();
+const dashes = (s) =&gt; s.split(" ").join("-");
+const withAt = (s) =&gt; "@" + s;
+
+const toUsername = pipe(trim, lower, dashes, withAt);
+console.log(toUsername("   Asha Verma  "));   // "@asha-verma"
+console.log(toUsername("RAVI KUMAR"));        // "@ravi-kumar"</code></pre>
+          <p><b>Try these changes:</b> make <code>limit</code> return the <b>last result</b> instead of <code>"limit reached"</code> (that is exactly how <code>once</code> works when <code>max</code> is 1). Swap the order of <code>dashes</code> and <code>withAt</code> in the pipe and predict the output first. Wrap <code>toUsername</code> with <code>countCalls</code> too.</p>
+          <p><b>What you practised:</b> closures that remember state, higher-order functions that take and return functions, rest/spread of arguments, caching pure functions, and composition.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 3 – Arrays, Objects &amp; Collections</b> you'll use everything from this chapter every day: array methods like <code>map</code>, <code>filter</code> and <code>reduce</code> are higher-order functions that take callbacks. You'll also learn destructuring, spread and rest, <code>Map</code>, <code>Set</code> and JSON.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

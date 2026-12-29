@@ -1,0 +1,2963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. OOP Architecture &amp; Dependency Injection — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t13">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <!-- UML: hollow triangle = "implements / extends", diamond = "has (owns)" -->
+      <marker id="uml-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+      <marker id="uml-dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 13 — OOP Architecture &amp; Dependency Injection</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 13 · Part C: Object-Oriented TypeScript</span>
+      <h1 style="border:0;margin-top:8px">OOP Architecture &amp; Dependency Injection</h1>
+      <p class="lead">You know classes, the four pillars, SOLID and the design patterns. Now we zoom out. A real app has <b>dozens</b> of classes: who creates them? Who talks to whom? Where does the database code go, and where do the business rules go? This chapter answers those questions. You'll learn <b>dependency injection</b> (giving a class the things it needs instead of letting it create them), the common ways to arrange a backend in <b>layers</b> and <b>hexagons</b>, how to model real business rules, how to test all of it with <b>fakes</b>, and how to spot the mistakes that make OOP code painful.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~5 hrs</span>
+        <span class="pill">📊 Intermediate → Advanced</span>
+        <span class="pill">▶ 25+ runnable examples</span>
+        <span class="pill">🗺️ 10 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Composition and <b>delegation</b> in real apps ("has-a", not "is-a")</li>
+            <li><b>Dependency injection</b> by hand, and the <b>composition root</b></li>
+            <li>What an <b>IoC container</b> does (you'll build a tiny one), and tsyringe, Inversify and NestJS</li>
+            <li><b>Layered</b> architecture: Controller → Service → Repository</li>
+            <li><b>Repository</b> and <b>Unit of Work</b></li>
+            <li>DDD-lite: <b>Entities</b>, <b>Value Objects</b>, <b>Aggregates</b>, Domain Services, Domain Events</li>
+            <li><b>Hexagonal</b> (ports and adapters) and <b>Clean</b> architecture</li>
+            <li><b>DTOs</b> and mapping, testing with <b>fakes, stubs, mocks and spies</b></li>
+            <li>When a plain function beats a class, and the classic <b>OOP anti-patterns</b></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Classes, parameter properties, <code>private</code>, <code>readonly</code> (<a href="08-classes.html">Chapter 8</a>)</li>
+            <li>Interfaces as contracts, "program to an interface" (<a href="09-four-pillars.html">Chapter 9</a>)</li>
+            <li>Static factories, private constructors, value objects (<a href="10-advanced-classes.html">Chapter 10</a>)</li>
+            <li>SOLID, especially the <b>D</b>: dependency inversion (<a href="11-solid.html">Chapter 11</a>)</li>
+            <li>Adapter, Strategy, Observer, Facade (<a href="12-design-patterns.html">Chapter 12</a>)</li>
+            <li><code>async</code> / <code>await</code> and <code>Promise&lt;T&gt;</code> (<a href="03-functions.html">Chapter 3</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">The examples are <b>small on purpose</b>. Real apps have more files, but the shapes are exactly the same.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. The first run loads the compiler, so it takes a few seconds. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error. Boxes with <b>file tabs</b> are small projects: click a tab to see each file; ▶ Run checks all files together and runs <code>main.ts</code>.</div>
+
+      <div class="callout tip"><span class="callout-title">One running example</span>Most of this chapter uses the same small app: a <b>shop</b> with users, orders and emails. Seeing one app arranged in different ways makes it easy to compare the ideas. The two exercises then build a <b>Todo app</b> on your own.</div>
+
+      <!-- ======================================================
+           1. COMPOSITION IN REAL APPS
+           ====================================================== -->
+      <h2 id="composition-real"><span class="sec-num">01</span> Composition in Real Apps</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Composition</b> means building an object out of <b>other objects</b> that it keeps in its fields. The object <b>has</b> them ("has-a"). When a request arrives, it passes the work to the right helper. Passing the work on is called <b>delegation</b>: "I don't do this myself, I ask my helper to do it."</p>
+      </div>
+
+      <p>Think of a restaurant. The <b>waiter</b> doesn't cook, doesn't wash dishes and doesn't count money. The waiter <b>has</b> a kitchen, a dishwasher and a till, and delegates to each. If the restaurant buys a new oven, the waiter doesn't change at all. That is composition: small parts with one job each, joined together by an object that coordinates them.</p>
+
+      <p>In <a href="11-solid.html#composition">Chapter 11</a> you learned the rule "<b>composition over inheritance</b>". In real apps it is not a small style choice. It is <b>the way</b> the whole app is built: almost every service you'll write is a small coordinator that has a few helpers.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Inheritance: OrderService extends BaseService extends Database. Composition: OrderService has a repository, a mailer and a price calculator">
+          <text class="d-title" x="20" y="28">❌ "is-a" chain (inheritance)</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="45" width="220" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="150" y="72">MySqlDatabase</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="130" width="220" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="150" y="157">BaseService</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="215" width="220" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="150" y="242">OrderService</text>
+          <path class="d-line" d="M150,215 L150,176" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M150,130 L150,91" marker-end="url(#uml-tri)"/>
+          <text class="d-muted" x="165" y="200">extends</text>
+          <text class="d-muted" x="165" y="115">extends</text>
+          <text class="d-muted" x="40" y="282">An order IS a database?? Locked to MySQL.</text>
+
+          <text class="d-title" x="400" y="28">✅ "has-a" (composition)</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="45" width="220" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="580" y="75">OrderService</text>
+          <g class="c-blue"><rect class="d-tint" x="400" y="190" width="110" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="455" y="217">OrderRepo</text>
+          <text class="d-muted d-center" x="455" y="237">saves</text>
+          <g class="c-blue"><rect class="d-tint" x="525" y="190" width="110" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="580" y="217">Mailer</text>
+          <text class="d-muted d-center" x="580" y="237">emails</text>
+          <g class="c-blue"><rect class="d-tint" x="650" y="190" width="100" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="700" y="217">Pricing</text>
+          <text class="d-muted d-center" x="700" y="237">calculates</text>
+          <path class="d-line" d="M540,97 L455,188" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M580,97 L580,188" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M620,97 L700,188" marker-start="url(#uml-dia)"/>
+          <text class="d-muted" x="600" y="150">has</text>
+          <text class="d-muted" x="400" y="282">Each part can be swapped or tested alone.</text>
+        </svg>
+        <figcaption>Left: a tall inheritance chain glues the order code to the database code. Right: the service <b>has</b> three small helpers (the diamond means "has"). It delegates to them.</figcaption>
+      </figure>
+
+      <h3>Delegation in code</h3>
+      <p>Here is a checkout service built by composition. It owns three helpers and its own method is short: it only decides <b>the order of the steps</b>. Every real step is delegated.</p>
+
+<pre data-run data-title="delegation.ts"><code>class PriceCalculator {
+  total(lines: { price: number; qty: number }[]): number {
+    return lines.reduce((sum, l) =&gt; sum + l.price * l.qty, 0);
+  }
+}
+
+class TaxCalculator {
+  constructor(private readonly rate: number) {}
+  addTax(amount: number): number {
+    return Math.round(amount * (1 + this.rate));
+  }
+}
+
+class ConsoleMailer {
+  send(to: string, text: string): void {
+    console.log(`📧 to ${to}: ${text}`);
+  }
+}
+
+class Checkout {
+  // Checkout HAS three helpers. It does not extend any of them.
+  private readonly prices = new PriceCalculator();
+  private readonly tax = new TaxCalculator(0.18);
+  private readonly mailer = new ConsoleMailer();
+
+  pay(email: string, lines: { price: number; qty: number }[]): number {
+    const net = this.prices.total(lines);      // delegate
+    const gross = this.tax.addTax(net);        // delegate
+    this.mailer.send(email, `You paid ₹${gross}`); // delegate
+    return gross;
+  }
+}
+
+new Checkout().pay("asha@example.com", [
+  { price: 200, qty: 2 },
+  { price: 50, qty: 1 },
+]);</code></pre>
+
+      <p>This is already much better than one giant class. But look at the three <code>new</code> calls <b>inside</b> <code>Checkout</code>. <code>Checkout</code> still decides <b>which</b> mailer and <b>which</b> tax rate it gets. In a test you'd send real emails; in another country you'd need a different class. The next section fixes exactly this. Keep this code in mind.</p>
+
+      <h3>Delegation is not "forwarding everything"</h3>
+      <p>A common beginner mistake is a class that just repeats every method of its helper:</p>
+
+<pre data-title="forwarding-only.ts (view only: a smell)"><code>class UserService {
+  constructor(private readonly repo: UserRepository) {}
+  findById(id: string) { return this.repo.findById(id); }   // just forwards
+  save(user: User) { return this.repo.save(user); }          // just forwards
+  delete(id: string) { return this.repo.delete(id); }        // just forwards
+}</code></pre>
+      <p>If a class adds <b>nothing</b> (no rule, no extra step, no check), it is a <b>middle man</b>: one more file to read with no value. Either give it a real job, or let callers use the repository directly. Delegation is good when the outer object <b>adds something</b>: it combines several helpers, enforces a rule, or hides a messy API.</p>
+
+      <h3>Composition vs inheritance in real apps</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Question</th><th>Inheritance (<code>extends</code>)</th><th>Composition (has-a)</th></tr>
+        <tr><td>How many "parents"?</td><td>Exactly one</td><td>As many helpers as you need</td></tr>
+        <tr><td>Change a part at runtime?</td><td>No, the parent is fixed when you write the class</td><td>Yes, pass a different helper</td></tr>
+        <tr><td>Test the class alone?</td><td>Hard: the parent's code always runs</td><td>Easy: give it fake helpers</td></tr>
+        <tr><td>What you see from outside</td><td>Every public method of every parent</td><td>Only what you choose to show</td></tr>
+        <tr><td>Good for</td><td>A real "is-a" family that shares code (<code>HttpError extends Error</code>)</td><td>Almost everything else: services, controllers, use cases</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Real apps are built from small objects that <b>have</b> other objects and <b>delegate</b> to them.</li>
+          <li>A good coordinator decides the <b>order of steps</b>; the helpers do the steps.</li>
+          <li>A class that only forwards every call is a "middle man": remove it or give it a job.</li>
+          <li>Creating helpers with <code>new</code> <b>inside</b> the class still ties you to them. Section 2 fixes that.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. DI BY HAND
+           ====================================================== -->
+      <h2 id="di-by-hand"><span class="sec-num">02</span> Dependency Injection by Hand</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>dependency</b> is any object your class needs to do its job (a database, a mailer, a clock). <b>Dependency injection</b> (DI) means: the class does <b>not create</b> its dependencies. Someone else creates them and <b>hands them in</b>, usually through the constructor. The class only says <b>what</b> it needs (an interface), never <b>which</b> exact class.</p>
+      </div>
+
+      <p>DI sounds like a big word for a tiny idea. Compare a <b>torch with a battery glued inside</b> to a torch with a <b>battery slot</b>. The glued torch works until the battery dies, and then you throw it away. The torch with a slot takes any battery of the right shape: a normal one, a rechargeable one, or a test battery in the factory. The slot is the <b>interface</b>; putting the battery in is the <b>injection</b>.</p>
+
+      <h3>The problem: <code>new</code> inside the class</h3>
+
+<pre data-run data-title="hard-wired.ts"><code>class SmtpMailer {
+  send(to: string, text: string): void {
+    // imagine a real network call here
+    console.log(`(really sending an email to ${to})`);
+  }
+}
+
+class SignupService {
+  private readonly mailer = new SmtpMailer(); // 😬 hard-wired
+  private readonly users: string[] = [];      // 😬 hard-wired "database"
+
+  signUp(email: string): void {
+    if (this.users.includes(email)) throw new Error("Email already used");
+    this.users.push(email);
+    this.mailer.send(email, "Welcome!");
+  }
+}
+
+new SignupService().signUp("ravi@example.com");
+// How do you test signUp WITHOUT sending a real email? You can't.</code></pre>
+
+      <p><code>SignupService</code> chose its own mailer. Three bad things follow:</p>
+      <ol>
+        <li><b>Testing is hard.</b> Every test sends a real email (or you need tricks to replace the module).</li>
+        <li><b>Changing is hard.</b> Switching to another email provider means editing <code>SignupService</code>, a class about <b>sign-up</b>, not about email.</li>
+        <li><b>Hidden needs.</b> From outside, <code>new SignupService()</code> looks like it needs nothing. In truth it needs a network and an SMTP server.</li>
+      </ol>
+
+      <h3>The fix: ask for it in the constructor</h3>
+
+<pre data-run data-title="constructor-injection.ts"><code>// 1. Say WHAT you need, as an interface (a "slot")
+interface Mailer {
+  send(to: string, text: string): void;
+}
+interface UserStore {
+  exists(email: string): boolean;
+  add(email: string): void;
+}
+
+// 2. The service asks for its needs in the constructor
+class SignupService {
+  constructor(
+    private readonly users: UserStore,
+    private readonly mailer: Mailer,
+  ) {}
+
+  signUp(email: string): void {
+    if (this.users.exists(email)) throw new Error("Email already used");
+    this.users.add(email);
+    this.mailer.send(email, "Welcome!");
+  }
+}
+
+// 3. Real-ish implementations
+class ConsoleMailer implements Mailer {
+  send(to: string, text: string): void { console.log(`📧 ${to}: ${text}`); }
+}
+class MemoryUserStore implements UserStore {
+  private readonly emails = new Set&lt;string&gt;();
+  exists(email: string): boolean { return this.emails.has(email); }
+  add(email: string): void { this.emails.add(email); }
+}
+
+// 4. Someone ELSE builds and plugs in the parts
+const service = new SignupService(new MemoryUserStore(), new ConsoleMailer());
+service.signUp("ravi@example.com");
+
+// The needs are now visible, and TypeScript checks them:
+const broken = new SignupService(new MemoryUserStore()); // ❌ the mailer is missing</code></pre>
+
+      <p>Nothing magic happened: we moved the <code>new</code> calls <b>out</b> of the class and asked for interfaces instead. Notice the bonus from TypeScript: the constructor now <b>documents</b> every need, and forgetting one is a compile error (<code>TS2554: Expected 2 arguments, but got 1</code>).</p>
+
+      <h3>Three ways to inject</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Kind</th><th>How it looks</th><th>Use it</th></tr>
+        <tr><td><b>Constructor</b> injection</td><td><code>constructor(private readonly mailer: Mailer)</code></td><td><b>Default choice.</b> The object is complete from the first moment; the field can be <code>readonly</code>.</td></tr>
+        <tr><td><b>Method</b> (parameter) injection</td><td><code>report(clock: Clock)</code></td><td>When only <b>one</b> method needs it, or it changes per call (a request, a transaction).</td></tr>
+        <tr><td><b>Property</b> (setter) injection</td><td><code>service.logger = new FileLogger()</code></td><td>Rarely. Only for <b>optional</b> extras with a safe default. Otherwise the object can be used half-built.</td></tr>
+      </table></div>
+
+      <h3>The composition root: one place that wires everything</h3>
+      <div class="define">
+        <span class="term">Composition root</span>
+        <p>The <b>composition root</b> is <b>one place</b> (usually <code>main.ts</code> or <code>app.ts</code>) where the app creates all its objects and plugs them together. Everywhere else, classes only <b>receive</b> their parts. Only the composition root knows the concrete classes.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="main.ts creates config, database, repository, mailer and services, and passes each one into the next">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="720" height="62" rx="12"/></g>
+          <text class="d-title d-center" x="380" y="46">main.ts: the composition root</text>
+          <text class="d-muted d-center" x="380" y="68">the ONLY file that says "new" for services and knows every concrete class</text>
+          <g class="c-yellow"><rect class="d-tint" x="30" y="120" width="130" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="95" y="150">config</text>
+          <g class="c-blue"><rect class="d-tint" x="200" y="120" width="150" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="275" y="150">PgUserRepo</text>
+          <g class="c-blue"><rect class="d-tint" x="390" y="120" width="150" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="465" y="150">SmtpMailer</text>
+          <g class="c-blue"><rect class="d-tint" x="580" y="120" width="150" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="655" y="150">SystemClock</text>
+          <g class="c-green"><rect class="d-tint" x="230" y="225" width="300" height="55" rx="10"/></g>
+          <text class="d-mono d-center" x="380" y="250">SignupService</text>
+          <text class="d-muted d-center" x="380" y="270">(repo: UserRepo, mailer: Mailer, clock: Clock)</text>
+          <path class="d-line d-arrow" d="M95,172 L95,195 L275,195 L275,118"/>
+          <path class="d-line d-arrow" d="M95,172 L95,195 L465,195 L465,173"/>
+          <path class="d-line d-arrow" d="M275,172 L320,223"/>
+          <path class="d-line d-arrow" d="M465,172 L420,223"/>
+          <path class="d-line d-arrow" d="M655,172 L500,223"/>
+          <text class="d-muted" x="40" y="212">config feeds the adapters</text>
+        </svg>
+        <figcaption>The <b>dependency graph</b>. Arrows mean "is passed into". Build it from the leaves (no needs) up to the top (the service). Only <code>main.ts</code> sees the whole picture.</figcaption>
+      </figure>
+
+      <p>Here is a small app with a real composition root. Click the tabs: <code>ports.ts</code> has only interfaces, <code>signup.ts</code> has the business code, <code>adapters.ts</code> has concrete classes, and <code>main.ts</code> wires them. Notice that <code>signup.ts</code> imports <b>only</b> from <code>ports.ts</code>.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="signup app · runs main.ts">
+<pre data-file="main.ts"><code>// The composition root: the only file that knows every concrete class.
+import { SignupService } from "./signup.ts";
+import { ConsoleMailer, MemoryUserRepo, SystemClock } from "./adapters.ts";
+
+const config = { env: "dev", welcomeText: "Welcome to the shop!" };
+
+// build from the leaves up
+const users = new MemoryUserRepo();
+const mailer = new ConsoleMailer(config.env === "dev" ? "[DEV] " : "");
+const clock = new SystemClock();
+const signup = new SignupService(users, mailer, clock, config.welcomeText);
+
+// "run the app"
+signup.signUp("asha@example.com");
+signup.signUp("ravi@example.com");
+try {
+  signup.signUp("asha@example.com");
+} catch (e) {
+  console.log("❗", (e as Error).message);
+}
+console.log("users:", users.count());</code></pre>
+<pre data-file="ports.ts"><code>// "Ports": what the business code NEEDS, written as interfaces.
+export interface User {
+  email: string;
+  joinedAt: Date;
+}
+export interface UserRepo {
+  findByEmail(email: string): User | undefined;
+  save(user: User): void;
+}
+export interface Mailer {
+  send(to: string, text: string): void;
+}
+export interface Clock {
+  now(): Date;
+}</code></pre>
+<pre data-file="signup.ts"><code>// Business code. It imports ONLY interfaces. No database, no email library.
+import type { Clock, Mailer, UserRepo } from "./ports.ts";
+
+export class SignupService {
+  constructor(
+    private readonly users: UserRepo,
+    private readonly mailer: Mailer,
+    private readonly clock: Clock,
+    private readonly welcomeText: string,
+  ) {}
+
+  signUp(rawEmail: string): void {
+    const email = rawEmail.trim().toLowerCase();
+    if (!email.includes("@")) throw new Error(`Bad email: ${rawEmail}`);
+    if (this.users.findByEmail(email)) throw new Error(`${email} is already registered`);
+    this.users.save({ email, joinedAt: this.clock.now() });
+    this.mailer.send(email, this.welcomeText);
+  }
+}</code></pre>
+<pre data-file="adapters.ts"><code>// Concrete classes ("adapters"). In a real app: Postgres, SMTP, etc.
+import type { Clock, Mailer, User, UserRepo } from "./ports.ts";
+
+export class MemoryUserRepo implements UserRepo {
+  private readonly rows = new Map&lt;string, User&gt;();
+  findByEmail(email: string): User | undefined { return this.rows.get(email); }
+  save(user: User): void { this.rows.set(user.email, user); }
+  count(): number { return this.rows.size; }
+}
+
+export class ConsoleMailer implements Mailer {
+  constructor(private readonly prefix: string) {}
+  send(to: string, text: string): void { console.log(`${this.prefix}📧 ${to}: ${text}`); }
+}
+
+export class SystemClock implements Clock {
+  now(): Date { return new Date(); }
+}</code></pre>
+      </div>
+
+      <h3>Lifetimes, by hand</h3>
+      <p>"How long does one object live?" is called its <b>lifetime</b> (or <b>scope</b>). There are three common ones, and you can do all three without any library:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Lifetime</th><th>Meaning</th><th>Typical example</th><th>By hand</th></tr>
+        <tr><td><b>Singleton</b></td><td>One object for the whole app</td><td>DB connection pool, config, logger</td><td>Create it <b>once</b> in <code>main.ts</code> and pass the same object everywhere</td></tr>
+        <tr><td><b>Scoped</b></td><td>One object per request (or per job)</td><td>Unit of Work, "current user", request logger</td><td>A <b>function</b> that builds a fresh set for each request</td></tr>
+        <tr><td><b>Transient</b></td><td>A new object every time someone asks</td><td>Small stateless helpers</td><td>Call <code>new</code> at each place in the composition root</td></tr>
+      </table></div>
+
+<pre data-run data-title="lifetimes-by-hand.ts"><code>class Logger {                       // singleton: one for the app
+  private lines = 0;
+  log(msg: string): void { console.log(`${++this.lines}. ${msg}`); }
+}
+
+class RequestContext {               // scoped: one per request
+  constructor(readonly requestId: string, readonly userId: string) {}
+}
+
+class OrderController {
+  constructor(private readonly log: Logger, private readonly ctx: RequestContext) {}
+  list(): void { this.log.log(`[${this.ctx.requestId}] user ${this.ctx.userId} lists orders`); }
+}
+
+// ---- composition root ----
+const logger = new Logger(); // created ONCE
+
+// a "scope factory": builds a fresh object graph for each request
+function forRequest(requestId: string, userId: string): OrderController {
+  const ctx = new RequestContext(requestId, userId);
+  return new OrderController(logger, ctx);
+}
+
+forRequest("req-1", "asha").list();
+forRequest("req-2", "ravi").list(); // new context, SAME logger (see the counter)</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't pass the whole container around</span>A tempting shortcut is to give every class one big object with everything inside: <code>constructor(private app: AppServices)</code>, then <code>this.app.mailer.send(…)</code>. This is called a <b>service locator</b>. It hides the real needs again (the constructor says "I need everything"), and a test must build everything. Ask for the <b>few</b> things you actually use.</div>
+
+      <div class="callout tip"><span class="callout-title">Too many constructor parameters?</span>If a constructor needs 7 or 8 dependencies, DI didn't cause the problem; it <b>showed</b> it. The class probably does too many jobs (Single Responsibility, <a href="11-solid.html#srp">Chapter 11</a>). Split it. DI makes such classes painful on purpose, so you notice them.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DI = a class <b>receives</b> its dependencies instead of creating them. Usually through the constructor.</li>
+          <li>Ask for <b>interfaces</b>, not concrete classes. TypeScript then checks every wiring.</li>
+          <li>Wire everything in <b>one composition root</b>. Only that file knows the concrete classes.</li>
+          <li>Singleton / scoped / transient lifetimes are easy by hand: create once, create per request, create each time.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. IOC CONTAINERS
+           ====================================================== -->
+      <h2 id="ioc-containers"><span class="sec-num">03</span> IoC Containers: tsyringe, Inversify, NestJS</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Inversion of Control</b> (IoC) means: your class doesn't control how its helpers are made; someone outside does. DI by hand is already IoC. An <b>IoC container</b> (or <b>DI container</b>) is a library that does the wiring <b>for you</b>: you tell it "when someone needs a <code>Mailer</code>, give them a <code>SmtpMailer</code>", and it builds the whole object graph automatically.</p>
+      </div>
+
+      <p>A container is not magic. Inside, it is a <b>map</b> from a key ("token") to a recipe ("factory"). When you ask for something, it runs the recipe; the recipe asks the container for <b>its</b> needs, and so on, down the graph. Let's build one in 40 lines, fully typed, so you know exactly what the big libraries do.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="A container is a map from tokens to factories plus a cache for singletons. resolve(SIGNUP) calls the factory, which resolves REPO and MAILER">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="330" height="200" rx="12"/></g>
+          <text class="d-title" x="36" y="46">Container</text>
+          <text class="d-muted" x="36" y="70">registry: token → factory + lifetime</text>
+          <text class="d-mono" x="36" y="100">REPO    → () => new MemoryRepo()</text>
+          <text class="d-mono" x="36" y="124">MAILER  → () => new ConsoleMailer()</text>
+          <text class="d-mono" x="36" y="148">SIGNUP  → c => new Signup(</text>
+          <text class="d-mono" x="36" y="168">             c.resolve(REPO),</text>
+          <text class="d-mono" x="36" y="188">             c.resolve(MAILER))</text>
+          <text class="d-muted" x="36" y="210">cache: singletons made so far</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="30" width="300" height="46" rx="8"/></g>
+          <text class="d-mono d-center" x="580" y="58">resolve(SIGNUP)</text>
+          <g class="c-blue"><rect class="d-tint" x="430" y="110" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="500" y="137">resolve(REPO)</text>
+          <g class="c-blue"><rect class="d-tint" x="590" y="110" width="140" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="660" y="137">resolve(MAILER)</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="180" width="300" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="580" y="205">a ready Signup object ✓</text>
+          <path class="d-line d-arrow" d="M540,78 L500,108"/>
+          <path class="d-line d-arrow" d="M620,78 L660,108"/>
+          <path class="d-line d-arrow" d="M352,120 L428,60"/>
+        </svg>
+        <figcaption>Asking for the top object makes the container walk down the graph, building each need first. A <b>singleton</b> is built once and kept in the cache.</figcaption>
+      </figure>
+
+<pre data-run data-title="tiny-container.ts"><code>// A typed token. The &lt;T&gt; is only for the type checker: it remembers
+// what type this key gives back. At runtime a token is just a name.
+class Token&lt;T&gt; {
+  declare readonly _type: T; // type-only marker, no runtime field
+  constructor(readonly name: string) {}
+}
+
+type Lifetime = "singleton" | "transient";
+type Factory&lt;T&gt; = (c: Container) =&gt; T;
+
+class Container {
+  private readonly factories = new Map&lt;Token&lt;unknown&gt;, { make: Factory&lt;unknown&gt;; life: Lifetime }&gt;();
+  private readonly singletons = new Map&lt;Token&lt;unknown&gt;, unknown&gt;();
+  private readonly building = new Set&lt;Token&lt;unknown&gt;&gt;();
+
+  register&lt;T&gt;(token: Token&lt;T&gt;, make: Factory&lt;T&gt;, life: Lifetime = "singleton"): this {
+    this.factories.set(token, { make, life });
+    return this;
+  }
+
+  resolve&lt;T&gt;(token: Token&lt;T&gt;): T {
+    if (this.singletons.has(token)) return this.singletons.get(token) as T;
+    const entry = this.factories.get(token);
+    if (!entry) throw new Error(`Nothing registered for ${token.name}`);
+    if (this.building.has(token)) throw new Error(`Circular dependency at ${token.name}`);
+    this.building.add(token);
+    try {
+      const value = entry.make(this) as T;
+      if (entry.life === "singleton") this.singletons.set(token, value);
+      return value;
+    } finally {
+      this.building.delete(token);
+    }
+  }
+}
+
+// ---------- using it ----------
+interface Mailer { send(to: string, text: string): void }
+interface Clock { now(): Date }
+class ConsoleMailer implements Mailer {
+  send(to: string, text: string) { console.log(`📧 ${to}: ${text}`); }
+}
+class Greeter {
+  constructor(private readonly mailer: Mailer, private readonly clock: Clock) {}
+  greet(to: string) {
+    const hour = this.clock.now().getHours();
+    this.mailer.send(to, hour &lt; 12 ? "Good morning!" : "Hello!");
+  }
+}
+
+const MAILER = new Token&lt;Mailer&gt;("Mailer");
+const CLOCK = new Token&lt;Clock&gt;("Clock");
+const GREETER = new Token&lt;Greeter&gt;("Greeter");
+
+const c = new Container()
+  .register(MAILER, () =&gt; new ConsoleMailer())
+  .register(CLOCK, () =&gt; ({ now: () =&gt; new Date(2026, 0, 1, 9) }))
+  .register(GREETER, (c) =&gt; new Greeter(c.resolve(MAILER), c.resolve(CLOCK)), "transient");
+
+const greeter = c.resolve(GREETER); // type: Greeter (no cast needed!)
+greeter.greet("asha@example.com");
+console.log("same mailer?", c.resolve(MAILER) === c.resolve(MAILER));   // singleton
+console.log("same greeter?", c.resolve(GREETER) === c.resolve(GREETER)); // transient
+
+c.register(CLOCK, () =&gt; new ConsoleMailer()); // ❌ a Mailer is not a Clock
+const n: number = c.resolve(MAILER);          // ❌ the token says Mailer, not number</code></pre>
+
+      <p>Two TypeScript ideas make this container safe. First, <code>Token&lt;T&gt;</code> carries the type <b>T</b> with it, so <code>resolve(MAILER)</code> returns a <code>Mailer</code> without any cast (the <code>declare</code> field exists only for the type checker; look at ⇄ JS: it's gone). Second, <code>register</code> checks that the factory really returns a <code>T</code>, so you cannot register a mailer under the clock token.</p>
+
+      <h3>Real containers use decorators</h3>
+      <p>The popular libraries look different from our tiny container because they use <b>decorators</b> (<a href="10-advanced-classes.html#decorators">Chapter 10</a>) and read the constructor's parameter types <b>automatically</b>. The boxes below are <b>view only</b>: they need npm packages and special compiler settings, so they can't run in this page.</p>
+
+<pre data-title="tsyringe (view only)"><code>// npm i tsyringe reflect-metadata
+// tsconfig: "experimentalDecorators": true, "emitDecoratorMetadata": true
+import "reflect-metadata";
+import { container, inject, injectable } from "tsyringe";
+
+interface Mailer { send(to: string, text: string): void }
+
+@injectable()
+class ConsoleMailer implements Mailer {
+  send(to: string, text: string) { console.log(to, text); }
+}
+
+@injectable()
+class SignupService {
+  // an interface has no runtime value, so we name it with a string token
+  constructor(@inject("Mailer") private readonly mailer: Mailer) {}
+  signUp(email: string) { this.mailer.send(email, "Welcome!"); }
+}
+
+container.register&lt;Mailer&gt;("Mailer", { useClass: ConsoleMailer });
+const signup = container.resolve(SignupService); // builds the graph for you
+signup.signUp("asha@example.com");</code></pre>
+
+<pre data-title="InversifyJS (view only)"><code>// npm i inversify reflect-metadata
+import "reflect-metadata";
+import { Container, inject, injectable } from "inversify";
+
+const TYPES = { Mailer: Symbol.for("Mailer"), Signup: Symbol.for("Signup") };
+
+@injectable()
+class SignupService {
+  constructor(@inject(TYPES.Mailer) private readonly mailer: Mailer) {}
+}
+
+const container = new Container();
+container.bind&lt;Mailer&gt;(TYPES.Mailer).to(ConsoleMailer).inSingletonScope();
+container.bind&lt;SignupService&gt;(TYPES.Signup).to(SignupService);
+const signup = container.get&lt;SignupService&gt;(TYPES.Signup);</code></pre>
+
+<pre data-title="NestJS (view only)"><code>// NestJS is a whole framework with a DI container built in.
+import { Injectable, Module, Controller, Post, Body } from "@nestjs/common";
+
+@Injectable()                       // "the container may create this class"
+export class SignupService {
+  constructor(private readonly mailer: MailerService) {} // found by its class
+  signUp(email: string) { /* … */ }
+}
+
+@Controller("users")
+export class UsersController {
+  constructor(private readonly signup: SignupService) {}
+  @Post() create(@Body() body: { email: string }) { return this.signup.signUp(body.email); }
+}
+
+@Module({
+  controllers: [UsersController],
+  providers: [SignupService, MailerService], // the registry
+})
+export class UsersModule {}</code></pre>
+
+      <h3>How do they know the parameter types?</h3>
+      <p>Types are erased (<a href="01-getting-started.html#type-erasure">Chapter 1</a>), so how can NestJS know that <code>SignupService</code> needs a <code>MailerService</code>? With the old flag <code>emitDecoratorMetadata</code>, the compiler writes a small piece of extra data next to each decorated class: "the constructor parameters are <code>[MailerService]</code>". The <code>reflect-metadata</code> package lets the container read it at runtime. This has three consequences you must know:</p>
+      <ul>
+        <li>It only works for <b>classes</b>. An interface is erased completely, so it becomes <code>Object</code> in the metadata. That's why tsyringe and Inversify need <code>@inject("Mailer")</code> tokens for interfaces.</li>
+        <li>It needs the <b>old</b> decorators (<code>experimentalDecorators</code>), not the standard ones from Chapter 10. The standard decorators have no parameter decorators and no metadata like this.</li>
+        <li>Build tools that only strip types (esbuild, which <code>tsx</code> and many bundlers use; and Node's own type stripping) <b>don't write this metadata</b>. Those projects need a build step that does, such as <code>tsc</code> or SWC with the right setting.</li>
+      </ul>
+
+      <h3>By hand or container?</h3>
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Constructor DI by hand</td><td>Small and medium apps, libraries, CLIs, most Express / Fastify apps</td><td>Testable, no magic, plain TypeScript checks every wire, easy to read</td><td>Hundreds of services with complex lifetimes (per request, per tenant)</td><td>Express / Fastify apps, every library</td></tr>
+        <tr><td>DI container</td><td>Many services, scoped lifetimes (one per request), plugins that register their own services</td><td>Wiring happens automatically; adding a dependency doesn't touch main.ts</td><td>Small apps: it adds magic, decorator settings and runtime errors ("no provider for X") for no gain</td><td>NestJS, Angular, big enterprise backends</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">The price of a container</span>With DI by hand, a missing dependency is a <b>compile</b> error. With most containers, it becomes a <b>runtime</b> error when the app starts ("Nest can't resolve dependencies of SignupService"). You trade type safety for less typing. Start by hand; move to a container when <code>main.ts</code> really becomes too big to read.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A container = a <b>map from token to factory</b> + a cache for singletons. It walks the graph for you.</li>
+          <li>A typed token (<code>Token&lt;T&gt;</code>) gives you a type-safe <code>resolve()</code> with no casts.</li>
+          <li>tsyringe, Inversify and NestJS read constructor types through <code>emitDecoratorMetadata</code> + <code>reflect-metadata</code> (old decorators). Interfaces need explicit tokens.</li>
+          <li>Start with DI <b>by hand</b>. Use a container when the app is big, or when your framework (NestJS, Angular) already has one.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. LAYERED ARCHITECTURE
+           ====================================================== -->
+      <h2 id="layered"><span class="sec-num">04</span> Layered Architecture</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Architecture</b> is the big shape of an app: which kinds of code exist, where each kind lives, and who may talk to whom. <b>Layered architecture</b> stacks the code in floors, like a building. Each floor has one kind of job, and a floor may only call the floor <b>below</b> it.</p>
+      </div>
+
+      <p>Most backend APIs use three layers. Think of a bank branch: the <b>counter clerk</b> talks to customers and checks forms (Controller), the <b>manager</b> decides what is allowed (Service), and the <b>vault keeper</b> stores and fetches money (Repository). The clerk never walks into the vault; the vault keeper never decides who gets a loan.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Three layers: Controller handles HTTP, Service holds business rules, Repository talks to the database. Calls go down only">
+          <text class="d-muted" x="20" y="30">HTTP request: POST /orders {"productId":"p1","qty":2}</text>
+          <path class="d-line d-arrow" d="M200,40 L200,62"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="65" width="480" height="70" rx="10"/></g>
+          <text class="d-strong" x="36" y="92">Controller (presentation layer)</text>
+          <text class="d-muted" x="36" y="116">read the request · check its shape · call the service · build the response</text>
+          <path class="d-line d-arrow" d="M200,137 L200,160"/>
+          <g class="c-green"><rect class="d-tint" x="20" y="162" width="480" height="70" rx="10"/></g>
+          <text class="d-strong" x="36" y="189">Service (business / application layer)</text>
+          <text class="d-muted" x="36" y="213">the RULES: stock, limits, prices · coordinates repositories and mailers</text>
+          <path class="d-line d-arrow" d="M200,234 L200,257"/>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="259" width="480" height="62" rx="10"/></g>
+          <text class="d-strong" x="36" y="285">Repository (data access layer)</text>
+          <text class="d-muted" x="36" y="307">SQL / ORM calls · turns rows into objects and back</text>
+          <g class="c-purple"><rect class="d-tint" x="560" y="259" width="180" height="62" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="295">🗄 Database</text>
+          <path class="d-line d-arrow" d="M502,290 L558,290"/>
+          <text class="d-strong" x="540" y="90">✅ allowed</text>
+          <text class="d-muted" x="540" y="112">Controller → Service</text>
+          <text class="d-muted" x="540" y="132">Service → Repository</text>
+          <text class="d-strong" x="540" y="172">❌ not allowed</text>
+          <text class="d-muted" x="540" y="194">Repository → Service (upward)</text>
+          <text class="d-muted" x="540" y="214">Controller → Repository (skips)</text>
+          <text class="d-muted" x="540" y="234">Service reads req / res</text>
+        </svg>
+        <figcaption>Each layer only knows the layer right below it. HTTP details stay at the top, SQL stays at the bottom, and the rules sit safely in the middle.</figcaption>
+      </figure>
+
+      <h3>What goes where</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Layer</th><th>Its job</th><th>It must NOT</th></tr>
+        <tr><td><b>Controller</b></td><td>Turn an HTTP request into a method call, and the result (or error) into a status code + JSON</td><td>Contain business rules ("orders over ₹50,000 need approval") or SQL</td></tr>
+        <tr><td><b>Service</b></td><td>The business rules and the order of steps; one method per use case (<code>placeOrder</code>)</td><td>Know about <code>req</code>, <code>res</code>, status codes, or SQL</td></tr>
+        <tr><td><b>Repository</b></td><td>Load and save objects; hide the database</td><td>Decide anything about business ("is this order allowed?")</td></tr>
+      </table></div>
+
+      <p>Here is the layered shop. We don't have a real web server in the page, so <code>main.ts</code> sends <b>fake requests</b> to the controller. Look how each file has one kind of code.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="layered shop · runs main.ts">
+<pre data-file="main.ts"><code>import { OrderController } from "./controller.ts";
+import { OrderService } from "./service.ts";
+import { MemoryOrderRepo, MemoryProductRepo } from "./repository.ts";
+
+// composition root: wire bottom → top
+const products = new MemoryProductRepo([
+  { id: "p1", name: "Keyboard", price: 1500, stock: 3 },
+  { id: "p2", name: "Mouse", price: 600, stock: 0 },
+]);
+const orders = new MemoryOrderRepo();
+const controller = new OrderController(new OrderService(products, orders));
+
+// pretend these came from a web framework
+const requests: unknown[] = [
+  { productId: "p1", qty: 2 },
+  { productId: "p2", qty: 1 },
+  { productId: "p1", qty: "two" },
+  { productId: "p1", qty: 5 },
+];
+for (const body of requests) {
+  const res = controller.create(body);
+  console.log(res.status, JSON.stringify(res.body));
+}</code></pre>
+<pre data-file="controller.ts"><code>// PRESENTATION: HTTP in, HTTP out. No rules, no storage.
+import { OrderService, OutOfStockError } from "./service.ts";
+
+export interface HttpResponse { status: number; body: unknown }
+
+export class OrderController {
+  constructor(private readonly orders: OrderService) {}
+
+  create(body: unknown): HttpResponse {
+    // 1. check the SHAPE of the input (not the business rules)
+    if (typeof body !== "object" || body === null) return bad("body must be an object");
+    const { productId, qty } = body as Record&lt;string, unknown&gt;;
+    if (typeof productId !== "string") return bad("productId must be a string");
+    if (typeof qty !== "number" || !Number.isInteger(qty) || qty &lt; 1) return bad("qty must be a positive integer");
+
+    // 2. call the service, 3. translate the result / error
+    try {
+      const order = this.orders.placeOrder(productId, qty);
+      return { status: 201, body: { id: order.id, total: order.total } };
+    } catch (e) {
+      if (e instanceof OutOfStockError) return { status: 409, body: { error: e.message } };
+      throw e;
+    }
+  }
+}
+
+function bad(error: string): HttpResponse {
+  return { status: 400, body: { error } };
+}</code></pre>
+<pre data-file="service.ts"><code>// BUSINESS: the rules. Knows nothing about HTTP or SQL.
+import type { Order, OrderRepo, ProductRepo } from "./repository.ts";
+
+export class OutOfStockError extends Error {
+  constructor(name: string, left: number) {
+    super(`Only ${left} × ${name} left`);
+    this.name = "OutOfStockError";
+  }
+}
+
+export class OrderService {
+  constructor(private readonly products: ProductRepo, private readonly orders: OrderRepo) {}
+
+  placeOrder(productId: string, qty: number): Order {
+    const product = this.products.byId(productId);
+    if (!product) throw new Error(`No product ${productId}`);
+    if (product.stock &lt; qty) throw new OutOfStockError(product.name, product.stock);
+
+    this.products.save({ ...product, stock: product.stock - qty });
+    const order: Order = { id: `o${this.orders.count() + 1}`, productId, qty, total: product.price * qty };
+    this.orders.save(order);
+    return order;
+  }
+}</code></pre>
+<pre data-file="repository.ts"><code>// DATA ACCESS: store and load. No rules.
+export interface Product { id: string; name: string; price: number; stock: number }
+export interface Order { id: string; productId: string; qty: number; total: number }
+
+export interface ProductRepo {
+  byId(id: string): Product | undefined;
+  save(p: Product): void;
+}
+export interface OrderRepo {
+  save(o: Order): void;
+  count(): number;
+}
+
+export class MemoryProductRepo implements ProductRepo {
+  private readonly rows: Map&lt;string, Product&gt;;
+  constructor(seed: Product[]) { this.rows = new Map(seed.map((p) =&gt; [p.id, p])); }
+  byId(id: string) { return this.rows.get(id); }
+  save(p: Product) { this.rows.set(p.id, p); }
+}
+
+export class MemoryOrderRepo implements OrderRepo {
+  private readonly rows: Order[] = [];
+  save(o: Order) { this.rows.push(o); }
+  count() { return this.rows.length; }
+}</code></pre>
+      </div>
+
+      <p>Notice two different kinds of checks. The <b>controller</b> checks the <b>shape</b> ("is qty a number?") because that's about the HTTP input. The <b>service</b> checks the <b>business rule</b> ("is there enough stock?") because that rule is true no matter where the order comes from: the website, a mobile app, or an admin script. If the stock rule lived in the controller, the admin script would skip it.</p>
+
+      <h3>Errors cross layers as types</h3>
+      <p>The service throws <code>OutOfStockError</code>, a domain error. It knows nothing about the number <code>409</code>. The controller <b>translates</b> it into HTTP. This keeps the service reusable from a CLI or a queue worker. (In <a href="15-real-world.html#error-handling">Chapter 15</a> you'll see the other option: returning a <code>Result</code> type instead of throwing.)</p>
+
+      <div class="callout warn"><span class="callout-title">The "fat controller" smell</span>The most common mistake in layered apps: the controller grows until it validates, calculates prices, writes SQL and sends emails. Then nothing can be tested without HTTP, and the same rule gets copied into a second controller. Rule of thumb: a controller method should be <b>short</b>: parse, call one service method, map the result.</div>
+
+      <div class="callout note"><span class="callout-title">Layers in folders</span>Small apps often use one folder per layer: <code>controllers/</code>, <code>services/</code>, <code>repositories/</code>. Bigger apps usually prefer one folder per <b>feature</b> (<code>orders/</code>, <code>users/</code>), with the three layers inside each. Both are layered; the second keeps related code together.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Controller → Service → Repository. Calls go <b>down</b> only, never skip a layer.</li>
+          <li>Controllers check input <b>shape</b> and map results to HTTP. Services hold the <b>rules</b>. Repositories <b>store</b>.</li>
+          <li>Domain errors are thrown in the service and translated to status codes in the controller.</li>
+          <li>Layered architecture fits most backend APIs; a one-file script doesn't need it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. REPOSITORY AND UNIT OF WORK
+           ====================================================== -->
+      <h2 id="repository-uow"><span class="sec-num">05</span> Repository and Unit of Work</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>repository</b> is an object that acts like a <b>collection of your domain objects</b> ("all the orders") and hides where they are really stored. Business code says <code>orders.findById(id)</code> and <code>orders.save(order)</code>; it never sees SQL. A <b>Unit of Work</b> groups several changes so they are saved <b>together or not at all</b>, like one database transaction.</p>
+      </div>
+
+      <h3>Design a repository interface</h3>
+      <p>Write the interface in the words of the <b>business</b>, not the database. <code>findOpenFor(customerId)</code> is a good repository method; <code>query(sql: string)</code> is not, because then SQL leaks into the services again.</p>
+
+<pre data-run data-title="repository.ts"><code>type OrderStatus = "open" | "paid" | "cancelled";
+interface Order {
+  id: string;
+  customerId: string;
+  total: number;
+  status: OrderStatus;
+}
+
+// A small generic base for the methods every repository has…
+interface Repository&lt;T extends { id: Id }, Id = string&gt; {
+  findById(id: Id): Promise&lt;T | undefined&gt;;
+  save(entity: T): Promise&lt;void&gt;;
+  delete(id: Id): Promise&lt;void&gt;;
+}
+
+// …and the business-specific questions on top.
+interface OrderRepository extends Repository&lt;Order&gt; {
+  findOpenFor(customerId: string): Promise&lt;Order[]&gt;;
+}
+
+// An in-memory version: perfect for tests and for prototypes.
+class InMemoryOrderRepository implements OrderRepository {
+  private readonly rows = new Map&lt;string, Order&gt;();
+  async findById(id: string) {
+    const row = this.rows.get(id);
+    return row &amp;&amp; { ...row };        // give out a COPY, like a real DB would
+  }
+  async save(order: Order) { this.rows.set(order.id, { ...order }); }
+  async delete(id: string) { this.rows.delete(id); }
+  async findOpenFor(customerId: string) {
+    return [...this.rows.values()].filter((o) =&gt; o.customerId === customerId &amp;&amp; o.status === "open");
+  }
+}
+
+const repo: OrderRepository = new InMemoryOrderRepository();
+await repo.save({ id: "o1", customerId: "c1", total: 900, status: "open" });
+await repo.save({ id: "o2", customerId: "c1", total: 300, status: "paid" });
+await repo.save({ id: "o3", customerId: "c2", total: 150, status: "open" });
+console.log(await repo.findOpenFor("c1"));
+
+const o1 = await repo.findById("o1");
+if (o1) o1.total = 0;                          // change the copy…
+console.log((await repo.findById("o1"))?.total); // …the stored one is safe: 900
+
+await repo.save({ id: "o4", customerId: "c1", total: 10, status: "shipped" }); // ❌ not an OrderStatus</code></pre>
+
+      <p>Why return a <b>copy</b> in the memory version? A real database always gives you a fresh object. If the fake returned the stored object itself, a test could "save" by accident just by changing a field, and pass while the real app fails. A good fake behaves like the real thing.</p>
+
+      <p>The real version wraps your ORM. It is view only here, because it needs a database:</p>
+
+<pre data-title="prisma-order-repository.ts (view only)"><code>import type { PrismaClient } from "@prisma/client";
+
+export class PrismaOrderRepository implements OrderRepository {
+  constructor(private readonly db: PrismaClient) {}
+
+  async findById(id: string) {
+    const row = await this.db.order.findUnique({ where: { id } });
+    return row ? toOrder(row) : undefined;          // row → domain object
+  }
+  async save(order: Order) {
+    await this.db.order.upsert({ where: { id: order.id }, create: order, update: order });
+  }
+  async delete(id: string) { await this.db.order.delete({ where: { id } }); }
+  async findOpenFor(customerId: string) {
+    const rows = await this.db.order.findMany({ where: { customerId, status: "open" } });
+    return rows.map(toOrder);
+  }
+}</code></pre>
+
+      <h3>Unit of Work: all or nothing</h3>
+      <p>Moving money from one wallet to another is <b>two</b> saves. If the app crashes after the first save, money disappears. A <b>Unit of Work</b> (UoW) collects the changes and <b>commits</b> them at the end in one transaction. If anything fails before that, nothing is written (a <b>rollback</b>).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Unit of work: begin, register changes, then commit all together, or roll back on error">
+          <g class="c-blue"><rect class="d-tint" x="20" y="80" width="120" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="80" y="113">begin</text>
+          <path class="d-line d-arrow" d="M142,108 L188,108"/>
+          <g class="c-purple"><rect class="d-tint" x="190" y="40" width="270" height="140" rx="12"/></g>
+          <text class="d-strong" x="206" y="64">Unit of Work (in memory)</text>
+          <text class="d-mono" x="206" y="94">changed: wallet A  −500</text>
+          <text class="d-mono" x="206" y="118">changed: wallet B  +500</text>
+          <text class="d-mono" x="206" y="142">new:     transfer #17</text>
+          <text class="d-muted" x="206" y="168">nothing written to the DB yet</text>
+          <path class="d-line d-arrow" d="M462,85 L548,60"/>
+          <path class="d-line d-arrow" d="M462,140 L548,165"/>
+          <g class="c-green"><rect class="d-tint" x="550" y="30" width="190" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="645" y="56">✅ commit</text>
+          <text class="d-muted d-center" x="645" y="77">all 3 saved together</text>
+          <g class="c-red"><rect class="d-tint" x="550" y="135" width="190" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="645" y="161">↩ rollback (error)</text>
+          <text class="d-muted d-center" x="645" y="182">none saved</text>
+        </svg>
+        <figcaption>The Unit of Work remembers every change made during one business action, then writes them all at once, or none.</figcaption>
+      </figure>
+
+<pre data-run data-title="unit-of-work.ts"><code>interface Wallet { id: string; balance: number }
+
+// The "database": a Map. Real life: Postgres with a transaction.
+const db = new Map&lt;string, Wallet&gt;([
+  ["A", { id: "A", balance: 1000 }],
+  ["B", { id: "B", balance: 200 }],
+]);
+
+class UnitOfWork {
+  private readonly changed = new Map&lt;string, Wallet&gt;();
+
+  // read: a changed copy wins over the stored one
+  getWallet(id: string): Wallet {
+    const row = this.changed.get(id) ?? db.get(id);
+    if (!row) throw new Error(`No wallet ${id}`);
+    return { ...row };
+  }
+  // write: only remember it for now
+  saveWallet(w: Wallet): void { this.changed.set(w.id, { ...w }); }
+
+  commit(): void {
+    for (const w of this.changed.values()) db.set(w.id, w); // "one transaction"
+    this.changed.clear();
+  }
+}
+
+// Run work inside a UoW: commit on success, drop everything on error.
+async function inTransaction&lt;T&gt;(work: (uow: UnitOfWork) =&gt; Promise&lt;T&gt;): Promise&lt;T&gt; {
+  const uow = new UnitOfWork();
+  const result = await work(uow); // if this throws, commit() never runs
+  uow.commit();
+  return result;
+}
+
+async function transfer(from: string, to: string, amount: number): Promise&lt;void&gt; {
+  await inTransaction(async (uow) =&gt; {
+    const a = uow.getWallet(from);
+    a.balance -= amount;
+    uow.saveWallet(a);                            // change 1
+
+    if (a.balance &lt; 0) throw new Error(`Not enough money in ${from}`); // fail between changes
+
+    const b = uow.getWallet(to);
+    b.balance += amount;
+    uow.saveWallet(b);                            // change 2
+  });
+}
+
+const show = () =&gt; console.log([...db.values()].map((w) =&gt; `${w.id}: ${w.balance}`).join(", "));
+show();
+await transfer("A", "B", 300);
+show();
+try {
+  await transfer("B", "A", 9999);
+} catch (e) {
+  console.log("❗", (e as Error).message);
+}
+show(); // unchanged: the half-done transfer was never written</code></pre>
+
+      <p>In a real app, <code>inTransaction</code> opens a database transaction (for example Prisma's <code>db.$transaction(async (tx) =&gt; …)</code>) and builds the repositories <b>for that transaction</b>, so every save inside uses the same connection. That is a perfect use of a <b>scoped</b> lifetime from section 2: one Unit of Work per request.</p>
+
+      <h3>When, why, where</h3>
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Repository</td><td>Business logic must not know about the database; you want fast tests with an in-memory fake</td><td>Swap the DB, test without one, keep SQL in one place</td><td>Tiny CRUD apps where the ORM is enough; don't wrap the ORM 1:1 just to have a repository</td><td><code>UserRepository</code> wrapping Prisma, TypeORM repositories, Spring Data</td></tr>
+        <tr><td>Unit of Work</td><td>One action changes several objects that must stay consistent</td><td>All-or-nothing saves; one place that owns the transaction</td><td>Each action changes one row; the DB already makes single writes atomic</td><td><code>$transaction</code> in Prisma, TypeORM <code>EntityManager</code>, EF Core <code>DbContext</code></td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A repository is a "collection of domain objects" with <b>business-named</b> methods. It hides the database.</li>
+          <li>An in-memory repository is your best testing tool; make it behave like the real one (return copies).</li>
+          <li>A Unit of Work collects changes and commits them together, or rolls them all back.</li>
+          <li>Don't add a repository to a tiny CRUD app just because a book says so.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. DOMAIN MODELLING
+           ====================================================== -->
+      <h2 id="domain-modelling"><span class="sec-num">06</span> Domain Modelling (DDD-lite)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>domain</b> is the real-world business your app is about: a shop, a bank, a hospital. <b>Domain modelling</b> means writing classes that speak the business's language and <b>protect its rules</b>. <b>DDD</b> (Domain-Driven Design) is a big book and method about this. Here we take the five most useful building blocks ("DDD-lite").</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Block</th><th>What it is</th><th>Shop example</th><th>Equal when…</th></tr>
+        <tr><td><b>Entity</b></td><td>An object with an <b>identity</b> that lives over time and changes</td><td><code>Order</code>, <code>Customer</code></td><td>Same <b>id</b> (even if other fields differ)</td></tr>
+        <tr><td><b>Value Object</b></td><td>A small <b>immutable</b> value with rules, no identity</td><td><code>Money</code>, <code>Email</code>, <code>Address</code></td><td>All <b>values</b> are the same</td></tr>
+        <tr><td><b>Aggregate</b></td><td>A group of objects changed <b>as one unit</b> through one <b>root</b></td><td><code>Order</code> + its <code>OrderLine</code>s</td><td>(it's an entity: by root id)</td></tr>
+        <tr><td><b>Domain Service</b></td><td>A business operation that doesn't belong to one entity</td><td><code>PricingService</code>, money transfer</td><td>(stateless)</td></tr>
+        <tr><td><b>Domain Event</b></td><td>A fact that happened, in past tense</td><td><code>OrderPlaced</code>, <code>PaymentFailed</code></td><td>(a record)</td></tr>
+      </table></div>
+
+      <p>The first step is not code at all: it is <b>words</b>. DDD calls it the <b>ubiquitous language</b>: the team and the business people use the <b>same</b> words, and the code uses them too. If the shop staff say "a customer <i>places</i> an order" and "<i>cancels</i> it", the code should have <code>order.place()</code> and <code>order.cancel()</code>, not <code>order.setStatus(2)</code>.</p>
+
+      <h3>Value Objects: Money and Email</h3>
+      <p>Using a plain <code>number</code> for money invites bugs: adding rupees to dollars, or negative prices. A <b>value object</b> checks its rules once, when it is created, and then can never change. You met this in <a href="10-advanced-classes.html#value-objects">Chapter 10</a>; here it becomes part of a real model.</p>
+
+<pre data-run data-title="value-objects.ts"><code>type Currency = "INR" | "USD";
+
+class Money {
+  // private constructor: the only way in is through the checks in of()
+  private constructor(readonly amount: number, readonly currency: Currency) {}
+
+  static of(amount: number, currency: Currency): Money {
+    if (!Number.isInteger(amount)) throw new Error("Use whole paise/cents");
+    if (amount &lt; 0) throw new Error("Money can't be negative");
+    return new Money(amount, currency);
+  }
+
+  add(other: Money): Money {
+    if (other.currency !== this.currency) throw new Error(`Can't add ${other.currency} to ${this.currency}`);
+    return new Money(this.amount + other.amount, this.currency); // a NEW object
+  }
+  times(n: number): Money { return Money.of(this.amount * n, this.currency); }
+  equals(other: Money): boolean { return this.amount === other.amount &amp;&amp; this.currency === other.currency; }
+  toString(): string { return `${(this.amount / 100).toFixed(2)} ${this.currency}`; }
+}
+
+class Email {
+  private constructor(readonly value: string) {}
+  static parse(raw: string): Email {
+    const v = raw.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw new Error(`Not an email: ${raw}`);
+    return new Email(v);
+  }
+  equals(other: Email): boolean { return this.value === other.value; }
+}
+
+const price = Money.of(49900, "INR"); // ₹499.00 stored as paise
+console.log(price.times(2).add(Money.of(4000, "INR")).toString());
+console.log(Money.of(100, "INR").equals(Money.of(100, "INR"))); // true: equal by VALUE
+console.log(Email.parse("  Asha@Example.com ").value);
+
+try { price.add(Money.of(500, "USD")); } catch (e) { console.log("❗", (e as Error).message); }
+
+price.amount = 0;                         // ❌ readonly: value objects never change
+const free = new Money(-5, "INR");        // ❌ private constructor: must use Money.of</code></pre>
+
+      <h3>Entities and Aggregates: the Order</h3>
+      <p>An <b>aggregate</b> is a little family of objects with one <b>root</b> in charge. Outside code may only hold and call the root. Because every change passes through the root, the root can protect rules that involve the whole family, like "an order has at most 10 lines" or "a placed order can't change".</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The Order aggregate: Order is the root; OrderLines and Money values are inside the boundary; outside code only talks to the root">
+          <path class="d-line d-dash" d="M230,20 L740,20 L740,250 L230,250 Z"/>
+          <text class="d-muted" x="246" y="42">aggregate boundary: change only through the root</text>
+          <g class="c-green"><rect class="d-tint" x="270" y="60" width="200" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="370" y="88">Order (root)</text>
+          <text class="d-mono d-center" x="370" y="110">id · status · lines</text>
+          <text class="d-muted d-center" x="370" y="130">addLine() · place()</text>
+          <g class="c-blue"><rect class="d-tint" x="520" y="60" width="190" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="615" y="85">OrderLine</text>
+          <text class="d-muted d-center" x="615" y="104">productId · qty · price</text>
+          <g class="c-blue"><rect class="d-tint" x="520" y="140" width="190" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="615" y="165">OrderLine</text>
+          <text class="d-muted d-center" x="615" y="184">…</text>
+          <g class="c-yellow"><rect class="d-tint" x="290" y="180" width="160" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="370" y="211">Money (value)</text>
+          <path class="d-line" d="M472,90 L518,88" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M472,120 L518,165" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M370,142 L370,178"/>
+          <g class="c-purple"><rect class="d-tint" x="20" y="70" width="160" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="100" y="98">OrderService</text>
+          <text class="d-muted d-center" x="100" y="118">outside code</text>
+          <path class="d-line d-arrow" d="M182,100 L268,100"/>
+          <text class="d-muted d-center" x="225" y="92">✅</text>
+          <path class="d-line d-dash d-arrow" d="M100,132 C120,240 420,268 518,190"/>
+          <text class="d-muted" x="40" y="205">❌ never edit a line directly</text>
+        </svg>
+        <figcaption>Outside code talks to the <b>root</b> only. The root keeps the whole group valid. Repositories also work per aggregate: an <code>OrderRepository</code>, never an <code>OrderLineRepository</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="order-aggregate.ts"><code>class Money {
+  private constructor(readonly amount: number) {}
+  static of(amount: number): Money { return new Money(amount); }
+  add(o: Money): Money { return new Money(this.amount + o.amount); }
+  times(n: number): Money { return new Money(this.amount * n); }
+  toString(): string { return `₹${this.amount}`; }
+}
+
+// Domain events: facts in past tense, as a discriminated union
+type OrderEvent =
+  | { type: "OrderPlaced"; orderId: string; total: number }
+  | { type: "OrderCancelled"; orderId: string; reason: string };
+
+interface OrderLine { readonly productId: string; readonly qty: number; readonly unitPrice: Money }
+type Status = "draft" | "placed" | "cancelled";
+
+class Order {
+  private _lines: OrderLine[] = [];
+  private _status: Status = "draft";
+  private readonly _events: OrderEvent[] = [];
+
+  constructor(readonly id: string, readonly customerId: string) {}
+
+  // read-only views for the outside
+  get lines(): readonly OrderLine[] { return this._lines; }
+  get status(): Status { return this._status; }
+  get total(): Money {
+    return this._lines.reduce((sum, l) =&gt; sum.add(l.unitPrice.times(l.qty)), Money.of(0));
+  }
+
+  // behaviour WITH the rules inside ("rich" model)
+  addLine(productId: string, qty: number, unitPrice: Money): void {
+    if (this._status !== "draft") throw new Error("Only a draft order can change");
+    if (qty &lt; 1) throw new Error("qty must be at least 1");
+    const same = this._lines.find((l) =&gt; l.productId === productId);
+    if (!same &amp;&amp; this._lines.length &gt;= 10) throw new Error("Max 10 lines per order");
+    this._lines = same
+      ? this._lines.map((l) =&gt; (l === same ? { ...l, qty: l.qty + qty } : l))
+      : [...this._lines, { productId, qty, unitPrice }];
+  }
+
+  place(): void {
+    if (this._lines.length === 0) throw new Error("Can't place an empty order");
+    if (this._status !== "draft") throw new Error(`Order is already ${this._status}`);
+    this._status = "placed";
+    this._events.push({ type: "OrderPlaced", orderId: this.id, total: this.total.amount });
+  }
+
+  cancel(reason: string): void {
+    if (this._status === "cancelled") return;
+    this._status = "cancelled";
+    this._events.push({ type: "OrderCancelled", orderId: this.id, reason });
+  }
+
+  // the service takes the events after saving and publishes them
+  pullEvents(): OrderEvent[] { return this._events.splice(0); }
+}
+
+const order = new Order("o-1", "c-7");
+order.addLine("keyboard", 1, Money.of(1500));
+order.addLine("mouse", 2, Money.of(600));
+order.addLine("mouse", 1, Money.of(600)); // merges into the mouse line
+console.log(order.lines.map((l) =&gt; `${l.qty}× ${l.productId}`).join(", "), "=", order.total.toString());
+order.place();
+console.log(order.status, order.pullEvents());
+try { order.addLine("cable", 1, Money.of(100)); } catch (e) { console.log("❗", (e as Error).message); }
+
+// Two ways around the rules. TypeScript stops both. (If you run them anyway,
+// the second one also crashes: a getter-only property can't be set.)
+order.lines.push({ productId: "free-tv", qty: 1, unitPrice: Money.of(0) }); // ❌ readonly array
+order.status = "draft";                                                      // ❌ no setter: read-only</code></pre>
+
+      <p>Every rule lives <b>inside</b> <code>Order</code>, and TypeScript makes sure nobody goes around it: <code>lines</code> is a <code>readonly OrderLine[]</code> (no <code>push</code>), <code>status</code> has only a getter, and the arrays are private. The only doors in are <code>addLine</code>, <code>place</code> and <code>cancel</code>, and each door checks the rules.</p>
+
+      <h3>Domain services and domain events</h3>
+      <p>Some rules don't belong to a single entity. "Moving money between two accounts" touches <b>two</b> accounts; putting it in <code>Account</code> would be odd. That's a <b>domain service</b>: a stateless class (or just a function) in the domain that coordinates entities. Don't confuse it with the <b>application service</b> from the layered section (<code>OrderService.placeOrder</code>), which loads, calls and saves.</p>
+      <p><b>Domain events</b> let one part of the app react to another without knowing it. The order says "<code>OrderPlaced</code>" and doesn't care who listens; the email code, the stock code and the analytics code each subscribe. That's the Observer pattern from <a href="12-design-patterns.html#observer">Chapter 12</a> at app scale. Collect the events in the aggregate (like <code>pullEvents()</code> above) and publish them <b>after</b> the save succeeds, so you never email a customer about an order that wasn't stored.</p>
+
+<pre data-run data-title="domain-events.ts"><code>type DomainEvent =
+  | { type: "OrderPlaced"; orderId: string; email: string; total: number }
+  | { type: "StockLow"; productId: string; left: number };
+
+// Pick the event shape for one "type" string
+type EventOf&lt;K extends DomainEvent["type"]&gt; = Extract&lt;DomainEvent, { type: K }&gt;;
+type Handler&lt;K extends DomainEvent["type"]&gt; = (e: EventOf&lt;K&gt;) =&gt; void;
+
+class EventBus {
+  private readonly handlers = new Map&lt;string, ((e: DomainEvent) =&gt; void)[]&gt;();
+
+  on&lt;K extends DomainEvent["type"]&gt;(type: K, handler: Handler&lt;K&gt;): void {
+    const list = this.handlers.get(type) ?? [];
+    list.push(handler as (e: DomainEvent) =&gt; void); // safe: we only call it with type K
+    this.handlers.set(type, list);
+  }
+  publish(events: DomainEvent[]): void {
+    for (const e of events) for (const h of this.handlers.get(e.type) ?? []) h(e);
+  }
+}
+
+const bus = new EventBus();
+bus.on("OrderPlaced", (e) =&gt; console.log(`📧 to ${e.email}: thanks for your ₹${e.total} order`));
+bus.on("OrderPlaced", (e) =&gt; console.log(`📊 analytics: order ${e.orderId}`));
+bus.on("StockLow", (e) =&gt; console.log(`📦 reorder ${e.productId}, only ${e.left} left`));
+
+bus.publish([
+  { type: "OrderPlaced", orderId: "o-1", email: "asha@example.com", total: 3300 },
+  { type: "StockLow", productId: "mouse", left: 2 },
+]);
+
+bus.on("StockLow", (e) =&gt; console.log(e.email)); // ❌ a StockLow event has no email</code></pre>
+
+      <p>The generic <code>on&lt;K&gt;</code> (<a href="06-generics.html">Chapter 6</a>) and <code>Extract</code> (<a href="14-type-level.html">Chapter 14</a>) make each handler receive <b>exactly</b> the right event shape, so <code>e.email</code> autocompletes for <code>OrderPlaced</code> and is an error for <code>StockLow</code>.</p>
+
+      <h3>Rich vs anemic models</h3>
+      <div class="grid two">
+        <div class="card"><h4>🩸 Anemic model</h4><p>Entities are bags of public fields; <b>services</b> hold every rule: <code>order.status = "placed"</code> is set from anywhere. Easy to start, but the rules get copied, and one forgotten check corrupts data. Fine for <b>simple CRUD</b>.</p></div>
+        <div class="card"><h4>💪 Rich model</h4><p>Entities have <b>behaviour</b> (<code>order.place()</code>) and keep their own rules; fields are private or readonly. The rules can't be skipped. Worth it when rules are <b>complex</b>: banking, booking, inventory.</p></div>
+      </div>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Rich domain model</td><td>Business rules are complex (banking, booking, inventory)</td><td>Rules live inside entities and can't be skipped</td><td>Simple CRUD: an anemic model is fine there</td><td>DDD codebases, payment and booking systems</td></tr>
+        <tr><td>Value object</td><td>A value has rules or units (money, email, date range, quantity)</td><td>Checked once, can't change, can't be mixed up</td><td>A plain string or number with no rules at all</td><td><code>Money</code>, <code>Temporal</code> dates, <code>URL</code></td></tr>
+        <tr><td>Domain events</td><td>Several parts react to one fact (email, stock, analytics)</td><td>The aggregate doesn't need to know its listeners</td><td>Only one reaction that always happens; a direct call is clearer</td><td>Event-driven backends, outbox tables, message queues</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Entity</b> = identity over time. <b>Value object</b> = immutable value, equal by value, checked on creation.</li>
+          <li>An <b>aggregate</b> is changed only through its <b>root</b>; <code>private</code>, <code>readonly</code> and <code>readonly T[]</code> make the compiler enforce that.</li>
+          <li>A <b>domain service</b> holds a rule that spans several entities. <b>Domain events</b> announce facts, published after saving.</li>
+          <li>Use a rich model when rules are complex; an anemic one is fine for simple CRUD.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. HEXAGONAL ARCHITECTURE
+           ====================================================== -->
+      <h2 id="hexagonal"><span class="sec-num">07</span> Clean / Hexagonal Architecture</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Hexagonal architecture</b> (also called <b>ports and adapters</b>) puts your business rules in the <b>center</b> and everything technical (web framework, database, email, CLI) <b>around</b> it. The center talks to the outside only through <b>ports</b> (interfaces it owns). <b>Adapters</b> plug real technology into those ports. The one rule: <b>the center imports nothing from the outside</b>.</p>
+      </div>
+
+      <p>Think of a laptop. The laptop (your domain) has <b>ports</b>: USB, HDMI, a charging port. It doesn't know or care which mouse, screen or charger you plug in. Each device comes with the right <b>plug</b> (adapter). You can change the screen without opening the laptop. The "hexagon" shape means nothing special; it's just a shape with many sides for many ports.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 380" role="img" aria-label="Hexagon with the domain at the center, driving adapters (REST, CLI, tests) on the left calling the input port, driven adapters (Postgres, memory, clock) on the right implementing output ports">
+          <polygon class="d-line" points="260,40 500,40 600,190 500,340 260,340 160,190"/>
+          <g class="c-green"><polygon class="d-tint" points="300,110 460,110 520,190 460,270 300,270 240,190"/></g>
+          <text class="d-title d-center" x="380" y="175">Domain</text>
+          <text class="d-muted d-center" x="380" y="197">Todo · rules</text>
+          <text class="d-muted d-center" x="380" y="217">TodoService</text>
+          <text class="d-muted d-center" x="380" y="80">application core: ZERO framework imports</text>
+          <g class="c-blue"><rect class="d-tint" x="170" y="150" width="70" height="80" rx="6"/></g>
+          <text class="d-small d-center" x="205" y="185">input</text>
+          <text class="d-small d-center" x="205" y="202">port</text>
+          <g class="c-orange"><rect class="d-tint" x="520" y="110" width="74" height="60" rx="6"/></g>
+          <text class="d-small d-center" x="557" y="136">output</text>
+          <text class="d-small d-center" x="557" y="152">TodoRepo</text>
+          <g class="c-orange"><rect class="d-tint" x="520" y="210" width="74" height="60" rx="6"/></g>
+          <text class="d-small d-center" x="557" y="236">output</text>
+          <text class="d-small d-center" x="557" y="252">Clock</text>
+          <text class="d-strong" x="20" y="60">Driving adapters</text>
+          <text class="d-muted" x="20" y="78">(they CALL the app)</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="110" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="75" y="135">REST API</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="170" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="75" y="195">CLI</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="230" width="110" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="75" y="255">Tests</text>
+          <path class="d-line d-arrow" d="M132,130 L168,170"/>
+          <path class="d-line d-arrow" d="M132,190 L168,190"/>
+          <path class="d-line d-arrow" d="M132,250 L168,210"/>
+          <text class="d-strong" x="615" y="60">Driven adapters</text>
+          <text class="d-muted" x="615" y="78">(the app CALLS them)</text>
+          <g class="c-yellow"><rect class="d-tint" x="630" y="100" width="120" height="36" rx="8"/></g>
+          <text class="d-text d-center" x="690" y="123">Postgres repo</text>
+          <g class="c-yellow"><rect class="d-tint" x="630" y="146" width="120" height="36" rx="8"/></g>
+          <text class="d-text d-center" x="690" y="169">Memory repo</text>
+          <g class="c-yellow"><rect class="d-tint" x="630" y="220" width="120" height="36" rx="8"/></g>
+          <text class="d-text d-center" x="690" y="243">System clock</text>
+          <path class="d-line d-arrow" d="M628,118 L596,135"/>
+          <path class="d-line d-arrow" d="M628,164 L596,150"/>
+          <path class="d-line d-arrow" d="M628,238 L596,238"/>
+          <text class="d-muted d-center" x="380" y="368">Every arrow points INWARD: adapters depend on the core, never the other way.</text>
+        </svg>
+        <figcaption>Left side: things that <b>drive</b> the app (HTTP, CLI, tests) call the input port. Right side: the app <b>drives</b> things (database, clock) through output ports that adapters implement. Arrows show "depends on" and all point inward.</figcaption>
+      </figure>
+
+      <h3>How it differs from layers</h3>
+      <p>In layered architecture, the service depends on the repository <b>below</b> it, which depends on the database. The business rules sit <b>on top of</b> the database. In hexagonal architecture this is turned around: the core <b>defines</b> the <code>TodoRepository</code> interface it wants, and the Postgres adapter <b>implements</b> it. The database code depends on the business, not the business on the database. That's the <b>D</b> of SOLID (dependency inversion) applied to the whole app.</p>
+
+      <p><b>Clean Architecture</b> (by Robert C. Martin) is the same idea drawn as circles: <i>Entities</i> in the middle, then <i>Use Cases</i>, then <i>Interface Adapters</i>, then <i>Frameworks &amp; Drivers</i> outside. Its "dependency rule" says source code may only point <b>inward</b>. <b>Onion</b> architecture is another name for nearly the same thing. Don't worry about the names; worry about the arrows.</p>
+
+      <p>Here is a hexagonal todo core with <b>two driving adapters</b> (an HTTP-style handler and a CLI) and <b>three driven adapters</b> (memory repo, clock, id generator). Look at the imports: <code>core.ts</code> imports nothing at all.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="hexagonal todo · runs main.ts">
+<pre data-file="main.ts"><code>// Composition root: plug adapters into the core's ports.
+import { TodoService } from "./core.ts";
+import { MemoryTodoRepo, FixedClock, CounterIds } from "./driven.ts";
+import { httpHandler, runCli } from "./driving.ts";
+
+const service = new TodoService(new MemoryTodoRepo(), new FixedClock(), new CounterIds());
+
+// the SAME core, driven by two different entry points
+const http = httpHandler(service);
+console.log(await http({ method: "POST", path: "/todos", body: { title: "Buy milk" } }));
+console.log(await http({ method: "POST", path: "/todos", body: { title: "  " } }));
+
+await runCli(service, ["add", "Write", "chapter", "13"]);
+await runCli(service, ["done", "t1"]);
+await runCli(service, ["list"]);
+console.log(JSON.stringify(await http({ method: "GET", path: "/todos" })));</code></pre>
+<pre data-file="core.ts"><code>// THE CORE. No imports. No HTTP, no database, no console.
+
+export class ValidationError extends Error {}
+export class NotFoundError extends Error {}
+
+export class Todo {
+  private constructor(
+    readonly id: string,
+    readonly title: string,
+    private _done: boolean,
+    readonly createdAt: Date,
+  ) {}
+  static create(id: string, title: string, now: Date): Todo {
+    const t = title.trim();
+    if (t.length === 0) throw new ValidationError("Title can't be empty");
+    if (t.length &gt; 100) throw new ValidationError("Title too long");
+    return new Todo(id, t, false, now);
+  }
+  // rebuild a stored todo (no checks: it was valid when saved)
+  static restore(id: string, title: string, done: boolean, createdAt: Date): Todo {
+    return new Todo(id, title, done, createdAt);
+  }
+  get done(): boolean { return this._done; }
+  complete(): void { this._done = true; }
+}
+
+// OUTPUT PORTS: what the core needs from the outside world
+export interface TodoRepository {
+  save(todo: Todo): Promise&lt;void&gt;;
+  byId(id: string): Promise&lt;Todo | undefined&gt;;
+  all(): Promise&lt;Todo[]&gt;;
+}
+export interface Clock { now(): Date }
+export interface IdGenerator { next(): string }
+
+// INPUT PORT: what the outside world may ask the core to do
+export interface TodoUseCases {
+  add(title: string): Promise&lt;Todo&gt;;
+  complete(id: string): Promise&lt;Todo&gt;;
+  list(): Promise&lt;Todo[]&gt;;
+}
+
+export class TodoService implements TodoUseCases {
+  constructor(
+    private readonly repo: TodoRepository,
+    private readonly clock: Clock,
+    private readonly ids: IdGenerator,
+  ) {}
+  async add(title: string) {
+    const todo = Todo.create(this.ids.next(), title, this.clock.now());
+    await this.repo.save(todo);
+    return todo;
+  }
+  async complete(id: string) {
+    const todo = await this.repo.byId(id);
+    if (!todo) throw new NotFoundError(`No todo ${id}`);
+    todo.complete();
+    await this.repo.save(todo);
+    return todo;
+  }
+  list() { return this.repo.all(); }
+}</code></pre>
+<pre data-file="driven.ts"><code>// DRIVEN adapters: implement the output ports.
+import { Todo, type Clock, type IdGenerator, type TodoRepository } from "./core.ts";
+
+interface Row { id: string; title: string; done: boolean; createdAt: string }
+
+export class MemoryTodoRepo implements TodoRepository {
+  private readonly rows = new Map&lt;string, Row&gt;(); // stored like a DB would: plain data
+  private toTodo = (r: Row) =&gt; Todo.restore(r.id, r.title, r.done, new Date(r.createdAt));
+
+  async save(t: Todo) {
+    this.rows.set(t.id, { id: t.id, title: t.title, done: t.done, createdAt: t.createdAt.toISOString() });
+  }
+  async byId(id: string) {
+    const r = this.rows.get(id);
+    return r ? this.toTodo(r) : undefined;
+  }
+  async all() { return [...this.rows.values()].map(this.toTodo); }
+}
+
+export class FixedClock implements Clock {
+  now() { return new Date("2026-12-17T10:00:00Z"); }
+}
+
+export class CounterIds implements IdGenerator {
+  private n = 0;
+  next() { return `t${++this.n}`; }
+}</code></pre>
+<pre data-file="driving.ts"><code>// DRIVING adapters: turn outside input into use-case calls.
+import { NotFoundError, ValidationError, type Todo, type TodoUseCases } from "./core.ts";
+
+const view = (t: Todo) =&gt; ({ id: t.id, title: t.title, done: t.done });
+
+// --- an HTTP-style adapter (a real one would be an Express router) ---
+interface Req { method: "GET" | "POST"; path: string; body?: unknown }
+interface Res { status: number; body: unknown }
+
+export function httpHandler(app: TodoUseCases) {
+  return async (req: Req): Promise&lt;Res&gt; =&gt; {
+    try {
+      if (req.method === "GET" &amp;&amp; req.path === "/todos") {
+        return { status: 200, body: (await app.list()).map(view) };
+      }
+      if (req.method === "POST" &amp;&amp; req.path === "/todos") {
+        const title = (req.body as { title?: unknown } | undefined)?.title;
+        if (typeof title !== "string") return { status: 400, body: { error: "title must be a string" } };
+        return { status: 201, body: view(await app.add(title)) };
+      }
+      return { status: 404, body: { error: "no route" } };
+    } catch (e) {
+      if (e instanceof ValidationError) return { status: 400, body: { error: e.message } };
+      if (e instanceof NotFoundError) return { status: 404, body: { error: e.message } };
+      throw e;
+    }
+  };
+}
+
+// --- a CLI adapter (a real one would read process.argv.slice(2)) ---
+export async function runCli(app: TodoUseCases, argv: string[]): Promise&lt;void&gt; {
+  const [cmd, ...rest] = argv;
+  if (cmd === "add") console.log("added", view(await app.add(rest.join(" "))));
+  else if (cmd === "done") console.log("completed", (await app.complete(rest[0] ?? "")).id);
+  else if (cmd === "list") for (const t of await app.list()) console.log(`${t.done ? "☑" : "☐"} ${t.id} ${t.title}`);
+  else console.log("usage: add &lt;title&gt; | done &lt;id&gt; | list");
+}</code></pre>
+      </div>
+
+      <p>Adding a third entry point (a queue worker, a GraphQL resolver) means writing one more <b>driving adapter</b>. Moving from memory to Postgres means one more <b>driven adapter</b> and one changed line in <code>main.ts</code>. The core, and all its tests, stay the same.</p>
+
+      <h3>Keep the rule with a tool</h3>
+      <p>"The core imports nothing from outside" is easy to break by accident: one day someone writes <code>import type { Request } from "express"</code> in the core "just for a type". Let a tool guard the rule. ESLint's <code>no-restricted-imports</code> rule, or a tool like <code>dependency-cruiser</code>, can fail the build:</p>
+
+<pre data-title="eslint.config.js (view only, part)"><code data-lang="js">{
+  files: ["src/core/**/*.ts"],
+  rules: {
+    "no-restricted-imports": ["error", {
+      patterns: [
+        { group: ["express", "@prisma/*", "nodemailer"], message: "The core must not import frameworks." },
+        { group: ["**/adapters/**"], message: "The core must not import adapters." },
+      ],
+    }],
+  },
+}</code></pre>
+
+      <h3>When, why, where</h3>
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Architecture</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Layered</td><td>Most backend APIs</td><td>A clear place for every kind of code; everyone knows it</td><td>One-file scripts</td><td>Typical Express / NestJS apps</td></tr>
+        <tr><td>Hexagonal / Clean</td><td>Long-lived apps with complex rules, several entry points (REST + CLI + queue), or a database you may change</td><td>Business rules survive framework changes; the core is tested with no I/O at all</td><td>Prototypes and simple CRUD: many interfaces and mappers for little gain</td><td>Enterprise and fintech apps, payment systems, DDD codebases</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Core in the middle, technology around it. The core owns the <b>ports</b> (interfaces); <b>adapters</b> implement or call them.</li>
+          <li><b>Driving</b> adapters (HTTP, CLI, tests) call the app; <b>driven</b> adapters (DB, email, clock) are called by it.</li>
+          <li>All source-code arrows point <b>inward</b>. Guard that rule with a lint rule.</li>
+          <li>Clean, Onion and Hexagonal share one core idea. Use it for long-lived, rule-heavy apps.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. DTOs vs DOMAIN MODELS
+           ====================================================== -->
+      <h2 id="dto-mapping"><span class="sec-num">08</span> DTOs vs Domain Models</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>DTO</b> (Data Transfer Object) is a <b>plain data shape</b> used to move data across a border: the JSON your API sends, the body it receives, a row in the database, a message on a queue. It has no methods and no rules. The <b>domain model</b> is your rich, rule-keeping object inside the app. <b>Mapping</b> is the small code that turns one into the other.</p>
+      </div>
+
+      <p>Why not just send the domain object as JSON? Because the two have <b>different jobs</b> and change for <b>different reasons</b>. The domain changes when the business changes. The API shape is a <b>promise to other teams</b> and should change rarely. If they are the same object, renaming a private field breaks every mobile app.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Request DTO comes in, is mapped to a domain object, the service works on it, then it is mapped to a response DTO and a database row">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="170" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="105" y="58">CreateUserDto</text>
+          <text class="d-muted d-center" x="105" y="80">JSON in (unknown!)</text>
+          <path class="d-line d-arrow" d="M192,65 L282,100"/>
+          <text class="d-muted d-center" x="230" y="70">parse + map</text>
+          <g class="c-green"><rect class="d-tint" x="285" y="80" width="190" height="80" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="110">User (domain)</text>
+          <text class="d-muted d-center" x="380" y="132">Email VO · rules</text>
+          <text class="d-muted d-center" x="380" y="150">passwordHash (secret)</text>
+          <path class="d-line d-arrow" d="M477,100 L568,65"/>
+          <text class="d-muted d-center" x="525" y="70">toDto</text>
+          <g class="c-blue"><rect class="d-tint" x="570" y="30" width="170" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="655" y="58">UserDto</text>
+          <text class="d-muted d-center" x="655" y="80">JSON out, no secrets</text>
+          <path class="d-line d-arrow" d="M477,140 L568,175"/>
+          <text class="d-muted d-center" x="525" y="178">toRow</text>
+          <g class="c-yellow"><rect class="d-tint" x="570" y="150" width="170" height="64" rx="10"/></g>
+          <text class="d-strong d-center" x="655" y="178">UserRow</text>
+          <text class="d-muted d-center" x="655" y="198">DB columns</text>
+        </svg>
+        <figcaption>One domain object, three borders, three plain shapes. Mapping happens <b>at the border</b>, in the adapter or controller, never deep inside the domain.</figcaption>
+      </figure>
+
+<pre data-run data-title="dto-mapping.ts"><code>// ---------- the domain (rich, with rules) ----------
+class Email {
+  private constructor(readonly value: string) {}
+  static parse(raw: string): Email {
+    if (!/^\S+@\S+\.\S+$/.test(raw)) throw new Error(`Not an email: ${raw}`);
+    return new Email(raw.toLowerCase());
+  }
+}
+class User {
+  constructor(
+    readonly id: string,
+    readonly email: Email,
+    readonly name: string,
+    readonly passwordHash: string, // must NEVER leave the server
+    readonly createdAt: Date,
+  ) {}
+}
+
+// ---------- the DTOs (plain data, the API's promise) ----------
+interface CreateUserDto { email: string; name: string; password: string }
+interface UserDto { id: string; email: string; name: string; createdAt: string } // ISO text, not Date
+
+// ---------- the mappers (at the border) ----------
+function parseCreateUser(body: unknown): CreateUserDto {
+  const b = body as Partial&lt;Record&lt;keyof CreateUserDto, unknown&gt;&gt;;
+  if (typeof b?.email !== "string" || typeof b.name !== "string" || typeof b.password !== "string") {
+    throw new Error("Body must have email, name and password strings");
+  }
+  return { email: b.email, name: b.name, password: b.password };
+}
+function toUserDto(u: User): UserDto {
+  return { id: u.id, email: u.email.value, name: u.name, createdAt: u.createdAt.toISOString() };
+}
+
+// ---------- using them ----------
+const input = parseCreateUser(JSON.parse('{"email":"Asha@Example.com","name":"Asha","password":"s3cret!"}'));
+const user = new User("u1", Email.parse(input.email), input.name, `hash(${input.password})`, new Date("2026-12-17"));
+console.log(JSON.stringify(toUserDto(user)));
+
+const wrong: UserDto = { ...toUserDto(user), createdAt: user.createdAt }; // ❌ a Date is not the ISO string the API promised</code></pre>
+
+      <h3>The silent leak: structural typing</h3>
+      <p>Here is a trap that bites real teams. TypeScript compares objects by <b>shape</b> (<a href="04-objects-interfaces.html#structural-typing">Chapter 4</a>). An object with <b>more</b> fields than a type asks for still fits that type. So if your domain object has the DTO's fields, you can return it directly, and the <b>extra secret fields go out too</b>:</p>
+
+<pre data-run data-title="dto-leak.ts"><code>interface PublicUserDto { id: string; name: string }
+
+class Account {
+  constructor(
+    public id: string,
+    public name: string,
+    public passwordHash: string,
+    public isAdmin: boolean,
+  ) {}
+}
+
+function getUser(): PublicUserDto {
+  const acc = new Account("u1", "Asha", "$2b$10$abc…", true);
+  return acc; // ✅ compiles: Account HAS id and name… and more!
+}
+
+console.log(JSON.stringify(getUser())); // 😱 the hash and isAdmin are in the JSON
+
+// The fix: always build the DTO with an explicit mapper
+function getUserSafe(): PublicUserDto {
+  const acc = new Account("u1", "Asha", "$2b$10$abc…", true);
+  return { id: acc.id, name: acc.name };
+}
+console.log(JSON.stringify(getUserSafe()));</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Types don't remove fields</span>A return type of <code>PublicUserDto</code> does <b>not</b> strip the other fields at runtime; types are erased. Only an explicit mapper (pick the fields you want) or a schema library that strips unknown keys (like Zod, <a href="15-real-world.html#runtime-validation">Chapter 15</a>) keeps secrets in. Write a mapper for every response.</div>
+
+      <h3>Where to map, and how much</h3>
+      <ul>
+        <li><b>Inbound</b> (request → domain): in the controller or driving adapter. Treat the body as <code>unknown</code>, check it, then create value objects.</li>
+        <li><b>Outbound</b> (domain → response): also in the controller / adapter, with a <code>toXxxDto</code> function.</li>
+        <li><b>Persistence</b> (domain ↔ row): inside the repository adapter. The rest of the app never sees rows.</li>
+        <li>Mappers are <b>plain functions</b>; they don't need a class or a library. In a small CRUD app where the DTO and the model are the same and have no secrets, you may skip the extra types. Add them when the shapes start to differ.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DTO = plain data at a border (HTTP, DB, queue). Domain model = rich object with rules inside.</li>
+          <li>Map at the border with small functions: <code>parseXxx(unknown)</code> in, <code>toXxxDto(model)</code> out.</li>
+          <li>Structural typing lets a bigger object pass as a smaller type: returning a domain object can <b>leak secrets</b>. Always map.</li>
+          <li>Dates, money and value objects usually change form at the border (Date → ISO string, Money → number + currency).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. TESTING OOP CODE
+           ====================================================== -->
+      <h2 id="testing-oop"><span class="sec-num">09</span> Testing OOP Code: Fakes, Stubs, Mocks, Spies</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>test double</b> is a stand-in object you give to the code under test instead of the real dependency, like a stunt double in a film. Because your classes receive their dependencies through interfaces (DI), you can hand in any object that fits the interface. There are five kinds of doubles, each for a different job.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Double</th><th>What it does</th><th>Use it to…</th><th>Example</th></tr>
+        <tr><td><b>Dummy</b></td><td>Nothing. Only fills a parameter</td><td>Satisfy a constructor when this test doesn't touch that need</td><td>A logger that's never called</td></tr>
+        <tr><td><b>Stub</b></td><td>Returns <b>fixed answers</b></td><td>Control the input your code receives</td><td>A clock that always says 9:00</td></tr>
+        <tr><td><b>Fake</b></td><td>A <b>working</b>, simple implementation</td><td>Run real logic without real I/O</td><td>In-memory repository</td></tr>
+        <tr><td><b>Spy</b></td><td><b>Records</b> how it was called</td><td>Check afterwards what your code sent out</td><td>A mailer that keeps a list of sent emails</td></tr>
+        <tr><td><b>Mock</b></td><td>Has <b>expectations</b> set up front and verifies them</td><td>Check a strict conversation ("called once with X")</td><td><code>vi.fn()</code> + <code>expect(fn).toHaveBeenCalledWith(…)</code></td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="The test builds SignupService with a fake repository, a stub clock and a spy mailer, calls it, then checks the state of the fake and the calls recorded by the spy">
+          <g class="c-purple"><rect class="d-tint" x="20" y="90" width="140" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="90" y="118">🧪 the test</text>
+          <text class="d-muted d-center" x="90" y="138">arrange · act · assert</text>
+          <path class="d-line d-arrow" d="M162,120 L258,120"/>
+          <g class="c-green"><rect class="d-tint" x="260" y="85" width="190" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="355" y="115">SignupService</text>
+          <text class="d-muted d-center" x="355" y="137">the REAL code under test</text>
+          <g class="c-yellow"><rect class="d-tint" x="540" y="20" width="200" height="54" rx="8"/></g>
+          <text class="d-strong d-center" x="640" y="43">FakeUserRepo</text>
+          <text class="d-muted d-center" x="640" y="62">a Map: really stores</text>
+          <g class="c-blue"><rect class="d-tint" x="540" y="93" width="200" height="54" rx="8"/></g>
+          <text class="d-strong d-center" x="640" y="116">StubClock</text>
+          <text class="d-muted d-center" x="640" y="135">always 2026-01-01 09:00</text>
+          <g class="c-orange"><rect class="d-tint" x="540" y="166" width="200" height="54" rx="8"/></g>
+          <text class="d-strong d-center" x="640" y="189">SpyMailer</text>
+          <text class="d-muted d-center" x="640" y="208">sent: [{to, text}]</text>
+          <path class="d-line d-arrow" d="M452,105 L538,50"/>
+          <path class="d-line d-arrow" d="M452,120 L538,120"/>
+          <path class="d-line d-arrow" d="M452,135 L538,190"/>
+          <path class="d-line d-dash d-arrow" d="M640,222 C600,238 120,238 90,152"/>
+          <text class="d-muted d-center" x="330" y="232">afterwards the test reads spy.sent and fake state</text>
+        </svg>
+        <figcaption>The service under test is real; everything around it is a double. No network, no database, no waiting: the test runs in milliseconds.</figcaption>
+      </figure>
+
+      <p>Here is a full test file with a <b>tiny</b> test runner, so it runs in the page. In a real project you'd use Vitest or Node's built-in <code>node:test</code>; the doubles look exactly the same.</p>
+
+<pre data-run data-title="signup.test.ts"><code>// ---------- code under test (normally imported) ----------
+interface User { email: string; joinedAt: Date }
+interface UserRepo { findByEmail(email: string): Promise&lt;User | undefined&gt;; save(u: User): Promise&lt;void&gt; }
+interface Mailer { send(to: string, text: string): Promise&lt;void&gt; }
+interface Clock { now(): Date }
+
+class SignupService {
+  constructor(private users: UserRepo, private mailer: Mailer, private clock: Clock) {}
+  async signUp(raw: string): Promise&lt;void&gt; {
+    const email = raw.trim().toLowerCase();
+    if (await this.users.findByEmail(email)) throw new Error("already registered");
+    await this.users.save({ email, joinedAt: this.clock.now() });
+    const hour = this.clock.now().getHours();
+    await this.mailer.send(email, hour &lt; 12 ? "Good morning, welcome!" : "Welcome!");
+  }
+}
+
+// ---------- test doubles ----------
+class FakeUserRepo implements UserRepo {          // FAKE: really works, in memory
+  readonly saved = new Map&lt;string, User&gt;();
+  async findByEmail(email: string) { return this.saved.get(email); }
+  async save(u: User) { this.saved.set(u.email, u); }
+}
+class SpyMailer implements Mailer {               // SPY: records the calls
+  readonly sent: { to: string; text: string }[] = [];
+  async send(to: string, text: string) { this.sent.push({ to, text }); }
+}
+const stubClock = (iso: string): Clock =&gt; ({ now: () =&gt; new Date(iso) }); // STUB: fixed answer
+
+// ---------- a tiny test runner ----------
+function assertEqual&lt;T&gt;(actual: T, expected: T, msg = ""): void {
+  const a = JSON.stringify(actual), e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`${msg} expected ${e} but got ${a}`);
+}
+async function test(name: string, fn: () =&gt; Promise&lt;void&gt;): Promise&lt;void&gt; {
+  try { await fn(); console.log(`✅ ${name}`); }
+  catch (e) { console.log(`❌ ${name}\n   ${(e as Error).message}`); }
+}
+
+// ---------- the tests: arrange, act, assert ----------
+function setup(time = "2026-01-01T09:00:00") {
+  const repo = new FakeUserRepo();
+  const mailer = new SpyMailer();
+  const service = new SignupService(repo, mailer, stubClock(time));
+  return { repo, mailer, service };
+}
+
+await test("saves the user with a clean email", async () =&gt; {
+  const { repo, service } = setup();
+  await service.signUp("  Asha@Example.COM ");
+  assertEqual([...repo.saved.keys()], ["asha@example.com"]);
+});
+
+await test("sends a morning welcome before noon", async () =&gt; {
+  const { mailer, service } = setup("2026-01-01T09:00:00");
+  await service.signUp("ravi@example.com");
+  assertEqual(mailer.sent, [{ to: "ravi@example.com", text: "Good morning, welcome!" }]);
+});
+
+await test("sends a normal welcome after noon", async () =&gt; {
+  const { mailer, service } = setup("2026-01-01T15:00:00");
+  await service.signUp("ravi@example.com");
+  assertEqual(mailer.sent[0]?.text, "Welcome!");
+});
+
+await test("refuses a duplicate and sends no second email", async () =&gt; {
+  const { mailer, service } = setup();
+  await service.signUp("meera@example.com");
+  let error = "";
+  try { await service.signUp("MEERA@example.com"); } catch (e) { error = (e as Error).message; }
+  assertEqual(error, "already registered");
+  assertEqual(mailer.sent.length, 1);
+});</code></pre>
+
+      <h3>A typed spy for any function</h3>
+      <p>Writing a spy class for every interface gets boring. A small <b>generic</b> helper wraps any function and records its calls, keeping the exact parameter types (<a href="14-type-level.html#utility-types">Chapter 14</a> explains <code>Parameters</code> and <code>ReturnType</code>). This is what <code>vi.fn()</code> in Vitest does for you.</p>
+
+<pre data-run data-title="typed-spy.ts"><code>type Fn = (...args: any[]) =&gt; any;
+
+function spy&lt;F extends Fn&gt;(impl: F) {
+  const calls: Parameters&lt;F&gt;[] = [];
+  const wrapped = (...args: Parameters&lt;F&gt;): ReturnType&lt;F&gt; =&gt; {
+    calls.push(args);
+    return impl(...args);
+  };
+  return Object.assign(wrapped, { calls });
+}
+
+interface Mailer { send(to: string, text: string): void }
+
+const send = spy((to: string, text: string) =&gt; { /* do nothing */ });
+const mailer: Mailer = { send };
+
+mailer.send("asha@example.com", "Hi");
+mailer.send("ravi@example.com", "Hello");
+
+console.log(send.calls.length);     // 2
+console.log(send.calls[1]);         // ["ravi@example.com", "Hello"]
+const [to, text] = send.calls[0]!;  // to: string, text: string
+console.log(to.toUpperCase(), text);
+
+send(42, "Hi"); // ❌ the spy keeps the real parameter types</code></pre>
+
+      <h3><code>implements</code> keeps your fakes honest</h3>
+      <p>Always write <code>class FakeX implements X</code>. When someone adds a method to the interface, every fake that forgot it becomes a <b>compile error</b>, instead of a confusing <code>undefined is not a function</code> in the middle of a test run.</p>
+
+<pre data-run data-title="fake-drift.ts"><code>interface UserRepo {
+  findByEmail(email: string): Promise&lt;string | undefined&gt;;
+  save(email: string): Promise&lt;void&gt;;
+  delete(email: string): Promise&lt;void&gt;; // ← new method added last week
+}
+
+class FakeUserRepo implements UserRepo { // ❌ the fake forgot delete()
+  private emails = new Set&lt;string&gt;();
+  async findByEmail(e: string) { return this.emails.has(e) ? e : undefined; }
+  async save(e: string) { this.emails.add(e); }
+}</code></pre>
+
+      <h3>Mocking libraries (view only)</h3>
+<pre data-title="signup.test.ts with Vitest (view only)"><code>import { describe, it, expect, vi } from "vitest";
+
+describe("SignupService", () =&gt; {
+  it("sends a welcome email", async () =&gt; {
+    const mailer = { send: vi.fn&lt;Mailer["send"]&gt;().mockResolvedValue(undefined) }; // mock + spy
+    const service = new SignupService(new FakeUserRepo(), mailer, stubClock("2026-01-01T09:00:00"));
+
+    await service.signUp("asha@example.com");
+
+    expect(mailer.send).toHaveBeenCalledOnce();
+    expect(mailer.send).toHaveBeenCalledWith("asha@example.com", "Good morning, welcome!");
+  });
+});</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Prefer fakes and spies over strict mocks</span>A strict mock tests <b>how</b> the code works ("it called <code>findByEmail</code> exactly once, then <code>save</code>"). Change the inside without changing the result, and the test breaks anyway. A fake + checking the <b>result</b> ("the user is saved, one email went out") tests <b>what</b> it does, and survives refactoring. Use strict mocks only for things you can't observe another way.</div>
+      <div class="callout warn"><span class="callout-title">Don't mock what you don't own</span>Don't mock <code>PrismaClient</code> or the Stripe SDK directly: your mock will drift from the real library. Wrap the library in your own small interface (a repository, a <code>PaymentGateway</code> adapter), fake <b>that</b> in unit tests, and test the real adapter against the real thing in a few <b>integration tests</b>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DI + interfaces = you can hand any test double to the real code.</li>
+          <li><b>Stub</b> controls inputs, <b>fake</b> works in memory, <b>spy</b> records outputs, <b>mock</b> verifies a strict conversation.</li>
+          <li><code>implements</code> on every fake turns interface changes into compile errors.</li>
+          <li>Check <b>results</b>, not internal calls. Wrap third-party libraries; don't mock them directly.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. OOP VS FP
+           ====================================================== -->
+      <h2 id="oop-vs-fp"><span class="sec-num">10</span> OOP vs Functional Style</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Object-oriented</b> style keeps data and the functions that change it <b>together</b> in objects that protect their state. <b>Functional</b> style keeps data as plain values and uses <b>functions</b> that take values in and give new values out, without changing anything. TypeScript is happy with both, and the best TypeScript code <b>mixes</b> them.</p>
+      </div>
+
+      <p>Many developers coming from Java or C# write a class for everything. In TypeScript, a <b>module</b> (a file) already groups functions, and a function can stand alone. So the question is: <b>does this code need to protect state over time?</b> If yes, a class is a good home. If no, a plain function is simpler.</p>
+
+<pre data-run data-title="class-or-function.ts"><code>// 😬 A class with only static methods and no state is just a folder of functions
+class PriceUtils {
+  static withTax(amount: number, rate: number): number { return Math.round(amount * (1 + rate)); }
+  static discount(amount: number, pct: number): number { return Math.round(amount * (1 - pct / 100)); }
+}
+console.log(PriceUtils.withTax(PriceUtils.discount(1000, 10), 0.18));
+
+// ✅ Plain functions (in a real project: export them from price.ts)
+const withTax = (amount: number, rate: number) =&gt; Math.round(amount * (1 + rate));
+const discount = (amount: number, pct: number) =&gt; Math.round(amount * (1 - pct / 100));
+console.log(withTax(discount(1000, 10), 0.18));
+
+// ✅ A class earns its place when it PROTECTS state over time
+class Cart {
+  private readonly items = new Map&lt;string, number&gt;();
+  add(sku: string, qty = 1): void {
+    if (qty &lt; 1) throw new Error("qty must be positive");
+    this.items.set(sku, (this.items.get(sku) ?? 0) + qty);
+  }
+  get count(): number { return [...this.items.values()].reduce((a, b) =&gt; a + b, 0); }
+}
+const cart = new Cart();
+cart.add("pen", 3);
+cart.add("book");
+console.log("items in cart:", cart.count);</code></pre>
+
+      <h3>Functional core, imperative shell</h3>
+      <p>A very effective way to mix both: keep the <b>decisions</b> in pure functions (the "functional core": data in, data out, easy to test with no doubles at all), and keep the <b>actions</b> (reading the database, sending email) in a thin outer layer of objects (the "imperative shell"). This fits hexagonal architecture perfectly: the shell is the adapters and the application service; the core is pure.</p>
+
+<pre data-run data-title="functional-core.ts"><code>// ----- functional core: pure, no I/O, no classes needed -----
+interface Line { price: number; qty: number }
+type Coupon = { kind: "percent"; value: number } | { kind: "flat"; value: number } | null;
+
+function subtotal(lines: readonly Line[]): number {
+  return lines.reduce((s, l) =&gt; s + l.price * l.qty, 0);
+}
+function applyCoupon(amount: number, coupon: Coupon): number {
+  if (!coupon) return amount;
+  return coupon.kind === "percent"
+    ? Math.round(amount * (1 - coupon.value / 100))
+    : Math.max(0, amount - coupon.value);
+}
+function shipping(amount: number): number {
+  return amount &gt;= 999 ? 0 : 49;
+}
+export function quote(lines: readonly Line[], coupon: Coupon) {
+  const afterCoupon = applyCoupon(subtotal(lines), coupon);
+  return { afterCoupon, shipping: shipping(afterCoupon), total: afterCoupon + shipping(afterCoupon) };
+}
+
+// ----- imperative shell: an object that does I/O around the core -----
+interface CartStore { linesFor(userId: string): Promise&lt;Line[]&gt; }
+class QuoteService {
+  constructor(private readonly carts: CartStore) {}
+  async quoteFor(userId: string, coupon: Coupon) {
+    const lines = await this.carts.linesFor(userId); // I/O
+    return quote(lines, coupon);                     // pure decision
+  }
+}
+
+// testing the core needs NO doubles:
+console.log(quote([{ price: 500, qty: 2 }], { kind: "percent", value: 10 })); // 900 + 49
+console.log(quote([{ price: 500, qty: 2 }], null));                           // free shipping
+
+const service = new QuoteService({ linesFor: async () =&gt; [{ price: 300, qty: 1 }] });
+console.log(await service.quoteFor("u1", { kind: "flat", value: 100 }));</code></pre>
+
+      <div class="table-wrap"><table class="wwww">
+        <tr><th>Style</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Class</td><td>State must be protected over time (cart, connection, aggregate); several implementations of one interface</td><td>Encapsulation, invariants, DI by constructor</td><td>No state and no polymorphism: a class adds <code>new</code> and <code>this</code> for nothing</td><td>Services, repositories, entities, SDK clients</td></tr>
+        <tr><td>Plain functions / modules</td><td>Stateless logic: utilities, transforms, calculations, validation</td><td>Simpler than a class, easy to test, tree-shakeable</td><td>Logic needs to protect state over time</td><td><code>utils/date.ts</code>, data transforms, React hooks, Redux reducers</td></tr>
+        <tr><td>Closure "object"</td><td>Small private state with one or two operations</td><td>Truly private state, no <code>this</code> problems</td><td>Many instances with many methods (classes share methods on the prototype)</td><td><code>createStore()</code>, <code>debounce()</code>, factory functions</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Ask: "does this protect state over time?" Yes → class. No → function.</li>
+          <li>A class with only <code>static</code> methods is a module in disguise; export functions instead.</li>
+          <li><b>Functional core, imperative shell</b>: pure decisions inside, I/O objects outside. Easy to test.</li>
+          <li>Mixing both styles is normal and good TypeScript.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. ANTI-PATTERNS
+           ====================================================== -->
+      <h2 id="anti-patterns"><span class="sec-num">11</span> OOP Anti-patterns</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>anti-pattern</b> is a solution that <b>looks</b> reasonable and is common, but causes more problems than it solves. Knowing their names helps you spot them in code review and explain why something should change.</p>
+      </div>
+
+      <h3>1. The God class</h3>
+      <p>One class that knows and does <b>everything</b>: <code>AppManager</code>, <code>Utils</code>, <code>OrderService</code> with 3,000 lines. Every change touches it, every test needs all of it, and two developers can't work on it at the same time without conflicts.</p>
+<pre data-title="god-class.ts (view only: the smell)"><code>class ShopManager {
+  createUser() {} login() {} resetPassword() {}
+  addToCart() {} applyCoupon() {} checkout() {}
+  chargeCard() {} refund() {}
+  sendEmail() {} sendSms() {}
+  exportCsv() {} generateInvoicePdf() {}
+  // … 80 more methods, 25 fields, 3,000 lines
+}</code></pre>
+      <p><b>Fix:</b> split by <b>reason to change</b> (SRP): <code>AuthService</code>, <code>CartService</code>, <code>CheckoutService</code>, <code>PaymentGateway</code>, <code>Notifier</code>, <code>InvoiceExporter</code>. A clue for where to cut: groups of methods that use <b>different fields</b>.</p>
+
+      <h3>2. The anemic domain model (when rules are complex)</h3>
+      <p>Entities are bags of public fields; the rules are scattered over many services. Nothing stops code from doing <code>order.status = "shipped"</code> on an unpaid order. As you saw in section 6, this is fine for simple CRUD, but an anti-pattern when the business rules are real and important.</p>
+<pre data-run data-title="anemic.ts"><code>// the smell: anyone can break the rules
+class Order { status: "new" | "paid" | "shipped" = "new"; total = 0 }
+const o = new Order();
+o.status = "shipped"; // shipped without paying! nothing stops it
+console.log(o);
+
+// the fix: behaviour + private state
+class SafeOrder {
+  private _status: "new" | "paid" | "shipped" = "new";
+  get status() { return this._status; }
+  pay(): void { if (this._status === "new") this._status = "paid"; }
+  ship(): void {
+    if (this._status !== "paid") throw new Error("Can't ship an unpaid order");
+    this._status = "shipped";
+  }
+}
+const s = new SafeOrder();
+try { s.ship(); } catch (e) { console.log("❗", (e as Error).message); }
+s.pay(); s.ship();
+console.log(s.status);
+s.status = "new"; // ❌ only a getter (and at runtime it would throw, too)</code></pre>
+
+      <h3>3. Deep inheritance</h3>
+      <p><code>Entity → BaseModel → AuditedModel → SoftDeletableModel → Product → DigitalProduct → Ebook</code>. To understand <code>Ebook</code> you must read six parents, and a change in <code>BaseModel</code> breaks things far away (the fragile base class, <a href="09-four-pillars.html#fragile-base">Chapter 9</a>). <b>Fix:</b> keep hierarchies to one or two levels; move shared behaviour into helpers the class <b>has</b> (an <code>AuditTrail</code>, a <code>SoftDelete</code> policy) or into plain functions.</p>
+
+      <h3>4. Singletons everywhere</h3>
+      <p>A <b>Singleton</b> (<a href="12-design-patterns.html#singleton">Chapter 12</a>) is a class that guarantees one instance and gives global access to it: <code>Database.getInstance()</code>. Used everywhere, it becomes a <b>hidden global</b>: any class can reach any service, tests share state, and you can't run two configurations side by side.</p>
+<pre data-run data-title="singletons.ts"><code>// the smell: hidden dependency through a global
+class Db {
+  private static instance?: Db;
+  static get(): Db { return (this.instance ??= new Db()); }
+  readonly rows: string[] = [];
+}
+class ReportService {
+  count() { return Db.get().rows.length; } // what does ReportService need? You can't see it.
+}
+Db.get().rows.push("a");
+console.log(new ReportService().count()); // tests now share this global state
+
+// the fix: ONE instance, created in the composition root, passed in
+class Db2 { readonly rows: string[] = [] }
+class ReportService2 {
+  constructor(private readonly db: Db2) {}  // the need is visible
+  count() { return this.db.rows.length; }
+}
+const db = new Db2();                       // "singleton" by choice, not by force
+console.log(new ReportService2(db).count(), new ReportService2(new Db2()).count());</code></pre>
+      <p>Notice the fix still has <b>one</b> database object for the whole app. "Only one" is a <b>lifetime</b> decided in <code>main.ts</code>, not a property the class must enforce with a static.</p>
+
+      <h3>5. Too many abstractions (over-engineering)</h3>
+      <p>The opposite mistake: an interface, a factory, an abstract base and a "manager" for something that has exactly <b>one</b> implementation and no tests that need another.</p>
+<pre data-title="over-engineered.ts (view only: the smell)"><code>interface IGreetingStrategy { greet(name: string): string }
+abstract class AbstractGreetingStrategyBase implements IGreetingStrategy { abstract greet(name: string): string }
+class DefaultGreetingStrategyImpl extends AbstractGreetingStrategyBase { greet(n: string) { return `Hi ${n}`; } }
+interface IGreetingStrategyFactory { create(): IGreetingStrategy }
+class GreetingStrategyFactoryImpl implements IGreetingStrategyFactory { create() { return new DefaultGreetingStrategyImpl(); } }
+class GreetingManager { constructor(private f: IGreetingStrategyFactory) {} hello(n: string) { return this.f.create().greet(n); } }
+
+// all of that, for:
+const greet = (name: string) =&gt; `Hi ${name}`;</code></pre>
+      <p><b>Fix:</b> YAGNI (<a href="11-solid.html#kiss-yagni">Chapter 11</a>). Add an interface when you have a <b>second</b> implementation, a test that needs a double, or a real border (DB, network). Delete abstractions nobody needs; it's a skill, not a failure.</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Anti-pattern</th><th>How you notice it</th><th>The fix</th></tr>
+        <tr><td>God class</td><td>Huge file, many unrelated fields, every PR touches it</td><td>Split by reason to change (SRP)</td></tr>
+        <tr><td>Anemic model (complex rules)</td><td>Public setters, the same check copied in several services</td><td>Move rules into the entity; private state + methods</td></tr>
+        <tr><td>Deep inheritance</td><td>More than 2 levels, <code>super.super</code> thinking, fragile changes</td><td>Composition, small helpers, functions</td></tr>
+        <tr><td>Singletons everywhere</td><td><code>X.getInstance()</code> inside methods; tests leak state</td><td>Create once in the composition root and inject</td></tr>
+        <tr><td>Service locator</td><td><code>container.get(…)</code> or <code>app.services.x</code> inside business code</td><td>Constructor injection of the few real needs</td></tr>
+        <tr><td>Too many abstractions</td><td><code>IFoo</code> + <code>FooImpl</code> + <code>FooFactory</code> with one implementation</td><td>YAGNI: a class or function; add the interface later</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>God class, anemic model, deep inheritance, singletons everywhere and over-abstraction are the five classic OOP traps.</li>
+          <li>Most fixes are the same few tools: SRP, composition, DI through the constructor, and deleting code.</li>
+          <li>Too <b>little</b> structure and too <b>much</b> structure are both anti-patterns. Fit the design to the problem you have today.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. OOP PROJECTS
+           ====================================================== -->
+      <h2 id="oop-projects"><span class="sec-num">12</span> Your Five OOP Projects</h2>
+
+      <p>You now have every tool of Part C. The best way to <b>own</b> them is to build real projects where you must <b>choose</b> between them. These five projects go from beginner to capstone. They are listed on the <a href="../index.html#projects">course home page</a> too.</p>
+
+      <div class="callout note"><span class="callout-title">Three rules for every project</span>
+        <ol style="margin:6px 0 0">
+          <li><b>Draw a UML class diagram before you code</b> (boxes for classes and interfaces, a hollow triangle for "implements / extends", a diamond for "has"). Paper is fine.</li>
+          <li><b>Write a "Design decisions" section in the README</b>: for each pattern or tool, the <b>problem</b>, <b>why</b> you chose it, and which <b>alternative you rejected</b>. Example: <i>"I used Strategy for pricing because the price rule changes at runtime (weekend vs weekday). I rejected a switch because adding a rule would edit ParkingLot every time."</i></li>
+          <li><b>Write tests through interfaces, using fakes</b> (section 9). No real files, databases or networks in unit tests.</li>
+        </ol>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>Project</th><th>Level</th><th>What you'll use, and why</th></tr>
+        <tr><td>1</td><td><b>Library Management System</b></td><td>Beginner</td><td><b>Encapsulation</b> (loans can't be edited from outside), <b>abstract class</b> <code>LibraryItem</code> with <code>Book</code>, <code>EBook</code>, <code>AudioBook</code> (they share real code), <b>interface</b> <code>Borrowable</code> (not every item can be borrowed), <b>custom errors</b> (<code>ItemNotAvailableError</code>), <b>static factory</b> (<code>Member.register()</code> validates input)</td></tr>
+        <tr><td>2</td><td><b>Parking Lot System</b> (a classic OOP interview question)</td><td>Intermediate</td><td><b>Abstraction</b> (<code>Vehicle</code>), <b>polymorphism</b> (spot sizes), <b>Strategy</b> (hourly / flat / weekend pricing changes at runtime), <b>State</b> (spot free → occupied → reserved), <b>Factory</b> (tickets), and a written comparison of <b>Singleton vs DI</b> for the <code>ParkingLot</code></td></tr>
+        <tr><td>3</td><td><b>RPG Battle Game</b></td><td>Intermediate</td><td><b>Composition over inheritance</b> (a <code>Character</code> <i>has</i> a <code>Weapon</code>, <code>Armor</code> and abilities), <b>mixins vs components</b> (try both), <b>State</b> (idle, attacking, stunned), <b>Observer</b> (combat log and UI), <b>Command</b> (actions with undo), <b>Template Method</b> (turn order), <b>Decorator</b> (buffs and debuffs wrap stats)</td></tr>
+        <tr><td>4</td><td><b>Plugin-based Logger Library</b> (published on npm)</td><td>Advanced</td><td><b>Generics</b> (typed log context), <b>decorators</b> (<code>@log</code>, <code>@retry</code>, <code>@timeout</code>), <b><code>using</code></b> (flush and close file transports), <b>Chain of Responsibility</b> (formatters and filters), <b>Adapter</b> (console, file and HTTP transports), <b>Builder</b> (logger configuration)</td></tr>
+        <tr><td>5</td><td><b>E-commerce Backend</b> (capstone)</td><td>Advanced</td><td>Node.js + TypeScript with <b>Clean architecture</b>; <b>Entities</b> (<code>Order</code>, <code>Product</code>), <b>Value Objects</b> (<code>Money</code>, <code>Email</code>), <b>Aggregate</b> (<code>Order</code> + order lines), <b>Repository + Unit of Work</b>, <b>DI container</b>, <b>Strategy</b> (discounts, shipping), <b>State</b> (order lifecycle), <b>Observer / domain events</b> (send email on <code>OrderPlaced</code>), <b>Adapter</b> (payment SDK), <b>Facade</b> (checkout), <b>Builder</b> (test data)</td></tr>
+      </table></div>
+
+      <h3>Project 1 in detail: Library Management System</h3>
+      <p>Start here. Here is the UML sketch to aim for, and a running starting point. Finish it: add <code>AudioBook</code>, <code>Member.register()</code>, returns with late fines, and tests with a fake clock.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="UML: abstract LibraryItem with Book, EBook and AudioBook extending it; Book and AudioBook implement Borrowable; Library has items and loans; Loan refers to a Member">
+          <g class="c-purple"><rect class="d-tint" x="270" y="16" width="220" height="74" rx="6"/></g>
+          <text class="d-strong d-center" x="380" y="38">«abstract» LibraryItem</text>
+          <text class="d-mono" x="282" y="60">+ id, title</text>
+          <text class="d-mono" x="282" y="80">+ describe(): string</text>
+          <g class="c-blue"><rect class="d-tint" x="560" y="16" width="180" height="56" rx="6"/></g>
+          <text class="d-strong d-center" x="650" y="38">«interface» Borrowable</text>
+          <text class="d-mono" x="572" y="60">loanDays: number</text>
+          <g class="c-green"><rect class="d-tint" x="150" y="150" width="140" height="44" rx="6"/></g>
+          <text class="d-strong d-center" x="220" y="177">Book</text>
+          <g class="c-green"><rect class="d-tint" x="310" y="150" width="140" height="44" rx="6"/></g>
+          <text class="d-strong d-center" x="380" y="177">EBook</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="150" width="140" height="44" rx="6"/></g>
+          <text class="d-strong d-center" x="540" y="177">AudioBook</text>
+          <path class="d-line" d="M220,148 L330,92" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M380,148 L380,92" marker-end="url(#uml-tri)"/>
+          <path class="d-line" d="M540,148 L430,92" marker-end="url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M260,150 C330,120 560,110 620,74" marker-end="url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M580,148 L640,74" marker-end="url(#uml-tri)"/>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="250" width="200" height="66" rx="6"/></g>
+          <text class="d-strong d-center" x="120" y="272">Library</text>
+          <text class="d-mono" x="32" y="294">+ lend(itemId, member)</text>
+          <text class="d-mono" x="32" y="310">+ giveBack(itemId)</text>
+          <g class="c-orange"><rect class="d-tint" x="300" y="250" width="180" height="66" rx="6"/></g>
+          <text class="d-strong d-center" x="390" y="272">Loan</text>
+          <text class="d-mono" x="312" y="294">itemId · dueDate</text>
+          <g class="c-orange"><rect class="d-tint" x="560" y="250" width="180" height="66" rx="6"/></g>
+          <text class="d-strong d-center" x="650" y="272">Member</text>
+          <text class="d-mono" x="572" y="294">static register()</text>
+          <path class="d-line" d="M222,283 L298,283" marker-start="url(#uml-dia)"/>
+          <path class="d-line" d="M120,248 L200,196" marker-start="url(#uml-dia)"/>
+          <path class="d-line d-arrow" d="M482,283 L558,283"/>
+          <text class="d-muted" x="130" y="225">has items</text>
+          <text class="d-muted" x="232" y="275">has loans</text>
+          <text class="d-muted" x="488" y="275">for</text>
+        </svg>
+        <figcaption>Solid triangle line = <b>extends</b>, dashed triangle line = <b>implements</b>, diamond = <b>has</b>. <code>EBook</code> is a <code>LibraryItem</code> but is <b>not</b> <code>Borrowable</code> in this library (it's read online).</figcaption>
+      </figure>
+
+<pre data-run data-title="library-starter.ts"><code>interface Borrowable { readonly loanDays: number }
+
+abstract class LibraryItem {
+  constructor(readonly id: string, readonly title: string) {}
+  abstract describe(): string;
+}
+class Book extends LibraryItem implements Borrowable {
+  readonly loanDays = 14;
+  constructor(id: string, title: string, readonly author: string) { super(id, title); }
+  describe() { return `📖 "${this.title}" by ${this.author}`; }
+}
+class EBook extends LibraryItem {
+  constructor(id: string, title: string, readonly url: string) { super(id, title); }
+  describe() { return `💻 "${this.title}" (read online)`; }
+}
+
+class ItemNotAvailableError extends Error {
+  constructor(readonly itemId: string) { super(`Item ${itemId} is not available`); this.name = "ItemNotAvailableError"; }
+}
+
+interface Loan { readonly itemId: string; readonly memberId: string; readonly due: Date }
+interface Clock { now(): Date }
+
+const isBorrowable = (item: LibraryItem): item is LibraryItem &amp; Borrowable =&gt; "loanDays" in item;
+
+class Library {
+  private readonly items = new Map&lt;string, LibraryItem&gt;();
+  private readonly loans = new Map&lt;string, Loan&gt;(); // encapsulated: nobody edits loans from outside
+
+  constructor(private readonly clock: Clock) {}
+
+  add(item: LibraryItem): void { this.items.set(item.id, item); }
+
+  lend(itemId: string, memberId: string): Loan {
+    const item = this.items.get(itemId);
+    if (!item || !isBorrowable(item) || this.loans.has(itemId)) throw new ItemNotAvailableError(itemId);
+    const due = new Date(this.clock.now().getTime() + item.loanDays * 86_400_000);
+    const loan: Loan = { itemId, memberId, due };
+    this.loans.set(itemId, loan);
+    return loan;
+  }
+
+  get activeLoans(): readonly Loan[] { return [...this.loans.values()]; }
+}
+
+const lib = new Library({ now: () =&gt; new Date("2026-12-01") }); // a stub clock already!
+lib.add(new Book("b1", "Dune", "Frank Herbert"));
+lib.add(new EBook("e1", "TypeScript Deep Dive", "https://example.com"));
+
+console.log(lib.lend("b1", "m1").due.toDateString());
+for (const id of ["b1", "e1"]) {
+  try { lib.lend(id, "m2"); } catch (e) { if (e instanceof ItemNotAvailableError) console.log("❗", e.message); }
+}
+console.log(lib.activeLoans.length, "active loan(s)");</code></pre>
+
+      <h3>Projects 2–5: what to focus on</h3>
+      <div class="grid two">
+        <div class="card"><h4>🅿️ 2. Parking Lot</h4><ul>
+          <li><code>abstract class Vehicle</code> with <code>Bike</code>, <code>Car</code>, <code>Truck</code>; each says which <b>spot size</b> it needs (polymorphism, no <code>instanceof</code> chains).</li>
+          <li><code>interface PricingStrategy { price(minutes: number): Money }</code>: hourly, flat, weekend; swap it at runtime.</li>
+          <li>Spot <b>State</b>: free → reserved → occupied, with illegal moves impossible.</li>
+          <li><code>TicketFactory</code> creates numbered tickets.</li>
+          <li>README: build <code>ParkingLot</code> once as a Singleton, then with DI from <code>main.ts</code>. Which was easier to test? Write it down.</li>
+        </ul></div>
+        <div class="card"><h4>⚔️ 3. RPG Battle Game</h4><ul>
+          <li>A <code>Character</code> <b>has</b> a <code>Weapon</code>, <code>Armor</code> and a list of <code>Ability</code> objects: no <code>WarriorWithSwordAndShield</code> classes.</li>
+          <li>Try abilities as <b>mixins</b> (Chapter 10) and then as <b>components</b>; compare in the README.</li>
+          <li>State (idle, attacking, stunned), Command (attack, heal, <b>undo</b>), Observer (combat log), Template Method (one turn = start → act → end), Decorator (a "+5 strength" buff wraps the stats).</li>
+        </ul></div>
+        <div class="card"><h4>📝 4. Plugin-based Logger (npm)</h4><ul>
+          <li><code>Logger&lt;Ctx&gt;</code> with a <b>typed context</b> (<code>logger.info("paid", { orderId })</code> checks the keys).</li>
+          <li>Transports are <b>Adapters</b> (console, file, HTTP) behind one interface; formatters and filters form a <b>Chain of Responsibility</b>.</li>
+          <li><code>LoggerBuilder</code> for config; <code>@log</code>, <code>@retry</code>, <code>@timeout</code> decorators; the file transport is <code>Disposable</code> so <code>using</code> flushes it.</li>
+          <li>Publish it with proper <code>.d.ts</code> files (Chapter 16).</li>
+        </ul></div>
+        <div class="card"><h4>🛒 5. E-commerce Backend (capstone)</h4><ul>
+          <li>Hexagonal layout: <code>core/</code> (entities, value objects, ports, use cases), <code>adapters/</code> (HTTP, Postgres, payment SDK, email), <code>main.ts</code>.</li>
+          <li><code>Order</code> aggregate + <code>Money</code>, <code>Email</code> value objects; order lifecycle as State.</li>
+          <li>Repository + Unit of Work for checkout; <code>OrderPlaced</code> event sends the email.</li>
+          <li>Discount and shipping Strategies; payment Adapter; <code>CheckoutFacade</code>; test-data Builders.</li>
+          <li>Start with DI by hand, then move to a container and compare.</li>
+        </ul></div>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">You're ready for Part D when…</span>
+        <ul style="margin:6px 0 0">
+          <li>Given a feature, you can choose between a class, an interface, a union or a plain function, and explain why.</li>
+          <li>You can explain every SOLID principle with code from <b>your own</b> projects.</li>
+          <li>You can name the patterns in code you read (NestJS, Express middleware, RxJS, TypeORM).</li>
+          <li>You can spot over-engineering and confidently delete an abstraction that isn't needed.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">13</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>💉 DI by hand</h4>
+<pre><code>interface Mailer { send(to: string, t: string): void }
+
+class Signup {
+  constructor(
+    private readonly repo: UserRepo,
+    private readonly mailer: Mailer,
+  ) {}
+}
+// main.ts = composition root
+const signup = new Signup(new PgRepo(db), new Smtp(cfg));</code></pre></div>
+        <div class="card"><h4>⏳ Lifetimes</h4><ul>
+          <li><b>Singleton</b>: create once in main.ts</li>
+          <li><b>Scoped</b>: a function that builds per request</li>
+          <li><b>Transient</b>: <code>new</code> each time</li>
+          <li>Never pass the whole container (service locator)</li>
+        </ul></div>
+        <div class="card"><h4>📦 Typed container token</h4>
+<pre><code>class Token&lt;T&gt; {
+  declare readonly _type: T;
+  constructor(readonly name: string) {}
+}
+register&lt;T&gt;(t: Token&lt;T&gt;, f: (c: Container) =&gt; T)
+resolve&lt;T&gt;(t: Token&lt;T&gt;): T</code></pre></div>
+        <div class="card"><h4>🏢 Layers</h4><ul>
+          <li><b>Controller</b>: shape check, call, map to HTTP</li>
+          <li><b>Service</b>: business rules, one method per use case</li>
+          <li><b>Repository</b>: load / save, hides SQL</li>
+          <li>Calls go down only; never skip a layer</li>
+        </ul></div>
+        <div class="card"><h4>⬡ Hexagonal</h4><ul>
+          <li>Core owns <b>ports</b> (interfaces), imports nothing</li>
+          <li><b>Driving</b> adapters call in: HTTP, CLI, tests</li>
+          <li><b>Driven</b> adapters plug in: DB, email, clock</li>
+          <li>All arrows point inward; lint the rule</li>
+        </ul></div>
+        <div class="card"><h4>🧱 DDD-lite</h4><ul>
+          <li><b>Entity</b>: identity · <b>Value object</b>: immutable, equal by value</li>
+          <li><b>Aggregate</b>: change only through the root</li>
+          <li><b>Domain service</b>: rule across entities</li>
+          <li><b>Domain event</b>: past-tense fact, publish after save</li>
+        </ul></div>
+        <div class="card"><h4>🔁 DTO mapping</h4>
+<pre><code>function parseCreate(body: unknown): CreateDto { … }
+function toDto(u: User): UserDto {
+  return { id: u.id, name: u.name }; // pick fields!
+}
+// returning `u` directly can leak secrets</code></pre></div>
+        <div class="card"><h4>🧪 Test doubles</h4><ul>
+          <li><b>Dummy</b> fills a slot · <b>Stub</b> fixed answers</li>
+          <li><b>Fake</b> works in memory · <b>Spy</b> records calls</li>
+          <li><b>Mock</b> verifies expectations</li>
+          <li><code>class FakeX implements X</code> always</li>
+          <li>Don't mock what you don't own</li>
+        </ul></div>
+        <div class="card"><h4>⚖️ Class or function?</h4><ul>
+          <li>Protects state over time → class</li>
+          <li>Stateless calculation → function</li>
+          <li>Only <code>static</code> methods → a module in disguise</li>
+          <li>Functional core, imperative shell</li>
+        </ul></div>
+        <div class="card"><h4>🚫 Anti-patterns</h4><ul>
+          <li>God class → split by reason to change</li>
+          <li>Anemic model (complex rules) → behaviour in entities</li>
+          <li>Deep inheritance → composition</li>
+          <li>Singletons everywhere → inject one instance</li>
+          <li>IFoo + FooImpl + FooFactory → YAGNI</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">14</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does "dependency injection" mean?</p>
+          <div class="opts">
+            <button class="opt">A class imports every library it needs at the top of the file</button>
+            <button class="opt" data-correct>A class receives the objects it needs from outside instead of creating them itself</button>
+            <button class="opt">A library adds code into your classes at runtime</button>
+            <button class="opt">A class extends a base class that holds all the services</button>
+          </div>
+          <div class="explain">DI = "don't call <code>new</code> on your helpers; ask for them" (usually in the constructor). Then tests and the composition root decide which real object you get.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the composition root?</p>
+          <div class="opts">
+            <button class="opt">The base class every service extends</button>
+            <button class="opt">The folder where interfaces live</button>
+            <button class="opt" data-correct>The one place (often main.ts) that creates the concrete objects and wires them together</button>
+            <button class="opt">The root aggregate of the domain</button>
+          </div>
+          <div class="explain">Only the composition root knows every concrete class. Everything else receives its dependencies. That's what keeps the rest of the code swappable and testable.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why do tsyringe and Inversify need <code>@inject("Mailer")</code> when the parameter type is the interface <code>Mailer</code>?</p>
+          <div class="opts">
+            <button class="opt">Because interfaces can't be used as parameter types</button>
+            <button class="opt" data-correct>Because interfaces are erased: at runtime there is nothing to look up, so you name it with a token</button>
+            <button class="opt">Because strict mode forbids automatic injection</button>
+            <button class="opt">It's only a style rule; it works without it</button>
+          </div>
+          <div class="explain"><code>emitDecoratorMetadata</code> can only write down <b>runtime values</b> such as classes. An interface becomes <code>Object</code> in the metadata, so the container needs a string or symbol token to know what to give.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In layered architecture, where does the rule "you can't order more than the stock" belong?</p>
+          <div class="opts">
+            <button class="opt">In the controller, next to the input checks</button>
+            <button class="opt" data-correct>In the service (business layer)</button>
+            <button class="opt">In the repository, inside the SQL</button>
+            <button class="opt">In the DTO type</button>
+          </div>
+          <div class="explain">It's a business rule, true for every entry point (web, mobile, admin script). The controller only checks the <b>shape</b> of the input; the repository only stores.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why should an in-memory fake repository return <b>copies</b> of stored objects?</p>
+          <div class="opts">
+            <button class="opt">To use less memory</button>
+            <button class="opt">Because TypeScript requires it for Map values</button>
+            <button class="opt" data-correct>To behave like a real database, so a test can't "save" by accident just by changing an object</button>
+            <button class="opt">Copies are faster to compare</button>
+          </div>
+          <div class="explain">A real DB hands out fresh objects. If the fake shares the stored object, code that forgets to call <code>save()</code> still passes its tests and fails in production.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which one is a <b>value object</b>?</p>
+          <div class="opts">
+            <button class="opt">A <code>Customer</code> with an id, whose address can change</button>
+            <button class="opt" data-correct><code>Money</code>: amount + currency, immutable, two equal amounts are interchangeable</button>
+            <button class="opt">An <code>OrderRepository</code></button>
+            <button class="opt">An <code>OrderPlaced</code> event handler</button>
+          </div>
+          <div class="explain">Value objects have no identity and never change: ₹100 is ₹100. <code>Customer</code> is an <b>entity</b>: same id = same customer, even after changes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the rule of an <b>aggregate</b>?</p>
+          <div class="opts">
+            <button class="opt">Every object in it has its own repository</button>
+            <button class="opt" data-correct>Outside code changes the group only through its root, which keeps the whole group valid</button>
+            <button class="opt">It must extend an <code>AggregateRoot</code> base class</button>
+            <button class="opt">It can only contain value objects</button>
+          </div>
+          <div class="explain">The root (<code>Order</code>) is the only door. That's how it can protect rules about the whole group (max lines, no changes after placing). One repository per aggregate, for the root.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In hexagonal architecture, which way do source-code dependencies point?</p>
+          <div class="opts">
+            <button class="opt">From the core out to the database and the web framework</button>
+            <button class="opt" data-correct>Inward: adapters depend on the core's ports; the core imports nothing from outside</button>
+            <button class="opt">Both ways, through a container</button>
+            <button class="opt">There are no dependencies, only events</button>
+          </div>
+          <div class="explain">The core <b>owns</b> the interfaces (ports). The Postgres adapter implements <code>TodoRepository</code>; the HTTP adapter calls <code>TodoUseCases</code>. Swap any adapter and the core doesn't change.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A function has return type <code>PublicUserDto</code> (<code>{ id; name }</code>) and returns an <code>Account</code> object that also has <code>passwordHash</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">A compile error: extra properties aren't allowed</button>
+            <button class="opt">TypeScript removes passwordHash at runtime</button>
+            <button class="opt" data-correct>It compiles, and passwordHash ends up in the JSON</button>
+            <button class="opt">It throws at runtime</button>
+          </div>
+          <div class="explain">Structural typing: a bigger object fits a smaller type (excess property checks only apply to fresh object literals). Types are erased, so nothing strips the field. Always map with an explicit <code>toDto()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your test gives the service a mailer that just records every <code>send()</code> call, and checks the list afterwards. What kind of double is that?</p>
+          <div class="opts">
+            <button class="opt">A dummy</button>
+            <button class="opt">A stub</button>
+            <button class="opt" data-correct>A spy</button>
+            <button class="opt">A fake repository</button>
+          </div>
+          <div class="explain">A <b>spy</b> records calls for you to inspect afterwards. A <b>stub</b> returns fixed answers, a <b>fake</b> is a working simple implementation, a <b>dummy</b> is never used, and a <b>mock</b> verifies expectations it was given in advance.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the best home for "add 18% tax to an amount"?</p>
+          <div class="opts">
+            <button class="opt">A <code>TaxManager</code> singleton</button>
+            <button class="opt">A class with one static method</button>
+            <button class="opt" data-correct>A plain exported function</button>
+            <button class="opt">A method on a <code>BaseService</code> every service extends</button>
+          </div>
+          <div class="explain">It's stateless: number in, number out. A function is simpler and easy to test. Use a class when you must protect state, or need several swappable implementations (then maybe a Strategy).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Code calls <code>Database.getInstance()</code> inside 40 different methods. What's the main problem?</p>
+          <div class="opts">
+            <button class="opt">It is slow</button>
+            <button class="opt" data-correct>The dependency is hidden and global: you can't see what a class needs, and tests share state</button>
+            <button class="opt">TypeScript can't type static methods</button>
+            <button class="opt">There's no problem; this is the recommended DI style</button>
+          </div>
+          <div class="explain">That's "singletons everywhere". Keep one instance if you like, but create it in the composition root and pass it through constructors, so needs are visible and tests can use a fake.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">15</span> Exercise 1: Hexagonal Todo App</h2>
+
+      <p>Build a small but complete hexagonal app on your own. This is the mini project of the roadmap. It practises sections 2, 3, 7 and 8. Try it <b>before</b> you open the solution: first on paper (draw the hexagon with your ports and adapters), then in code.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>Core (no imports from adapters):</b> a <code>Todo</code> entity with <code>id</code>, <code>title</code>, optional <code>due</code> date and <code>done</code>. Rules: the title is 1–80 characters; a due date can't be in the past (use a <code>Clock</code> port, never <code>new Date()</code> in the core); a done todo can't be completed again.</li>
+          <li><b>Use cases</b> in a <code>TodoService</code>: <code>add(title, due?)</code>, <code>complete(id)</code>, <code>list({ onlyOpen })</code>, <code>remove(id)</code>. When a todo is completed, tell a <code>Notifier</code> port.</li>
+          <li><b>Two driven adapters</b> for <code>TodoRepository</code>: an in-memory one, and a <b>JSON-file</b> one built on a tiny <code>FileStore</code> port (<code>read(path)</code> / <code>write(path, text)</code>). In the page, the file store can be a <code>Map</code>; on your computer, write one with <code>node:fs</code>.</li>
+          <li><b>Two driving adapters</b>: an HTTP-style handler (<code>{ method, path, body }</code> → <code>{ status, body }</code>, using DTOs: dates as ISO strings) and a CLI (<code>["add", "Buy milk"]</code>).</li>
+          <li><b>One composition root</b> that picks the repository from a config value (<code>"memory"</code> or <code>"file"</code>).</li>
+          <li><b>On your computer (bonus):</b> put the HTTP adapter behind a real Express route, then rewire the app with tsyringe and write in your README which you prefer and why.</li>
+        </ol>
+      </div>
+
+      <p>Start from this core. It type-checks and runs; the <code>TODO</code>s are yours.</p>
+
+<pre data-run data-title="todo-core-starter.ts"><code>// ---------- ports ----------
+interface Clock { now(): Date }
+interface Notifier { todoCompleted(title: string): void }
+
+// ---------- entity ----------
+class Todo {
+  private constructor(
+    readonly id: string,
+    readonly title: string,
+    readonly due: Date | undefined,
+    private _done: boolean,
+  ) {}
+
+  static create(id: string, title: string, due: Date | undefined, now: Date): Todo {
+    // TODO: title must be 1–80 characters after trim
+    // TODO: due can't be before `now`
+    return new Todo(id, title, due, false);
+  }
+
+  get done(): boolean { return this._done; }
+
+  complete(): void {
+    // TODO: refuse to complete twice
+    this._done = true;
+  }
+}
+
+// ---------- quick try ----------
+const clock: Clock = { now: () =&gt; new Date("2026-12-17T10:00:00Z") };
+const notifier: Notifier = { todoCompleted: (t) =&gt; console.log(`🔔 done: ${t}`) };
+
+const t = Todo.create("t1", "  Buy milk  ", new Date("2026-12-20"), clock.now());
+t.complete();
+notifier.todoCompleted(t.title);
+console.log(t);
+// TODO: TodoRepository port, TodoService, adapters, composition root</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p>The solution has five files. <code>core.ts</code> imports nothing; <code>repos.ts</code> and <code>adapters.ts</code> import only from <code>core.ts</code>; <code>main.ts</code> wires everything. Click ▶ Run to see both entry points and both repositories working.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="hexagonal todo app · runs main.ts">
+<pre data-file="main.ts"><code>// COMPOSITION ROOT
+import { TodoService, type Clock, type Notifier, type TodoRepository } from "./core.ts";
+import { JsonFileTodoRepo, MemoryFileStore, MemoryTodoRepo } from "./repos.ts";
+import { cli, httpHandler } from "./adapters.ts";
+
+type Config = { repo: "memory" | "file"; dataFile: string };
+
+function buildApp(config: Config) {
+  const clock: Clock = { now: () =&gt; new Date("2026-12-17T10:00:00Z") }; // real app: new Date()
+  const notifier: Notifier = { todoCompleted: (title) =&gt; console.log(`  🔔 well done: ${title}`) };
+  let n = 0;
+  const ids = { next: () =&gt; `t${++n}` };
+
+  const repo: TodoRepository =
+    config.repo === "file" ? new JsonFileTodoRepo(new MemoryFileStore(), config.dataFile) : new MemoryTodoRepo();
+
+  const service = new TodoService(repo, clock, ids, notifier);
+  return { http: httpHandler(service), cli: (argv: string[]) =&gt; cli(service, argv) };
+}
+
+for (const repo of ["memory", "file"] as const) {
+  console.log(`===== repo: ${repo} =====`);
+  const app = buildApp({ repo, dataFile: "todos.json" });
+
+  console.log(await app.http({ method: "POST", path: "/todos", body: { title: "Buy milk", due: "2026-12-20" } }));
+  console.log(await app.http({ method: "POST", path: "/todos", body: { title: "Time travel", due: "2020-01-01" } }));
+  await app.cli(["add", "Write", "tests"]);
+  await app.cli(["done", "t1"]);
+  await app.cli(["done", "t1"]);
+  await app.cli(["list", "--open"]);
+  console.log(JSON.stringify(await app.http({ method: "GET", path: "/todos" })));
+}</code></pre>
+<pre data-file="core.ts"><code>// THE CORE: entity, ports, use cases. No imports at all.
+
+export class DomainError extends Error {}
+export class NotFoundError extends Error {}
+
+export class Todo {
+  private constructor(
+    readonly id: string,
+    readonly title: string,
+    readonly due: Date | undefined,
+    private _done: boolean,
+  ) {}
+
+  static create(id: string, rawTitle: string, due: Date | undefined, now: Date): Todo {
+    const title = rawTitle.trim();
+    if (title.length &lt; 1 || title.length &gt; 80) throw new DomainError("Title must be 1–80 characters");
+    if (due &amp;&amp; due.getTime() &lt; now.getTime()) throw new DomainError("Due date is in the past");
+    return new Todo(id, title, due, false);
+  }
+  static restore(id: string, title: string, due: Date | undefined, done: boolean): Todo {
+    return new Todo(id, title, due, done);
+  }
+
+  get done(): boolean { return this._done; }
+  complete(): void {
+    if (this._done) throw new DomainError(`"${this.title}" is already done`);
+    this._done = true;
+  }
+}
+
+// ----- output ports -----
+export interface TodoRepository {
+  save(todo: Todo): Promise&lt;void&gt;;
+  byId(id: string): Promise&lt;Todo | undefined&gt;;
+  all(): Promise&lt;Todo[]&gt;;
+  remove(id: string): Promise&lt;boolean&gt;;
+}
+export interface Clock { now(): Date }
+export interface IdGenerator { next(): string }
+export interface Notifier { todoCompleted(title: string): void }
+
+// ----- input port -----
+export interface TodoUseCases {
+  add(title: string, due?: Date): Promise&lt;Todo&gt;;
+  complete(id: string): Promise&lt;Todo&gt;;
+  list(filter?: { onlyOpen?: boolean }): Promise&lt;Todo[]&gt;;
+  remove(id: string): Promise&lt;void&gt;;
+}
+
+export class TodoService implements TodoUseCases {
+  constructor(
+    private readonly repo: TodoRepository,
+    private readonly clock: Clock,
+    private readonly ids: IdGenerator,
+    private readonly notifier: Notifier,
+  ) {}
+
+  async add(title: string, due?: Date) {
+    const todo = Todo.create(this.ids.next(), title, due, this.clock.now());
+    await this.repo.save(todo);
+    return todo;
+  }
+  async complete(id: string) {
+    const todo = await this.repo.byId(id);
+    if (!todo) throw new NotFoundError(`No todo ${id}`);
+    todo.complete();
+    await this.repo.save(todo);
+    this.notifier.todoCompleted(todo.title); // after the save succeeded
+    return todo;
+  }
+  async list(filter: { onlyOpen?: boolean } = {}) {
+    const all = await this.repo.all();
+    return filter.onlyOpen ? all.filter((t) =&gt; !t.done) : all;
+  }
+  async remove(id: string) {
+    if (!(await this.repo.remove(id))) throw new NotFoundError(`No todo ${id}`);
+  }
+}</code></pre>
+<pre data-file="repos.ts"><code>// DRIVEN ADAPTERS: two repositories behind the same port.
+import { Todo, type TodoRepository } from "./core.ts";
+
+// the stored shape (a DTO for persistence)
+interface TodoRow { id: string; title: string; due: string | null; done: boolean }
+const toRow = (t: Todo): TodoRow =&gt; ({ id: t.id, title: t.title, due: t.due?.toISOString() ?? null, done: t.done });
+const fromRow = (r: TodoRow): Todo =&gt; Todo.restore(r.id, r.title, r.due ? new Date(r.due) : undefined, r.done);
+
+export class MemoryTodoRepo implements TodoRepository {
+  private readonly rows = new Map&lt;string, TodoRow&gt;();
+  async save(t: Todo) { this.rows.set(t.id, toRow(t)); }
+  async byId(id: string) { const r = this.rows.get(id); return r ? fromRow(r) : undefined; }
+  async all() { return [...this.rows.values()].map(fromRow); }
+  async remove(id: string) { return this.rows.delete(id); }
+}
+
+// A tiny port for files, so the JSON repo can be tested without a disk.
+export interface FileStore {
+  read(path: string): Promise&lt;string | undefined&gt;;
+  write(path: string, text: string): Promise&lt;void&gt;;
+}
+export class MemoryFileStore implements FileStore {
+  private readonly files = new Map&lt;string, string&gt;();
+  async read(path: string) { return this.files.get(path); }
+  async write(path: string, text: string) { this.files.set(path, text); }
+}
+// On your computer:
+// class NodeFileStore implements FileStore {
+//   read = (p: string) =&gt; readFile(p, "utf8").catch(() =&gt; undefined);
+//   write = (p: string, t: string) =&gt; writeFile(p, t);
+// }
+
+export class JsonFileTodoRepo implements TodoRepository {
+  constructor(private readonly files: FileStore, private readonly path: string) {}
+
+  private async load(): Promise&lt;TodoRow[]&gt; {
+    const text = await this.files.read(this.path);
+    return text ? (JSON.parse(text) as TodoRow[]) : [];
+  }
+  private async store(rows: TodoRow[]): Promise&lt;void&gt; {
+    await this.files.write(this.path, JSON.stringify(rows, null, 2));
+  }
+
+  async save(t: Todo) {
+    const rows = (await this.load()).filter((r) =&gt; r.id !== t.id);
+    await this.store([...rows, toRow(t)]);
+  }
+  async byId(id: string) {
+    const r = (await this.load()).find((r) =&gt; r.id === id);
+    return r ? fromRow(r) : undefined;
+  }
+  async all() { return (await this.load()).map(fromRow); }
+  async remove(id: string) {
+    const rows = await this.load();
+    const left = rows.filter((r) =&gt; r.id !== id);
+    await this.store(left);
+    return left.length !== rows.length;
+  }
+}</code></pre>
+<pre data-file="adapters.ts"><code>// DRIVING ADAPTERS: HTTP-style handler and CLI. They map DTOs ↔ domain.
+import { DomainError, NotFoundError, type Todo, type TodoUseCases } from "./core.ts";
+
+// ----- DTOs -----
+interface TodoDto { id: string; title: string; due: string | null; done: boolean }
+const toDto = (t: Todo): TodoDto =&gt; ({ id: t.id, title: t.title, due: t.due?.toISOString().slice(0, 10) ?? null, done: t.done });
+
+function parseCreate(body: unknown): { title: string; due?: Date } {
+  const b = body as { title?: unknown; due?: unknown } | undefined;
+  if (typeof b?.title !== "string") throw new DomainError("title must be a string");
+  if (b.due === undefined) return { title: b.title };
+  if (typeof b.due !== "string" || Number.isNaN(Date.parse(b.due))) throw new DomainError("due must be a date like 2026-12-31");
+  return { title: b.title, due: new Date(b.due) };
+}
+
+// ----- HTTP -----
+interface Req { method: "GET" | "POST" | "DELETE"; path: string; body?: unknown }
+interface Res { status: number; body: unknown }
+
+export function httpHandler(app: TodoUseCases) {
+  return async (req: Req): Promise&lt;Res&gt; =&gt; {
+    try {
+      if (req.method === "GET" &amp;&amp; req.path === "/todos") return { status: 200, body: (await app.list()).map(toDto) };
+      if (req.method === "POST" &amp;&amp; req.path === "/todos") {
+        const input = parseCreate(req.body);
+        return { status: 201, body: toDto(await app.add(input.title, input.due)) };
+      }
+      const done = req.path.match(/^\/todos\/(\w+)\/done$/);
+      if (req.method === "POST" &amp;&amp; done) return { status: 200, body: toDto(await app.complete(done[1]!)) };
+      return { status: 404, body: { error: "no route" } };
+    } catch (e) {
+      if (e instanceof DomainError) return { status: 400, body: { error: e.message } };
+      if (e instanceof NotFoundError) return { status: 404, body: { error: e.message } };
+      throw e;
+    }
+  };
+}
+
+// ----- CLI -----
+export async function cli(app: TodoUseCases, argv: string[]): Promise&lt;void&gt; {
+  const [cmd, ...args] = argv;
+  try {
+    if (cmd === "add") console.log("  added", toDto(await app.add(args.join(" "))));
+    else if (cmd === "done") console.log("  completed", (await app.complete(args[0] ?? "")).id);
+    else if (cmd === "list") {
+      for (const t of await app.list({ onlyOpen: args.includes("--open") })) {
+        console.log(`  ${t.done ? "☑" : "☐"} ${t.id} ${t.title}${t.due ? ` (due ${t.due.toDateString()})` : ""}`);
+      }
+    } else console.log("  usage: add &lt;title&gt; | done &lt;id&gt; | list [--open]");
+  } catch (e) {
+    if (e instanceof DomainError || e instanceof NotFoundError) console.log("  ❗", e.message);
+    else throw e;
+  }
+}</code></pre>
+      </div>
+
+<pre data-title="main.ts with tsyringe (bonus, view only)"><code>import "reflect-metadata";
+import { container } from "tsyringe";
+
+container.register("Clock", { useValue: { now: () =&gt; new Date() } });
+container.register("Notifier", { useClass: ConsoleNotifier });
+container.register("IdGenerator", { useClass: UuidGenerator });
+container.register("TodoRepository", {
+  useFactory: () =&gt; (config.repo === "file" ? new JsonFileTodoRepo(new NodeFileStore(), config.dataFile) : new MemoryTodoRepo()),
+});
+// TodoService needs @injectable() and @inject("TodoRepository") etc. on its constructor:
+// that means the CORE now imports "tsyringe". Many teams dislike that in a hexagonal core.
+const service = container.resolve(TodoService);</code></pre>
+
+          <p><b>Design decisions (the kind you'd write in the README):</b></p>
+          <ul>
+            <li><b>Clock as a port:</b> the "due date in the past" rule depends on <i>now</i>. With a port, tests choose the time. <code>new Date()</code> inside the core would make tests depend on the day they run.</li>
+            <li><b>FileStore as a port:</b> the JSON repository's logic (load, replace, store) is tested without touching the disk. Only a 3-line <code>NodeFileStore</code> needs a real file system.</li>
+            <li><b>DTOs in the adapters:</b> the API sends <code>"2026-12-20"</code>, the core works with <code>Date</code>. The core never sees JSON.</li>
+            <li><b>Notify after save:</b> if saving fails, nobody is told "well done" about a todo that isn't stored.</li>
+            <li><b>By hand vs tsyringe:</b> with tsyringe, the core classes need decorators from a library, which breaks "the core imports nothing". For an app this size, wiring by hand is about 10 lines and fully type-checked, so I'd keep it.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">16</span> Exercise 2: Test It with Fakes</h2>
+
+      <p>Now test the core from Exercise 1 the way section 9 showed: through its ports, with <b>no real time, no disk, no network</b>. This practises section 9 and shows why the ports were worth it.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write a <b>fake</b> repository, a <b>stub</b> clock and a <b>spy</b> notifier. Each must <code>implements</code> its port.</li>
+          <li>Test these behaviours: adding trims the title; an empty title is refused; a due date in the past is refused (use the stub clock); completing calls the notifier exactly once with the title; completing twice fails and does <b>not</b> notify again; <code>list({ onlyOpen: true })</code> hides done todos; removing an unknown id fails with <code>NotFoundError</code>.</li>
+          <li><b>Contract test:</b> write <b>one</b> set of tests for the <code>TodoRepository</code> port, and run it against <b>both</b> the memory repository and the JSON-file repository. If both pass, they are truly interchangeable (that's Liskov, Chapter 11).</li>
+        </ol>
+      </div>
+
+      <p>Here is a starter with the code under test (shortened from Exercise 1) and the test runner. One test is written for you; the others are empty. Note: the starter has no <code>// ❌</code> lines, it should check and run cleanly.</p>
+
+<pre data-run data-title="todo.test.ts — starter"><code>// ===== code under test (from Exercise 1) =====
+class DomainError extends Error {}
+class NotFoundError extends Error {}
+class Todo {
+  private constructor(readonly id: string, readonly title: string, readonly due: Date | undefined, private _done: boolean) {}
+  static create(id: string, raw: string, due: Date | undefined, now: Date): Todo {
+    const title = raw.trim();
+    if (title.length &lt; 1 || title.length &gt; 80) throw new DomainError("Title must be 1–80 characters");
+    if (due &amp;&amp; due.getTime() &lt; now.getTime()) throw new DomainError("Due date is in the past");
+    return new Todo(id, title, due, false);
+  }
+  get done() { return this._done; }
+  complete() { if (this._done) throw new DomainError("already done"); this._done = true; }
+}
+interface TodoRepository {
+  save(t: Todo): Promise&lt;void&gt;; byId(id: string): Promise&lt;Todo | undefined&gt;;
+  all(): Promise&lt;Todo[]&gt;; remove(id: string): Promise&lt;boolean&gt;;
+}
+interface Clock { now(): Date }
+interface Notifier { todoCompleted(title: string): void }
+class TodoService {
+  private n = 0;
+  constructor(private repo: TodoRepository, private clock: Clock, private notifier: Notifier) {}
+  async add(title: string, due?: Date) { const t = Todo.create(`t${++this.n}`, title, due, this.clock.now()); await this.repo.save(t); return t; }
+  async complete(id: string) {
+    const t = await this.repo.byId(id); if (!t) throw new NotFoundError(id);
+    t.complete(); await this.repo.save(t); this.notifier.todoCompleted(t.title); return t;
+  }
+  async list(f: { onlyOpen?: boolean } = {}) { const all = await this.repo.all(); return f.onlyOpen ? all.filter((t) =&gt; !t.done) : all; }
+  async remove(id: string) { if (!(await this.repo.remove(id))) throw new NotFoundError(id); }
+}
+
+// ===== tiny test runner =====
+function assertEqual&lt;T&gt;(actual: T, expected: T): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+async function assertRejects(p: Promise&lt;unknown&gt;, type: new (...a: any[]) =&gt; Error): Promise&lt;void&gt; {
+  try { await p; } catch (e) { if (e instanceof type) return; throw new Error(`wrong error: ${e}`); }
+  throw new Error(`expected a ${type.name}`);
+}
+async function test(name: string, fn: () =&gt; Promise&lt;void&gt;) {
+  try { await fn(); console.log("✅", name); } catch (e) { console.log("❌", name, "→", (e as Error).message); }
+}
+
+// ===== your doubles =====
+// TODO: class FakeTodoRepo implements TodoRepository { … }
+// TODO: a stub clock, a spy notifier
+
+// ===== your tests =====
+await test("an empty title is refused", async () =&gt; {
+  const repo: TodoRepository = { save: async () =&gt; {}, byId: async () =&gt; undefined, all: async () =&gt; [], remove: async () =&gt; false };
+  const service = new TodoService(repo, { now: () =&gt; new Date() }, { todoCompleted() {} });
+  await assertRejects(service.add("   "), DomainError);
+});
+// TODO: the other behaviours from the task list</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="todo.test.ts — solution"><code>// ===== code under test (same as the starter) =====
+class DomainError extends Error {}
+class NotFoundError extends Error {}
+class Todo {
+  private constructor(readonly id: string, readonly title: string, readonly due: Date | undefined, private _done: boolean) {}
+  static create(id: string, raw: string, due: Date | undefined, now: Date): Todo {
+    const title = raw.trim();
+    if (title.length &lt; 1 || title.length &gt; 80) throw new DomainError("Title must be 1–80 characters");
+    if (due &amp;&amp; due.getTime() &lt; now.getTime()) throw new DomainError("Due date is in the past");
+    return new Todo(id, title, due, false);
+  }
+  static restore(id: string, title: string, due: Date | undefined, done: boolean) { return new Todo(id, title, due, done); }
+  get done() { return this._done; }
+  complete() { if (this._done) throw new DomainError("already done"); this._done = true; }
+}
+interface TodoRepository {
+  save(t: Todo): Promise&lt;void&gt;; byId(id: string): Promise&lt;Todo | undefined&gt;;
+  all(): Promise&lt;Todo[]&gt;; remove(id: string): Promise&lt;boolean&gt;;
+}
+interface Clock { now(): Date }
+interface Notifier { todoCompleted(title: string): void }
+class TodoService {
+  private n = 0;
+  constructor(private repo: TodoRepository, private clock: Clock, private notifier: Notifier) {}
+  async add(title: string, due?: Date) { const t = Todo.create(`t${++this.n}`, title, due, this.clock.now()); await this.repo.save(t); return t; }
+  async complete(id: string) {
+    const t = await this.repo.byId(id); if (!t) throw new NotFoundError(id);
+    t.complete(); await this.repo.save(t); this.notifier.todoCompleted(t.title); return t;
+  }
+  async list(f: { onlyOpen?: boolean } = {}) { const all = await this.repo.all(); return f.onlyOpen ? all.filter((t) =&gt; !t.done) : all; }
+  async remove(id: string) { if (!(await this.repo.remove(id))) throw new NotFoundError(id); }
+}
+
+// ===== tiny test runner =====
+function assertEqual&lt;T&gt;(actual: T, expected: T): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+async function assertRejects(p: Promise&lt;unknown&gt;, type: new (...a: any[]) =&gt; Error): Promise&lt;void&gt; {
+  try { await p; } catch (e) { if (e instanceof type) return; throw new Error(`wrong error: ${e}`); }
+  throw new Error(`expected a ${type.name}`);
+}
+async function test(name: string, fn: () =&gt; Promise&lt;void&gt;) {
+  try { await fn(); console.log("✅", name); } catch (e) { console.log("❌", name, "→", (e as Error).message); }
+}
+
+// ===== doubles =====
+type Row = { id: string; title: string; due: string | null; done: boolean };
+const toRow = (t: Todo): Row =&gt; ({ id: t.id, title: t.title, due: t.due?.toISOString() ?? null, done: t.done });
+const fromRow = (r: Row) =&gt; Todo.restore(r.id, r.title, r.due ? new Date(r.due) : undefined, r.done);
+
+class FakeTodoRepo implements TodoRepository {               // FAKE (stores copies, like a DB)
+  private rows = new Map&lt;string, Row&gt;();
+  async save(t: Todo) { this.rows.set(t.id, toRow(t)); }
+  async byId(id: string) { const r = this.rows.get(id); return r ? fromRow(r) : undefined; }
+  async all() { return [...this.rows.values()].map(fromRow); }
+  async remove(id: string) { return this.rows.delete(id); }
+}
+class JsonTextRepo implements TodoRepository {               // the "file" repo, on a string
+  private text = "[]";
+  private load = (): Row[] =&gt; JSON.parse(this.text);
+  async save(t: Todo) { this.text = JSON.stringify([...this.load().filter((r) =&gt; r.id !== t.id), toRow(t)]); }
+  async byId(id: string) { const r = this.load().find((r) =&gt; r.id === id); return r ? fromRow(r) : undefined; }
+  async all() { return this.load().map(fromRow); }
+  async remove(id: string) {
+    const rows = this.load(), left = rows.filter((r) =&gt; r.id !== id);
+    this.text = JSON.stringify(left);
+    return left.length &lt; rows.length;
+  }
+}
+const stubClock = (iso: string): Clock =&gt; ({ now: () =&gt; new Date(iso) }); // STUB
+class SpyNotifier implements Notifier {                                     // SPY
+  readonly calls: string[] = [];
+  todoCompleted(title: string) { this.calls.push(title); }
+}
+
+function setup() {
+  const notifier = new SpyNotifier();
+  const service = new TodoService(new FakeTodoRepo(), stubClock("2026-12-17T10:00:00Z"), notifier);
+  return { service, notifier };
+}
+
+// ===== service tests =====
+await test("adding trims the title", async () =&gt; {
+  const { service } = setup();
+  assertEqual((await service.add("  Buy milk  ")).title, "Buy milk");
+});
+await test("an empty title is refused", async () =&gt; {
+  await assertRejects(setup().service.add("   "), DomainError);
+});
+await test("a due date in the past is refused", async () =&gt; {
+  await assertRejects(setup().service.add("Old", new Date("2026-12-16")), DomainError);
+});
+await test("a due date in the future is fine", async () =&gt; {
+  const t = await setup().service.add("Soon", new Date("2026-12-18"));
+  assertEqual(t.due?.toISOString(), "2026-12-18T00:00:00.000Z");
+});
+await test("completing notifies once with the title", async () =&gt; {
+  const { service, notifier } = setup();
+  const t = await service.add("Read chapter 13");
+  await service.complete(t.id);
+  assertEqual(notifier.calls, ["Read chapter 13"]);
+});
+await test("completing twice fails and does not notify again", async () =&gt; {
+  const { service, notifier } = setup();
+  const t = await service.add("Once");
+  await service.complete(t.id);
+  await assertRejects(service.complete(t.id), DomainError);
+  assertEqual(notifier.calls.length, 1);
+});
+await test("onlyOpen hides done todos", async () =&gt; {
+  const { service } = setup();
+  const a = await service.add("A");
+  await service.add("B");
+  await service.complete(a.id);
+  assertEqual((await service.list({ onlyOpen: true })).map((t) =&gt; t.title), ["B"]);
+  assertEqual((await service.list()).length, 2);
+});
+await test("removing an unknown id fails", async () =&gt; {
+  await assertRejects(setup().service.remove("nope"), NotFoundError);
+});
+
+// ===== contract tests: the SAME tests for every repository =====
+async function repositoryContract(name: string, make: () =&gt; TodoRepository) {
+  const now = new Date("2026-12-17");
+  await test(`${name}: save then byId returns an equal todo`, async () =&gt; {
+    const repo = make();
+    await repo.save(Todo.create("x1", "Hello", new Date("2026-12-20"), now));
+    const back = await repo.byId("x1");
+    assertEqual([back?.title, back?.due?.toISOString(), back?.done], ["Hello", "2026-12-20T00:00:00.000Z", false]);
+  });
+  await test(`${name}: saving again replaces, not duplicates`, async () =&gt; {
+    const repo = make();
+    const t = Todo.create("x1", "Hello", undefined, now);
+    await repo.save(t);
+    t.complete();
+    await repo.save(t);
+    assertEqual((await repo.all()).map((x) =&gt; x.done), [true]);
+  });
+  await test(`${name}: a returned todo is a copy`, async () =&gt; {
+    const repo = make();
+    await repo.save(Todo.create("x1", "Hello", undefined, now));
+    (await repo.byId("x1"))?.complete();           // changed but NOT saved
+    assertEqual((await repo.byId("x1"))?.done, false);
+  });
+  await test(`${name}: remove says whether something was removed`, async () =&gt; {
+    const repo = make();
+    await repo.save(Todo.create("x1", "Hello", undefined, now));
+    assertEqual([await repo.remove("x1"), await repo.remove("x1")], [true, false]);
+  });
+}
+await repositoryContract("memory", () =&gt; new FakeTodoRepo());
+await repositoryContract("json", () =&gt; new JsonTextRepo());</code></pre>
+          <p><b>What you practised:</b></p>
+          <ul>
+            <li><b>Stub</b> (the clock) controls an input: the "past due date" test is the same on every day of the year.</li>
+            <li><b>Spy</b> (the notifier) checks an output: "notified exactly once" is checked with <code>calls</code>, not with a real email.</li>
+            <li><b>Fake</b> (the repository) runs the real service logic with no disk. It returns <b>copies</b>, so the test "a returned todo is a copy" would catch a fake that cheats.</li>
+            <li><b>Contract tests</b> run one test list against every implementation of a port. When a third repository (Postgres) arrives, it must pass the same list. That's the practical way to check Liskov substitution.</li>
+            <li>The tests check <b>results</b> (titles, lists, errors), never which private methods were called. You can refactor the service freely.</li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>That's the end of <b>Part C</b>. Pick one of the five OOP projects and build it before moving on; it's where the ideas really stick. Then <b>Part D</b> starts with <b>Chapter 14 – Type-level Programming</b>: <code>keyof</code>, mapped and conditional types, <code>infer</code>, template literal types and branded types. You've already seen a few of them in this chapter (<code>Extract</code>, <code>Parameters</code>, <code>Token&lt;T&gt;</code>); next you'll learn to build them yourself.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

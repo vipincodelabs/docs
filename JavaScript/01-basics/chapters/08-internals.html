@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8. JavaScript Internals — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b8">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 8 — JavaScript Internals</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 08</span>
+      <h1 style="border:0;margin-top:8px">JavaScript Internals</h1>
+      <p class="lead">So far you have learned <b>what</b> to write. This chapter shows <b>what happens after you write it</b>: how the engine reads your code, how it makes hot code fast, where your values live in memory, how memory gets cleaned up, why some pages leak memory, and how the browser turns your changes into pixels. Knowing this helps you write code that is fast and does not slowly eat memory.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2.5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 36 runnable examples</span>
+        <span class="pill">🗺️ 15 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How an engine turns text into running code: tokens, AST, bytecode</li>
+            <li>How V8 makes hot code fast (JIT), and what "hidden classes" are</li>
+            <li>Engine vs runtime: what the browser and Node.js add</li>
+            <li>How memory is given out and cleaned up (garbage collection)</li>
+            <li>The 5 most common memory leaks, and how to find them in DevTools</li>
+            <li>How the browser draws a page, and why "layout thrashing" is slow</li>
+            <li>How to measure speed, and which fixes really matter</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Functions and closures (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Arrays, objects, <code>Map</code>, <code>Set</code>, <code>WeakMap</code> (<a href="03-arrays-objects.html">Chapter 3</a>)</li>
+            <li>The call stack (<a href="04-core-concepts.html">Chapter 4</a>)</li>
+            <li>The DOM and events (<a href="05-dom.html">Chapter 5</a>), the event loop (<a href="06-async.html">Chapter 6</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">You do not need to remember every detail in this chapter. Aim to understand the <b>big picture</b>. The details make sense later, when you meet a slow page or a memory problem in real life.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <div class="callout warn"><span class="callout-title">About the speed tests in this chapter</span>Some boxes measure time with <code>performance.now()</code>. The numbers you see will be <b>different</b> on every computer, every browser and even every run. Look at the <b>difference</b> between two results (for example "10× faster"), not at the exact numbers.</div>
+
+      <!-- ======================================================
+           1. ENGINES
+           ====================================================== -->
+      <h2 id="engines"><span class="sec-num">01</span> How JavaScript Engines Work</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>JavaScript engine</b> is a program that <b>reads your JavaScript text and runs it</b>. Your code is just letters in a file. The computer's processor (CPU) only understands very simple number instructions. The engine is the <b>translator</b> between the two.</p>
+      </div>
+
+      <p>Every browser has its own engine. They all follow the same rule book (the <b>ECMAScript</b> standard), so the same code works everywhere:</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Engine</th><th>Made by</th><th>Used in</th></tr>
+        <tr><td><b>V8</b></td><td>Google</td><td>Chrome, Edge, Opera, Node.js, Deno</td></tr>
+        <tr><td><b>SpiderMonkey</b></td><td>Mozilla</td><td>Firefox</td></tr>
+        <tr><td><b>JavaScriptCore</b> (JSC)</td><td>Apple</td><td>Safari, Bun</td></tr>
+      </table></div>
+
+      <p>All modern engines work in a similar way. Your code goes through a <b>pipeline</b>: a line of steps, where each step takes the result of the step before it.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Source code goes through the tokenizer, the parser, the bytecode generator and the interpreter; hot code goes to the optimizing compiler">
+          <rect class="d-box" x="10" y="40" width="120" height="76" rx="10"/>
+          <text class="d-strong d-center" x="70" y="68">Source</text>
+          <text class="d-muted d-center" x="70" y="88">your .js text</text>
+          <text class="d-mono d-center" x="70" y="106">let x = 2 + 3;</text>
+
+          <g class="c-blue"><rect class="d-tint" x="160" y="40" width="120" height="76" rx="10"/></g>
+          <text class="d-strong d-center" x="220" y="68">1. Tokenizer</text>
+          <text class="d-muted d-center" x="220" y="88">cuts text into</text>
+          <text class="d-muted d-center" x="220" y="104">words (tokens)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="310" y="40" width="120" height="76" rx="10"/></g>
+          <text class="d-strong d-center" x="370" y="68">2. Parser</text>
+          <text class="d-muted d-center" x="370" y="88">builds a tree</text>
+          <text class="d-muted d-center" x="370" y="104">(the AST)</text>
+
+          <g class="c-orange"><rect class="d-tint" x="460" y="40" width="130" height="76" rx="10"/></g>
+          <text class="d-strong d-center" x="525" y="68">3. Bytecode</text>
+          <text class="d-muted d-center" x="525" y="88">simple steps</text>
+          <text class="d-muted d-center" x="525" y="104">made from the tree</text>
+
+          <g class="c-green"><rect class="d-tint" x="620" y="40" width="130" height="76" rx="10"/></g>
+          <text class="d-strong d-center" x="685" y="68">4. Interpreter</text>
+          <text class="d-muted d-center" x="685" y="88">runs the bytecode</text>
+          <text class="d-muted d-center" x="685" y="104">one step at a time</text>
+
+          <line class="d-line d-arrow" x1="130" y1="78" x2="158" y2="78"/>
+          <line class="d-line d-arrow" x1="280" y1="78" x2="308" y2="78"/>
+          <line class="d-line d-arrow" x1="430" y1="78" x2="458" y2="78"/>
+          <line class="d-line d-arrow" x1="590" y1="78" x2="618" y2="78"/>
+
+          <g class="c-red"><rect class="d-tint" x="460" y="170" width="290" height="66" rx="10"/></g>
+          <text class="d-strong d-center" x="605" y="196">5. Optimizing compiler (JIT)</text>
+          <text class="d-muted d-center" x="605" y="216">turns HOT code into fast machine code</text>
+          <path class="d-line d-arrow" d="M685,116 L685,168"/>
+          <text class="d-muted" x="692" y="148">hot?</text>
+          <path class="d-line d-dash d-arrow" d="M470,190 C 380,190 380,130 470,118"/>
+          <text class="d-muted d-end" x="390" y="196">"my guess was wrong"</text>
+          <text class="d-muted d-end" x="390" y="214">→ back to bytecode</text>
+        </svg>
+        <figcaption>The engine pipeline. Steps 1–4 happen for all code. Step 5 only happens for code that runs <b>a lot</b> ("hot" code).</figcaption>
+      </figure>
+
+      <h3>Step 1: the tokenizer cuts text into tokens</h3>
+      <p>A <b>token</b> is the smallest piece of code that means something, like a word in a sentence. The <b>tokenizer</b> (also called a <b>lexer</b> or <b>scanner</b>) reads your code letter by letter and groups the letters into tokens. Spaces and comments are thrown away.</p>
+
+      <p>For the line <code>let total = price * 2;</code> the tokenizer makes 7 tokens:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 120" role="img" aria-label="The line let total = price * 2; becomes seven tokens">
+          <g class="c-purple"><rect class="d-tint" x="10" y="20" width="90" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="55" y="47">let</text>
+          <text class="d-muted d-center" x="55" y="88">keyword</text>
+
+          <g class="c-blue"><rect class="d-tint" x="115" y="20" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="170" y="47">total</text>
+          <text class="d-muted d-center" x="170" y="88">name</text>
+
+          <g class="c-orange"><rect class="d-tint" x="240" y="20" width="70" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="275" y="47">=</text>
+          <text class="d-muted d-center" x="275" y="88">operator</text>
+
+          <g class="c-blue"><rect class="d-tint" x="325" y="20" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="47">price</text>
+          <text class="d-muted d-center" x="380" y="88">name</text>
+
+          <g class="c-orange"><rect class="d-tint" x="450" y="20" width="70" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="485" y="47">*</text>
+          <text class="d-muted d-center" x="485" y="88">operator</text>
+
+          <g class="c-green"><rect class="d-tint" x="535" y="20" width="90" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="580" y="47">2</text>
+          <text class="d-muted d-center" x="580" y="88">number</text>
+
+          <rect class="d-box" x="640" y="20" width="70" height="44" rx="8"/>
+          <text class="d-mono d-center" x="675" y="47">;</text>
+          <text class="d-muted d-center" x="675" y="88">punctuation</text>
+        </svg>
+        <figcaption>Tokens are like the words of a sentence. Each one has a <b>kind</b> (keyword, name, operator…) and a <b>value</b>.</figcaption>
+      </figure>
+
+      <p>You can build a tiny tokenizer yourself. This is a toy, but real tokenizers work in the same way: look at the next character, decide what kind of token starts here, read until it ends.</p>
+
+<pre data-run data-title="tiny-tokenizer.js"><code>function tokenize(code) {
+  const tokens = [];
+  let i = 0;
+
+  while (i &lt; code.length) {
+    const ch = code[i];
+
+    if (ch === " ") { i++; continue; }              // skip spaces
+
+    if (/[0-9]/.test(ch)) {                          // a number: read all digits
+      let num = "";
+      while (i &lt; code.length &amp;&amp; /[0-9.]/.test(code[i])) num += code[i++];
+      tokens.push({ type: "number", value: num });
+      continue;
+    }
+
+    if (/[a-zA-Z_$]/.test(ch)) {                    // a word: name or keyword
+      let word = "";
+      while (i &lt; code.length &amp;&amp; /[a-zA-Z0-9_$]/.test(code[i])) word += code[i++];
+      const keywords = ["let", "const", "if", "return"];
+      tokens.push({ type: keywords.includes(word) ? "keyword" : "name", value: word });
+      continue;
+    }
+
+    if ("=+-*/".includes(ch)) { tokens.push({ type: "operator", value: ch }); i++; continue; }
+    if (ch === ";") { tokens.push({ type: "punctuation", value: ch }); i++; continue; }
+
+    throw new SyntaxError(`Unexpected character "${ch}" at position ${i}`);
+  }
+  return tokens;
+}
+
+console.table(tokenize("let total = price * 2;"));
+console.log(tokenize("const x = 10 + 5;").map(t => t.value).join(" | "));
+
+try {
+  tokenize("let a = 5 # 2;");
+} catch (err) {
+  console.error(err.name + ": " + err.message);   // the engine reports SyntaxErrors at this stage
+}</code></pre>
+
+      <h3>Step 2: the parser builds a tree (the AST)</h3>
+      <p>A list of tokens is not enough. In <code>price * 2 + tax</code>, the engine must know that <code>*</code> happens <b>before</b> <code>+</code>. The <b>parser</b> reads the tokens and builds a <b>tree</b> that shows how the pieces belong together. This tree is called the <b>AST</b>, short for <b>Abstract Syntax Tree</b>.</p>
+
+      <ul>
+        <li><b>Syntax</b> = the grammar rules of the language.</li>
+        <li><b>Tree</b> = a shape with one top item (the <b>root</b>) and branches below it.</li>
+        <li><b>Abstract</b> = small details like spaces, brackets and semicolons are left out; only the meaning stays.</li>
+      </ul>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="The AST of let total = price * 2 + tax">
+          <text class="d-mono d-center" x="380" y="22">let total = price * 2 + tax;</text>
+
+          <g class="c-purple"><rect class="d-tint" x="270" y="40" width="220" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="60">VariableDeclaration</text>
+          <text class="d-muted d-center" x="380" y="76">kind: "let"</text>
+
+          <g class="c-blue"><rect class="d-tint" x="120" y="120" width="160" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="200" y="140">Identifier</text>
+          <text class="d-muted d-center" x="200" y="156">name: "total"</text>
+
+          <g class="c-orange"><rect class="d-tint" x="470" y="120" width="180" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="560" y="140">BinaryExpression</text>
+          <text class="d-muted d-center" x="560" y="156">operator: "+"</text>
+
+          <g class="c-orange"><rect class="d-tint" x="350" y="200" width="180" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="440" y="220">BinaryExpression</text>
+          <text class="d-muted d-center" x="440" y="236">operator: "*"</text>
+
+          <g class="c-blue"><rect class="d-tint" x="590" y="200" width="140" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="660" y="220">Identifier</text>
+          <text class="d-muted d-center" x="660" y="236">name: "tax"</text>
+
+          <g class="c-blue"><rect class="d-tint" x="270" y="276" width="140" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="340" y="296">Identifier</text>
+          <text class="d-muted d-center" x="340" y="312">name: "price"</text>
+
+          <g class="c-green"><rect class="d-tint" x="450" y="276" width="140" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="520" y="296">Literal</text>
+          <text class="d-muted d-center" x="520" y="312">value: 2</text>
+
+          <line class="d-line" x1="340" y1="84" x2="200" y2="120"/>
+          <line class="d-line" x1="420" y1="84" x2="560" y2="120"/>
+          <text class="d-muted" x="222" y="104">id</text>
+          <text class="d-muted" x="500" y="104">init</text>
+          <line class="d-line" x1="530" y1="164" x2="440" y2="200"/>
+          <line class="d-line" x1="590" y1="164" x2="660" y2="200"/>
+          <text class="d-muted" x="455" y="186">left</text>
+          <text class="d-muted" x="635" y="186">right</text>
+          <line class="d-line" x1="410" y1="244" x2="340" y2="276"/>
+          <line class="d-line" x1="470" y1="244" x2="520" y2="276"/>
+
+          <text class="d-muted" x="20" y="250">The DEEPER a node is,</text>
+          <text class="d-muted" x="20" y="268">the EARLIER it is worked out.</text>
+          <text class="d-muted" x="20" y="286">So price * 2 runs before + tax.</text>
+        </svg>
+        <figcaption>The AST for <code>let total = price * 2 + tax;</code>. The tree itself shows that <code>*</code> comes first: it sits lower, so it must be finished before the <code>+</code> above it can use its result.</figcaption>
+      </figure>
+
+      <p>The same AST idea is used by many tools you will meet: <b>Prettier</b> (formats code), <b>ESLint</b> (finds mistakes, <a href="09-modern-js.html">Chapter 9</a>), <b>Babel</b> and <b>TypeScript</b> (change code into other code). They all parse your code into an AST, look at the tree or change it, and print it back. You can see the real AST of any code at the website <b>astexplorer.net</b>.</p>
+
+      <p>Here is a tiny parser for math like <code>2 + 3 * 4</code>. It builds a tree of objects, then a second function walks the tree to get the answer. This "walk the tree" function is a very simple <b>interpreter</b>.</p>
+
+<pre data-run data-title="tiny-parser.js"><code>// Tokens for: 2 + 3 * 4 - 1
+const tokens = ["2", "+", "3", "*", "4", "-", "1"];
+let pos = 0;
+
+// expression = term (("+" | "-") term)*
+function parseExpression() {
+  let node = parseTerm();
+  while (tokens[pos] === "+" || tokens[pos] === "-") {
+    const operator = tokens[pos++];
+    node = { type: "Binary", operator, left: node, right: parseTerm() };
+  }
+  return node;
+}
+
+// term = number (("*" | "/") number)*   → * and / bind tighter
+function parseTerm() {
+  let node = { type: "Literal", value: Number(tokens[pos++]) };
+  while (tokens[pos] === "*" || tokens[pos] === "/") {
+    const operator = tokens[pos++];
+    node = { type: "Binary", operator, left: node, right: { type: "Literal", value: Number(tokens[pos++]) } };
+  }
+  return node;
+}
+
+const ast = parseExpression();
+console.log(JSON.stringify(ast, null, 2));
+
+// A tiny "tree-walking interpreter"
+function evaluate(node) {
+  if (node.type === "Literal") return node.value;
+  const a = evaluate(node.left);
+  const b = evaluate(node.right);
+  switch (node.operator) {
+    case "+": return a + b;
+    case "-": return a - b;
+    case "*": return a * b;
+    case "/": return a / b;
+  }
+}
+console.log("Result:", evaluate(ast));   // 13, because 3 * 4 runs first</code></pre>
+
+      <h3>Step 3 and 4: bytecode and the interpreter</h3>
+      <p>Walking a tree is slow, because the engine has to jump from node to node. So engines turn the AST into <b>bytecode</b>: a flat list of very small, simple instructions, like a recipe. Then an <b>interpreter</b> runs that list from top to bottom.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="A function becomes a short list of bytecode instructions">
+          <rect class="d-box" x="10" y="20" width="300" height="170" rx="12"/>
+          <text class="d-muted" x="28" y="46">your code</text>
+          <text class="d-mono" x="28" y="80">function area(w, h) {</text>
+          <text class="d-mono" x="48" y="106">return w * h;</text>
+          <text class="d-mono" x="28" y="132">}</text>
+
+          <line class="d-line d-arrow" x1="318" y1="105" x2="380" y2="105"/>
+          <text class="d-muted d-center" x="349" y="94">compile</text>
+
+          <g class="c-orange"><rect class="d-tint" x="390" y="20" width="360" height="170" rx="12"/></g>
+          <text class="d-muted" x="408" y="46">bytecode (simplified V8 style)</text>
+          <text class="d-mono" x="408" y="80">Ldar a1</text>
+          <text class="d-muted" x="540" y="80">load h into a "register"</text>
+          <text class="d-mono" x="408" y="110">Mul a0</text>
+          <text class="d-muted" x="540" y="110">multiply it by w</text>
+          <text class="d-mono" x="408" y="140">Return</text>
+          <text class="d-muted" x="540" y="140">give the result back</text>
+          <text class="d-muted" x="408" y="172">A register = a small, very fast box</text>
+        </svg>
+        <figcaption>Bytecode is a flat list of tiny steps. It is quick to make and quick to run. (Node can print real V8 bytecode with <code>node --print-bytecode</code>, but the output is very long.)</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">The translator analogy</span>Think of a person reading a speech in a foreign language to you. The <b>interpreter</b> translates line by line as they read: it starts at once, but it is a bit slow. If the same paragraph is read <b>again and again</b>, it is smarter to write down a <b>polished translation</b> once and just read that. That is what the optimizing compiler in step 5 does. You will see it in the next section.</div>
+
+      <h3>Lazy parsing: the engine skips work it may not need</h3>
+      <p>Big web sites ship megabytes of JavaScript, but many functions never run. So engines do a quick <b>pre-parse</b> of each function: they only check that it has no syntax errors. The <b>full parse</b> and bytecode come later, the first time the function is actually called. This is called <b>lazy parsing</b>, and it makes pages start faster.</p>
+
+<pre data-run data-title="syntax-vs-runtime.js"><code>// A SyntaxError is found while PARSING, before any line runs.
+// new Function() parses code from a string, so we can see this:
+try {
+  new Function('console.log("line 1 runs?"); let = = 5;');
+} catch (err) {
+  console.error("Parse step failed →", err.name);
+  console.log("Notice: 'line 1 runs?' was never printed.");
+}
+
+// A ReferenceError happens while RUNNING, so earlier lines do run:
+try {
+  const run = new Function('console.log("line 1 runs!"); missingVariable;');
+  run();
+} catch (err) {
+  console.error("Run step failed →", err.name);
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An <b>engine</b> (V8, SpiderMonkey, JavaScriptCore) reads JS text and runs it.</li>
+          <li>Pipeline: <b>tokenizer</b> (text → tokens) → <b>parser</b> (tokens → AST) → <b>bytecode</b> → <b>interpreter</b> runs it.</li>
+          <li>The <b>AST</b> is a tree that shows the meaning of the code, like which operator goes first. Tools like Prettier and ESLint use it too.</li>
+          <li><b>SyntaxErrors</b> are found during parsing, before any code runs. Other errors happen while running.</li>
+          <li>Hot code can later be turned into fast <b>machine code</b> (next section).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. V8
+           ====================================================== -->
+      <h2 id="v8"><span class="sec-num">02</span> V8 Engine and JIT Compilation</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>V8</b> is Google's JavaScript engine, used in Chrome, Edge and Node.js. It starts by <b>interpreting</b> your code (quick to start, a bit slow to run). While the code runs, V8 <b>watches</b> it. Code that runs many times is "<b>hot</b>", and V8 <b>compiles</b> it into fast <b>machine code</b> (the native language of your CPU). Compiling while the program is already running is called <b>JIT</b>: <b>Just-In-Time</b> compilation.</p>
+      </div>
+
+      <h3>Interpreter vs compiler</h3>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Interpreter</th><th>Compiler</th></tr>
+        <tr><td>What it does</td><td>Runs code step by step, right away</td><td>Translates all the code into machine code first, then runs it</td></tr>
+        <tr><td>Start time</td><td>✅ fast</td><td>❌ slow (must compile first)</td></tr>
+        <tr><td>Running speed</td><td>❌ slower</td><td>✅ very fast</td></tr>
+        <tr><td>Examples</td><td>old JS engines, Python</td><td>C, C++, Rust, Go</td></tr>
+      </table></div>
+      <p>A web page must start fast <b>and</b> run fast. A JIT engine gets the best of both: start with the interpreter, then compile only the parts that are worth it.</p>
+
+      <h3>V8's four tiers</h3>
+      <p>A <b>tier</b> is a level. V8 has four. Code moves up a level when it gets hotter. Higher tiers make faster code, but take more time to compile.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 316" role="img" aria-label="V8 tiers: Ignition, Sparkplug, Maglev and TurboFan, with deoptimization going back">
+          <text class="d-muted" x="20" y="24">how hot is the code? →</text>
+          <line class="d-line d-arrow" x1="20" y1="36" x2="740" y2="36"/>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="60" width="165" height="130" rx="12"/></g>
+          <text class="d-title d-center" x="102" y="88">Ignition</text>
+          <text class="d-muted d-center" x="102" y="108">interpreter</text>
+          <text class="d-text d-center" x="102" y="138">runs bytecode</text>
+          <text class="d-text d-center" x="102" y="158">all code starts here</text>
+          <text class="d-muted d-center" x="102" y="178">+ collects feedback</text>
+
+          <g class="c-blue"><rect class="d-tint" x="205" y="60" width="165" height="130" rx="12"/></g>
+          <text class="d-title d-center" x="287" y="88">Sparkplug</text>
+          <text class="d-muted d-center" x="287" y="108">baseline compiler</text>
+          <text class="d-text d-center" x="287" y="138">very quick compile</text>
+          <text class="d-text d-center" x="287" y="158">no clever tricks</text>
+          <text class="d-muted d-center" x="287" y="178">a bit faster</text>
+
+          <g class="c-purple"><rect class="d-tint" x="390" y="60" width="165" height="130" rx="12"/></g>
+          <text class="d-title d-center" x="472" y="88">Maglev</text>
+          <text class="d-muted d-center" x="472" y="108">mid-tier optimizer</text>
+          <text class="d-text d-center" x="472" y="138">uses the feedback</text>
+          <text class="d-text d-center" x="472" y="158">to make good guesses</text>
+          <text class="d-muted d-center" x="472" y="178">much faster</text>
+
+          <g class="c-red"><rect class="d-tint" x="575" y="60" width="165" height="130" rx="12"/></g>
+          <text class="d-title d-center" x="657" y="88">TurboFan</text>
+          <text class="d-muted d-center" x="657" y="108">top optimizer</text>
+          <text class="d-text d-center" x="657" y="138">slow to compile,</text>
+          <text class="d-text d-center" x="657" y="158">very fast result</text>
+          <text class="d-muted d-center" x="657" y="178">only the hottest code</text>
+
+          <line class="d-line d-arrow" x1="185" y1="125" x2="203" y2="125"/>
+          <line class="d-line d-arrow" x1="370" y1="125" x2="388" y2="125"/>
+          <line class="d-line d-arrow" x1="555" y1="125" x2="573" y2="125"/>
+
+          <g class="c-red"><path class="d-stroke d-dash" d="M657,192 C 657,270 102,270 102,194" marker-end="url(#arrow-red)"/></g>
+          <text class="d-strong d-center" x="380" y="284">deoptimization ("bail out")</text>
+          <text class="d-muted d-center" x="380" y="304">a guess was wrong → throw the fast code away, go back to bytecode</text>
+        </svg>
+        <figcaption>Code climbs the tiers as it gets hotter. If a guess turns out wrong, V8 <b>deoptimizes</b>: it drops back to Ignition and tries again later. (Tier names change over the years; the idea stays the same.)</figcaption>
+      </figure>
+
+      <h3>Why guesses? Because JavaScript is dynamic</h3>
+      <p>In a language like C, you write <code>int add(int a, int b)</code>, so the compiler <b>knows</b> <code>a</code> and <code>b</code> are whole numbers. In JavaScript, <code>add(a, b)</code> could get numbers, strings, objects, anything. <code>a + b</code> means "add numbers" <b>or</b> "join strings", and each needs different machine code.</p>
+      <p>So while Ignition runs your function, it writes down <b>feedback</b>: "every time so far, <code>a</code> and <code>b</code> were small whole numbers". The optimizer then makes machine code that <b>assumes</b> this. It also adds a tiny <b>check</b> at the start: "are they still numbers?" If the check fails one day, V8 deoptimizes.</p>
+
+<pre data-run data-title="hot-function.js"><code>function add(a, b) {
+  return a + b;
+}
+
+// 1. Warm up: call it many times with numbers only.
+//    V8 notices "always numbers" and optimizes add() for numbers.
+let sum = 0;
+let t = performance.now();
+for (let i = 0; i &lt; 2_000_000; i++) sum = add(sum, 1);
+console.log(`numbers only: ${(performance.now() - t).toFixed(1)} ms`);
+
+// 2. Now surprise it with a string once.
+//    The "numbers only" guess is broken → V8 deoptimizes add().
+console.log(add("Hello, ", "V8"));
+
+// 3. From now on add() must handle numbers AND strings.
+t = performance.now();
+let mixed = 0;
+for (let i = 0; i &lt; 2_000_000; i++) mixed = add(mixed, 1);
+console.log(`after the surprise: ${(performance.now() - t).toFixed(1)} ms`);
+console.log("Both results:", sum, mixed);
+// The two times may be close or far apart: engines are very good at
+// recovering. The point is WHAT happens, not the exact numbers.</code></pre>
+
+      <div class="callout note"><span class="callout-title">Monomorphic, polymorphic, megamorphic</span>These scary words just count how many <b>different kinds</b> of values a piece of code has seen. <b>Mono</b>morphic = one kind (fastest). <b>Poly</b>morphic = a few kinds, up to about 4 (still OK). <b>Mega</b>morphic = many kinds (the engine gives up on fast guesses). "Morph" means shape.</div>
+
+      <h3>Hidden classes (shapes)</h3>
+      <p>Objects in JavaScript are like flexible bags: you can add and remove properties at any time. To find <code>user.age</code> fast anyway, V8 gives every object a secret label called a <b>hidden class</b> (also called a <b>shape</b> or a <b>map</b>). The shape is a list that says "property <code>name</code> is in slot 0, <code>age</code> is in slot 1".</p>
+      <p>Objects that get the <b>same properties in the same order</b> share the <b>same shape</b>. When you add a property, the object moves to a new shape. V8 remembers these moves as a chain of <b>transitions</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Objects created with properties in the same order share hidden classes; different order makes different shapes">
+          <text class="d-strong" x="20" y="26">const a = {};  a.x = 1;  a.y = 2;</text>
+          <text class="d-strong" x="20" y="48">const b = {};  b.x = 5;  b.y = 9;</text>
+
+          <rect class="d-box" x="20" y="70" width="140" height="60" rx="10"/>
+          <text class="d-strong d-center" x="90" y="96">Shape S0</text>
+          <text class="d-muted d-center" x="90" y="116">(empty)</text>
+
+          <g class="c-blue"><rect class="d-tint" x="240" y="70" width="140" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="310" y="96">Shape S1</text>
+          <text class="d-mono d-center" x="310" y="116">x → slot 0</text>
+
+          <g class="c-green"><rect class="d-tint" x="460" y="70" width="160" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="540" y="96">Shape S2</text>
+          <text class="d-mono d-center" x="540" y="116">x → 0, y → 1</text>
+
+          <line class="d-line d-arrow" x1="160" y1="100" x2="238" y2="100"/>
+          <text class="d-muted d-center" x="199" y="92">add x</text>
+          <line class="d-line d-arrow" x1="380" y1="100" x2="458" y2="100"/>
+          <text class="d-muted d-center" x="419" y="92">add y</text>
+
+          <text class="d-text" x="640" y="94">a and b both</text>
+          <text class="d-text" x="640" y="114">use S2 ✅</text>
+
+          <text class="d-strong" x="200" y="178">const c = {};  c.y = 2;  c.x = 1;   // other order!</text>
+
+          <g class="c-orange"><rect class="d-tint" x="240" y="200" width="140" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="310" y="226">Shape S3</text>
+          <text class="d-mono d-center" x="310" y="246">y → slot 0</text>
+
+          <g class="c-red"><rect class="d-tint" x="460" y="200" width="160" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="540" y="226">Shape S4</text>
+          <text class="d-mono d-center" x="540" y="246">y → 0, x → 1</text>
+
+          <path class="d-line d-arrow" d="M90,130 L90,230 L238,230"/>
+          <text class="d-muted" x="100" y="222">add y</text>
+          <line class="d-line d-arrow" x1="380" y1="230" x2="458" y2="230"/>
+          <text class="d-muted d-center" x="419" y="222">add x</text>
+          <text class="d-text" x="640" y="224">c has a</text>
+          <text class="d-text" x="640" y="244">different shape ⚠</text>
+        </svg>
+        <figcaption>Same properties + same order = same shape. <code>c</code> has the same properties as <code>a</code>, but in a different order, so V8 treats it as a different shape.</figcaption>
+      </figure>
+
+      <h3>Inline caches: remembering where a property lives</h3>
+      <p>Look at <code>function getX(point) { return point.x; }</code>. The first time it runs, V8 must look up the shape to find where <code>x</code> is. Then it writes a small note right at that spot in the code: "<b>if</b> the shape is S2, <code>x</code> is in slot 0". This note is an <b>inline cache</b> (IC). Next time, if the object has shape S2 again, V8 skips the lookup and reads slot 0 directly. Very fast.</p>
+      <p>If <code>getX</code> gets objects of many different shapes, the note fills up and V8 has to do the slow lookup again. That is why <b>keeping your objects the same shape</b> helps.</p>
+
+      <div class="callout analogy"><span class="callout-title">The library shelf analogy</span>A shape is like a library's <b>floor plan</b>. If every "cookbook" is always on shelf 3, the librarian learns this and walks straight to shelf 3 (inline cache). If every library has a different floor plan, the librarian must read the map every single time.</div>
+
+      <p>How to help the engine, in practice:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Shapes all over the place</span>
+<pre data-run data-title="messy-shapes.js"><code>function makeUser(name, isAdmin) {
+  const user = {};
+  if (isAdmin) user.role = "admin";   // sometimes first
+  user.name = name;
+  if (!isAdmin) user.age = 30;        // sometimes missing
+  return user;
+}
+
+const users = [makeUser("Asha", true), makeUser("Ben", false)];
+console.log(Object.keys(users[0]));   // ["role", "name"]
+console.log(Object.keys(users[1]));   // ["name", "age"]
+// Two different shapes for "the same" kind of object.</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ One shape for all users</span>
+<pre data-run data-title="same-shape.js"><code>function makeUser(name, isAdmin) {
+  // Same properties, same order, every time.
+  // Use null for "no value" instead of leaving it out.
+  return {
+    name,
+    role: isAdmin ? "admin" : "member",
+    age: isAdmin ? null : 30,
+  };
+}
+
+const users = [makeUser("Asha", true), makeUser("Ben", false)];
+console.log(Object.keys(users[0]));   // ["name", "role", "age"]
+console.log(Object.keys(users[1]));   // ["name", "role", "age"]</code></pre>
+        </div>
+      </div>
+
+      <p>A small speed test. The same function reads <code>.x</code> from objects that all have one shape, and then from objects with many shapes:</p>
+
+<pre data-run data-title="shape-benchmark.js"><code>function sumX(points) {
+  let total = 0;
+  for (let i = 0; i &lt; points.length; i++) total += points[i].x;  // the inline cache lives here
+  return total;
+}
+
+const N = 100_000;
+
+// Every object: { x, y } in the same order → ONE shape
+const sameShape = [];
+for (let i = 0; i &lt; N; i++) sameShape.push({ x: i, y: i });
+
+// Every object gets one extra, different property first → MANY shapes
+const manyShapes = [];
+for (let i = 0; i &lt; N; i++) {
+  const p = {};
+  p["extra" + (i % 20)] = true;   // 20 different property names
+  p.x = i;
+  p.y = i;
+  manyShapes.push(p);
+}
+
+function time(label, fn) {
+  fn();                                    // warm up once
+  const start = performance.now();
+  for (let r = 0; r &lt; 10; r++) fn();
+  console.log(label.padEnd(14), (performance.now() - start).toFixed(1), "ms");
+}
+
+time("one shape", () => sumX(sameShape));
+time("20 shapes", () => sumX(manyShapes));
+console.log("(Many shapes is usually slower. Your numbers will differ.)");</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Don't write weird code to please the engine</span>Engines change every year, and tricks that helped in 2018 may not help today. The rules that <b>always</b> help are simple and also make your code clearer: create objects with all their properties at once, in the same order; keep a variable to one type; keep arrays to one type of item; don't use <code>delete</code> on objects in hot code (set the value to <code>null</code> instead). Then <b>measure</b> before you change anything else.</div>
+
+      <h3>Arrays have "kinds" too</h3>
+      <p>V8 also tracks what is inside an array. An array of only small whole numbers is stored in the most compact, fastest way. Put one decimal number in it and it moves to a "doubles" kind; put a string in it and it moves to the general kind. Arrays <b>never move back</b> to a faster kind. Also, an array with holes (like <code>new Array(1000)</code> or <code>arr[999] = 1</code> on an empty array) is slower than a packed one.</p>
+
+<pre data-run data-title="array-kinds.js"><code>const fast = [1, 2, 3];          // "small integers", packed  → fastest
+const doubles = [1, 2, 3.5];     // "doubles", packed         → still fast
+const mixed = [1, "two", 3];     // "elements", packed        → general (slower)
+
+const holey = [];
+holey[5] = "x";                  // indexes 0-4 are holes      → "holey" (slower)
+
+console.log(holey);              // [ &lt;5 empty items&gt;, "x" ]
+console.log(holey.length);       // 6
+console.log(3 in holey);         // false: a real hole, not undefined
+
+// Better: build arrays in order, or fill them right away
+const packed = new Array(6).fill(0);
+console.log(packed);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>JIT</b> = compile to machine code <b>while</b> the program runs, but only the <b>hot</b> parts.</li>
+          <li>V8 tiers: <b>Ignition</b> (interpreter) → <b>Sparkplug</b> → <b>Maglev</b> → <b>TurboFan</b> (fastest code).</li>
+          <li>Optimized code is built on <b>guesses</b> from feedback. A wrong guess causes <b>deoptimization</b>.</li>
+          <li><b>Hidden classes / shapes</b>: same properties in the same order = same shape. <b>Inline caches</b> make property reads fast when shapes stay the same.</li>
+          <li>Simple habits help: full objects at once, same order, one type per variable/array, no <code>delete</code> in hot code. Measure before optimizing.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. RUNTIME
+           ====================================================== -->
+      <h2 id="runtime"><span class="sec-num">03</span> JavaScript Runtime Environment</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>engine</b> only knows the JavaScript <b>language</b>: variables, functions, objects, arrays, promises. It does <b>not</b> know about web pages, timers, files or the network. A <b>runtime environment</b> is the engine <b>plus</b> everything around it: extra tools (APIs), a task queue and the <b>event loop</b>. The browser is one runtime. Node.js is another.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Engine vs car</span>The engine is the motor of a car. It is powerful, but alone it can't take you anywhere. The <b>runtime</b> is the whole car: the motor plus wheels, steering, lights and radio. Chrome and Node.js use the <b>same motor</b> (V8), but they are very different cars.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 340" role="img" aria-label="The runtime: engine with call stack and heap, host APIs, task queues and the event loop">
+          <rect class="d-box-plain" x="10" y="10" width="740" height="320" rx="14"/>
+          <text class="d-muted" x="28" y="34">RUNTIME (browser or Node.js)</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="30" y="50" width="300" height="170" rx="12"/></g>
+          <text class="d-title" x="48" y="76">Engine (V8)</text>
+          <rect class="d-box" x="48" y="92" width="120" height="112" rx="8"/>
+          <text class="d-strong d-center" x="108" y="114">Call stack</text>
+          <rect class="d-box-plain" x="62" y="126" width="92" height="20" rx="4"/>
+          <text class="d-mono d-center" x="108" y="141">handler()</text>
+          <rect class="d-box-plain" x="62" y="152" width="92" height="20" rx="4"/>
+          <text class="d-mono d-center" x="108" y="167">main()</text>
+          <rect class="d-box" x="186" y="92" width="128" height="112" rx="8"/>
+          <text class="d-strong d-center" x="250" y="114">Heap</text>
+          <text class="d-muted d-center" x="250" y="140">objects, arrays,</text>
+          <text class="d-muted d-center" x="250" y="158">functions, strings</text>
+          <text class="d-muted d-center" x="250" y="186">(memory, section 4)</text>
+
+          <g class="c-blue"><rect class="d-tint" x="400" y="50" width="330" height="170" rx="12"/></g>
+          <text class="d-title" x="418" y="76">Host APIs (given by the runtime)</text>
+          <text class="d-text" x="418" y="104">Browser: DOM, fetch, setTimeout,</text>
+          <text class="d-text" x="418" y="124">localStorage, events, canvas …</text>
+          <text class="d-text" x="418" y="160">Node.js: fs (files), http, process,</text>
+          <text class="d-text" x="418" y="180">setTimeout, crypto, streams …</text>
+
+          <g class="c-green"><rect class="d-tint" x="400" y="250" width="330" height="60" rx="12"/></g>
+          <text class="d-strong" x="418" y="274">Task queues</text>
+          <text class="d-muted" x="418" y="294">callbacks waiting: click, timer, network …</text>
+
+          <g class="c-purple"><rect class="d-tint" x="30" y="250" width="300" height="60" rx="12"/></g>
+          <text class="d-strong" x="48" y="274">Event loop 🔁</text>
+          <text class="d-muted" x="48" y="294">"stack empty? take the next callback"</text>
+
+          <line class="d-line d-arrow" x1="330" y1="120" x2="398" y2="120"/>
+          <text class="d-muted d-center" x="364" y="110">calls</text>
+          <line class="d-line d-arrow" x1="565" y1="220" x2="565" y2="248"/>
+          <text class="d-muted" x="572" y="240">done → queue</text>
+          <line class="d-line d-arrow" x1="400" y1="280" x2="332" y2="280"/>
+          <line class="d-line d-arrow" x1="108" y1="250" x2="108" y2="222"/>
+          <text class="d-muted" x="116" y="240">push onto stack</text>
+        </svg>
+        <figcaption>Your code runs on the engine's <b>call stack</b>. Slow jobs (timers, network, file reading) are handed to the <b>host APIs</b>. When they finish, their callback waits in a <b>queue</b>, and the <b>event loop</b> moves it onto the stack when the stack is empty. You learned the event loop in <a href="06-async.html">Chapter 6</a>.</figcaption>
+      </figure>
+
+      <p>Here is a fun fact that proves the split: <code>setTimeout</code> and <code>console</code> are <b>not part of JavaScript</b>. You will not find them in the ECMAScript standard. Each runtime adds its own version. They just happen to look the same in the browser and in Node.js.</p>
+
+<pre data-run data-title="what-is-built-in.js"><code>// Part of the LANGUAGE (every engine has these, everywhere):
+console.log(typeof Math, typeof JSON, typeof Promise, typeof Map, typeof Array);
+
+// Given by the HOST (the runtime). Check before using:
+console.log("setTimeout:", typeof setTimeout);          // browser + Node
+console.log("document:  ", typeof document);            // browser only
+console.log("localStorage:", typeof localStorage);      // browser only
+console.log("process:   ", typeof process);             // Node only (undefined here)
+
+// A safe way to know where you are running:
+const where =
+  typeof window !== "undefined" &amp;&amp; typeof document !== "undefined" ? "a browser" :
+  typeof process !== "undefined" &amp;&amp; process.versions?.node ? "Node.js" :
+  "some other runtime";
+console.log("This code is running in", where);</code></pre>
+
+      <h3>Browser vs Node.js</h3>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Browser</th><th>Node.js</th></tr>
+        <tr><td>Main job</td><td>Show and run web pages for a user</td><td>Servers, command-line tools, build tools</td></tr>
+        <tr><td>Engine</td><td>V8 (Chrome, Edge), SpiderMonkey (Firefox), JSC (Safari)</td><td>V8</td></tr>
+        <tr><td>Global object</td><td><code>window</code> (and <code>self</code>)</td><td><code>global</code></td></tr>
+        <tr><td>Works with the page</td><td>✅ <code>document</code>, DOM, events</td><td>❌ no page, no DOM</td></tr>
+        <tr><td>Files on disk</td><td>❌ only files the user picks</td><td>✅ <code>fs</code> can read and write any file</td></tr>
+        <tr><td>Network</td><td><code>fetch</code>, WebSocket (with CORS rules)</td><td><code>fetch</code>, <code>http</code>, raw sockets (no CORS)</td></tr>
+        <tr><td>Safety</td><td>Sandboxed: a page can't touch your computer</td><td>Full access, like any program you install</td></tr>
+        <tr><td>Event loop made by</td><td>The browser</td><td>A C library called <b>libuv</b></td></tr>
+        <tr><td>Modules</td><td>ES modules (<code>&lt;script type="module"&gt;</code>)</td><td>ES modules and CommonJS (<code>require</code>)</td></tr>
+      </table></div>
+
+      <p>Other runtimes exist too: <b>Deno</b> and <b>Bun</b> (Node alternatives), <b>Cloudflare Workers</b> (run code on servers close to the user), and <b>Electron</b> (desktop apps like VS Code, which mixes a browser and Node). Same language, different host APIs.</p>
+
+      <h3>globalThis: one name for the global object</h3>
+      <p>The <b>global object</b> is the object that holds all global things. In the past, every runtime gave it a different name (<code>window</code>, <code>self</code>, <code>global</code>), so code that had to work everywhere needed ugly checks. Since ES2020 there is one name that works everywhere: <code>globalThis</code>.</p>
+
+<pre data-run data-title="globalthis.js"><code>console.log(typeof globalThis);                     // "object", in every runtime
+console.log(globalThis.Math === Math);              // true: built-ins live on it
+
+// In a browser, globalThis IS window:
+if (typeof window !== "undefined") {
+  console.log("globalThis === window:", globalThis === window);
+}
+
+// 'var' at the top level of a classic script and old-style functions become
+// properties of the global object. 'let' and 'const' do NOT.
+// (These code boxes run inside a function, so we add one directly instead.)
+globalThis.appVersion = "1.4.0";
+console.log(appVersion);            // reachable from anywhere now
+delete globalThis.appVersion;       // clean up: globals are rarely a good idea</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Keep globals to a minimum</span>Anything on the global object lives <b>as long as the page</b> and can be changed by any script. That makes bugs and memory leaks (section 5) more likely. Use modules (<a href="../../02-oops/chapters/06-modules-tooling.html">OOP Ch 6</a>) and <code>let</code>/<code>const</code> instead.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Runtime</b> = engine + host APIs + task queues + event loop.</li>
+          <li>The engine knows the language only. <code>document</code>, <code>setTimeout</code>, <code>fetch</code>, <code>fs</code> come from the <b>host</b>.</li>
+          <li>Browser = page, DOM, sandbox. Node.js = files, servers, full access. Both use V8 in Chrome's case.</li>
+          <li>Use <code>globalThis</code> to reach the global object in any runtime.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. MEMORY
+           ====================================================== -->
+      <h2 id="memory"><span class="sec-num">04</span> Memory Management and Garbage Collection</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Memory</b> (RAM) is where your program keeps its values while it runs. Every string, array, object and function takes some space. <b>Memory management</b> means: give out space when a value is created, and take it back when the value is no longer needed. In JavaScript the engine does the "take it back" part for you. That helper is called the <b>garbage collector</b> (GC). "Garbage" = values nobody can use any more.</p>
+      </div>
+
+      <h3>The memory life cycle</h3>
+      <p>Every value goes through the same three steps:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="Allocate, use, release">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="210" height="110" rx="14"/></g>
+          <text class="d-title d-center" x="125" y="62">1. Allocate</text>
+          <text class="d-text d-center" x="125" y="88">get space for a value</text>
+          <text class="d-mono d-center" x="125" y="118">const list = [1, 2];</text>
+
+          <g class="c-green"><rect class="d-tint" x="275" y="30" width="210" height="110" rx="14"/></g>
+          <text class="d-title d-center" x="380" y="62">2. Use</text>
+          <text class="d-text d-center" x="380" y="88">read and write it</text>
+          <text class="d-mono d-center" x="380" y="118">list.push(3);</text>
+
+          <g class="c-orange"><rect class="d-tint" x="530" y="30" width="210" height="110" rx="14"/></g>
+          <text class="d-title d-center" x="635" y="62">3. Release</text>
+          <text class="d-text d-center" x="635" y="88">give the space back</text>
+          <text class="d-muted d-center" x="635" y="118">done by the GC, automatically</text>
+
+          <line class="d-line d-arrow" x1="230" y1="85" x2="273" y2="85"/>
+          <line class="d-line d-arrow" x1="485" y1="85" x2="528" y2="85"/>
+        </svg>
+        <figcaption>In C you do step 3 yourself with <code>free()</code>, and forgetting it is a classic bug. In JavaScript you never free memory by hand. You only need to make sure you <b>stop holding on</b> to values you are done with.</figcaption>
+      </figure>
+
+      <p>Allocation happens whenever you make something new:</p>
+
+<pre data-run data-title="allocation.js"><code>const n = 42;                          // a number
+const name = "Asha";                   // a string
+const user = { name, age: 30 };        // an object (lives in the heap)
+const scores = [90, 85, 77];           // an array
+const greet = () => "hi";              // a function is an object too
+const upper = name.toUpperCase();      // methods often return NEW values
+const more = scores.map(s => s + 5);   // map() makes a NEW array
+
+console.log(upper, more);
+// Every line above asked the engine for some memory.
+// You never said "free it": the GC will do that when it is safe.</code></pre>
+
+      <div class="callout note"><span class="callout-title">Stack and heap</span>Small, fixed-size things that belong to a running function (like local number variables and the function's "frame") are kept on the <b>stack</b>. Objects, arrays and functions live in the bigger, flexible <b>heap</b>, and variables hold a <b>reference</b> (an address) to them. This is explained with pictures in <a href="../../02-oops/chapters/01-getting-started.html">OOP Chapter 1</a>, and references in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>. The GC cleans the <b>heap</b>.</div>
+
+      <h3>How does the GC know what is garbage? Reachability</h3>
+      <p>The rule is simple: <b>a value stays alive while it can be reached</b>. The engine starts from a few <b>roots</b>, things that are always alive:</p>
+      <ul>
+        <li>the global object (<code>globalThis</code>) and global variables,</li>
+        <li>the local variables of functions that are running right now (on the call stack),</li>
+        <li>things the host holds, like DOM elements in the page, active timers and event listeners.</li>
+      </ul>
+      <p>From the roots it follows every reference: root → object → the objects that object points to → and so on. Anything it can reach is <b>alive</b>. Anything it can't reach is <b>garbage</b>, and its memory can be reused.</p>
+
+      <div class="callout analogy"><span class="callout-title">Balloons on strings</span>Picture every object as a balloon. References are strings. The roots are people holding strings in their hands. A balloon stays in the room only if you can follow strings from a person's hand to it, maybe through other balloons. Cut the last string that leads to a balloon, and it floats away. The GC is the cleaner who takes the floating balloons.</div>
+
+      <h3>Mark and sweep</h3>
+      <p>The main method all modern engines use is called <b>mark-and-sweep</b>. It has two phases:</p>
+      <ol class="steps">
+        <li><strong>Mark</strong>Start at the roots. Put a mark on every object you can reach, following every reference.</li>
+        <li><strong>Sweep</strong>Walk through the whole heap. Every object <b>without</b> a mark is garbage: free its memory.</li>
+      </ol>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Mark and sweep: reachable objects are marked, unreachable ones including a cycle are swept">
+          <g class="c-yellow"><rect class="d-solid" x="20" y="120" width="110" height="56" rx="10"/></g>
+          <text class="d-center" x="75" y="145" style="font:800 15px var(--font);fill:#111">ROOTS</text>
+          <text class="d-center" x="75" y="164" style="font:600 12px var(--font);fill:#111">globals, stack</text>
+
+          <g class="c-green"><rect class="d-tint" x="190" y="40" width="130" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="255" y="64">user ✔</text>
+          <text class="d-muted d-center" x="255" y="82">marked</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="40" width="130" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="445" y="64">address ✔</text>
+          <text class="d-muted d-center" x="445" y="82">marked</text>
+          <g class="c-green"><rect class="d-tint" x="190" y="200" width="130" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="255" y="224">cart ✔</text>
+          <text class="d-muted d-center" x="255" y="242">marked</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="200" width="130" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="445" y="224">items ✔</text>
+          <text class="d-muted d-center" x="445" y="242">marked</text>
+
+          <line class="d-line d-arrow" x1="130" y1="135" x2="188" y2="72"/>
+          <line class="d-line d-arrow" x1="130" y1="162" x2="188" y2="222"/>
+          <line class="d-line d-arrow" x1="320" y1="65" x2="378" y2="65"/>
+          <line class="d-line d-arrow" x1="320" y1="225" x2="378" y2="225"/>
+
+          <rect class="d-box-plain d-dash" x="555" y="20" width="190" height="270" rx="12" style="stroke:var(--red)"/>
+          <text class="d-strong" x="572" y="44" style="fill:var(--red)">not reachable → swept</text>
+          <g class="c-red"><rect class="d-tint" x="585" y="64" width="130" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="92">oldReport ✘</text>
+          <g class="c-red"><rect class="d-tint" x="585" y="160" width="130" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="188">a ✘</text>
+          <g class="c-red"><rect class="d-tint" x="585" y="232" width="130" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="650" y="260">b ✘</text>
+          <path class="d-line d-arrow" d="M610,206 L610,230"/>
+          <path class="d-line d-arrow" d="M690,232 L690,208"/>
+          <text class="d-muted" x="572" y="132">a and b point to each other.</text>
+          <text class="d-muted" x="572" y="148">A cycle, but still garbage:</text>
+        </svg>
+        <figcaption>Everything reachable from the roots gets a ✔. <code>oldReport</code> has no path from a root, so it is swept. <code>a</code> and <code>b</code> point to each other, but no root reaches them, so they are swept too. (Very old browsers used "reference counting", which could not free such cycles.)</figcaption>
+      </figure>
+
+      <p>You can't call the GC yourself, and you can't see exactly when it runs. But you <b>can</b> make a value collectable by removing the last reference to it:</p>
+
+<pre data-run data-title="reachability.js"><code>let user = { name: "Asha", photo: "…imagine 5 MB of data…" };
+let admin = user;           // two references to the SAME object
+
+user = null;                // one reference gone…
+console.log(admin.name);    // …but admin still reaches it: still alive
+
+admin = null;               // last reference gone
+// Now no root can reach the object. The GC may free it at any time.
+
+// A cycle that is NOT reachable is also garbage:
+function makeCycle() {
+  const a = {};
+  const b = {};
+  a.friend = b;
+  b.friend = a;             // a → b → a
+  return "done";
+}
+console.log(makeCycle());   // after this returns, a and b are unreachable
+// Even though they point to each other, mark-and-sweep frees them.</code></pre>
+
+      <div class="callout tip"><span class="callout-title">You rarely need "= null"</span>Local variables die on their own when the function ends. You only need to cut a reference by hand when it lives <b>long</b>: in a global variable, a cache, a module-level array, a DOM element or a closure that stays alive. Those are exactly the places where memory leaks come from (next section).</div>
+
+      <h3>Generational GC: most objects die young</h3>
+      <p>Engineers noticed something: <b>most objects are only used for a very short time</b>. Think of the temporary arrays from <code>map()</code> or the small objects made inside a loop. Only a few objects live long (your app's state, caches).</p>
+      <p>So V8 splits the heap into two areas, called <b>generations</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Young generation is collected often and fast; survivors are moved to the old generation">
+          <g class="c-green"><rect class="d-tint" x="20" y="30" width="300" height="180" rx="14"/></g>
+          <text class="d-title" x="40" y="58">Young generation</text>
+          <text class="d-muted" x="40" y="78">small (a few MB) · "nursery"</text>
+          <text class="d-text" x="40" y="108">• all new objects start here</text>
+          <text class="d-text" x="40" y="132">• cleaned VERY often (Scavenger)</text>
+          <text class="d-text" x="40" y="156">• very fast: only copies survivors</text>
+          <text class="d-text" x="40" y="180">• most objects die here 💀</text>
+
+          <g class="c-blue"><rect class="d-tint" x="440" y="30" width="300" height="180" rx="14"/></g>
+          <text class="d-title" x="460" y="58">Old generation</text>
+          <text class="d-muted" x="460" y="78">big · long-lived objects</text>
+          <text class="d-text" x="460" y="108">• objects that survived twice</text>
+          <text class="d-text" x="460" y="132">• cleaned less often</text>
+          <text class="d-text" x="460" y="156">• full mark-and-sweep (Major GC)</text>
+          <text class="d-text" x="460" y="180">• mostly in the background</text>
+
+          <line class="d-line d-arrow" x1="320" y1="120" x2="438" y2="120"/>
+          <text class="d-muted d-center" x="379" y="108">survived</text>
+          <text class="d-muted d-center" x="379" y="140">2 cleanups</text>
+        </svg>
+        <figcaption>Cleaning the small young area often is cheap, and catches most garbage. The big old area is cleaned rarely. Modern V8 (its GC is called <b>Orinoco</b>) does much of the work on other threads, so your page rarely freezes for GC.</figcaption>
+      </figure>
+
+      <p>You can watch memory in Chrome. <code>performance.memory</code> is a Chrome-only, rough number, but it is fun to see:</p>
+
+<pre data-run data-node-skip data-title="watch-memory.js"><code>function usedMB() {
+  // Chrome-only and approximate. Other browsers: undefined.
+  return performance.memory
+    ? (performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(1) + " MB"
+    : "(not available in this browser)";
+}
+
+console.log("before:", usedMB());
+
+let big = [];
+for (let i = 0; i &lt; 200_000; i++) big.push({ id: i, label: "item " + i });
+console.log("after making 200,000 objects:", usedMB());
+
+big = null;   // drop the only reference → all 200,000 objects become garbage
+setTimeout(() => {
+  console.log("a moment later (GC may or may not have run yet):", usedMB());
+}, 1000);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Memory life cycle: <b>allocate → use → release</b>. JS does the release step for you with a <b>garbage collector</b>.</li>
+          <li>A value is kept while it is <b>reachable</b> from the <b>roots</b> (globals, the running functions, host-held things like the DOM and listeners).</li>
+          <li><b>Mark-and-sweep</b>: mark everything reachable, free the rest. Unreachable cycles are freed too.</li>
+          <li><b>Generational GC</b>: new objects in a small, often-cleaned young area; survivors move to the old area.</li>
+          <li>Your job: don't keep references you no longer need, especially in long-lived places.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. MEMORY LEAKS
+           ====================================================== -->
+      <h2 id="memory-leaks"><span class="sec-num">05</span> Memory Leaks <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>memory leak</b> is memory that your program <b>no longer needs but still holds on to</b>. Because something still references it, the garbage collector is not allowed to free it. One small leak is harmless. But a leak that happens <b>again and again</b> (on every click, every page change, every second) makes memory grow and grow until the tab gets slow or crashes.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">The full fridge</span>Imagine you never throw out food you have finished with, because there is still a sticky note on it saying "maybe later". Day by day the fridge fills up, until there is no room for new food. The GC is happy to throw things out, but it obeys every sticky note. A leak is a forgotten sticky note.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Healthy memory goes up and down like a saw; leaking memory keeps climbing">
+          <line class="d-line" x1="50" y1="200" x2="740" y2="200"/>
+          <line class="d-line" x1="50" y1="200" x2="50" y2="20"/>
+          <text class="d-muted" x="60" y="30">memory used</text>
+          <text class="d-muted d-end" x="740" y="220">time →</text>
+
+          <g class="c-green"><polyline class="d-stroke" points="60,170 110,130 115,172 165,132 170,170 220,128 225,171 275,130 280,170 330,129 335,172 385,131 390,170 440,128 445,171 495,130 500,170 550,129 555,172 605,130 610,170 660,128 665,171 715,131"/></g>
+          <text class="d-strong" x="560" y="192" style="fill:var(--green)">healthy: up, GC, down</text>
+
+          <g class="c-red"><polyline class="d-stroke" points="60,160 110,135 115,150 165,122 170,138 220,108 225,124 275,94 280,110 330,80 335,96 385,66 390,82 440,54 445,70 495,42 500,58 550,32"/></g>
+          <text class="d-strong" x="560" y="40" style="fill:var(--red)">leak: the floor keeps rising</text>
+        </svg>
+        <figcaption>In a healthy app, memory goes up while you work and drops each time the GC runs: a "saw" shape. In a leaking app the low points keep getting <b>higher</b>, because each cleanup frees a bit less.</figcaption>
+      </figure>
+
+      <p>Here are the five leaks you will meet most often, and how to fix each one.</p>
+
+      <h3>Leak 1: forgotten timers</h3>
+      <p>An active <code>setInterval</code> is held by the runtime (a root). Its callback stays alive, and so does <b>everything the callback uses</b>. If you never stop it, it never goes away, even after the part of the page that needed it is gone.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ The timer runs forever</span>
+<pre data-title="leak-timer.js"><code>function startClock(widget) {
+  const bigData = new Array(100_000).fill("🕒");
+  setInterval(() => {
+    widget.textContent = new Date().toLocaleTimeString();
+    // bigData is used here, so it stays alive too
+    if (bigData.length === 0) console.log("never");
+  }, 1000);
+}
+// Later the widget is removed from the page…
+// …but the interval still holds the widget AND bigData.</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Keep the id, clear it</span>
+<pre data-run data-title="fix-timer.js"><code>function startClock(onTick) {
+  const id = setInterval(() => onTick(new Date().toLocaleTimeString()), 300);
+  return () => clearInterval(id);    // give back a "stop" function
+}
+
+let ticks = 0;
+const stop = startClock((time) => {
+  ticks++;
+  console.log("tick", ticks, time);
+});
+
+setTimeout(() => {
+  stop();                            // the widget is gone → stop the timer
+  console.log("stopped. Timer + callback can be freed now.");
+}, 1000);</code></pre>
+        </div>
+      </div>
+
+      <h3>Leak 2: event listeners that are never removed</h3>
+      <p>When you call <code>addEventListener</code>, the element (or <code>window</code>) keeps a reference to your function. If you add a listener to <code>window</code> or <code>document</code> each time a component opens, and never remove it, the listeners pile up. Each one keeps its closure alive.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Adds one more listener every time</span>
+<pre data-title="leak-listener.js"><code>function openPopup() {
+  const state = { bigList: new Array(50_000).fill(0) };
+  function onKey(e) {
+    if (e.key === "Escape") closePopup(state);
+  }
+  window.addEventListener("keydown", onKey);
+  // never removed → after opening 100 times,
+  // 100 listeners and 100 bigLists stay alive
+}</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Remove it with an AbortController</span>
+<pre data-run data-node-skip data-title="fix-listener.js"><code>function openPopup() {
+  const controller = new AbortController();
+  const state = { bigList: new Array(50_000).fill(0) };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+  }, { signal: controller.signal });   // tie the listener to the signal
+
+  function close() {
+    controller.abort();   // removes EVERY listener that used this signal
+    console.log("popup closed, listeners removed");
+  }
+  return close;
+}
+
+const close = openPopup();
+console.log("popup open (press nothing, we close it in code)");
+close();</code></pre>
+        </div>
+      </div>
+      <p>You can also call <code>removeEventListener("keydown", onKey)</code> with the <b>same</b> function. The <code>{ signal }</code> way is often easier, because one <code>abort()</code> removes many listeners at once. Also: when an element is removed from the page and nothing else references it, its own listeners go away with it.</p>
+
+      <h3>Leak 3: caches and arrays that only grow</h3>
+      <p>A <b>cache</b> stores results so you don't compute them twice (like memoization in <a href="02-functions.html">Chapter 2</a>). But a cache in a global or module variable lives for the whole page. If you add to it and never remove anything, it is a leak with a nice name.</p>
+
+<pre data-run data-title="growing-cache.js"><code>// ❌ Unlimited: one entry per unique search, forever
+const cacheForever = new Map();
+function searchForever(query) {
+  if (!cacheForever.has(query)) cacheForever.set(query, `results for ${query}`);
+  return cacheForever.get(query);
+}
+
+// ✅ Limited: keep only the newest N entries (a tiny "LRU" cache)
+function makeLimitedCache(limit) {
+  const map = new Map();               // a Map remembers insertion order
+  return {
+    get(key, compute) {
+      if (map.has(key)) {
+        const value = map.get(key);
+        map.delete(key);               // move it to the "newest" end
+        map.set(key, value);
+        return value;
+      }
+      const value = compute(key);
+      map.set(key, value);
+      if (map.size > limit) {
+        const oldestKey = map.keys().next().value;
+        map.delete(oldestKey);         // drop the oldest one
+      }
+      return value;
+    },
+    get size() { return map.size; },
+  };
+}
+
+const cache = makeLimitedCache(3);
+for (const q of ["js", "css", "html", "node", "react", "js"]) {
+  searchForever(q);
+  cache.get(q, (k) => `results for ${k}`);
+}
+console.log("unlimited cache size:", cacheForever.size);   // 5 and growing
+console.log("limited cache size:  ", cache.size);          // never more than 3</code></pre>
+
+      <h3>Leak 4: closures that hold more than they need</h3>
+      <p>A closure keeps alive the variables it uses from its outer function (<a href="02-functions.html">Chapter 2</a>). If you keep the closure for a long time (as a listener, in a timer, in a global), those variables stay alive too. Be careful when a small, long-lived function captures a <b>big</b> value it doesn't really need.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Keeps the whole report</span>
+<pre data-run data-title="closure-big.js"><code>function makeSummary(report) {
+  // report.rows might be 1 million rows
+  return () => `Report has ${report.rows.length} rows`;
+  // this tiny function holds ALL of report
+}
+
+const report = { rows: new Array(1_000_000).fill(1) };
+const summary = makeSummary(report);
+console.log(summary());</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Copy out only what you need</span>
+<pre data-run data-title="closure-small.js"><code>function makeSummary(report) {
+  const count = report.rows.length;   // read it once
+  return () => `Report has ${count} rows`;
+  // the closure holds one number, not the rows
+}
+
+let report = { rows: new Array(1_000_000).fill(1) };
+const summary = makeSummary(report);
+report = null;            // now the rows can be freed
+console.log(summary());</code></pre>
+        </div>
+      </div>
+
+      <h3>Leak 5: detached DOM elements</h3>
+      <p>A <b>detached</b> element is one that was <b>removed from the page</b> but is still referenced from JavaScript. It is invisible, but it (and its children!) stay in memory. This often happens when you keep elements in an array or object "for later".</p>
+
+      <div id="leak-demo" style="padding:10px;border:1px dashed var(--border);border-radius:8px;margin:12px 0">Demo area for the next box</div>
+<pre data-run data-node-skip data-title="detached-dom.js"><code>const demo = document.getElementById("leak-demo");
+const rememberedRows = [];        // ❌ a long-lived list of elements
+
+for (let i = 1; i &lt;= 3; i++) {
+  const row = document.createElement("div");
+  row.textContent = "Row " + i;
+  demo.append(row);
+  rememberedRows.push(row);       // we keep a reference "just in case"
+}
+console.log("rows in page:", demo.querySelectorAll("div").length);
+
+// Clear the demo area: the rows leave the page…
+demo.replaceChildren("Demo area for the next box");
+console.log("rows in page now:", demo.querySelectorAll("div").length);
+console.log("…but still in our array:", rememberedRows.length, "detached elements");
+console.log("still connected to the page?", rememberedRows[0].isConnected);
+
+// ✅ Fix: drop the references when the elements are removed
+rememberedRows.length = 0;
+console.log("array cleared → the rows can be garbage collected");</code></pre>
+
+      <h3>The WeakMap fix: data that disappears with its object</h3>
+      <p>Often you want to "attach" extra data to an object (like a DOM element) without keeping that object alive. A normal <code>Map</code> holds its keys <b>strongly</b>: the key can never be freed while it is in the map. A <code>WeakMap</code> holds its keys <b>weakly</b>: if nothing else references the key, the GC can free it, and its entry disappears from the WeakMap by itself. (WeakMap was introduced in <a href="03-arrays-objects.html">Chapter 3</a>.)</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="A Map keeps a removed element alive; a WeakMap lets it be collected">
+          <g class="c-red"><rect class="d-tint" x="20" y="20" width="340" height="160" rx="12"/></g>
+          <text class="d-title" x="40" y="48">Map (strong)</text>
+          <rect class="d-box" x="40" y="70" width="120" height="44" rx="8"/>
+          <text class="d-mono d-center" x="100" y="97">clicks Map</text>
+          <rect class="d-box" x="220" y="70" width="120" height="44" rx="8"/>
+          <text class="d-mono d-center" x="280" y="97">&lt;button&gt;</text>
+          <line class="d-line d-arrow" x1="160" y1="92" x2="218" y2="92"/>
+          <text class="d-text" x="40" y="146">Button removed from page →</text>
+          <text class="d-text" x="40" y="166">Map still holds it. LEAK ✘</text>
+
+          <g class="c-green"><rect class="d-tint" x="400" y="20" width="340" height="160" rx="12"/></g>
+          <text class="d-title" x="420" y="48">WeakMap (weak)</text>
+          <rect class="d-box" x="420" y="70" width="120" height="44" rx="8"/>
+          <text class="d-mono d-center" x="480" y="97">clicks WeakMap</text>
+          <rect class="d-box d-dash" x="600" y="70" width="120" height="44" rx="8"/>
+          <text class="d-mono d-center" x="660" y="97">&lt;button&gt;</text>
+          <line class="d-line d-dash" x1="540" y1="92" x2="598" y2="92"/>
+          <text class="d-text" x="420" y="146">Button removed from page →</text>
+          <text class="d-text" x="420" y="166">GC frees it + its entry ✔</text>
+        </svg>
+        <figcaption>A dashed line is a <b>weak</b> reference: it does not count for reachability.</figcaption>
+      </figure>
+
+<pre data-run data-title="weakmap-fix.js"><code>// Track how many times each element was clicked, without leaking elements.
+const clickCounts = new WeakMap();
+
+function recordClick(element) {
+  clickCounts.set(element, (clickCounts.get(element) ?? 0) + 1);
+}
+
+// Fake "elements" so this runs anywhere; real DOM elements work the same.
+let saveButton = { id: "save" };
+const helpButton = { id: "help" };
+
+recordClick(saveButton);
+recordClick(saveButton);
+recordClick(helpButton);
+console.log("save clicks:", clickCounts.get(saveButton));   // 2
+console.log("help clicks:", clickCounts.get(helpButton));   // 1
+
+saveButton = null;
+// The save button object is now only referenced by the WeakMap's KEY,
+// which doesn't count. The GC can free it, and the entry goes with it.
+// (A WeakMap has no .size and can't be looped over, exactly because
+// entries may vanish at any time.)</code></pre>
+
+      <h3>Finding leaks with Chrome DevTools</h3>
+      <p>The <b>Memory</b> panel takes a <b>heap snapshot</b>: a photo of every object in memory, and who holds a reference to it. The trick is to compare two snapshots.</p>
+
+      <ol class="steps">
+        <li><strong>Open the Memory panel</strong>Press <kbd>F12</kbd> → <b>Memory</b> tab → choose <b>Heap snapshot</b>.</li>
+        <li><strong>Take a "before" snapshot</strong>Load the page, use it a little, then click <b>Take snapshot</b>. (Click the 🗑 "Collect garbage" button first, so you only see living objects.)</li>
+        <li><strong>Repeat the suspicious action</strong>Do the thing you think leaks, several times: open and close the popup 10 times, switch pages back and forth, etc.</li>
+        <li><strong>Take an "after" snapshot</strong>Collect garbage again, then take a second snapshot.</li>
+        <li><strong>Compare</strong>Select the second snapshot and change the view from <b>Summary</b> to <b>Comparison</b>. Look at the <b># Delta</b> column: things that grew by about 10 (once per repeat) are suspects.</li>
+        <li><strong>Find who holds it</strong>Click a suspect object. The <b>Retainers</b> panel at the bottom shows the chain of references that keeps it alive, all the way to a root. That chain tells you which variable, listener or timer to fix.</li>
+      </ol>
+
+      <div class="callout tip"><span class="callout-title">Search for "Detached"</span>In a snapshot, type <b>Detached</b> in the Class filter box. It lists DOM elements that are no longer in the page but are still in memory (leak 5). The <b>Performance monitor</b> panel (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → "Show Performance monitor") also shows a live graph of JS heap size and DOM node count: if they only go up while you repeat an action, you have a leak.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A leak = memory you don't need but still <b>reference</b>, so the GC can't free it.</li>
+          <li>Top 5: <b>timers</b> never cleared, <b>listeners</b> never removed, <b>caches</b> that only grow, <b>closures</b> holding big data, <b>detached DOM</b> elements kept in variables.</li>
+          <li>Fixes: <code>clearInterval</code>, <code>removeEventListener</code> or <code>AbortController</code>, size limits, capture only what you need, <code>WeakMap</code>/<code>WeakSet</code> for "extra data about an object".</li>
+          <li>Find leaks with <b>two heap snapshots</b> → <b>Comparison</b> view → <b>Retainers</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. RENDERING
+           ====================================================== -->
+      <h2 id="rendering"><span class="sec-num">06</span> Rendering Performance: Reflow and Repaint <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Rendering</b> means turning HTML, CSS and your JavaScript changes into <b>pixels</b> on the screen. The browser does it in a few steps. Some steps are cheap, some are expensive. <b>Reflow</b> (also called <b>layout</b>) = working out the size and position of every element. <b>Repaint</b> = filling in the pixels (colors, text, shadows). Changes that cause a reflow are the most expensive.</p>
+      </div>
+
+      <h3>The pixel pipeline</h3>
+      <p>Each time something on the page changes, the browser may run these steps, in this order:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="The pixel pipeline: JavaScript, Style, Layout, Paint, Composite">
+          <g class="c-yellow"><rect class="d-tint" x="10" y="40" width="130" height="90" rx="12"/></g>
+          <text class="d-title d-center" x="75" y="72">JavaScript</text>
+          <text class="d-muted d-center" x="75" y="94">your code changes</text>
+          <text class="d-muted d-center" x="75" y="112">the DOM or styles</text>
+
+          <g class="c-blue"><rect class="d-tint" x="160" y="40" width="130" height="90" rx="12"/></g>
+          <text class="d-title d-center" x="225" y="72">Style</text>
+          <text class="d-muted d-center" x="225" y="94">which CSS rules</text>
+          <text class="d-muted d-center" x="225" y="112">match each element</text>
+
+          <g class="c-red"><rect class="d-tint" x="310" y="40" width="130" height="90" rx="12"/></g>
+          <text class="d-title d-center" x="375" y="72">Layout</text>
+          <text class="d-muted d-center" x="375" y="94">size + position</text>
+          <text class="d-muted d-center" x="375" y="112">of every box</text>
+
+          <g class="c-orange"><rect class="d-tint" x="460" y="40" width="130" height="90" rx="12"/></g>
+          <text class="d-title d-center" x="525" y="72">Paint</text>
+          <text class="d-muted d-center" x="525" y="94">draw text, colors,</text>
+          <text class="d-muted d-center" x="525" y="112">borders, shadows</text>
+
+          <g class="c-green"><rect class="d-tint" x="610" y="40" width="140" height="90" rx="12"/></g>
+          <text class="d-title d-center" x="680" y="72">Composite</text>
+          <text class="d-muted d-center" x="680" y="94">stack the layers,</text>
+          <text class="d-muted d-center" x="680" y="112">show on screen (GPU)</text>
+
+          <line class="d-line d-arrow" x1="140" y1="85" x2="158" y2="85"/>
+          <line class="d-line d-arrow" x1="290" y1="85" x2="308" y2="85"/>
+          <line class="d-line d-arrow" x1="440" y1="85" x2="458" y2="85"/>
+          <line class="d-line d-arrow" x1="590" y1="85" x2="608" y2="85"/>
+
+          <text class="d-strong" x="10" y="172">Change width, height, top, font-size, add elements…</text>
+          <text class="d-muted" x="460" y="172">→ Layout + Paint + Composite (most expensive)</text>
+          <text class="d-strong" x="10" y="200">Change color, background, box-shadow…</text>
+          <text class="d-muted" x="460" y="200">→ Paint + Composite (layout skipped)</text>
+          <text class="d-strong" x="10" y="228">Change transform or opacity…</text>
+          <text class="d-muted" x="460" y="228">→ Composite only (cheapest) ✅</text>
+        </svg>
+        <figcaption>The further left a change starts, the more steps the browser must run again. <b>Reflow</b> = the Layout step running again. <b>Repaint</b> = the Paint step running again.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">Rearranging a shop window</span><b>Layout</b> is deciding where every item stands. <b>Paint</b> is coloring them in. <b>Composite</b> is stacking ready-made glass panels on top of each other. Making one item wider forces you to move all the items next to it (layout). Changing one item's color only needs a new coat of paint. Sliding a whole glass panel (transform) needs neither.</div>
+
+      <h3>The screen gets a new picture 60 times a second</h3>
+      <p>Most screens refresh <b>60 times per second</b> (some 120). That gives the browser about <b>16 milliseconds</b> per frame to run your JavaScript <b>and</b> do style, layout, paint and composite. If it takes longer, a frame is skipped and the page feels "janky" (stutters). Smooth animation is covered with <code>requestAnimationFrame</code> in <a href="07-browser-apis.html">Chapter 7</a>.</p>
+
+      <h3>Layout thrashing: the classic mistake</h3>
+      <p>Normally the browser is lazy in a good way. When you change styles, it does <b>not</b> do the layout at once. It waits and does it once, before drawing the next frame. But if you change something and then <b>read</b> a layout value (like <code>offsetHeight</code>, <code>offsetWidth</code>, <code>getBoundingClientRect()</code>, <code>scrollTop</code>), the browser <b>must</b> do the layout right now to give you a correct answer. This is called a <b>forced synchronous layout</b>.</p>
+      <p>Do it inside a loop (write, read, write, read…) and you force a layout on every round. This is called <b>layout thrashing</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Interleaved reads and writes force many layouts; batching reads then writes needs only one">
+          <text class="d-strong" x="20" y="28" style="fill:var(--red)">❌ write, read, write, read … (thrashing)</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="45" y="66">W</text>
+          <g class="c-red"><rect class="d-tint" x="76" y="44" width="70" height="34" rx="6"/></g><text class="d-mono d-center" x="111" y="66">layout</text>
+          <g class="c-green"><rect class="d-tint" x="152" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="177" y="66">R</text>
+          <g class="c-blue"><rect class="d-tint" x="208" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="233" y="66">W</text>
+          <g class="c-red"><rect class="d-tint" x="264" y="44" width="70" height="34" rx="6"/></g><text class="d-mono d-center" x="299" y="66">layout</text>
+          <g class="c-green"><rect class="d-tint" x="340" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="365" y="66">R</text>
+          <g class="c-blue"><rect class="d-tint" x="396" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="421" y="66">W</text>
+          <g class="c-red"><rect class="d-tint" x="452" y="44" width="70" height="34" rx="6"/></g><text class="d-mono d-center" x="487" y="66">layout</text>
+          <g class="c-green"><rect class="d-tint" x="528" y="44" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="553" y="66">R</text>
+          <text class="d-muted" x="590" y="66">… × 1000 items</text>
+
+          <text class="d-strong" x="20" y="128" style="fill:var(--green)">✅ read all, then write all (batched)</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="45" y="166">R</text>
+          <g class="c-green"><rect class="d-tint" x="76" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="101" y="166">R</text>
+          <g class="c-green"><rect class="d-tint" x="132" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="157" y="166">R</text>
+          <g class="c-blue"><rect class="d-tint" x="188" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="213" y="166">W</text>
+          <g class="c-blue"><rect class="d-tint" x="244" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="269" y="166">W</text>
+          <g class="c-blue"><rect class="d-tint" x="300" y="144" width="50" height="34" rx="6"/></g><text class="d-mono d-center" x="325" y="166">W</text>
+          <g class="c-red"><rect class="d-tint" x="356" y="144" width="70" height="34" rx="6"/></g><text class="d-mono d-center" x="391" y="166">layout</text>
+          <text class="d-muted" x="440" y="166">one layout, before the next frame</text>
+          <text class="d-muted" x="20" y="200">W = write a style (e.g. el.style.height)   ·   R = read a layout value (e.g. el.offsetHeight)</text>
+        </svg>
+        <figcaption>Each read after a write forces a fresh layout. Grouping all reads first and all writes after lets the browser do <b>one</b> layout.</figcaption>
+      </figure>
+
+      <p>Try it. The demo area below gets 300 boxes. Both versions do the same job: make each box as wide as it is tall plus 10 px.</p>
+
+      <div id="thrash-demo" style="display:flex;flex-wrap:wrap;gap:2px;max-height:120px;overflow:hidden;margin:12px 0"></div>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Read and write mixed</span>
+<pre data-run data-node-skip data-title="thrashing.js"><code>const area = document.getElementById("thrash-demo");
+area.replaceChildren();
+for (let i = 0; i &lt; 300; i++) {
+  const box = document.createElement("div");
+  box.style.cssText = "height:8px;width:8px;background:var(--accent)";
+  area.append(box);
+}
+const boxes = [...area.children];
+
+const t = performance.now();
+for (let round = 0; round &lt; 5; round++) {
+  for (const box of boxes) {
+    const h = box.offsetHeight;             // READ  → forces layout
+    box.style.width = (h + round) + "px";   // WRITE → layout is dirty again
+  }
+}
+console.log("mixed:", (performance.now() - t).toFixed(1), "ms");</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ All reads, then all writes</span>
+<pre data-run data-node-skip data-title="batched.js"><code>const area = document.getElementById("thrash-demo");
+area.replaceChildren();
+for (let i = 0; i &lt; 300; i++) {
+  const box = document.createElement("div");
+  box.style.cssText = "height:8px;width:8px;background:var(--accent)";
+  area.append(box);
+}
+const boxes = [...area.children];
+
+const t = performance.now();
+for (let round = 0; round &lt; 5; round++) {
+  const heights = boxes.map(b => b.offsetHeight);     // READ all (1 layout)
+  boxes.forEach((b, i) => {
+    b.style.width = (heights[i] + round) + "px";      // WRITE all
+  });
+}
+console.log("batched:", (performance.now() - t).toFixed(1), "ms");</code></pre>
+        </div>
+      </div>
+      <p>On most computers the batched version is <b>many times faster</b>. The difference grows with the number of elements and how complex the page is.</p>
+
+      <h3>Cheap animations: transform and opacity</h3>
+      <p>If you move an element by changing <code>left</code> or <code>top</code>, the browser must redo layout on every frame. If you move it with <code>transform: translateX(...)</code>, the browser can skip layout and paint and only <b>composite</b>, often on the graphics card (GPU). Same for fading with <code>opacity</code>.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Layout on every frame</span>
+<pre data-lang="css" data-title="slow.css"><code>.panel { position: absolute; transition: left 0.3s; }
+.panel.open { left: 0; }       /* left → layout */
+
+.card:hover { width: 220px; } /* width → layout */</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Composite only</span>
+<pre data-lang="css" data-title="fast.css"><code>.panel { transition: transform 0.3s; transform: translateX(-100%); }
+.panel.open { transform: translateX(0); }
+
+.card:hover { transform: scale(1.05); }</code></pre>
+        </div>
+      </div>
+
+      <h3>More rules that keep rendering fast</h3>
+      <ul>
+        <li><b>Change classes, not many styles.</b> <code>el.classList.add("active")</code> is one change. Setting five <code>style</code> properties one by one is five.</li>
+        <li><b>Build off-page, add once.</b> Make many elements in a <code>DocumentFragment</code> (<a href="05-dom.html">Chapter 5</a>) and append it once, instead of appending each element to the live page.</li>
+        <li><b>Use <code>requestAnimationFrame</code></b> for visual updates, so they run right before the next frame (<a href="07-browser-apis.html">Chapter 7</a>).</li>
+        <li><b>Keep the DOM small.</b> 1,500 elements is fine. 50,000 makes every layout slow. For very long lists, only render what is visible ("virtual scrolling").</li>
+      </ul>
+
+      <div class="callout tip"><span class="callout-title">See it in DevTools</span>Open <b>Rendering</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → "Show Rendering") and tick <b>Paint flashing</b>: areas that repaint flash green. In the <b>Performance</b> panel, purple bars are layout, green bars are paint. A warning "<b>Forced reflow is a likely performance bottleneck</b>" points straight at layout thrashing.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Pipeline: <b>JavaScript → Style → Layout → Paint → Composite</b>. You have about <b>16 ms</b> per frame.</li>
+          <li><b>Reflow</b> (layout) is the expensive one; it happens when sizes or positions change. <b>Repaint</b> is for colors and looks.</li>
+          <li>Reading <code>offsetHeight</code>, <code>getBoundingClientRect()</code> etc. after a write forces layout now. In a loop = <b>layout thrashing</b>.</li>
+          <li>Fix: <b>batch</b> all reads, then all writes. Animate <code>transform</code> and <code>opacity</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. PERFORMANCE
+           ====================================================== -->
+      <h2 id="performance"><span class="sec-num">07</span> Common JavaScript Performance Issues</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Performance</b> means how fast your code runs and how smooth the page feels. Most slow pages are slow for a few <b>common</b> reasons: doing too much work, doing the same work again and again, using the wrong data structure, touching the DOM too often, or blocking the main thread with long tasks. The golden rule: <b>measure first</b>, then fix the slowest part.</p>
+      </div>
+
+      <h3>Step zero: measure</h3>
+      <p>You can't fix what you can't see. Guessing is often wrong: the part you think is slow usually isn't. JavaScript gives you two easy timers:</p>
+
+<pre data-run data-title="measure.js"><code>// 1. performance.now(): a very precise clock in milliseconds
+const start = performance.now();
+let total = 0;
+for (let i = 0; i &lt; 1_000_000; i++) total += i;
+const ms = performance.now() - start;
+console.log(`loop took ${ms.toFixed(2)} ms (total ${total})`);
+
+// 2. console.time / console.timeEnd: the same idea, less typing
+console.time("sort 50,000 numbers");
+const nums = Array.from({ length: 50_000 }, () => Math.random());
+nums.sort((a, b) => a - b);
+console.timeEnd("sort 50,000 numbers");
+
+// 3. A tiny helper you can reuse: run a few times, take the best time
+function bench(label, fn, runs = 5) {
+  fn();                                   // warm-up (lets the JIT kick in)
+  let best = Infinity;
+  for (let r = 0; r &lt; runs; r++) {
+    const t = performance.now();
+    fn();
+    best = Math.min(best, performance.now() - t);
+  }
+  console.log(`${label}: best of ${runs} = ${best.toFixed(2)} ms`);
+}
+bench("join 10k strings", () => Array.from({ length: 10_000 }, (_, i) => i).join(","));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">The Performance panel</span>For real pages, use DevTools → <b>Performance</b> → ⏺ Record, use the page, then Stop. You get a timeline. Yellow = JavaScript, purple = layout, green = paint. Tasks longer than 50 ms get a <b>red corner</b> (a "long task"). Click one and the <b>Bottom-Up</b> tab shows which of your functions took the most time.</div>
+
+      <h3>Issue 1: the wrong data structure</h3>
+      <p><code>array.includes(x)</code> must check items <b>one by one</b> until it finds <code>x</code>. For an array of 10,000 items, that can be 10,000 checks, <b>every time</b>. A <code>Set</code> (or a <code>Map</code>, or an object used as a dictionary) finds an item in <b>one step</b>, no matter how big it is, because it uses a <b>hash table</b> (a smart index, like the index at the back of a book).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="Array search checks items one by one; Set jumps straight to the item">
+          <text class="d-strong" x="20" y="28">array.includes("kiwi")</text>
+          <g class="c-red">
+            <rect class="d-tint" x="20" y="42" width="80" height="34" rx="6"/><rect class="d-tint" x="106" y="42" width="80" height="34" rx="6"/>
+            <rect class="d-tint" x="192" y="42" width="80" height="34" rx="6"/><rect class="d-tint" x="278" y="42" width="80" height="34" rx="6"/>
+          </g>
+          <text class="d-mono d-center" x="60" y="64">apple</text><text class="d-mono d-center" x="146" y="64">mango</text>
+          <text class="d-mono d-center" x="232" y="64">pear</text><text class="d-mono d-center" x="318" y="64">grape</text>
+          <text class="d-muted" x="370" y="64">… 9,000 more …</text>
+          <g class="c-green"><rect class="d-tint" x="490" y="42" width="80" height="34" rx="6"/></g>
+          <text class="d-mono d-center" x="530" y="64">kiwi</text>
+          <text class="d-muted" x="586" y="64">found after 9,005 checks</text>
+
+          <text class="d-strong" x="20" y="122">set.has("kiwi")</text>
+          <rect class="d-box" x="20" y="136" width="150" height="34" rx="6"/>
+          <text class="d-mono d-center" x="95" y="158">hash("kiwi") = 42</text>
+          <line class="d-line d-arrow" x1="170" y1="153" x2="238" y2="153"/>
+          <g class="c-green"><rect class="d-tint" x="240" y="136" width="120" height="34" rx="6"/></g>
+          <text class="d-mono d-center" x="300" y="158">slot 42: kiwi</text>
+          <text class="d-muted" x="376" y="158">found in 1 step, even with 1 million items</text>
+        </svg>
+        <figcaption>Array search time grows with the size of the array. Set and Map lookups stay (almost) the same speed. In computer science this is written <b>O(n)</b> vs <b>O(1)</b>.</figcaption>
+      </figure>
+
+<pre data-run data-title="set-vs-array.js"><code>const N = 10_000;
+const ids = Array.from({ length: N }, (_, i) => "user-" + i);
+const idSet = new Set(ids);
+
+// 2,000 lookups, all near the END of the list (the worst case for an array)
+const lookups = Array.from({ length: 2_000 }, (_, i) => "user-" + (N - 1 - (i % 100)));
+
+let t = performance.now();
+let found = 0;
+for (const id of lookups) if (ids.includes(id)) found++;
+const arrayMs = performance.now() - t;
+
+t = performance.now();
+let found2 = 0;
+for (const id of lookups) if (idSet.has(id)) found2++;
+const setMs = performance.now() - t;
+
+console.log(`array.includes: ${arrayMs.toFixed(2)} ms (found ${found})`);
+console.log(`set.has:        ${setMs.toFixed(2)} ms (found ${found2})`);
+console.log(`Set was about ${Math.round(arrayMs / Math.max(setMs, 0.01))}× faster here`);</code></pre>
+
+      <p>The same idea fixes the very common "<b>loop inside a loop</b>" problem. Finding matching items between two lists with <code>find</code> inside <code>map</code> does <code>n × m</code> checks. Build a <code>Map</code> first, then look things up:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ find inside map: n × m checks</span>
+<pre data-run data-title="nested-loop.js"><code>const users = Array.from({ length: 3000 }, (_, i) => ({ id: i, name: "User " + i }));
+const orders = Array.from({ length: 3000 }, (_, i) => ({ id: i, userId: (i * 7) % 3000 }));
+
+console.time("find in map");
+const rows = orders.map(order => ({
+  order: order.id,
+  user: users.find(u => u.id === order.userId).name,   // scans users each time
+}));
+console.timeEnd("find in map");
+console.log(rows[1]);</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Build a Map once: n + m steps</span>
+<pre data-run data-title="map-lookup.js"><code>const users = Array.from({ length: 3000 }, (_, i) => ({ id: i, name: "User " + i }));
+const orders = Array.from({ length: 3000 }, (_, i) => ({ id: i, userId: (i * 7) % 3000 }));
+
+console.time("Map lookup");
+const userById = new Map(users.map(u => [u.id, u]));   // one pass
+const rows = orders.map(order => ({
+  order: order.id,
+  user: userById.get(order.userId).name,               // one step
+}));
+console.timeEnd("Map lookup");
+console.log(rows[1]);</code></pre>
+        </div>
+      </div>
+
+      <h3>Issue 2: doing the same work again inside a loop</h3>
+      <p>Work that gives the <b>same answer every round</b> should be done <b>once, before</b> the loop. Typical examples: building a regular expression, parsing JSON, reading from the DOM, calling <code>toLowerCase()</code> on the search term.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Repeats work each round</span>
+<pre data-run data-title="work-in-loop.js"><code>const products = Array.from({ length: 50_000 }, (_, i) => "Product " + i);
+const search = "  PRODUCT 4999 ";
+
+console.time("slow filter");
+const hits = products.filter(p =>
+  p.toLowerCase().includes(search.trim().toLowerCase())
+  // search.trim().toLowerCase() runs 50,000 times!
+);
+console.timeEnd("slow filter");
+console.log(hits.length, "hits");</code></pre>
+        </div>
+        <div class="good"><span class="label">✅ Prepare once, outside</span>
+<pre data-run data-title="work-outside.js"><code>const products = Array.from({ length: 50_000 }, (_, i) => "Product " + i);
+const search = "  PRODUCT 4999 ";
+
+console.time("fast filter");
+const needle = search.trim().toLowerCase();   // once
+const hits = products.filter(p => p.toLowerCase().includes(needle));
+console.timeEnd("fast filter");
+console.log(hits.length, "hits");
+// Even better: store the lower-case names once when you load the data.</code></pre>
+        </div>
+      </div>
+
+      <h3>Issue 3: building strings and arrays the slow way</h3>
+      <p>Some patterns copy everything each round. For example, <code>result = [...result, item]</code> inside a loop copies the whole array <b>every time</b>: 1 + 2 + 3 + … + n copies. <code>push</code> just adds to the end.</p>
+
+<pre data-run data-title="copy-in-loop.js"><code>const N = 5_000;
+
+console.time("spread copy each round");
+let a = [];
+for (let i = 0; i &lt; N; i++) a = [...a, i];       // copies the whole array each time
+console.timeEnd("spread copy each round");
+
+console.time("push");
+const b = [];
+for (let i = 0; i &lt; N; i++) b.push(i);           // adds at the end
+console.timeEnd("push");
+
+console.log(a.length === b.length);
+// Copying is fine (and good!) for small, occasional updates, like state in a UI.
+// Just don't do it thousands of times in a loop.</code></pre>
+
+      <h3>Issue 4: too many events → debounce and throttle</h3>
+      <p>Events like <code>input</code>, <code>scroll</code>, <code>resize</code> and <code>mousemove</code> can fire <b>dozens of times per second</b>. If each one runs heavy work (a search request, a big layout change), the page lags. <b>Debounce</b> waits until the events stop for a moment, then runs once. <b>Throttle</b> runs at most once every N ms. Both were built in <a href="05-dom.html">Chapter 5</a>; here is the effect, counted:</p>
+
+<pre data-run data-title="debounce-effect.js"><code>function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+let heavyRuns = 0;
+const search = (text) => { heavyRuns++; console.log(`search("${text}") ran`); };
+const debouncedSearch = debounce(search, 200);
+
+// Simulate a fast typist: 8 key presses, 40 ms apart
+const word = "keyboard";
+for (let i = 1; i &lt;= word.length; i++) {
+  setTimeout(() => debouncedSearch(word.slice(0, i)), i * 40);
+}
+
+setTimeout(() => {
+  console.log(`${word.length} input events → ${heavyRuns} heavy run(s)`);
+}, 700);</code></pre>
+
+      <h3>Issue 5: long tasks block the page</h3>
+      <p>JavaScript in the page runs on <b>one main thread</b>, the same thread that handles clicks, typing and drawing. While your code runs, nothing else can happen. A task that takes 500 ms freezes the page for half a second. Fixes:</p>
+      <ul>
+        <li><b>Do less</b>: often the best fix (see issues 1–3).</li>
+        <li><b>Split the work into chunks</b> and give the browser a break between them (with <code>setTimeout</code>, or <code>scheduler.yield()</code> in newer Chrome).</li>
+        <li><b>Move it off the main thread</b> with a Web Worker (<a href="07-browser-apis.html">Chapter 7</a>).</li>
+      </ul>
+
+<pre data-run data-title="chunked-work.js"><code>// Process 30,000 items in chunks, so the page stays responsive between chunks
+function processInChunks(items, handleItem, chunkSize = 5000) {
+  return new Promise((resolve) => {
+    let index = 0;
+    let chunks = 0;
+    function doChunk() {
+      const end = Math.min(index + chunkSize, items.length);
+      for (; index &lt; end; index++) handleItem(items[index]);
+      chunks++;
+      if (index &lt; items.length) {
+        setTimeout(doChunk, 0);          // let clicks / drawing happen in between
+      } else {
+        resolve(chunks);
+      }
+    }
+    doChunk();
+  });
+}
+
+const items = Array.from({ length: 30_000 }, (_, i) => i);
+let sum = 0;
+processInChunks(items, (n) => { sum += Math.sqrt(n); }).then((chunks) => {
+  console.log(`done in ${chunks} chunks, sum = ${sum.toFixed(0)}`);
+});
+console.log("this line runs first: the page was never blocked for long");</code></pre>
+
+      <h3>Issue 6: touching the DOM too often</h3>
+      <p>Every DOM change can trigger style, layout and paint (section 6). Adding 1,000 list items one at a time to the live page is much slower than building them all off-page and adding them <b>once</b>.</p>
+
+      <ul id="perf-list" style="max-height:90px;overflow:auto;margin:12px 0"></ul>
+<pre data-run data-node-skip data-title="batch-dom.js"><code>const list = document.getElementById("perf-list");
+
+// ❌ one live insert + one layout read per item
+list.replaceChildren();
+let t = performance.now();
+for (let i = 0; i &lt; 1000; i++) {
+  const li = document.createElement("li");
+  li.textContent = "Item " + i;
+  list.append(li);
+  list.offsetHeight;                 // pretend we read something (forces layout)
+}
+console.log("one by one:", (performance.now() - t).toFixed(1), "ms");
+
+// ✅ build everything in a fragment, insert once
+list.replaceChildren();
+t = performance.now();
+const fragment = document.createDocumentFragment();
+for (let i = 0; i &lt; 1000; i++) {
+  const li = document.createElement("li");
+  li.textContent = "Item " + i;
+  fragment.append(li);
+}
+list.append(fragment);               // one insert
+list.offsetHeight;                   // one layout
+console.log("batched:   ", (performance.now() - t).toFixed(1), "ms");</code></pre>
+
+      <h3>A checklist, from most to least important</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Problem</th><th>Sign</th><th>Fix</th></tr>
+        <tr><td>Too much work / wrong algorithm</td><td>One function takes most of the time in the profile</td><td>Better data structure (Map/Set), avoid loops in loops, cache results (memoize)</td></tr>
+        <tr><td>Long tasks</td><td>Page freezes, red corners in the Performance panel</td><td>Split into chunks, Web Worker, do less</td></tr>
+        <tr><td>Layout thrashing</td><td>Purple bars, "Forced reflow" warning</td><td>Batch reads then writes</td></tr>
+        <tr><td>Too many events</td><td>Handler runs dozens of times a second</td><td>Debounce / throttle, <code>{ passive: true }</code> for scroll</td></tr>
+        <tr><td>Huge DOM</td><td>Thousands of nodes, slow style and layout</td><td>Pagination, virtual lists, remove hidden elements</td></tr>
+        <tr><td>Too much JavaScript loaded</td><td>Slow start, big files in the Network panel</td><td>Load less, split code, lazy-load with dynamic <code>import()</code> (<a href="../../02-oops/chapters/06-modules-tooling.html">OOP Ch 6</a>)</td></tr>
+        <tr><td>Memory leaks</td><td>Page gets slower the longer it is open</td><td>Section 5 of this chapter</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">"Premature optimization is the root of all evil"</span>This famous quote (by computer scientist Donald Knuth) means: <b>don't make code complicated to make it fast before you know it is slow</b>. Most of your code runs in microseconds and doesn't matter. Write clear code first. When something feels slow, <b>measure</b>, find the one hot spot that matters, fix it, and measure again to prove the fix worked.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Measure first</b>: <code>performance.now()</code>, <code>console.time</code>, and the DevTools <b>Performance</b> panel.</li>
+          <li>Use <b>Set/Map</b> for lookups instead of <code>includes</code>/<code>find</code> in loops.</li>
+          <li>Move repeated work <b>out of loops</b>; avoid copying arrays in loops.</li>
+          <li><b>Debounce/throttle</b> busy events; split <b>long tasks</b>; batch <b>DOM</b> updates.</li>
+          <li>Clear code first, optimize only the hot spot you measured.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">08</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>⚙️ Engine pipeline</h4><ul>
+          <li>source → <b>tokens</b> → <b>AST</b> → <b>bytecode</b> → interpreter</li>
+          <li>hot code → optimizing compiler → <b>machine code</b> (JIT)</li>
+          <li>SyntaxError = found while parsing, before anything runs</li>
+          <li>V8: Chrome, Edge, Node · SpiderMonkey: Firefox · JSC: Safari</li>
+        </ul></div>
+        <div class="card"><h4>🚀 V8 tiers</h4><ul>
+          <li><b>Ignition</b> (interpreter) → <b>Sparkplug</b> → <b>Maglev</b> → <b>TurboFan</b></li>
+          <li>Optimizes on <b>guesses</b> from feedback</li>
+          <li>Wrong guess → <b>deoptimization</b></li>
+          <li>mono (1 shape) &gt; poly (2–4) &gt; mega (many)</li>
+        </ul></div>
+        <div class="card"><h4>🧩 Help the engine</h4>
+<pre><code>// same props, same order, all at once
+return { name, role, age: null };
+// one type per variable / array
+// no `delete obj.x` in hot code
+// packed arrays, no holes
+// …then MEASURE</code></pre></div>
+        <div class="card"><h4>🌍 Runtime</h4><ul>
+          <li>Runtime = engine + <b>host APIs</b> + queues + event loop</li>
+          <li>Browser: DOM, fetch, localStorage · Node: fs, http, process</li>
+          <li><code>setTimeout</code> and <code>console</code> come from the host</li>
+          <li><code>globalThis</code> works everywhere</li>
+        </ul></div>
+        <div class="card"><h4>🗑️ Garbage collection</h4><ul>
+          <li>allocate → use → release (automatic)</li>
+          <li>Alive = <b>reachable from roots</b> (globals, stack, DOM, timers, listeners)</li>
+          <li><b>Mark</b> reachable, <b>sweep</b> the rest (cycles too)</li>
+          <li>Young generation (often, fast) → old generation</li>
+        </ul></div>
+        <div class="card"><h4>💧 Leaks &amp; fixes</h4>
+<pre><code>const id = setInterval(f, 1000);
+clearInterval(id);
+
+const ac = new AbortController();
+el.addEventListener("x", f, { signal: ac.signal });
+ac.abort();
+
+new WeakMap()   // data about an object
+cache: limit the size</code></pre></div>
+        <div class="card"><h4>🔍 Find leaks</h4><ul>
+          <li>Memory panel → <b>Heap snapshot</b></li>
+          <li>Snapshot → repeat the action ×10 → snapshot</li>
+          <li><b>Comparison</b> view → <b># Delta</b></li>
+          <li><b>Retainers</b> = who holds it · filter "Detached"</li>
+        </ul></div>
+        <div class="card"><h4>🎨 Rendering</h4><ul>
+          <li>JS → Style → <b>Layout</b> → <b>Paint</b> → Composite</li>
+          <li>~16 ms per frame (60 fps)</li>
+          <li>size/position → reflow · color → repaint</li>
+          <li><code>transform</code>, <code>opacity</code> → composite only</li>
+          <li>batch: <b>read all, then write all</b></li>
+        </ul></div>
+        <div class="card"><h4>⏱️ Performance</h4>
+<pre><code>const t = performance.now();
+// … work …
+console.log(performance.now() - t, "ms");
+
+console.time("x"); /* … */ console.timeEnd("x");
+
+new Set(list).has(x)    // not list.includes(x) in loops
+new Map(users.map(u => [u.id, u]))</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">09</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What does the <b>parser</b> produce?</p>
+          <div class="opts">
+            <button class="opt">A list of tokens</button>
+            <button class="opt" data-correct>An Abstract Syntax Tree (AST)</button>
+            <button class="opt">Machine code</button>
+            <button class="opt">A heap snapshot</button>
+          </div>
+          <div class="explain">The <b>tokenizer</b> makes tokens. The <b>parser</b> turns those tokens into a tree (the AST) that shows how the pieces fit together. Bytecode and machine code come later.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does "JIT" compilation mean?</p>
+          <div class="opts">
+            <button class="opt">All code is compiled before the program starts</button>
+            <button class="opt" data-correct>Hot code is compiled to machine code while the program is running</button>
+            <button class="opt">Code is turned into JSON</button>
+            <button class="opt">The garbage collector runs just in time</button>
+          </div>
+          <div class="explain"><b>Just-In-Time</b>: the engine starts with an interpreter, watches which code runs a lot, and compiles only that "hot" code to fast machine code, during the run.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">An optimized function was built for numbers, then gets a string. What happens?</p>
+          <div class="opts">
+            <button class="opt">A TypeError is thrown</button>
+            <button class="opt">The string is turned into a number</button>
+            <button class="opt" data-correct>V8 deoptimizes: it drops the fast code and goes back to bytecode</button>
+            <button class="opt">The page reloads</button>
+          </div>
+          <div class="explain">Optimized code is built on guesses. A check at the start notices the guess is wrong, and V8 <b>bails out</b> to the interpreter. Your code still gives the correct result, just a bit slower for a while.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which two objects share the same hidden class (shape)?</p>
+          <div class="opts">
+            <button class="opt"><code>{ x: 1, y: 2 }</code> and <code>{ y: 2, x: 1 }</code></button>
+            <button class="opt" data-correct><code>{ x: 1, y: 2 }</code> and <code>{ x: 9, y: 7 }</code></button>
+            <button class="opt"><code>{ x: 1 }</code> and <code>{ x: 1, y: 2 }</code></button>
+            <button class="opt">All objects share one shape</button>
+          </div>
+          <div class="explain">Shapes depend on the property <b>names and their order</b>, not the values. <code>{ x, y }</code> and <code>{ y, x }</code> have different orders, so different shapes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which of these is <b>not</b> part of the JavaScript language itself, but given by the host (browser or Node)?</p>
+          <div class="opts">
+            <button class="opt"><code>Promise</code></button>
+            <button class="opt"><code>Map</code></button>
+            <button class="opt" data-correct><code>setTimeout</code></button>
+            <button class="opt"><code>JSON</code></button>
+          </div>
+          <div class="explain"><code>setTimeout</code> is a host API. The browser and Node.js each provide their own version. <code>Promise</code>, <code>Map</code> and <code>JSON</code> are part of the ECMAScript standard.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When can the garbage collector free an object?</p>
+          <div class="opts">
+            <button class="opt">When you set one of its properties to null</button>
+            <button class="opt">When it is older than 1 minute</button>
+            <button class="opt" data-correct>When it can no longer be reached from any root</button>
+            <button class="opt">Only when you call <code>gc()</code></button>
+          </div>
+          <div class="explain">The rule is <b>reachability</b>. Start at the roots (globals, running functions, host-held things), follow all references; anything not reached is garbage. You can't call the GC yourself in normal code.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Objects <code>a</code> and <code>b</code> point to each other, but nothing else points to them. Will they be freed?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Yes, mark-and-sweep frees unreachable cycles</button>
+            <button class="opt">No, they keep each other alive forever</button>
+            <button class="opt">Only if you call <code>delete</code></button>
+            <button class="opt">Only in Node.js</button>
+          </div>
+          <div class="explain">Mark-and-sweep starts from the roots. No root reaches <code>a</code> or <code>b</code>, so neither gets a mark, so both are swept. (Old "reference counting" collectors could not free cycles.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is a memory leak?</p>
+          <div class="opts">
+            <button class="opt">A local array inside a function that has returned</button>
+            <button class="opt" data-correct>A <code>setInterval</code> that is never cleared and uses a big array</button>
+            <button class="opt">A WeakMap entry whose key object was deleted</button>
+            <button class="opt">A <code>const</code> number at the top of a file</button>
+          </div>
+          <div class="explain">An active interval is held by the runtime, and it keeps its callback and everything the callback uses alive. If nobody ever calls <code>clearInterval</code>, that memory is never freed.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is a <code>WeakMap</code> good for storing extra data about DOM elements?</p>
+          <div class="opts">
+            <button class="opt">It is faster than a Map</button>
+            <button class="opt">It can be looped over with for...of</button>
+            <button class="opt" data-correct>It doesn't keep its key objects alive, so removed elements can be freed</button>
+            <button class="opt">It saves data to disk</button>
+          </div>
+          <div class="explain">A WeakMap holds its keys <b>weakly</b>. When an element is removed and nothing else references it, the GC frees it and the entry disappears. A normal Map would keep the element alive (a leak).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which CSS change is the cheapest to animate?</p>
+          <div class="opts">
+            <button class="opt"><code>width</code></button>
+            <button class="opt"><code>top</code></button>
+            <button class="opt"><code>background-color</code></button>
+            <button class="opt" data-correct><code>transform</code></button>
+          </div>
+          <div class="explain"><code>transform</code> (and <code>opacity</code>) can skip layout and paint and only need the <b>composite</b> step. <code>width</code> and <code>top</code> cause reflow; <code>background-color</code> causes repaint.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <b>layout thrashing</b>?</p>
+          <div class="opts">
+            <button class="opt">When CSS files fail to load</button>
+            <button class="opt" data-correct>Writing styles and reading layout values in turns, which forces a new layout each time</button>
+            <button class="opt">When the garbage collector runs too often</button>
+            <button class="opt">When an element has too many classes</button>
+          </div>
+          <div class="explain">Reading <code>offsetHeight</code> (etc.) right after a style change forces the browser to do layout <b>now</b>. In a loop, that's one layout per item. Batch all reads first, then all writes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You need to check 5,000 times whether an id is in a list of 10,000 ids. What's best?</p>
+          <div class="opts">
+            <button class="opt"><code>list.includes(id)</code> each time</button>
+            <button class="opt"><code>list.indexOf(id) !== -1</code> each time</button>
+            <button class="opt" data-correct>Make <code>new Set(list)</code> once, then <code>set.has(id)</code></button>
+            <button class="opt">Sort the list each time, then search</button>
+          </div>
+          <div class="explain"><code>includes</code> and <code>indexOf</code> check items one by one. A <code>Set</code> uses a hash table, so <code>has</code> takes about one step however big the set is. Build it once, reuse it.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">10</span> Exercise 1: Leak Detective</h2>
+
+      <p>A dashboard shows a "live price" widget. Users open and close it many times. Testers say the app gets slower and slower. The widget has <b>three leaks</b>. Your job: find them and fix them, so that after 100 open/close cycles <b>nothing</b> is left behind.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>The code uses a tiny fake "event bus" and fake timers, so we can <b>count</b> what is still alive. (In a real app you would see these in a heap snapshot.)</li>
+          <li><code>openWidget()</code> returns a <code>close()</code> function. After <code>close()</code>, the widget must have: <b>0 listeners</b> left on the bus, <b>0 active timers</b>.</li>
+          <li>The global <code>priceHistory</code> must never hold more than <b>50</b> entries, however long the app runs.</li>
+          <li>Don't change the bus or timer helpers at the top. Only change <code>openWidget</code> and the history code.</li>
+          <li>At the end, the report must print <code>listeners: 0</code>, <code>timers: 0</code> and <code>history ≤ 50</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="leak-detective-starter.js"><code>// ---------- helpers (don't change) ----------
+const bus = {
+  listeners: new Map(),                         // event name → Set of functions
+  on(name, fn) {
+    if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+    this.listeners.get(name).add(fn);
+  },
+  off(name, fn) { this.listeners.get(name)?.delete(fn); },
+  emit(name, data) { this.listeners.get(name)?.forEach(fn => fn(data)); },
+  count() { let n = 0; this.listeners.forEach(s => (n += s.size)); return n; },
+};
+const timers = new Set();                      // fake setInterval we can count
+const every = (fn) => { const id = { fn }; timers.add(id); return id; };
+const stopEvery = (id) => timers.delete(id);
+const tickAll = () => timers.forEach(t => t.fn());
+
+// ---------- the leaky widget ----------
+const priceHistory = [];                       // global, lives forever
+
+function openWidget(symbol) {
+  const bigChartData = new Array(10_000).fill(0);   // pretend chart buffer
+
+  function onPrice(p) {
+    if (p.symbol === symbol) {
+      priceHistory.push(p.value);                   // LEAK? grows forever
+      bigChartData[0] = p.value;
+    }
+  }
+  bus.on("price", onPrice);                         // LEAK? never removed
+
+  every(() => bus.emit("price", { symbol, value: Math.random() * 100 }));  // LEAK? never stopped
+
+  return function close() {
+    // TODO: clean up everything this widget started
+  };
+}
+
+// ---------- simulate the user ----------
+for (let i = 0; i &lt; 100; i++) {
+  const close = openWidget("ACME");
+  tickAll();                                   // prices arrive while it is open
+  close();
+}
+tickAll();                                     // more time passes after all are closed
+
+console.log("listeners:", bus.count());
+console.log("timers:", timers.size);
+console.log("history:", priceHistory.length);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="leak-detective-solution.js"><code>// ---------- helpers (unchanged) ----------
+const bus = {
+  listeners: new Map(),
+  on(name, fn) {
+    if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+    this.listeners.get(name).add(fn);
+  },
+  off(name, fn) { this.listeners.get(name)?.delete(fn); },
+  emit(name, data) { this.listeners.get(name)?.forEach(fn => fn(data)); },
+  count() { let n = 0; this.listeners.forEach(s => (n += s.size)); return n; },
+};
+const timers = new Set();
+const every = (fn) => { const id = { fn }; timers.add(id); return id; };
+const stopEvery = (id) => timers.delete(id);
+const tickAll = () => timers.forEach(t => t.fn());
+
+// ---------- fixed widget ----------
+const MAX_HISTORY = 50;
+const priceHistory = [];
+
+function addToHistory(value) {                 // fix 3: a size limit
+  priceHistory.push(value);
+  if (priceHistory.length > MAX_HISTORY) priceHistory.shift();   // drop the oldest
+}
+
+function openWidget(symbol) {
+  const bigChartData = new Array(10_000).fill(0);
+
+  function onPrice(p) {
+    if (p.symbol === symbol) {
+      addToHistory(p.value);
+      bigChartData[0] = p.value;
+    }
+  }
+  bus.on("price", onPrice);
+
+  // keep the id so we can stop it later
+  const timerId = every(() => bus.emit("price", { symbol, value: Math.random() * 100 }));
+
+  let closed = false;
+  return function close() {
+    if (closed) return;                        // closing twice is harmless
+    closed = true;
+    bus.off("price", onPrice);                 // fix 1: same function reference
+    stopEvery(timerId);                        // fix 2: stop the timer
+    // Now nothing long-lived points to onPrice or the timer callback,
+    // so bigChartData can be garbage collected too.
+  };
+}
+
+// ---------- simulate the user ----------
+for (let i = 0; i &lt; 100; i++) {
+  const close = openWidget("ACME");
+  for (let k = 0; k &lt; 3; k++) tickAll();
+  close();
+}
+tickAll();
+
+console.log("listeners:", bus.count());                         // 0
+console.log("timers:", timers.size);                            // 0
+console.log("history:", priceHistory.length, "(≤ 50 ✔)");       // 50
+console.log("latest prices:", priceHistory.slice(-3).map(v => v.toFixed(2)).join(", "));</code></pre>
+          <p><b>The three leaks:</b> (1) the listener was added to a long-lived bus and never removed, so every <code>onPrice</code> closure (and its 10,000-item <code>bigChartData</code>) stayed alive; (2) the timer was never stopped, so it kept emitting prices forever, and held its closure; (3) <code>priceHistory</code> grew by one entry per price, without limit.</p>
+          <p><b>Try these changes:</b> comment out <code>bus.off(...)</code> and run again: you will see 100 listeners. Then change the starter to open 3 widgets for 3 different symbols at the same time and close only one: the counts should show exactly the two that are still open. Finally, replace the fake <code>every</code> with real <code>setInterval</code>/<code>clearInterval</code> in your head: the fix is the same.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">11</span> Exercise 2: Speed Up the Sales Report</h2>
+
+      <p>A shop builds a daily sales report. It gives the right answer, but it's slow, and it gets slower every month as the shop grows. Make it <b>much faster</b> without changing the result. Use what you learned in section 7.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>The report must print exactly the same numbers as the slow version (the code checks this for you).</li>
+          <li>Find the slow patterns: lookups with <code>find</code> inside a loop, <code>includes</code> on a big array, work repeated in every round, arrays copied in a loop.</li>
+          <li>Fix them with <code>Map</code>, <code>Set</code>, and by moving work out of loops.</li>
+          <li>Measure both versions with <code>performance.now()</code> and print how many times faster yours is.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="sales-report-starter.js"><code>// ---------- test data (don't change) ----------
+const products = Array.from({ length: 2000 }, (_, i) => ({
+  id: "P" + i, name: "Product " + i, price: (i % 50) + 0.99, category: ["Books", "Toys", "Food"][i % 3],
+}));
+const orders = Array.from({ length: 4000 }, (_, i) => ({
+  orderId: i, productId: "P" + ((i * 37) % 2000), qty: (i % 4) + 1, customer: "C" + (i % 700),
+}));
+const blockedCustomers = Array.from({ length: 300 }, (_, i) => "C" + (i * 2));
+
+// ---------- the SLOW report ----------
+function slowReport() {
+  let lines = [];
+  const totals = {};
+  for (const order of orders) {
+    if (blockedCustomers.includes(order.customer)) continue;             // scan 300 each time
+    const product = products.find(p => p.id === order.productId);       // scan up to 2000
+    const category = product.category.trim().toUpperCase();              // same work again and again
+    totals[category] = (totals[category] ?? 0) + product.price * order.qty;
+    lines = [...lines, order.orderId];                                   // copies the array each time
+  }
+  return { count: lines.length, totals };
+}
+
+const t0 = performance.now();
+const slow = slowReport();
+const slowMs = performance.now() - t0;
+console.log("slow:", slowMs.toFixed(1), "ms", slow.count, "orders");
+
+// ---------- TODO: write fastReport() and compare ----------
+// function fastReport() { ... }
+// const fast = fastReport();
+// console.log("same result?", JSON.stringify(fast) === JSON.stringify(slow));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="sales-report-solution.js"><code>// ---------- test data (unchanged) ----------
+const products = Array.from({ length: 2000 }, (_, i) => ({
+  id: "P" + i, name: "Product " + i, price: (i % 50) + 0.99, category: ["Books", "Toys", "Food"][i % 3],
+}));
+const orders = Array.from({ length: 4000 }, (_, i) => ({
+  orderId: i, productId: "P" + ((i * 37) % 2000), qty: (i % 4) + 1, customer: "C" + (i % 700),
+}));
+const blockedCustomers = Array.from({ length: 300 }, (_, i) => "C" + (i * 2));
+
+function slowReport() {
+  let lines = [];
+  const totals = {};
+  for (const order of orders) {
+    if (blockedCustomers.includes(order.customer)) continue;
+    const product = products.find(p => p.id === order.productId);
+    const category = product.category.trim().toUpperCase();
+    totals[category] = (totals[category] ?? 0) + product.price * order.qty;
+    lines = [...lines, order.orderId];
+  }
+  return { count: lines.length, totals };
+}
+
+// ---------- the FAST report ----------
+function fastReport() {
+  // Prepare once (n steps each), then every lookup is one step.
+  const blocked = new Set(blockedCustomers);                     // fix: Set instead of includes
+  const productById = new Map(products.map(p => [p.id, p]));     // fix: Map instead of find
+  const categoryKey = new Map();                                 // fix: normalize each category once
+
+  const lines = [];
+  const totals = {};
+  for (const order of orders) {
+    if (blocked.has(order.customer)) continue;
+    const product = productById.get(order.productId);
+
+    let category = categoryKey.get(product.category);
+    if (category === undefined) {
+      category = product.category.trim().toUpperCase();
+      categoryKey.set(product.category, category);
+    }
+
+    totals[category] = (totals[category] ?? 0) + product.price * order.qty;
+    lines.push(order.orderId);                                   // fix: push, no copying
+  }
+  return { count: lines.length, totals };
+}
+
+function timeIt(fn) {
+  const t = performance.now();
+  const result = fn();
+  return { result, ms: performance.now() - t };
+}
+
+const slow = timeIt(slowReport);
+const fast = timeIt(fastReport);
+
+console.log("slow:", slow.ms.toFixed(1), "ms");
+console.log("fast:", fast.ms.toFixed(1), "ms");
+console.log("same result?", JSON.stringify(slow.result) === JSON.stringify(fast.result));
+console.log(`about ${Math.round(slow.ms / Math.max(fast.ms, 0.05))}× faster`);
+console.table(Object.entries(fast.result.totals).map(([category, total]) => ({ category, total: total.toFixed(2) })));</code></pre>
+          <p><b>Why it's faster:</b> the slow version did up to 4,000 × (300 + 2,000) checks, plus 4,000 array copies that got bigger each time. The fast version does about 4,000 + 2,000 + 300 steps. The bigger the shop, the bigger the win: double the data and the slow version gets about <b>4× slower</b>, the fast one only <b>2×</b>.</p>
+          <p><b>Try these changes:</b> change <code>orders</code> to 8,000 and watch the two timings grow at different speeds. Then put only the Map fix in, measure, and add the other fixes one by one: which one helped most? (That's exactly how you work on real slow code: one change, one measurement.)</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b><a href="09-modern-js.html">Chapter 9 – Modern JavaScript &amp; Next Steps</a></b> you'll see how the language keeps growing (TC39 and the yearly ES versions), the newest features, and the everyday tools of a JavaScript developer: Node.js and npm, ESLint and Prettier (which use the AST you met here!), and unit tests.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

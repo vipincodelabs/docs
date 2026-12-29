@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5. DOM &amp; Browser JavaScript — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+  <style>
+    /* Live demo boxes: the code boxes below each demo change these elements. */
+    .demo { border: 1px dashed var(--border); background: var(--surface-2); border-radius: var(--radius); padding: 14px 16px; margin: 18px 0 8px; }
+    .demo::before { content: "LIVE DEMO · the code below changes this box"; display: block; font: 700 11px/1 var(--mono); letter-spacing: .06em; color: var(--muted); margin-bottom: 10px; }
+    .demo button, .demo input, .demo select, .demo textarea {
+      font: 500 14px/1.3 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; margin: 3px 4px 3px 0;
+    }
+    .demo button { cursor: pointer; }
+    .demo button:hover { border-color: var(--accent-ink); }
+    .demo input:invalid:not(:placeholder-shown) { border-color: var(--red); }
+    .demo ul { margin: 6px 0; }
+    .demo .hl { background: color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 4px; }
+    .demo .done { text-decoration: line-through; opacity: .6; }
+    .demo .active { outline: 2px solid var(--green); }
+    .demo .box { padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin: 6px 0; }
+    .demo .muted { color: var(--muted); font-size: 14px; }
+    .demo label { display: inline-block; margin: 4px 8px 4px 0; }
+  </style>
+</head>
+<body data-root=".." data-chapter="b5">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 5 — DOM &amp; Browser JavaScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 05</span>
+      <h1 style="border:0;margin-top:8px">DOM &amp; Browser JavaScript</h1>
+      <p class="lead">Until now your code only talked to the console. In this chapter it starts talking to the <b>page</b>. You will find elements, change their text and colors, add and remove them, and react when the user clicks, types or submits a form. This is the moment JavaScript makes web pages come alive.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~4 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 38 runnable examples</span>
+        <span class="pill">🗺️ 17 diagrams</span>
+        <span class="pill">🧪 live demos on the page</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How the browser loads your script (<code>defer</code>, <code>async</code>, <code>type="module"</code>)</li>
+            <li>What the DOM is, and how to find, walk and change elements</li>
+            <li><code>textContent</code> vs <code>innerHTML</code>, and why it matters for safety</li>
+            <li>Classes, attributes, <code>data-*</code> and styles</li>
+            <li>Creating elements, fragments and <code>&lt;template&gt;</code></li>
+            <li>Events: listeners, bubbling, delegation, custom events</li>
+            <li>Forms, validation, debounce / throttle, storage and the URL</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Variables, strings, conditions and loops (<a href="01-fundamentals.html">Chapter 1</a>)</li>
+            <li>Functions, arrow functions and callbacks (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Arrays, objects and JSON (<a href="03-arrays-objects.html">Chapter 3</a>)</li>
+            <li>Basic HTML: tags, attributes, <code>id</code> and <code>class</code></li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">If a CSS selector like <code>.card &gt; p</code> looks new, don't worry. Section 3 explains the ones you need.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <div class="callout tip"><span class="callout-title">This chapter has live demos</span>Many examples come with a dashed <b>LIVE DEMO</b> box just above the code. When you click <b>▶ Run</b>, the code really changes that box on <b>this</b> page. Then you can click its buttons and type in its inputs, and watch the console output. Running a demo again resets it, so feel free to run it many times.</div>
+
+
+      <!-- ======================================================
+           1. LOADING SCRIPTS
+           ====================================================== -->
+      <h2 id="loading-scripts"><span class="sec-num">01</span> How the Browser Loads Scripts <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A browser reads an HTML file <b>from top to bottom</b> and builds the page as it reads. This reading is called <b>parsing</b>. When it meets a <code>&lt;script&gt;</code> tag, it has to decide: stop and run the script now, or keep building the page and run the script later? The attributes <code>defer</code>, <code>async</code> and <code>type="module"</code> tell it what to do.</p>
+      </div>
+
+      <p>Here is a tiny page. Read it the way the browser does, line by line:</p>
+
+<pre data-title="index.html" data-lang="html"><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;title&gt;My shop&lt;/title&gt;
+    &lt;script src="app.js"&gt;&lt;/script&gt;   &lt;!-- 1. the browser STOPS here --&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Welcome&lt;/h1&gt;                   &lt;!-- 2. not built yet while app.js runs --&gt;
+    &lt;button id="buy"&gt;Buy&lt;/button&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <p>A plain <code>&lt;script src&gt;</code> is <b>blocking</b>. "Blocking" means: the browser stops building the page, <b>downloads</b> the file, <b>runs</b> it, and only then continues. Two problems follow:</p>
+      <ol>
+        <li><b>The page shows up late.</b> The user looks at a white screen while the script downloads.</li>
+        <li><b>The script can't find the elements below it.</b> When <code>app.js</code> runs, the <code>&lt;button&gt;</code> does not exist yet, so <code>document.getElementById("buy")</code> gives <code>null</code>.</li>
+      </ol>
+
+      <p>The picture below compares the four ways to load a script. Green is the browser building the page, blue is downloading the script, yellow is running it.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 360" role="img" aria-label="Timelines for a normal script, async, defer and module scripts">
+          <!-- row labels -->
+          <text class="d-strong" x="20" y="52">&lt;script&gt;</text>
+          <text class="d-muted" x="20" y="70">blocks the page</text>
+          <text class="d-strong" x="20" y="132">async</text>
+          <text class="d-muted" x="20" y="150">runs when ready</text>
+          <text class="d-strong" x="20" y="212">defer</text>
+          <text class="d-muted" x="20" y="230">runs after HTML</text>
+          <text class="d-strong" x="20" y="292">type="module"</text>
+          <text class="d-muted" x="20" y="310">deferred by default</text>
+
+          <!-- row 1: normal -->
+          <g class="c-green"><rect class="d-solid" x="170" y="40" width="160" height="22" rx="4"/></g>
+          <g class="c-red"><rect class="d-tint" x="330" y="40" width="160" height="22" rx="4"/></g>
+          <text class="d-text d-center" x="410" y="56">page waits…</text>
+          <g class="c-blue"><rect class="d-solid" x="330" y="66" width="100" height="12" rx="3"/></g>
+          <g class="c-yellow"><rect class="d-solid" x="430" y="66" width="60" height="12" rx="3"/></g>
+          <g class="c-green"><rect class="d-solid" x="490" y="40" width="250" height="22" rx="4"/></g>
+
+          <!-- row 2: async -->
+          <g class="c-green"><rect class="d-solid" x="170" y="120" width="300" height="22" rx="4"/></g>
+          <g class="c-yellow"><rect class="d-solid" x="470" y="120" width="60" height="22" rx="4"/></g>
+          <g class="c-green"><rect class="d-solid" x="530" y="120" width="210" height="22" rx="4"/></g>
+          <g class="c-blue"><rect class="d-solid" x="330" y="146" width="140" height="12" rx="3"/></g>
+
+          <!-- row 3: defer -->
+          <g class="c-green"><rect class="d-solid" x="170" y="200" width="510" height="22" rx="4"/></g>
+          <g class="c-yellow"><rect class="d-solid" x="680" y="200" width="60" height="22" rx="4"/></g>
+          <g class="c-blue"><rect class="d-solid" x="330" y="226" width="140" height="12" rx="3"/></g>
+
+          <!-- row 4: module -->
+          <g class="c-green"><rect class="d-solid" x="170" y="280" width="510" height="22" rx="4"/></g>
+          <g class="c-yellow"><rect class="d-solid" x="680" y="280" width="60" height="22" rx="4"/></g>
+          <g class="c-blue"><rect class="d-solid" x="330" y="306" width="140" height="12" rx="3"/></g>
+
+          <!-- "script tag found" marker -->
+          <path class="d-line d-dash" d="M330,28 L330,322"/>
+          <text class="d-muted d-center" x="330" y="20">browser meets the script tag</text>
+
+          <!-- legend -->
+          <g class="c-green"><rect class="d-solid" x="170" y="334" width="16" height="12" rx="3"/></g>
+          <text class="d-text" x="192" y="345">building the page (parsing HTML)</text>
+          <g class="c-blue"><rect class="d-solid" x="430" y="334" width="16" height="12" rx="3"/></g>
+          <text class="d-text" x="452" y="345">download</text>
+          <g class="c-yellow"><rect class="d-solid" x="540" y="334" width="16" height="12" rx="3"/></g>
+          <text class="d-text" x="562" y="345">run the script</text>
+        </svg>
+        <figcaption>With <b>defer</b> (and modules) the download happens <b>in the background</b> and the script runs only when the whole page is built. That is almost always what you want.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>How you write it</th><th>Blocks the page?</th><th>When does it run?</th><th>Order kept?</th><th>Use it for</th></tr>
+        <tr><td><code>&lt;script src="a.js"&gt;</code></td><td>❌ yes</td><td>right away, mid-page</td><td>yes</td><td>old code; avoid in <code>&lt;head&gt;</code></td></tr>
+        <tr><td><code>&lt;script defer src="a.js"&gt;</code></td><td>✅ no</td><td>after the HTML is fully built, before <code>DOMContentLoaded</code></td><td>yes, in page order</td><td><b>your app code</b></td></tr>
+        <tr><td><code>&lt;script async src="a.js"&gt;</code></td><td>✅ no (mostly)</td><td>as soon as it finishes downloading</td><td>❌ no, whoever is first</td><td>independent scripts: analytics, ads</td></tr>
+        <tr><td><code>&lt;script type="module" src="a.js"&gt;</code></td><td>✅ no</td><td>like <code>defer</code></td><td>yes</td><td>modern code with <code>import</code> / <code>export</code></td></tr>
+      </table></div>
+
+      <p>So the modern, safe way to add your script looks like this. It can sit in the <code>&lt;head&gt;</code>, and it will still find every element:</p>
+
+<pre data-title="index.html" data-lang="html"><code>&lt;head&gt;
+  &lt;title&gt;My shop&lt;/title&gt;
+  &lt;script defer src="app.js"&gt;&lt;/script&gt;      &lt;!-- downloads early, runs after the HTML --&gt;
+  &lt;script async src="analytics.js"&gt;&lt;/script&gt; &lt;!-- doesn't care about the page --&gt;
+&lt;/head&gt;</code></pre>
+
+      <div class="callout analogy"><span class="callout-title">A restaurant kitchen</span>A <b>normal script</b> is a cook who stops cooking every time a new order comes in, goes to the shop for ingredients, and only then continues. <b>async</b>: someone else goes shopping, and the cook stops <em>when</em> the ingredients arrive, whatever they were doing. <b>defer</b>: someone else goes shopping, and the cook uses the ingredients only after the current meal is finished.</div>
+
+      <p>You can ask the page which stage it is in with <code>document.readyState</code>: <code>"loading"</code> (still building), <code>"interactive"</code> (HTML done, <code>defer</code> scripts are running) or <code>"complete"</code> (images and everything else loaded too). Run this on the current page:</p>
+
+<pre data-run data-node-skip data-title="page-scripts.js"><code>console.log("readyState:", document.readyState);
+
+// every &lt;script&gt; tag on this page
+for (const s of document.scripts) {
+  const name = s.src ? s.src.split("/").pop() : "(inline script)";
+  const how = s.defer ? "defer" : s.async ? "async" : s.type === "module" ? "module" : "normal";
+  console.log(name.padEnd(18), how);
+}
+
+// a script you add with JavaScript is async by default
+const added = document.createElement("script");
+console.log("new script async?", added.async);   // true</code></pre>
+
+      <div class="callout note"><span class="callout-title">Old trick: script at the end of the body</span>Before <code>defer</code> was everywhere, people put <code>&lt;script&gt;</code> just before <code>&lt;/body&gt;</code>, so all elements already existed when it ran (Chapter 1 showed this). It still works, but <code>defer</code> in the <code>&lt;head&gt;</code> is better: the browser can start the download much earlier.</div>
+
+      <div class="callout warn"><span class="callout-title">"Cannot read properties of null"</span>If you see <code>TypeError: Cannot read properties of null (reading 'addEventListener')</code>, the most common reason is that your script ran <b>before</b> the element existed. Add <code>defer</code> to the script tag.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The browser builds the page top to bottom; a plain <code>&lt;script&gt;</code> stops it.</li>
+          <li><code>defer</code>: download in the background, run after the HTML is built, in order. Use it for your app.</li>
+          <li><code>async</code>: run as soon as downloaded, in any order. Use it for independent scripts.</li>
+          <li><code>type="module"</code> scripts are deferred automatically.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. DOM INTRO
+           ====================================================== -->
+      <h2 id="dom-intro"><span class="sec-num">02</span> Introduction to the DOM</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>DOM</b> (Document Object Model) is the page turned into <b>JavaScript objects</b>. The browser reads your HTML text and builds a <b>tree</b> of objects from it, one object for each tag, piece of text and comment. Your code changes these objects, and the browser <b>redraws</b> the screen to match. You never edit the HTML file; you edit the tree.</p>
+      </div>
+
+      <p>Take this small piece of HTML:</p>
+
+<pre data-title="page.html" data-lang="html"><code>&lt;html&gt;
+  &lt;head&gt;&lt;title&gt;My page&lt;/title&gt;&lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Hello&lt;/h1&gt;
+    &lt;ul id="list"&gt;
+      &lt;li&gt;Tea&lt;/li&gt;
+      &lt;li&gt;Milk&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <p>The browser turns it into this tree. Each box is called a <b>node</b>. A node inside another node is its <b>child</b>; the outer one is its <b>parent</b>; nodes with the same parent are <b>siblings</b>. Just like a family tree.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="The DOM tree for the small page: document, html, head and body, then title, h1, ul and two li elements with text nodes">
+          <g class="c-purple"><rect class="d-solid" x="320" y="10" width="120" height="34" rx="8"/></g>
+          <text class="d-center" x="380" y="32" style="font:700 14px var(--mono);fill:#fff">document</text>
+          <path class="d-line" d="M380,44 L380,70"/>
+
+          <g class="c-blue"><rect class="d-tint" x="330" y="70" width="100" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="92">html</text>
+          <path class="d-line" d="M380,104 L380,116 L190,116 L190,130 M380,116 L570,116 L570,130"/>
+
+          <g class="c-blue"><rect class="d-tint" x="140" y="130" width="100" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="190" y="152">head</text>
+          <g class="c-blue"><rect class="d-tint" x="520" y="130" width="100" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="570" y="152">body</text>
+
+          <path class="d-line" d="M190,164 L190,190"/>
+          <g class="c-blue"><rect class="d-tint" x="140" y="190" width="100" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="190" y="212">title</text>
+          <path class="d-line" d="M190,224 L190,250"/>
+          <g class="c-green"><rect class="d-tint" x="130" y="250" width="120" height="30" rx="15"/></g>
+          <text class="d-mono d-center" x="190" y="270">"My page"</text>
+
+          <path class="d-line" d="M570,164 L570,176 L440,176 L440,190 M570,176 L660,176 L660,190"/>
+          <g class="c-blue"><rect class="d-tint" x="390" y="190" width="100" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="440" y="212">h1</text>
+          <g class="c-blue"><rect class="d-tint" x="600" y="190" width="120" height="34" rx="8"/></g>
+          <text class="d-mono d-center" x="660" y="212">ul#list</text>
+          <path class="d-line" d="M440,224 L440,250"/>
+          <g class="c-green"><rect class="d-tint" x="390" y="250" width="100" height="30" rx="15"/></g>
+          <text class="d-mono d-center" x="440" y="270">"Hello"</text>
+
+          <path class="d-line" d="M660,224 L660,236 L610,236 L610,250 M660,236 L710,236 L710,250"/>
+          <g class="c-blue"><rect class="d-tint" x="580" y="250" width="60" height="30" rx="8"/></g>
+          <text class="d-mono d-center" x="610" y="270">li</text>
+          <g class="c-blue"><rect class="d-tint" x="680" y="250" width="60" height="30" rx="8"/></g>
+          <text class="d-mono d-center" x="710" y="270">li</text>
+          <path class="d-line" d="M610,280 L610,292 M710,280 L710,292"/>
+          <text class="d-mono d-center" x="610" y="310">"Tea"</text>
+          <text class="d-mono d-center" x="710" y="310">"Milk"</text>
+
+          <!-- legend -->
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="16" height="14" rx="3"/></g>
+          <text class="d-text" x="44" y="32">element node (a tag)</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="46" width="16" height="14" rx="7"/></g>
+          <text class="d-text" x="44" y="58">text node</text>
+        </svg>
+        <figcaption>The <b>document</b> object sits at the top. Every tag becomes an <b>element node</b>; the words inside become <b>text nodes</b>. (The spaces and line breaks between tags also become small text nodes, not drawn here.)</figcaption>
+      </figure>
+
+      <p>Three objects you will use all the time:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Object</th><th>What it is</th><th>Example</th></tr>
+        <tr><td><code>window</code></td><td>The browser tab. The "global object": everything else lives inside it.</td><td><code>window.innerWidth</code></td></tr>
+        <tr><td><code>document</code></td><td>The page loaded in the tab. The root of the DOM tree.</td><td><code>document.title</code></td></tr>
+        <tr><td><code>document.body</code></td><td>The <code>&lt;body&gt;</code> element. Also <code>document.head</code> and <code>document.documentElement</code> (<code>&lt;html&gt;</code>).</td><td><code>document.body.children</code></td></tr>
+      </table></div>
+
+      <p>The demo box below is a tiny tree. The code walks through <b>every</b> node in it with a recursive function (Chapter 2) and prints the tree, including the text nodes:</p>
+
+      <div class="demo" id="demo-tree"><h4 style="margin:0">Shopping</h4><ul><li>Tea</li><li><b>Milk</b></li></ul><!-- buy today --></div>
+
+<pre data-run data-node-skip data-title="walk-the-tree.js"><code>const root = document.getElementById("demo-tree");
+
+function show(node, depth) {
+  const pad = "  ".repeat(depth);
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    console.log(pad + "&lt;" + node.tagName.toLowerCase() + "&gt;");
+  } else if (node.nodeType === Node.TEXT_NODE) {
+    console.log(pad + 'text "' + node.textContent + '"');
+  } else if (node.nodeType === Node.COMMENT_NODE) {
+    console.log(pad + "comment:" + node.textContent);
+  }
+  for (const child of node.childNodes) show(child, depth + 1);
+}
+
+show(root, 0);
+
+// the DOM is "live": change the object, the screen changes
+root.querySelector("h4").textContent = "Shopping list (changed by JS!)";
+console.log("Look at the demo box: the heading changed.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">Node types</span>Each node has a <code>nodeType</code> number: <b>1</b> = element, <b>3</b> = text, <b>8</b> = comment, <b>9</b> = document. You rarely need it, because the most useful properties (like <code>children</code>) only give you <b>elements</b> and skip the rest.</div>
+
+      <div class="callout analogy"><span class="callout-title">HTML is the recipe, the DOM is the cake</span>The HTML file is a recipe: text written once. The DOM is the cake the browser baked from it. You can put more cream on the cake (change the DOM) without rewriting the recipe. When you "View source" you see the recipe; DevTools' <b>Elements</b> panel shows the cake, as it is right now.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The DOM is a <b>tree of objects</b> built from the HTML; <code>document</code> is its root.</li>
+          <li>Tags become <b>element nodes</b>, text becomes <b>text nodes</b>.</li>
+          <li>Parent, child and sibling describe where nodes sit in the tree.</li>
+          <li>Change the objects and the page updates on screen. The HTML file is never touched.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. SELECTING
+           ====================================================== -->
+      <h2 id="selecting"><span class="sec-num">03</span> Selecting HTML Elements</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Before you can change an element, you must <b>find</b> it and keep it in a variable. This is called <b>selecting</b>. The best tools are <code>querySelector</code> (find the <b>first</b> match) and <code>querySelectorAll</code> (find <b>all</b> matches). Both take a <b>CSS selector</b>, the same text you write in a CSS file.</p>
+      </div>
+
+      <p>A quick reminder of the CSS selectors you'll use most:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Selector</th><th>Matches</th></tr>
+        <tr><td><code>"#cart"</code></td><td>the element with <code>id="cart"</code></td></tr>
+        <tr><td><code>".item"</code></td><td>elements with <code>class="item"</code></td></tr>
+        <tr><td><code>"li"</code></td><td>all <code>&lt;li&gt;</code> elements</td></tr>
+        <tr><td><code>"#cart .item"</code></td><td><code>.item</code> elements anywhere <b>inside</b> <code>#cart</code></td></tr>
+        <tr><td><code>"ul &gt; li"</code></td><td><code>&lt;li&gt;</code> that are <b>direct</b> children of a <code>&lt;ul&gt;</code></td></tr>
+        <tr><td><code>"[data-id='7']"</code></td><td>elements with that attribute value</td></tr>
+        <tr><td><code>"li:first-child"</code>, <code>"input:checked"</code></td><td>pseudo-classes work too</td></tr>
+      </table></div>
+
+      <div class="demo" id="demo-select">
+        <ul id="fruit-list">
+          <li class="fruit">🍎 Apple</li>
+          <li class="fruit sale" data-id="2">🍌 Banana</li>
+          <li class="fruit">🍇 Grapes</li>
+          <li class="fruit sale" data-id="4">🥭 Mango</li>
+        </ul>
+      </div>
+
+<pre data-run data-node-skip data-title="selecting.js"><code>const demo = document.getElementById("demo-select");
+demo.querySelectorAll(".hl").forEach((el) =&gt; el.classList.remove("hl")); // reset
+
+// 1. one element by id (no # here!)
+const list = document.getElementById("fruit-list");
+console.log("by id:", list.tagName);
+
+// 2. the FIRST match of a CSS selector
+const first = demo.querySelector(".fruit");
+console.log("first .fruit:", first.textContent);
+
+// 3. ALL matches → a NodeList
+const onSale = demo.querySelectorAll(".fruit.sale");
+console.log("on sale:", onSale.length);
+onSale.forEach((li) =&gt; li.classList.add("hl"));   // highlight them
+
+// 4. attribute selector
+console.log("data-id 4:", demo.querySelector("[data-id='4']").textContent);
+
+// 5. nothing found?
+console.log("querySelector  →", demo.querySelector(".kiwi"));          // null
+console.log("querySelectorAll →", demo.querySelectorAll(".kiwi").length); // 0</code></pre>
+
+      <p>Notice <code>demo.querySelector(...)</code> instead of <code>document.querySelector(...)</code>. You can call these methods on <b>any element</b>, and the search then happens only <b>inside</b> it. That is faster and safer: you won't accidentally grab a matching element somewhere else on the page.</p>
+
+      <h3 id="all-selectors">All the ways to select</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>Returns</th><th>If nothing found</th><th>Live?</th></tr>
+        <tr><td><code>getElementById("x")</code></td><td>one element</td><td><code>null</code></td><td>—</td></tr>
+        <tr><td><code>querySelector(css)</code></td><td>first matching element</td><td><code>null</code></td><td>—</td></tr>
+        <tr><td><code>querySelectorAll(css)</code></td><td><b>NodeList</b></td><td>empty list</td><td>❌ static</td></tr>
+        <tr><td><code>getElementsByClassName("x")</code></td><td><b>HTMLCollection</b></td><td>empty list</td><td>✅ live</td></tr>
+        <tr><td><code>getElementsByTagName("li")</code></td><td><b>HTMLCollection</b></td><td>empty list</td><td>✅ live</td></tr>
+      </table></div>
+
+      <h3 id="live-static">Live vs static lists</h3>
+      <p>A <b>static</b> list is a photo: it shows what matched at the moment you asked, and never changes. A <b>live</b> list is a video call: it always shows what matches <b>right now</b>, so if you add an element, the list grows by itself.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="A static NodeList keeps its old length; a live HTMLCollection updates after a new li is added">
+          <text class="d-strong" x="20" y="30">before: 4 items</text>
+          <text class="d-strong" x="400" y="30">after append(new li): 5 items in the page</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="340" height="60" rx="10"/></g>
+          <text class="d-mono" x="36" y="76">querySelectorAll("li")</text>
+          <text class="d-text" x="36" y="98">NodeList, length 4 📷</text>
+          <path class="d-line d-arrow" d="M360,80 L400,80" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="400" y="50" width="340" height="60" rx="10"/></g>
+          <text class="d-mono" x="416" y="76">same NodeList</text>
+          <text class="d-text" x="416" y="98">still length 4 (a photo)</text>
+
+          <g class="c-green"><rect class="d-tint" x="20" y="130" width="340" height="60" rx="10"/></g>
+          <text class="d-mono" x="36" y="156">getElementsByTagName("li")</text>
+          <text class="d-text" x="36" y="178">HTMLCollection, length 4 📹</text>
+          <path class="d-line d-arrow" d="M360,160 L400,160" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="400" y="130" width="340" height="60" rx="10"/></g>
+          <text class="d-mono" x="416" y="156">same HTMLCollection</text>
+          <text class="d-text" x="416" y="178">now length 5 (live!)</text>
+        </svg>
+        <figcaption>Static lists don't update. Live lists do, which can surprise you inside a loop that adds or removes elements.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-live"><ul><li>one</li><li>two</li></ul></div>
+
+<pre data-run data-node-skip data-title="live-vs-static.js"><code>const box = document.getElementById("demo-live");
+box.innerHTML = "&lt;ul&gt;&lt;li&gt;one&lt;/li&gt;&lt;li&gt;two&lt;/li&gt;&lt;/ul&gt;";   // reset the demo
+const ul = box.querySelector("ul");
+
+const staticList = ul.querySelectorAll("li");      // NodeList (photo)
+const liveList = ul.getElementsByTagName("li");    // HTMLCollection (video)
+
+const li = document.createElement("li");
+li.textContent = "three (new)";
+ul.append(li);
+
+console.log("static:", staticList.length);   // 2
+console.log("live:  ", liveList.length);     // 3
+
+// NodeList has forEach; HTMLCollection does not.
+staticList.forEach((x) =&gt; console.log("forEach:", x.textContent));
+// Turn any list into a real array to use map / filter:
+const texts = Array.from(liveList).map((x) =&gt; x.textContent);
+console.log(texts);
+// for...of works on both
+for (const item of liveList) item.style.fontWeight = "bold";</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which one should I use?</span>Use <code>querySelector</code> and <code>querySelectorAll</code> for almost everything: one style, any CSS selector, and a static list you can trust. Use <code>getElementById</code> when you have an id (it's a little faster and very clear).</div>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Searching again and again</span>
+<pre data-title="slow.js"><code>for (let i = 0; i &lt; 100; i++) {
+  document.querySelector("#total").textContent = i;
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Select once, keep it</span>
+<pre data-title="fast.js"><code>const total = document.querySelector("#total");
+for (let i = 0; i &lt; 100; i++) {
+  total.textContent = i;
+}</code></pre></div>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">Always expect null</span><code>querySelector</code> returns <code>null</code> when nothing matches, and <code>null.textContent</code> crashes. If an element might be missing, check first, or use optional chaining: <code>document.querySelector(".badge")?.remove()</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>querySelector(css)</code> → first match or <code>null</code>; <code>querySelectorAll(css)</code> → static NodeList.</li>
+          <li>Call them on an element to search only inside it.</li>
+          <li><code>getElementsBy…</code> return <b>live</b> HTMLCollections without <code>forEach</code>.</li>
+          <li><code>Array.from(list)</code> or <code>[...list]</code> gives a real array.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. TRAVERSING
+           ====================================================== -->
+      <h2 id="traversing"><span class="sec-num">04</span> Traversing the DOM <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Traversing</b> means <b>moving around</b> the tree from an element you already have: up to its parent, down to its children, or sideways to its siblings. It's like asking "who is your mother?", "who are your kids?", "who is your next brother?".</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="From the middle li: parentElement goes up to ul, closest goes up to the card, previous and next element sibling go sideways, children go down">
+          <g class="c-purple"><rect class="d-tint" x="290" y="10" width="180" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="35">div.card</text>
+          <g class="c-blue"><rect class="d-tint" x="310" y="90" width="140" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="115">ul</text>
+          <path class="d-line" d="M380,50 L380,90"/>
+
+          <g class="c-blue"><rect class="d-tint" x="90" y="190" width="140" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="160" y="215">li</text>
+          <g class="c-yellow"><rect class="d-solid" x="290" y="190" width="180" height="40" rx="8"/></g>
+          <text class="d-center" x="380" y="215" style="font:700 14px var(--mono);fill:#111">li (you are here)</text>
+          <g class="c-blue"><rect class="d-tint" x="530" y="190" width="140" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="600" y="215">li</text>
+          <path class="d-line" d="M380,130 L380,160 L160,160 L160,190 M380,160 L600,160 L600,190 M380,160 L380,190"/>
+
+          <g class="c-blue"><rect class="d-tint" x="260" y="280" width="100" height="36" rx="8"/></g>
+          <text class="d-mono d-center" x="310" y="303">span</text>
+          <g class="c-blue"><rect class="d-tint" x="400" y="280" width="100" height="36" rx="8"/></g>
+          <text class="d-mono d-center" x="450" y="303">button</text>
+          <path class="d-line" d="M380,230 L380,255 L310,255 L310,280 M380,255 L450,255 L450,280"/>
+
+          <!-- arrows with labels -->
+          <g class="c-green"><path class="d-line d-stroke" d="M466,190 C 520,150 500,120 456,116" marker-end="url(#arrow-green)" style="fill:none"/></g>
+          <text class="d-text" x="500" y="128">parentElement</text>
+          <g class="c-green"><path class="d-line d-stroke" d="M296,190 C 230,120 240,40 284,30" marker-end="url(#arrow-green)" style="fill:none"/></g>
+          <text class="d-text" x="110" y="60">closest(".card")</text>
+          <text class="d-muted" x="110" y="78">searches upward</text>
+          <g class="c-blue"><path class="d-line d-stroke" d="M290,222 L236,222" marker-end="url(#arrow-blue)"/></g>
+          <text class="d-text" x="40" y="262">previousElementSibling</text>
+          <g class="c-blue"><path class="d-line d-stroke" d="M470,222 L524,222" marker-end="url(#arrow-blue)"/></g>
+          <text class="d-text" x="530" y="262">nextElementSibling</text>
+          <text class="d-text" x="520" y="300">children  →  [span, button]</text>
+          <text class="d-muted" x="520" y="320">firstElementChild / lastElementChild</text>
+        </svg>
+        <figcaption>Starting from one <code>li</code>, you can reach every neighbor. <b>closest()</b> climbs up until it finds a match.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Direction</th><th>Elements only (use these)</th><th>All nodes (incl. text)</th></tr>
+        <tr><td>⬆ up</td><td><code>parentElement</code>, <code>closest(css)</code></td><td><code>parentNode</code></td></tr>
+        <tr><td>⬇ down</td><td><code>children</code>, <code>firstElementChild</code>, <code>lastElementChild</code></td><td><code>childNodes</code>, <code>firstChild</code>, <code>lastChild</code></td></tr>
+        <tr><td>↔ sideways</td><td><code>previousElementSibling</code>, <code>nextElementSibling</code></td><td><code>previousSibling</code>, <code>nextSibling</code></td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">The whitespace trap</span><code>firstChild</code> and <code>nextSibling</code> often give you a <b>text node</b> made of a line break and spaces, not the element you expected. Prefer the names with <b>Element</b> in them (<code>firstElementChild</code>, <code>nextElementSibling</code>) and <code>children</code>.</div>
+
+      <div class="demo" id="demo-walk">
+        <div class="box todo-card"><b>Today</b>
+          <ul>
+            <li>Buy tea <button>✓</button></li>
+            <li>Call mom <button>✓</button></li>
+            <li>Write code <button>✓</button></li>
+          </ul>
+        </div>
+      </div>
+
+<pre data-run data-node-skip data-title="traversing.js"><code>const demo = document.getElementById("demo-walk");
+const middle = demo.querySelectorAll("li")[1];      // "Call mom"
+
+console.log("me:      ", middle.firstChild.textContent.trim());
+console.log("parent:  ", middle.parentElement.tagName);
+console.log("previous:", middle.previousElementSibling.firstChild.textContent.trim());
+console.log("next:    ", middle.nextElementSibling.firstChild.textContent.trim());
+console.log("children:", middle.children.length, "→", middle.firstElementChild.tagName);
+
+// closest: walk UP until something matches (it checks itself first)
+const card = middle.closest(".todo-card");
+console.log("closest card:", card.querySelector("b").textContent);
+console.log("closest .nope:", middle.closest(".nope"));   // null
+
+// whitespace trap
+console.log("ul.firstChild is:", JSON.stringify(middle.parentElement.firstChild.textContent));
+console.log("ul.firstElementChild is:", middle.parentElement.firstElementChild.tagName);
+
+// a real use: each ✓ button marks ITS OWN li as done
+demo.querySelectorAll("button").forEach((btn) =&gt; {
+  btn.onclick = () =&gt; btn.closest("li").classList.toggle("done");
+});
+console.log("Now click the ✓ buttons in the demo.");</code></pre>
+
+      <p>The last part shows why <code>closest()</code> is so useful: a button only knows about itself, but with <code>btn.closest("li")</code> it can find "the row I belong to" without counting how many levels up it is. You'll use this again for <b>event delegation</b> (section 10).</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Up: <code>parentElement</code>, <code>closest(css)</code>. Down: <code>children</code>. Sideways: <code>previousElementSibling</code> / <code>nextElementSibling</code>.</li>
+          <li>Prefer the "Element" versions; the others include whitespace text nodes.</li>
+          <li><code>closest()</code> checks the element itself, then each parent, and returns <code>null</code> if nothing matches.</li>
+        </ul>
+      </div>
+
+
+      <!-- ======================================================
+           5. MANIPULATION
+           ====================================================== -->
+      <h2 id="manipulation"><span class="sec-num">05</span> DOM Manipulation: textContent vs innerHTML</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Manipulation</b> means <b>changing</b> the page. The most common change is the content inside an element. There are three properties for it: <code>textContent</code> puts in <b>plain text</b>, <code>innerHTML</code> puts in <b>HTML</b> (tags become real elements), and <code>innerText</code> is like <code>textContent</code> but only shows what is <b>visible</b> on screen.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="The same string with b tags: textContent shows the tags as text, innerHTML turns them into bold text">
+          <rect class="d-box" x="230" y="14" width="300" height="40" rx="10"/>
+          <text class="d-mono d-center" x="380" y="39">"Hi &lt;b&gt;Asha&lt;/b&gt;"</text>
+          <path class="d-line" d="M330,54 L190,100" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M430,54 L570,100" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="40" y="100" width="300" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="190" y="128">el.textContent = …</text>
+          <text class="d-muted d-center" x="190" y="148">screen shows exactly:</text>
+          <text class="d-mono d-center" x="190" y="180">Hi &lt;b&gt;Asha&lt;/b&gt;</text>
+          <text class="d-muted d-center" x="190" y="200">safe: tags are just letters</text>
+
+          <g class="c-orange"><rect class="d-tint" x="420" y="100" width="300" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="570" y="128">el.innerHTML = …</text>
+          <text class="d-muted d-center" x="570" y="148">screen shows:</text>
+          <text class="d-end" x="562" y="180" style="font:400 15px var(--font);fill:var(--text)">Hi</text>
+          <text x="568" y="180" style="font:800 15px var(--font);fill:var(--text-strong)">Asha</text>
+          <text class="d-muted d-center" x="570" y="200">the browser builds a real &lt;b&gt;</text>
+        </svg>
+        <figcaption><b>textContent</b> treats everything as text. <b>innerHTML</b> reads the string as HTML and creates elements.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-text"><p id="greet">Hello!</p><p id="greet2" class="muted">Second line</p></div>
+
+<pre data-run data-node-skip data-title="text-vs-html.js"><code>const p = document.getElementById("greet");
+const p2 = document.getElementById("greet2");
+const name = "Asha";
+
+// 1. read
+console.log("before:", p.textContent);
+
+// 2. textContent: plain text, tags are NOT created
+p.textContent = `Hi &lt;b&gt;${name}&lt;/b&gt;`;
+console.log("textContent →", p.innerHTML);   // the &lt; became &amp;lt;
+
+// 3. innerHTML: the string is read as HTML
+p2.innerHTML = `Hi &lt;b&gt;${name}&lt;/b&gt;, you have &lt;i&gt;3&lt;/i&gt; new messages`;
+console.log("innerHTML has", p2.children.length, "child elements");
+
+// 4. reading back: textContent drops the tags
+console.log("p2 text:", p2.textContent);
+console.log("p2 html:", p2.innerHTML);</code></pre>
+
+      <h3 id="three-props">The three properties side by side</h3>
+      <div class="table-wrap"><table>
+        <tr><th></th><th><code>textContent</code></th><th><code>innerText</code></th><th><code>innerHTML</code></th></tr>
+        <tr><td>Writes</td><td>plain text</td><td>plain text (<code>\n</code> becomes <code>&lt;br&gt;</code>)</td><td>HTML → new elements</td></tr>
+        <tr><td>Reads</td><td>all text, even hidden</td><td>only <b>visible</b> text, as styled</td><td>the HTML as a string</td></tr>
+        <tr><td>Speed</td><td>⚡ fast</td><td>🐢 slower (must check CSS layout)</td><td>medium (must parse HTML)</td></tr>
+        <tr><td>Safe with user input?</td><td>✅ yes</td><td>✅ yes</td><td>❌ <b>no</b></td></tr>
+      </table></div>
+
+      <p>There are also <code>outerHTML</code> (the element <b>and</b> its content as HTML) and <code>insertAdjacentHTML(position, html)</code>, which adds HTML without destroying what's already there. Positions are <code>"beforebegin"</code>, <code>"afterbegin"</code>, <code>"beforeend"</code> and <code>"afterend"</code>.</p>
+
+      <h3 id="innerhtml-danger">Why innerHTML can be dangerous</h3>
+      <p>Imagine a comment box. A user types their comment, and you show it with <code>innerHTML</code>. A bad user types this instead of a comment:</p>
+
+<pre data-title="evil-comment.txt" data-lang="text"><code>&lt;img src="x" onerror="alert('I can run any code on your page!')"&gt;</code></pre>
+
+      <p><code>innerHTML</code> builds a real <code>&lt;img&gt;</code>. The image fails to load, so <code>onerror</code> runs the attacker's code, in <b>your</b> page, with access to your users' data. This attack is called <b>XSS</b> (cross-site scripting). With <code>textContent</code>, the same text is just shown as harmless letters.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ User text into innerHTML</span>
+<pre data-title="unsafe.js"><code>const comment = input.value;          // from the user!
+box.innerHTML = `&lt;p&gt;${comment}&lt;/p&gt;`;   // XSS risk</code></pre></div>
+        <div class="good"><span class="label">✅ User text into textContent</span>
+<pre data-title="safe.js"><code>const p = document.createElement("p");
+p.textContent = input.value;         // shown as text
+box.append(p);</code></pre></div>
+      </div>
+
+      <div class="demo" id="demo-xss"><div id="xss-out" class="box">(output)</div></div>
+
+<pre data-run data-node-skip data-title="xss-demo.js"><code>const out = document.getElementById("xss-out");
+const userInput = `&lt;img src="x" onerror="console.warn('😱 attacker code ran')"&gt; nice post!`;
+
+// SAFE: shown as letters
+out.textContent = userInput;
+console.log("textContent: nothing ran. The tags are visible in the box.");
+
+// UNSAFE: uncomment the next line, run again and watch the console
+// out.innerHTML = userInput;</code></pre>
+
+      <div class="callout danger"><span class="callout-title">The rule</span>Use <code>textContent</code> for any text that comes from a user, a URL or a server. Use <code>innerHTML</code> only with HTML <b>you wrote yourself</b>. Chapter 7 (<a href="07-browser-apis.html">Security Basics: XSS</a>) goes much deeper: escaping, <code>DOMPurify</code> and Content Security Policy.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>textContent</code> = plain text, fast and safe. Your default.</li>
+          <li><code>innerHTML</code> = parse HTML and create elements. Only for HTML you trust.</li>
+          <li><code>innerText</code> = only visible text; slower because it needs the layout.</li>
+          <li>User text + <code>innerHTML</code> = XSS danger.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. ATTRIBUTES
+           ====================================================== -->
+      <h2 id="attributes"><span class="sec-num">06</span> Attributes, classList, dataset and Styles <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Tags have <b>attributes</b>: the extra settings written inside the tag, like <code>href</code>, <code>src</code>, <code>disabled</code> or <code>class</code>. JavaScript can read and change them. For classes there's a handy helper called <code>classList</code>; for your own custom data there's <code>dataset</code>; for looks there's <code>style</code>.</p>
+      </div>
+
+      <h3 id="attrs-vs-props">Attributes and properties</h3>
+      <p>For most standard attributes, the element object also has a <b>property</b> with the same name, so you can just write <code>link.href</code> or <code>img.src</code>. The general methods work for <b>any</b> attribute:</p>
+
+      <div class="demo" id="demo-attrs"><a id="docs-link" href="https://developer.mozilla.org" target="_blank">MDN docs</a> · <button id="save-btn">Save</button></div>
+
+<pre data-run data-node-skip data-title="attributes.js"><code>const link = document.getElementById("docs-link");
+const btn = document.getElementById("save-btn");
+
+// general methods: work for every attribute
+console.log(link.getAttribute("href"));          // exactly as written
+link.setAttribute("title", "Open MDN in a new tab");
+console.log("has target?", link.hasAttribute("target"));
+link.removeAttribute("target");
+
+// properties: shorter, and typed
+console.log(link.href);          // full URL
+btn.disabled = true;             // a real boolean
+console.log("disabled?", btn.disabled, "| attribute:", btn.getAttribute("disabled"));
+btn.disabled = false;
+
+// a property can differ from the attribute:
+const input = document.createElement("input");
+input.setAttribute("value", "start");   // attribute = starting value
+input.value = "typed by user";          // property = current value
+console.log(input.getAttribute("value"), "vs", input.value);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Attribute = starting value, property = current value</span>For inputs, the <code>value</code> <b>attribute</b> is what the HTML said at the start. The <code>value</code> <b>property</b> is what's in the box <b>now</b>, after the user typed. When you read user input, always use the property: <code>input.value</code>.</div>
+
+      <h3 id="classlist">classList: the best way to change looks</h3>
+      <p>The cleanest way to change how something looks is to keep the styles in CSS, and use JS only to <b>add or remove a class</b>. <code>classList</code> has these methods:</p>
+
+      <div class="demo" id="demo-class"><div id="lamp" class="box">💡 Lamp</div><button id="lamp-btn">Toggle light</button></div>
+
+<pre data-run data-node-skip data-title="classlist.js"><code>const lamp = document.getElementById("lamp");
+const btn = document.getElementById("lamp-btn");
+lamp.className = "box";                       // reset
+
+lamp.classList.add("active");                 // add one (or many: add("a", "b"))
+console.log(lamp.className);                  // "box active"
+lamp.classList.remove("active");
+console.log("has active?", lamp.classList.contains("active"));
+
+// toggle: add if missing, remove if there; returns the new state
+btn.onclick = () =&gt; {
+  const on = lamp.classList.toggle("active");
+  lamp.textContent = on ? "💡 Lamp is ON" : "💡 Lamp is off";
+  console.log("on:", on);
+};
+
+// toggle(name, force): true = always add, false = always remove
+lamp.classList.toggle("hl", 5 &gt; 3);
+lamp.classList.replace("hl", "box");
+console.log("Click the button in the demo!");</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Styles scattered in JS</span>
+<pre data-title="style-in-js.js"><code>card.style.border = "2px solid green";
+card.style.background = "#e6ffe6";
+card.style.fontWeight = "bold";</code></pre></div>
+        <div class="good"><span class="label">✅ One class, styles in CSS</span>
+<pre data-title="class.js"><code>// CSS: .selected { border: 2px solid green; ... }
+card.classList.add("selected");</code></pre></div>
+      </div>
+
+      <h3 id="dataset">dataset: your own data on an element</h3>
+      <p>Sometimes an element needs to carry extra info, like a product id or a price. HTML lets you invent attributes that start with <code>data-</code>. JavaScript reads them through <code>el.dataset</code>, with the name changed to <b>camelCase</b>: <code>data-product-id</code> becomes <code>dataset.productId</code>.</p>
+
+      <div class="demo" id="demo-data"><button class="product" data-product-id="p-17" data-price="249" data-in-stock="true">Add notebook</button></div>
+
+<pre data-run data-node-skip data-title="dataset.js"><code>const btn = document.querySelector("#demo-data .product");
+
+console.log(btn.dataset.productId);   // "p-17"
+console.log(btn.dataset.price);       // "249"  ← always a STRING
+const price = Number(btn.dataset.price);
+console.log(price + 1);               // 250
+
+// dataset values are strings: "true" is not the boolean true
+const inStock = btn.dataset.inStock === "true";
+console.log("in stock:", inStock);
+
+// writing creates the data- attribute
+btn.dataset.clicks = 0;
+btn.onclick = () =&gt; {
+  btn.dataset.clicks = Number(btn.dataset.clicks) + 1;
+  console.log(btn.outerHTML);
+};
+console.log("Click the button to see the data-clicks attribute change.");</code></pre>
+
+      <h3 id="style">style and getComputedStyle</h3>
+      <p><code>el.style</code> reads and writes <b>inline</b> styles (the <code>style="..."</code> attribute). CSS names with dashes become camelCase: <code>background-color</code> → <code>style.backgroundColor</code>. Values are strings and need units: <code>"20px"</code>, not <code>20</code>.</p>
+      <p><code>el.style</code> only knows the inline styles. To ask "what does this element <b>really</b> look like, after all CSS files?", use <code>getComputedStyle(el)</code>.</p>
+
+      <div class="demo" id="demo-style"><div id="mover" class="box" style="width:120px">📦 Box</div></div>
+
+<pre data-run data-node-skip data-title="styles.js"><code>const box = document.getElementById("mover");
+
+box.style.width = "120px";               // reset
+console.log("inline width:", box.style.width);
+console.log("inline padding:", JSON.stringify(box.style.padding)); // "" – it comes from CSS
+
+const real = getComputedStyle(box);
+console.log("computed padding:", real.padding);
+console.log("computed border radius:", real.borderRadius);
+
+// change inline styles (units are required!)
+box.style.width = "260px";
+box.style.backgroundColor = "rgba(247, 223, 30, 0.25)";
+box.style.transition = "width 0.4s";
+
+// CSS custom properties (variables) use setProperty
+box.style.setProperty("--my-gap", "12px");
+console.log(box.getAttribute("style"));
+
+// remove one inline style: set it to ""
+setTimeout(() =&gt; { box.style.backgroundColor = ""; console.log("background removed"); }, 1500);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>getAttribute / setAttribute / hasAttribute / removeAttribute</code> work for any attribute; properties like <code>.href</code>, <code>.disabled</code> are shorter.</li>
+          <li>Change looks with <code>classList.add / remove / toggle / contains</code>, keeping styles in CSS.</li>
+          <li><code>data-*</code> attributes → <code>el.dataset.camelCase</code>; values are always strings.</li>
+          <li><code>el.style</code> = inline styles only; <code>getComputedStyle(el)</code> = the final real values.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. CREATING
+           ====================================================== -->
+      <h2 id="creating"><span class="sec-num">07</span> Creating and Removing Elements</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>To add something new to the page you do two steps: <b>1. create</b> the element (it exists only in memory, nobody can see it), then <b>2. insert</b> it somewhere in the tree (now it shows up). To take something away, call <code>remove()</code> on it.</p>
+      </div>
+
+      <p>Where can you insert? There are four methods, named after the position relative to an element you already have:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="before puts a node before the element, prepend puts it as the first child, append as the last child, after puts it after the element">
+          <g class="c-pink"><rect class="d-tint" x="40" y="14" width="300" height="30" rx="6"/></g>
+          <text class="d-mono" x="56" y="34">el.before(x)</text>
+          <text class="d-muted" x="190" y="34">sibling, above</text>
+
+          <g class="c-blue"><rect class="d-tint" x="40" y="54" width="300" height="122" rx="10"/></g>
+          <text class="d-mono" x="56" y="74">&lt;ul id="el"&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="70" y="82" width="250" height="24" rx="6"/></g>
+          <text class="d-mono" x="84" y="99">el.prepend(x)</text>
+          <text class="d-muted" x="200" y="99">first child</text>
+          <text class="d-mono" x="84" y="124">&lt;li&gt;old items…&lt;/li&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="70" y="132" width="250" height="24" rx="6"/></g>
+          <text class="d-mono" x="84" y="149">el.append(x)</text>
+          <text class="d-muted" x="200" y="149">last child</text>
+          <text class="d-mono" x="56" y="170">&lt;/ul&gt;</text>
+
+          <g class="c-pink"><rect class="d-tint" x="40" y="186" width="300" height="30" rx="6"/></g>
+          <text class="d-mono" x="56" y="206">el.after(x)</text>
+          <text class="d-muted" x="190" y="206">sibling, below</text>
+
+          <text class="d-strong" x="400" y="40">Also useful</text>
+          <text class="d-mono" x="400" y="72">el.remove()</text>
+          <text class="d-text" x="560" y="72">take it out</text>
+          <text class="d-mono" x="400" y="102">el.replaceWith(x)</text>
+          <text class="d-text" x="560" y="102">swap it</text>
+          <text class="d-mono" x="400" y="132">el.append("text", a, b)</text>
+          <text class="d-text" x="400" y="152">many at once; strings become text</text>
+          <text class="d-mono" x="400" y="182">el.cloneNode(true)</text>
+          <text class="d-text" x="560" y="182">a deep copy</text>
+          <text class="d-muted" x="400" y="210">old style: appendChild, insertBefore</text>
+        </svg>
+        <figcaption><b>prepend / append</b> put things <b>inside</b>. <b>before / after</b> put things <b>next to</b> it.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-create"><ul id="todo-list"><li>Existing item</li></ul></div>
+
+<pre data-run data-node-skip data-title="create-insert.js"><code>const list = document.getElementById("todo-list");
+list.innerHTML = "&lt;li&gt;Existing item&lt;/li&gt;";                  // reset demo
+
+// 1. create (only in memory for now)
+const li = document.createElement("li");
+li.textContent = "Appended item";
+li.className = "hl";
+
+// 2. insert
+list.append(li);                                  // last child
+const top = document.createElement("li");
+top.textContent = "Prepended item";
+list.prepend(top);                                // first child
+
+const note = document.createElement("p");
+note.className = "muted";
+note.textContent = "↑ the list was built by JavaScript";
+list.after(note);                                 // next to the list
+list.parentElement.querySelectorAll("p.muted").forEach((p) =&gt; p !== note &amp;&amp; p.remove());
+
+// moving: inserting an element that is already on the page MOVES it
+list.append(top);
+console.log([...list.children].map((x) =&gt; x.textContent));
+
+// remove and replace
+setTimeout(() =&gt; {
+  const strong = document.createElement("li");
+  strong.innerHTML = "&lt;b&gt;Replaced!&lt;/b&gt;";        // our own HTML, so innerHTML is fine
+  list.firstElementChild.replaceWith(strong);
+  console.log("after 1s:", [...list.children].map((x) =&gt; x.textContent));
+}, 1000);</code></pre>
+
+      <div class="callout note"><span class="callout-title">One element, one place</span>An element object can only be in <b>one</b> place in the tree. If you <code>append</code> an element that is already on the page, it is <b>moved</b>, not copied. To get a copy, use <code>el.cloneNode(true)</code> (<code>true</code> = also copy everything inside).</div>
+
+      <h3 id="fragment">DocumentFragment: build many, insert once</h3>
+      <p>Each time you insert into the live page, the browser may need to work out the layout again. When you add 1,000 rows one by one, that's a lot of work. A <b>DocumentFragment</b> is an invisible, empty container that lives only in memory. You fill it, then insert it <b>once</b>. The fragment itself disappears; only its children are moved in.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 150" role="img" aria-label="Many li are added to a fragment in memory, then the fragment is appended to the ul in one step">
+          <text class="d-strong" x="20" y="30">in memory</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="44" width="300" height="90" rx="12" style="stroke-dasharray:6 5"/></g>
+          <text class="d-mono" x="36" y="68">DocumentFragment</text>
+          <g class="c-blue"><rect class="d-tint" x="36" y="80" width="60" height="40" rx="6"/></g>
+          <text class="d-mono d-center" x="66" y="105">li</text>
+          <g class="c-blue"><rect class="d-tint" x="106" y="80" width="60" height="40" rx="6"/></g>
+          <text class="d-mono d-center" x="136" y="105">li</text>
+          <g class="c-blue"><rect class="d-tint" x="176" y="80" width="60" height="40" rx="6"/></g>
+          <text class="d-mono d-center" x="206" y="105">li</text>
+          <text class="d-text" x="250" y="105">… ×1000</text>
+          <path class="d-line" d="M330,90 L440,90" marker-end="url(#arrow)"/>
+          <text class="d-mono d-center" x="385" y="80">ul.append(frag)</text>
+          <text class="d-muted d-center" x="385" y="112">ONE update</text>
+          <text class="d-strong" x="450" y="30">on the page</text>
+          <g class="c-green"><rect class="d-tint" x="450" y="44" width="290" height="90" rx="12"/></g>
+          <text class="d-mono" x="466" y="68">&lt;ul&gt; with 1000 li</text>
+          <text class="d-muted" x="466" y="92">the fragment is now empty;</text>
+          <text class="d-muted" x="466" y="110">its children moved in</text>
+        </svg>
+        <figcaption>Fill the fragment off-screen, then insert it once.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-frag"><ol id="big-list" style="max-height:140px;overflow:auto"></ol></div>
+
+<pre data-run data-node-skip data-title="fragment.js"><code>const ol = document.getElementById("big-list");
+ol.replaceChildren();                       // empty it (reset)
+
+const frag = document.createDocumentFragment();
+for (let i = 1; i &lt;= 200; i++) {
+  const li = document.createElement("li");
+  li.textContent = `Row ${i}`;
+  frag.append(li);
+}
+console.log("fragment has", frag.childNodes.length, "children");
+ol.append(frag);                            // one insert
+console.log("fragment now has", frag.childNodes.length, "children");
+console.log("list has", ol.children.length, "rows");
+
+// Tip: append(...items) also inserts many in one go
+// ol.append(...arrayOfElements);</code></pre>
+
+      <h3 id="template">The &lt;template&gt; tag</h3>
+      <p>Building a card with ten <code>createElement</code> calls is long and hard to read. A <code>&lt;template&gt;</code> lets you write the HTML <b>once</b> in the page. The browser does <b>not</b> show it and does not run anything inside it. You copy it with <code>template.content.cloneNode(true)</code>, fill in the text, and insert the copy.</p>
+
+<pre data-title="index.html" data-lang="html"><code>&lt;template id="user-card"&gt;
+  &lt;div class="box"&gt;
+    &lt;b class="name"&gt;&lt;/b&gt; · &lt;span class="role"&gt;&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+
+      <div class="demo" id="demo-tpl">
+        <template id="user-card"><div class="box"><b class="name"></b> · <span class="role muted"></span> <button class="del">✕</button></div></template>
+        <div id="cards"></div>
+      </div>
+
+<pre data-run data-node-skip data-title="template.js"><code>const tpl = document.getElementById("user-card");
+const cards = document.getElementById("cards");
+cards.replaceChildren();                         // reset
+
+const users = [
+  { name: "Asha", role: "Designer" },
+  { name: "Ravi", role: "Developer" },
+  { name: "&lt;script&gt;alert(1)&lt;/script&gt;", role: "Hacker? Shown safely." },
+];
+
+for (const user of users) {
+  const card = tpl.content.cloneNode(true);       // a fragment copy
+  card.querySelector(".name").textContent = user.name;   // safe
+  card.querySelector(".role").textContent = user.role;
+  card.querySelector(".del").onclick = (e) =&gt; e.target.closest(".box").remove();
+  cards.append(card);
+}
+console.log(cards.children.length, "cards created. Click ✕ to remove one.");</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Template + textContent = safe and readable</span>The structure (trusted) comes from the template; the data (maybe untrusted) goes in with <code>textContent</code>. This is how many small apps render lists without any framework, and it is safe against XSS.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>document.createElement(tag)</code> creates; <code>append / prepend / before / after</code> insert.</li>
+          <li><code>remove()</code>, <code>replaceWith()</code>, <code>replaceChildren()</code> (empty an element).</li>
+          <li>Inserting an existing element moves it; <code>cloneNode(true)</code> copies.</li>
+          <li>A <b>DocumentFragment</b> collects many nodes so you insert once.</li>
+          <li><code>&lt;template&gt;</code> holds reusable HTML; clone <code>tpl.content</code> and fill it.</li>
+        </ul>
+      </div>
+
+
+      <!-- ======================================================
+           8. EVENTS
+           ====================================================== -->
+      <h2 id="events"><span class="sec-num">08</span> Event Handling and the Event Object</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>event</b> is a signal that <b>something happened</b>: a click, a key press, a scroll, a form being sent. You tell an element: "when <i>this</i> happens to you, call <i>this</i> function". That function is called an <b>event listener</b> (or handler). It's a callback (Chapter 2) that the browser calls later, at the right moment.</p>
+      </div>
+
+<pre data-title="the-pattern.js"><code>element.addEventListener("click", function (event) {
+  // runs every time the element is clicked
+});
+//                    ↑ event type   ↑ listener (callback)</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="User clicks, the browser creates an event object, then calls each listener with it">
+          <g class="c-yellow"><rect class="d-tint" x="10" y="50" width="150" height="70" rx="12"/></g>
+          <text class="d-center" x="85" y="80" font-size="24">👆</text>
+          <text class="d-text d-center" x="85" y="106">user clicks</text>
+          <path class="d-line" d="M160,85 L220,85" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="220" y="30" width="220" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="330" y="56">browser makes an</text>
+          <text class="d-strong d-center" x="330" y="76">event object</text>
+          <text class="d-mono d-center" x="330" y="102">{ type: "click",</text>
+          <text class="d-mono d-center" x="330" y="122">target: button, … }</text>
+          <path class="d-line" d="M440,85 L500,85" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="500" y="30" width="250" height="110" rx="12"/></g>
+          <text class="d-strong d-center" x="625" y="56">calls your listener</text>
+          <text class="d-mono d-center" x="625" y="84">handleClick(event)</text>
+          <text class="d-muted d-center" x="625" y="110">one by one, in the order</text>
+          <text class="d-muted d-center" x="625" y="128">they were added</text>
+        </svg>
+        <figcaption>You never call the listener yourself. The browser does, and passes in an <b>event object</b> full of details.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-events"><button id="like-btn">👍 Like</button> <span id="like-count">0 likes</span></div>
+
+<pre data-run data-node-skip data-title="first-listener.js"><code>// reset: a fresh button without old listeners (see the note below)
+const old = document.getElementById("like-btn");
+const btn = old.cloneNode(true);
+old.replaceWith(btn);
+
+const countEl = document.getElementById("like-count");
+let likes = 0;
+countEl.textContent = "0 likes";
+
+function handleClick(event) {
+  likes++;
+  countEl.textContent = `${likes} like${likes === 1 ? "" : "s"}`;
+  console.log("type:", event.type, "| target:", event.target.id,
+              "| x/y:", event.clientX, event.clientY);
+}
+
+btn.addEventListener("click", handleClick);
+
+// a second listener on the same event: both run
+btn.addEventListener("click", () =&gt; console.log("…and the second listener ran too"));
+console.log("Click the 👍 button in the demo.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why the demos start with a "reset"</span>Every time you click <b>▶ Run</b>, the code runs again. If it added a listener to the same button again, one click would run the listener twice, then three times… <code>cloneNode</code> makes a copy <b>without</b> listeners, and <code>replaceWith</code> swaps it in. Real apps usually run setup code only once, so they don't need this.</div>
+
+      <h3 id="event-object">The event object</h3>
+      <p>The listener receives one argument: the <b>event object</b>. People name it <code>event</code>, <code>evt</code> or just <code>e</code>. Useful properties:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Property</th><th>Meaning</th></tr>
+        <tr><td><code>e.type</code></td><td>which event: <code>"click"</code>, <code>"keydown"</code> …</td></tr>
+        <tr><td><code>e.target</code></td><td>the element where it <b>actually happened</b> (maybe a child, like an icon inside the button)</td></tr>
+        <tr><td><code>e.currentTarget</code></td><td>the element whose listener is <b>running now</b> (the one you called <code>addEventListener</code> on)</td></tr>
+        <tr><td><code>e.key</code>, <code>e.code</code></td><td>keyboard events: which key</td></tr>
+        <tr><td><code>e.clientX</code>, <code>e.clientY</code></td><td>mouse events: position in the window</td></tr>
+        <tr><td><code>e.shiftKey</code>, <code>e.ctrlKey</code>, <code>e.altKey</code>, <code>e.metaKey</code></td><td>was a modifier key held?</td></tr>
+        <tr><td><code>e.timeStamp</code></td><td>when it happened (ms since the page opened)</td></tr>
+      </table></div>
+
+      <h3 id="remove-listener">Removing listeners and { once }</h3>
+      <p>To stop listening, call <code>removeEventListener</code> with the <b>same function</b>. That means the function must have a name (or be stored in a variable). An inline arrow function can't be removed, because you'd be passing a <b>new</b>, different function.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Can't be removed</span>
+<pre data-title="cant-remove.js"><code>btn.addEventListener("click", () =&gt; go());
+btn.removeEventListener("click", () =&gt; go());
+// a different arrow function: nothing removed</code></pre></div>
+        <div class="good"><span class="label">✅ Same function both times</span>
+<pre data-title="can-remove.js"><code>const onClick = () =&gt; go();
+btn.addEventListener("click", onClick);
+btn.removeEventListener("click", onClick);</code></pre></div>
+      </div>
+
+      <p>The third argument of <code>addEventListener</code> is an <b>options</b> object:</p>
+      <ul>
+        <li><code>{ once: true }</code> — run once, then remove itself.</li>
+        <li><code>{ signal }</code> — remove the listener when an <code>AbortController</code> is aborted (handy to remove many listeners at once).</li>
+        <li><code>{ passive: true }</code> — promise you won't call <code>preventDefault()</code>; makes scrolling smoother.</li>
+        <li><code>{ capture: true }</code> — listen in the capture phase (next section).</li>
+      </ul>
+
+      <div class="demo" id="demo-once"><button id="gift-btn">🎁 Open gift (once)</button> <button id="count-btn">Count</button> <button id="stop-btn">Stop counting</button></div>
+
+<pre data-run data-node-skip data-title="remove-and-once.js"><code>const demo = document.getElementById("demo-once");
+demo.innerHTML = `&lt;button id="gift-btn"&gt;🎁 Open gift (once)&lt;/button&gt;
+  &lt;button id="count-btn"&gt;Count&lt;/button&gt; &lt;button id="stop-btn"&gt;Stop counting&lt;/button&gt;`;
+
+// { once: true }
+document.getElementById("gift-btn").addEventListener("click", (e) =&gt; {
+  console.log("🎉 You got a sticker! (click again: nothing happens)");
+  e.currentTarget.disabled = true;
+}, { once: true });
+
+// removeEventListener needs the same function
+let n = 0;
+function count() { console.log("count", ++n); }
+const countBtn = document.getElementById("count-btn");
+countBtn.addEventListener("click", count);
+
+document.getElementById("stop-btn").addEventListener("click", () =&gt; {
+  countBtn.removeEventListener("click", count);
+  console.log("Stopped. The Count button now does nothing.");
+});</code></pre>
+
+      <div class="callout warn"><span class="callout-title">addEventListener vs onclick</span>You'll also see <code>btn.onclick = fn</code> (and in HTML: <code>&lt;button onclick="fn()"&gt;</code>). A property can hold only <b>one</b> function: setting it again replaces the old one. <code>addEventListener</code> allows many listeners and has options. Prefer it, and avoid <code>onclick="..."</code> in HTML: it mixes code into markup.</div>
+
+      <div class="callout note"><span class="callout-title">Listeners and "this"</span>Inside a <b>regular</b> function listener, <code>this</code> is the element (same as <code>e.currentTarget</code>). Inside an <b>arrow</b> function it is not. To avoid confusion, just use <code>e.currentTarget</code>. The full story of <code>this</code> is in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>el.addEventListener(type, listener, options)</code>; the browser calls the listener with an <b>event object</b>.</li>
+          <li><code>e.target</code> = where it happened; <code>e.currentTarget</code> = whose listener is running.</li>
+          <li><code>removeEventListener</code> needs the very same function; or use <code>{ once }</code> / <code>{ signal }</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. BUBBLING
+           ====================================================== -->
+      <h2 id="bubbling"><span class="sec-num">09</span> Event Bubbling and Capturing</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When you click a button inside a card inside the body, you actually clicked <b>all of them</b>: the button, the card and the body. So the event visits every element on the path. It travels <b>down</b> from the window to the button (the <b>capturing</b> phase), arrives at the button (the <b>target</b> phase), then travels back <b>up</b> like a bubble in water (the <b>bubbling</b> phase). Normal listeners run on the way up.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 360" role="img" aria-label="An event goes down from window to the button in the capture phase, then bubbles back up to window">
+          <g class="c-blue"><rect class="d-tint" x="280" y="20" width="200" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="45">window</text>
+          <g class="c-blue"><rect class="d-tint" x="280" y="80" width="200" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="105">document</text>
+          <g class="c-blue"><rect class="d-tint" x="280" y="140" width="200" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="165">body</text>
+          <g class="c-blue"><rect class="d-tint" x="280" y="200" width="200" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="380" y="225">div.card</text>
+          <g class="c-yellow"><rect class="d-solid" x="280" y="260" width="200" height="40" rx="8"/></g>
+          <text class="d-center" x="380" y="285" style="font:700 14px var(--mono);fill:#111">button (target)</text>
+
+          <!-- capture: down on the left -->
+          <g class="c-orange"><path class="d-stroke" d="M260,30 L260,270" marker-end="url(#arrow)"/></g>
+          <text class="d-strong d-end" x="245" y="110">1. CAPTURING</text>
+          <text class="d-muted d-end" x="245" y="130">going down</text>
+          <text class="d-muted d-end" x="245" y="148">{ capture: true }</text>
+          <text class="d-muted d-end" x="245" y="166">listeners run here</text>
+
+          <!-- bubble: up on the right -->
+          <g class="c-green"><path class="d-stroke" d="M500,270 L500,30" marker-end="url(#arrow-green)"/></g>
+          <text class="d-strong" x="515" y="110">3. BUBBLING</text>
+          <text class="d-muted" x="515" y="130">going up</text>
+          <text class="d-muted" x="515" y="148">normal listeners</text>
+          <text class="d-muted" x="515" y="166">run here</text>
+
+          <text class="d-strong d-center" x="380" y="330">2. TARGET: listeners on the button itself</text>
+          <text class="d-muted d-center" x="380" y="350">e.target is the button during the whole trip</text>
+        </svg>
+        <figcaption>One click, one trip: down (capture), at the target, then up (bubble). Most of the time you only care about bubbling.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-bubble">
+        <div class="box" id="b-outer">outer div
+          <div class="box" id="b-inner">inner div
+            <button id="b-btn">Click me</button>
+          </div>
+        </div>
+      </div>
+
+<pre data-run data-node-skip data-title="bubbling.js"><code>// reset the demo (fresh elements = no old listeners)
+const demo = document.getElementById("demo-bubble");
+demo.innerHTML = demo.innerHTML;
+
+const outer = document.getElementById("b-outer");
+const inner = document.getElementById("b-inner");
+const btn = document.getElementById("b-btn");
+
+const log = (phase) =&gt; (e) =&gt;
+  console.log(phase.padEnd(8), "at", e.currentTarget.id.padEnd(8), "| target:", e.target.id);
+
+// capturing listeners (run on the way DOWN)
+outer.addEventListener("click", log("capture"), { capture: true });
+inner.addEventListener("click", log("capture"), { capture: true });
+
+// normal (bubbling) listeners (run on the way UP)
+btn.addEventListener("click", log("target"));
+inner.addEventListener("click", log("bubble"));
+outer.addEventListener("click", log("bubble"));
+
+console.log("Click the button, then click the inner div's text.");</code></pre>
+
+      <p>Click the button and you'll see: capture at outer → capture at inner → target → bubble at inner → bubble at outer. Click the inner div's own text and the button is skipped, because it's not on the path.</p>
+
+      <div class="callout analogy"><span class="callout-title">A letter delivered to a flat</span>A letter for flat 42 goes from the city post office → the street → the building → the floor → the flat (capturing). Then the "delivered!" news travels back: the flat tells the floor, the floor tells the building, and so on (bubbling). Anyone on the path can listen.</div>
+
+      <div class="callout note"><span class="callout-title">Not every event bubbles</span>Most do (<code>click</code>, <code>input</code>, <code>keydown</code>, <code>submit</code>). A few don't: <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>load</code>. Many of these have a bubbling twin: <code>focusin</code> / <code>focusout</code>, <code>mouseover</code> / <code>mouseout</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Events travel: capture (down) → target → bubble (up).</li>
+          <li>Normal listeners run in the bubble phase; <code>{ capture: true }</code> runs them on the way down.</li>
+          <li><code>e.target</code> never changes during the trip; <code>e.currentTarget</code> does.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. DELEGATION
+           ====================================================== -->
+      <h2 id="delegation"><span class="sec-num">10</span> Event Delegation</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Event delegation</b> means: instead of putting a listener on <b>every</b> child, put <b>one</b> listener on their <b>parent</b>. Thanks to bubbling, every click inside reaches the parent. The listener then looks at <code>e.target</code> to find out which child was clicked, usually with <code>e.target.closest(...)</code>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Left: one listener on each of many buttons. Right: one listener on the list catches clicks that bubble up from all items">
+          <text class="d-strong d-center" x="190" y="24">❌ a listener on every item</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="40" width="300" height="160" rx="12"/></g>
+          <text class="d-mono" x="56" y="64">ul</text>
+          <g class="c-blue"><rect class="d-tint" x="70" y="76" width="200" height="28" rx="6"/></g><text class="d-mono" x="84" y="95">li  🎧 listener</text>
+          <g class="c-blue"><rect class="d-tint" x="70" y="112" width="200" height="28" rx="6"/></g><text class="d-mono" x="84" y="131">li  🎧 listener</text>
+          <g class="c-blue"><rect class="d-tint" x="70" y="148" width="200" height="28" rx="6"/></g><text class="d-mono" x="84" y="167">li  🎧 listener</text>
+          <text class="d-muted" x="56" y="194">new items? add more listeners…</text>
+
+          <text class="d-strong d-center" x="570" y="24">✅ one listener on the parent</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="40" width="300" height="160" rx="12"/></g>
+          <text class="d-mono" x="436" y="64">ul  🎧 ONE listener</text>
+          <g class="c-blue"><rect class="d-tint" x="450" y="76" width="160" height="28" rx="6"/></g><text class="d-mono" x="464" y="95">li</text>
+          <g class="c-blue"><rect class="d-tint" x="450" y="112" width="160" height="28" rx="6"/></g><text class="d-mono" x="464" y="131">li</text>
+          <g class="c-blue"><rect class="d-tint" x="450" y="148" width="160" height="28" rx="6"/></g><text class="d-mono" x="464" y="167">li (added later)</text>
+          <g class="c-green"><path class="d-stroke" d="M640,160 C 690,150 690,80 650,64" marker-end="url(#arrow-green)"/></g>
+          <text class="d-muted" x="436" y="194">clicks bubble up to the ul</text>
+        </svg>
+        <figcaption>Delegation: fewer listeners, and it works for items added <b>later</b> too.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-deleg">
+        <input id="deleg-input" placeholder="New task…"> <button id="deleg-add">Add</button>
+        <ul id="deleg-list"></ul>
+      </div>
+
+<pre data-run data-node-skip data-title="delegation.js"><code>// reset: a fresh list element without old listeners
+const oldList = document.getElementById("deleg-list");
+const list = oldList.cloneNode(false);
+oldList.replaceWith(list);
+const input = document.getElementById("deleg-input");
+const addBtn = document.getElementById("deleg-add");
+
+function addTask(text) {
+  const li = document.createElement("li");
+  li.innerHTML = `&lt;span class="text"&gt;&lt;/span&gt; &lt;button data-action="done"&gt;✓&lt;/button&gt; &lt;button data-action="delete"&gt;✕&lt;/button&gt;`;
+  li.querySelector(".text").textContent = text;    // user text → textContent
+  list.append(li);
+}
+["Learn events", "Learn delegation"].forEach(addTask);
+
+// ONE listener for every button in the list, now and later
+list.addEventListener("click", (e) =&gt; {
+  const button = e.target.closest("button[data-action]");
+  if (!button) return;                          // clicked somewhere else
+  const li = button.closest("li");
+  const task = li.querySelector(".text").textContent;
+
+  if (button.dataset.action === "done") {
+    li.classList.toggle("done");
+    console.log("toggled:", task);
+  } else if (button.dataset.action === "delete") {
+    li.remove();
+    console.log("deleted:", task);
+  }
+});
+
+addBtn.onclick = () =&gt; {
+  if (input.value.trim()) addTask(input.value.trim());
+  input.value = "";
+};
+console.log("Add tasks, then ✓ or ✕ them. New items work without new listeners.");</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Always use closest() with delegation</span><code>e.target</code> might be an icon or a <code>&lt;b&gt;</code> <b>inside</b> your button. <code>e.target.closest("button")</code> walks up to the button you care about. And check that the result is inside your container, if containers can be nested.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>One listener on a parent handles events from all its children, thanks to bubbling.</li>
+          <li>Find the real item with <code>e.target.closest(selector)</code>; return early if it's <code>null</code>.</li>
+          <li>Works for elements added later, and uses less memory.</li>
+          <li>Use <code>data-action</code> attributes to tell buttons apart.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. PREVENT DEFAULT
+           ====================================================== -->
+      <h2 id="prevent-default"><span class="sec-num">11</span> preventDefault, stopPropagation and Custom Events <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Some events come with a <b>default action</b>: the browser's own reaction. A link opens a page, a form reloads the page, a checkbox gets ticked. <code>e.preventDefault()</code> says "don't do your usual thing, I'll handle it". <code>e.stopPropagation()</code> is different: it says "stop the trip here, don't bubble further up". Two different jobs, often confused.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Method</th><th>What it stops</th><th>Example use</th></tr>
+        <tr><td><code>e.preventDefault()</code></td><td>the <b>browser's default action</b></td><td>handle a form with JS instead of reloading; custom link behavior</td></tr>
+        <tr><td><code>e.stopPropagation()</code></td><td>the <b>trip</b> to other elements (bubbling)</td><td>a click inside a popup shouldn't reach the "click outside closes it" listener</td></tr>
+        <tr><td><code>e.stopImmediatePropagation()</code></td><td>the trip <b>and</b> other listeners on the same element</td><td>rare</td></tr>
+      </table></div>
+
+      <div class="demo" id="demo-prevent">
+        <a id="pd-link" href="https://example.com">A link to example.com</a><br>
+        <label><input type="checkbox" id="pd-check"> I can't be ticked</label>
+        <div class="box" id="pd-outer">outer box (has a click listener)
+          <button id="pd-stop">stopPropagation</button> <button id="pd-normal">normal button</button>
+        </div>
+      </div>
+
+<pre data-run data-node-skip data-title="prevent-and-stop.js"><code>const demo = document.getElementById("demo-prevent");
+demo.innerHTML = demo.innerHTML;                       // reset listeners
+
+document.getElementById("pd-link").addEventListener("click", (e) =&gt; {
+  e.preventDefault();                                   // don't navigate
+  console.log("Link click stopped. Would go to:", e.currentTarget.href);
+});
+
+document.getElementById("pd-check").addEventListener("click", (e) =&gt; {
+  e.preventDefault();                                   // don't tick
+  console.log("No ticking allowed! defaultPrevented =", e.defaultPrevented);
+});
+
+document.getElementById("pd-outer").addEventListener("click", (e) =&gt; {
+  console.log("outer box heard a click from:", e.target.id || e.target.tagName);
+});
+
+document.getElementById("pd-stop").addEventListener("click", (e) =&gt; {
+  e.stopPropagation();                                  // outer won't hear it
+  console.log("stopPropagation: the click stops here");
+});
+console.log("Try the link, the checkbox and both buttons.");</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Use stopPropagation rarely</span>Stopping the bubble can break other code that relies on it, like delegation or analytics listening on <code>document</code>. Often a check like <code>if (e.target.closest(".popup")) return;</code> in the outer listener is the cleaner fix.</div>
+
+      <h3 id="custom-events">Custom events</h3>
+      <p>You can also create <b>your own</b> events with your own names, like <code>"cart:add"</code>. This lets one part of the page announce "something happened" without knowing who listens. Create it with <code>new CustomEvent(name, { detail, bubbles })</code> and fire it with <code>element.dispatchEvent(event)</code>. Extra data goes in <code>detail</code>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 150" role="img" aria-label="A product button dispatches a cart:add custom event that bubbles to document, where the cart badge listener updates the count">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="210" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="125" y="68">product card</text>
+          <text class="d-mono d-center" x="125" y="92">dispatchEvent(…)</text>
+          <path class="d-line" d="M230,75 L300,75" marker-end="url(#arrow)"/>
+          <g class="c-pink"><rect class="d-tint" x="300" y="30" width="200" height="90" rx="12"/></g>
+          <text class="d-mono d-center" x="400" y="58">"cart:add"</text>
+          <text class="d-mono d-center" x="400" y="80">detail: { id, price }</text>
+          <text class="d-muted d-center" x="400" y="104">bubbles: true</text>
+          <path class="d-line" d="M500,75 L560,75" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-tint" x="560" y="40" width="180" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="650" y="68">cart badge</text>
+          <text class="d-muted d-center" x="650" y="92">listens on document</text>
+        </svg>
+        <figcaption>The product doesn't know the cart exists. It just announces. Anyone can listen.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-custom">
+        <button class="buy" data-id="tea" data-price="120">Buy tea ₹120</button>
+        <button class="buy" data-id="cake" data-price="250">Buy cake ₹250</button>
+        <span class="box" id="cart-badge" style="display:inline-block">🛒 0 items · ₹0</span>
+      </div>
+
+<pre data-run data-node-skip data-title="custom-events.js"><code>const demo = document.getElementById("demo-custom");
+demo.innerHTML = demo.innerHTML;                         // reset
+const badge = document.getElementById("cart-badge");
+
+// 1. the buttons ANNOUNCE a custom event
+demo.querySelectorAll(".buy").forEach((btn) =&gt; {
+  btn.addEventListener("click", () =&gt; {
+    const event = new CustomEvent("cart:add", {
+      bubbles: true,                                      // let it travel up
+      detail: { id: btn.dataset.id, price: Number(btn.dataset.price) },
+    });
+    btn.dispatchEvent(event);
+  });
+});
+
+// 2. the cart LISTENS (on the demo box; it would work on document too)
+let count = 0, total = 0;
+badge.textContent = "🛒 0 items · ₹0";
+demo.addEventListener("cart:add", (e) =&gt; {
+  count++;
+  total += e.detail.price;
+  badge.textContent = `🛒 ${count} items · ₹${total}`;
+  console.log("cart:add →", e.detail);
+});
+console.log("Click the buy buttons.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">This is the Observer pattern</span>"Announce an event, anyone can listen" is a famous design idea called the <b>Observer pattern</b>. The OOP docs build a full event bus with it in <a href="../../02-oops/chapters/08-design-patterns.html">OOP Chapter 8</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>preventDefault()</code> cancels the browser's own action (navigate, submit, tick).</li>
+          <li><code>stopPropagation()</code> stops the event from bubbling further. Use it rarely.</li>
+          <li><code>new CustomEvent(name, { detail, bubbles: true })</code> + <code>el.dispatchEvent(event)</code> = your own events.</li>
+        </ul>
+      </div>
+
+
+      <!-- ======================================================
+           12. COMMON EVENTS
+           ====================================================== -->
+      <h2 id="common-events"><span class="sec-num">12</span> Common Browser Events</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>There are hundreds of event types, but a small group covers almost every app: <b>mouse</b> events (click, move), <b>keyboard</b> events (key down, key up), <b>form</b> events (input, change, submit, focus) and <b>page</b> events (the page is ready, the page finished loading). This section is a tour of them.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Group</th><th>Events</th><th>Fires when…</th></tr>
+        <tr><td>🖱️ Mouse / pointer</td><td><code>click</code>, <code>dblclick</code>, <code>contextmenu</code></td><td>clicked, double-clicked, right-clicked</td></tr>
+        <tr><td></td><td><code>mousedown</code>, <code>mouseup</code>, <code>mousemove</code></td><td>button pressed, released, mouse moved</td></tr>
+        <tr><td></td><td><code>mouseenter</code> / <code>mouseleave</code></td><td>the pointer comes in / goes out (don't bubble)</td></tr>
+        <tr><td></td><td><code>pointerdown</code>, <code>pointermove</code> …</td><td>same idea, but for mouse, <b>touch</b> and pen together</td></tr>
+        <tr><td>⌨️ Keyboard</td><td><code>keydown</code>, <code>keyup</code></td><td>a key is pressed / released (<code>keypress</code> is old, don't use)</td></tr>
+        <tr><td>📝 Form</td><td><code>input</code></td><td>the value changes, on <b>every</b> keystroke</td></tr>
+        <tr><td></td><td><code>change</code></td><td>the value is <b>committed</b>: text box loses focus, checkbox / select changed</td></tr>
+        <tr><td></td><td><code>focus</code> / <code>blur</code>, <code>focusin</code> / <code>focusout</code></td><td>an element gets / loses keyboard focus</td></tr>
+        <tr><td></td><td><code>submit</code>, <code>reset</code></td><td>a form is sent / reset</td></tr>
+        <tr><td>📄 Page</td><td><code>DOMContentLoaded</code></td><td>the HTML is fully built (images may still be loading)</td></tr>
+        <tr><td></td><td><code>load</code></td><td>everything is loaded: images, styles, iframes</td></tr>
+        <tr><td></td><td><code>scroll</code>, <code>resize</code></td><td>the page scrolls / the window changes size</td></tr>
+        <tr><td></td><td><code>beforeunload</code>, <code>visibilitychange</code></td><td>the user is leaving / switched tabs</td></tr>
+      </table></div>
+
+      <h3 id="keyboard-events">Keyboard: key vs code</h3>
+      <p><code>e.key</code> is the <b>character</b> the key makes: <code>"a"</code>, <code>"A"</code>, <code>"Enter"</code>, <code>"ArrowUp"</code>. <code>e.code</code> is the <b>physical key</b> on the keyboard: <code>"KeyA"</code>, whatever the language layout. Use <code>key</code> for text and shortcuts, <code>code</code> for games (WASD keys stay in the same place).</p>
+
+      <div class="demo" id="demo-keys"><input id="key-input" placeholder="Type here, try Shift, Enter, Ctrl+K…" style="width:320px"> <span id="key-show" class="muted"></span></div>
+
+<pre data-run data-node-skip data-title="keyboard.js"><code>const old = document.getElementById("key-input");
+const input = old.cloneNode(true);
+old.replaceWith(input);
+const show = document.getElementById("key-show");
+
+input.addEventListener("keydown", (e) =&gt; {
+  show.textContent = `key="${e.key}"  code="${e.code}"`;
+  if (e.key === "Enter") {
+    console.log("Enter pressed. Value:", input.value);
+    input.value = "";
+  }
+  if (e.ctrlKey &amp;&amp; e.key === "k") {
+    e.preventDefault();                 // stop the browser's own Ctrl+K
+    console.log("Your own shortcut: Ctrl+K");
+  }
+  if (e.key === "Escape") input.blur();
+});
+
+input.addEventListener("focus", () =&gt; console.log("focus: the input is active"));
+input.addEventListener("blur", () =&gt; console.log("blur: the input lost focus"));
+input.focus();</code></pre>
+
+      <h3 id="mouse-events">Mouse events</h3>
+      <div class="demo" id="demo-mouse"><div id="pad" class="box" style="height:110px;display:grid;place-items:center;user-select:none">Move, click, double-click or right-click here</div></div>
+
+<pre data-run data-node-skip data-title="mouse.js"><code>const old = document.getElementById("pad");
+const pad = old.cloneNode(true);
+old.replaceWith(pad);
+
+pad.addEventListener("mouseenter", () =&gt; pad.classList.add("active"));
+pad.addEventListener("mouseleave", () =&gt; {
+  pad.classList.remove("active");
+  pad.textContent = "Bye! Come back 👋";
+});
+pad.addEventListener("mousemove", (e) =&gt; {
+  // offsetX / offsetY = position inside the element
+  pad.textContent = `x: ${e.offsetX}, y: ${e.offsetY}`;
+});
+pad.addEventListener("click", (e) =&gt; console.log("click", e.shiftKey ? "(with Shift)" : ""));
+pad.addEventListener("dblclick", () =&gt; console.log("double click!"));
+pad.addEventListener("contextmenu", (e) =&gt; {
+  e.preventDefault();                  // no browser menu
+  console.log("right click: your own menu could open here");
+});</code></pre>
+
+      <h3 id="input-vs-change">input vs change</h3>
+      <div class="demo" id="demo-ic"><input id="ic-text" placeholder="Type, then click outside"> <select id="ic-select"><option>Tea</option><option>Coffee</option><option>Juice</option></select> <label><input type="checkbox" id="ic-check"> Sugar</label></div>
+
+<pre data-run data-node-skip data-title="input-vs-change.js"><code>const demo = document.getElementById("demo-ic");
+demo.innerHTML = demo.innerHTML;                      // reset listeners
+
+const text = document.getElementById("ic-text");
+text.addEventListener("input", () =&gt; console.log("input :", text.value));
+text.addEventListener("change", () =&gt; console.warn("change:", text.value, "(committed)"));
+
+document.getElementById("ic-select").addEventListener("change", (e) =&gt;
+  console.log("select change:", e.target.value));
+
+document.getElementById("ic-check").addEventListener("change", (e) =&gt;
+  console.log("checkbox change: checked =", e.target.checked));</code></pre>
+
+      <p>For a text box, <code>input</code> fires on every key, while <code>change</code> fires only once when you leave the box. Use <code>input</code> for live search and character counters; use <code>change</code> for selects, checkboxes and "save when done".</p>
+
+      <h3 id="page-events">DOMContentLoaded vs load</h3>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 165" role="img" aria-label="Timeline: HTML parsing, then defer scripts, then DOMContentLoaded, then images finish, then load">
+          <path class="d-line" d="M20,70 L740,70" marker-end="url(#arrow)"/>
+          <g class="c-green"><rect class="d-solid" x="20" y="58" width="300" height="24" rx="4"/></g>
+          <text class="d-center" x="170" y="75" style="font:700 13px var(--font);fill:#111">parse HTML, build the DOM</text>
+          <g class="c-yellow"><rect class="d-solid" x="320" y="58" width="90" height="24" rx="4"/></g>
+          <text class="d-center" x="365" y="75" style="font:700 12px var(--font);fill:#111">defer JS</text>
+          <path class="d-line" d="M412,40 L412,118" style="stroke:var(--blue);stroke-width:3"/>
+          <text class="d-strong d-center" x="412" y="30">DOMContentLoaded</text>
+          <text class="d-muted d-center" x="412" y="134">DOM ready: safe to</text>
+          <text class="d-muted d-center" x="412" y="150">select elements</text>
+          <g class="c-blue"><rect class="d-tint" x="140" y="94" width="520" height="18" rx="4"/></g>
+          <text class="d-muted" x="150" y="108">images, fonts, iframes downloading…</text>
+          <path class="d-line" d="M662,40 L662,118" style="stroke:var(--pink);stroke-width:3"/>
+          <text class="d-strong d-center" x="662" y="30">load</text>
+          <text class="d-muted d-center" x="662" y="134">everything done</text>
+        </svg>
+        <figcaption><b>DOMContentLoaded</b> comes first (the tree is ready). <b>load</b> waits for every image and file too.</figcaption>
+      </figure>
+
+<pre data-run data-node-skip data-title="page-events.js"><code>console.log("readyState now:", document.readyState);
+
+// This page loaded long ago, so these events already fired.
+// A listener added AFTER an event fired never runs:
+window.addEventListener("load", () =&gt; console.log("load (you won't see this)"));
+
+// Safe pattern for code that might run early OR late:
+function whenReady(fn) {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();                               // already ready: run now
+  }
+}
+whenReady(() =&gt; console.log("DOM is ready, run the app ✅"));
+
+// When the user switches tabs and comes back
+document.addEventListener("visibilitychange", () =&gt;
+  console.log("visibility:", document.visibilityState), { once: true });
+console.log("Switch to another tab and back to see visibilitychange.");</code></pre>
+
+      <div class="callout tip"><span class="callout-title">With defer, you rarely need DOMContentLoaded</span>A <code>defer</code> or module script already runs after the DOM is built, so it can select elements right away. <code>DOMContentLoaded</code> is mostly for scripts without <code>defer</code>. Use <code>load</code> only when you need image sizes or everything to be finished.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Keyboard: <code>keydown</code> / <code>keyup</code>; <code>e.key</code> = character, <code>e.code</code> = physical key.</li>
+          <li>Mouse: <code>click</code>, <code>dblclick</code>, <code>contextmenu</code>, <code>mousemove</code>, <code>mouseenter</code> / <code>mouseleave</code>; pointer events cover touch too.</li>
+          <li><code>input</code> = every change; <code>change</code> = committed value. <code>focus</code> / <code>blur</code> for focus.</li>
+          <li><code>DOMContentLoaded</code> = DOM ready; <code>load</code> = all files loaded.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. FORMS
+           ====================================================== -->
+      <h2 id="forms"><span class="sec-num">13</span> Forms and Input Validation <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>form</b> collects data from the user. <b>Validation</b> means checking that data <b>before</b> you use it: is the email really an email? Is the password long enough? The browser can do simple checks for free from HTML attributes. JavaScript adds custom checks, reads the values and decides what to do when the form is <b>submitted</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Submit flow: user submits, browser validates; if invalid, messages show and nothing is sent; if valid, the submit event fires, your listener calls preventDefault and reads FormData">
+          <g class="c-yellow"><rect class="d-tint" x="10" y="80" width="130" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="75" y="106">user clicks</text>
+          <text class="d-strong d-center" x="75" y="126">Submit</text>
+          <path class="d-line" d="M140,110 L190,110" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="190" y="70" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="270" y="98">browser checks</text>
+          <text class="d-mono d-center" x="270" y="120">required, type,</text>
+          <text class="d-mono d-center" x="270" y="138">min, pattern…</text>
+          <path class="d-line" d="M350,90 L420,40" marker-end="url(#arrow-red)" style="stroke:var(--red)"/>
+          <path class="d-line" d="M350,130 L420,180" marker-end="url(#arrow-green)" style="stroke:var(--green)"/>
+          <g class="c-red"><rect class="d-tint" x="420" y="12" width="320" height="56" rx="12"/></g>
+          <text class="d-strong" x="436" y="36">❌ invalid → shows a message</text>
+          <text class="d-muted" x="436" y="56">no submit event, nothing is sent</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="140" width="320" height="80" rx="12"/></g>
+          <text class="d-strong" x="436" y="164">✅ valid → "submit" event fires</text>
+          <text class="d-mono" x="436" y="186">e.preventDefault()</text>
+          <text class="d-mono" x="436" y="206">new FormData(form) → send</text>
+        </svg>
+        <figcaption>Without <code>preventDefault()</code>, the browser would send the form and <b>reload the page</b>.</figcaption>
+      </figure>
+
+      <h3 id="html-validation">Free checks from HTML</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Attribute</th><th>Checks</th></tr>
+        <tr><td><code>required</code></td><td>must not be empty</td></tr>
+        <tr><td><code>type="email"</code>, <code>type="url"</code>, <code>type="number"</code></td><td>the right kind of value</td></tr>
+        <tr><td><code>minlength="8"</code>, <code>maxlength="20"</code></td><td>text length</td></tr>
+        <tr><td><code>min="18"</code>, <code>max="99"</code>, <code>step</code></td><td>number range</td></tr>
+        <tr><td><code>pattern="[0-9]{6}"</code></td><td>a regular expression (Chapter 4) the whole value must match</td></tr>
+      </table></div>
+
+      <p>In JS, every input has a <code>validity</code> object (<code>valueMissing</code>, <code>typeMismatch</code>, <code>tooShort</code>, <code>patternMismatch</code> …) and a ready-made <code>validationMessage</code>. <code>form.checkValidity()</code> returns <code>true</code>/<code>false</code>; <code>form.reportValidity()</code> also shows the messages. For your own rules, call <code>input.setCustomValidity("message")</code>; an empty string <code>""</code> means "valid again".</p>
+
+      <div class="demo" id="demo-form">
+        <form id="signup" novalidate>
+          <label>Name <input name="name" required minlength="2" placeholder="Asha"></label>
+          <label>Email <input name="email" type="email" required placeholder="asha@mail.com"></label><br>
+          <label>Age <input name="age" type="number" min="13" max="120" style="width:80px"></label>
+          <label>PIN code <input name="pin" pattern="[0-9]{6}" placeholder="6 digits" style="width:100px"></label><br>
+          <label>Password <input name="password" type="password" required minlength="8"></label>
+          <label>Repeat <input name="confirm" type="password" required></label><br>
+          <label><input type="checkbox" name="news" value="yes"> Send me news</label>
+          <button type="submit">Sign up</button>
+          <p id="form-msg" class="muted"></p>
+        </form>
+      </div>
+
+<pre data-run data-node-skip data-title="signup-form.js"><code>// reset listeners
+const oldForm = document.getElementById("signup");
+const form = oldForm.cloneNode(true);
+oldForm.replaceWith(form);
+const msg = document.getElementById("form-msg");
+
+// custom rule: the two passwords must match
+function checkPasswords() {
+  const same = form.elements.password.value === form.elements.confirm.value;
+  form.elements.confirm.setCustomValidity(same ? "" : "Passwords do not match");
+}
+form.elements.password.addEventListener("input", checkPasswords);
+form.elements.confirm.addEventListener("input", checkPasswords);
+
+form.addEventListener("submit", (e) =&gt; {
+  e.preventDefault();                       // 1. no page reload
+  checkPasswords();
+
+  if (!form.checkValidity()) {              // 2. any problems?
+    form.reportValidity();                  //    show the browser's bubbles
+    for (const el of form.elements) {
+      if (el.name &amp;&amp; !el.validity.valid) console.warn(el.name + ":", el.validationMessage);
+    }
+    msg.textContent = "Please fix the errors.";
+    return;
+  }
+
+  // 3. read all values at once
+  const data = new FormData(form);
+  const user = Object.fromEntries(data);    // { name, email, age, pin, ... }
+  delete user.confirm;
+  delete user.password;                     // never log passwords!
+  console.log("Ready to send:", user);
+  msg.textContent = `Welcome, ${user.name}! 🎉`;
+  form.reset();
+});
+console.log("Fill the form and press Sign up. Try a wrong email or different passwords.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">What is novalidate?</span><code>&lt;form novalidate&gt;</code> turns off the browser's <b>automatic</b> check on submit, so the <code>submit</code> event always reaches your code and you decide when to call <code>reportValidity()</code>. Without it, an invalid form never fires <code>submit</code> at all.</div>
+
+      <h3 id="reading-values">Reading values</h3>
+      <ul>
+        <li><code>input.value</code> — always a <b>string</b>, even for <code>type="number"</code>. Use <code>input.valueAsNumber</code> or <code>Number(input.value)</code>.</li>
+        <li><code>checkbox.checked</code> — <code>true</code> / <code>false</code>.</li>
+        <li><code>form.elements.email</code> — find a field by its <code>name</code>.</li>
+        <li><code>new FormData(form)</code> — all named fields; unchecked checkboxes are left out. <code>Object.fromEntries(formData)</code> turns it into a plain object. You can also pass FormData straight to <code>fetch</code> (Chapter 6).</li>
+      </ul>
+
+      <div class="callout warn"><span class="callout-title">Browser checks are for the user, not for security</span>Anyone can open DevTools and remove <code>required</code>, or send data without your page at all. Front-end validation gives quick, friendly feedback. The <b>server must check everything again</b>.</div>
+
+      <div class="callout tip"><span class="callout-title">Be kind to users</span>Show errors <b>next to</b> the field, in words ("Email needs an @"), not just red borders. Don't shout while they are still typing: check on <code>blur</code> or on submit, then live (<code>input</code>) once a field has been marked wrong.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Listen to the form's <code>submit</code> event (not the button's click) and call <code>e.preventDefault()</code>.</li>
+          <li>HTML attributes give free checks; <code>checkValidity()</code>, <code>reportValidity()</code>, <code>validity</code>, <code>setCustomValidity()</code> give control.</li>
+          <li><code>new FormData(form)</code> + <code>Object.fromEntries()</code> reads every field.</li>
+          <li>Always validate again on the server.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. DEBOUNCE AND THROTTLE
+           ====================================================== -->
+      <h2 id="debounce-throttle"><span class="sec-num">14</span> Debounce and Throttle <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Some events fire <b>very often</b>: <code>input</code> on every key, <code>scroll</code> and <code>mousemove</code> dozens of times a second. If each one sends a search request or does heavy work, the page gets slow. <b>Debounce</b>: wait until the events <b>stop</b> for a moment, then run once. <b>Throttle</b>: run at most <b>once every X ms</b>, no matter how many events come.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Timeline of many events; debounce runs once after a quiet gap; throttle runs at a steady rate">
+          <text class="d-strong" x="20" y="50">events</text>
+          <text class="d-strong" x="20" y="135">debounce</text>
+          <text class="d-muted" x="20" y="153">300 ms</text>
+          <text class="d-strong" x="20" y="220">throttle</text>
+          <text class="d-muted" x="20" y="238">300 ms</text>
+          <path class="d-line d-thin" d="M120,60 L740,60 M120,140 L740,140 M120,225 L740,225"/>
+          <!-- events: burst 1 (120-330), burst 2 (480-600) -->
+          <g class="c-blue">
+            <rect class="d-solid" x="130" y="36" width="5" height="24"/><rect class="d-solid" x="155" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="180" y="36" width="5" height="24"/><rect class="d-solid" x="200" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="230" y="36" width="5" height="24"/><rect class="d-solid" x="250" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="275" y="36" width="5" height="24"/><rect class="d-solid" x="300" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="325" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="480" y="36" width="5" height="24"/><rect class="d-solid" x="505" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="530" y="36" width="5" height="24"/><rect class="d-solid" x="560" y="36" width="5" height="24"/>
+            <rect class="d-solid" x="590" y="36" width="5" height="24"/>
+          </g>
+          <!-- debounce: runs at 325+100 and 590+100 -->
+          <path class="d-line d-dash" d="M327,70 L327,128 M592,70 L592,128"/>
+          <g class="c-orange"><rect class="d-tint" x="327" y="122" width="100" height="10" rx="3"/><rect class="d-tint" x="592" y="122" width="100" height="10" rx="3"/></g>
+          <text class="d-muted d-center" x="377" y="112">quiet 300 ms</text>
+          <g class="c-green"><circle class="d-solid" cx="432" cy="140" r="9"/><circle class="d-solid" cx="697" cy="140" r="9"/></g>
+          <text class="d-text" x="446" y="176">run ✔ (with the LAST value)</text>
+          <!-- throttle: runs at 130, 230, 330(none, next window), 480, 580 -->
+          <g class="c-purple">
+            <rect class="d-tint" x="130" y="232" width="100" height="8" rx="3"/>
+            <rect class="d-tint" x="230" y="232" width="100" height="8" rx="3"/>
+            <rect class="d-tint" x="480" y="232" width="100" height="8" rx="3"/>
+          </g>
+          <g class="c-green">
+            <circle class="d-solid" cx="132" cy="225" r="9"/><circle class="d-solid" cx="232" cy="225" r="9"/>
+            <circle class="d-solid" cx="482" cy="225" r="9"/><circle class="d-solid" cx="592" cy="225" r="9"/>
+          </g>
+          <text class="d-muted" x="130" y="262">runs at once, then at most every 300 ms while events keep coming</text>
+        </svg>
+        <figcaption>14 events. <b>Debounce</b> runs 2 times (after each burst ends). <b>Throttle</b> runs 4 times (a steady beat during the bursts).</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Debounce</th><th>Throttle</th></tr>
+        <tr><td>Idea</td><td>"Wait until they stop talking"</td><td>"Speak at most once every X ms"</td></tr>
+        <tr><td>Runs</td><td>once, after a quiet gap</td><td>regularly, during the stream</td></tr>
+        <tr><td>Good for</td><td>search box, auto-save, window resize end</td><td>scroll position, mousemove, drag, game input</td></tr>
+      </table></div>
+
+      <div class="callout analogy"><span class="callout-title">A lift door and a bus</span><b>Debounce</b> is a lift door: every time someone walks in, the door waits again. It closes only when nobody has come for a few seconds. <b>Throttle</b> is a bus that leaves every 10 minutes: however many people arrive, it never leaves more often than that.</div>
+
+      <p>Both are small <b>higher-order functions</b> that use a <b>closure</b> (Chapter 2) to remember a timer between calls:</p>
+
+<pre data-run data-title="debounce-throttle.js"><code>function debounce(fn, wait) {
+  let timer;                                  // remembered by the closure
+  return (...args) =&gt; {
+    clearTimeout(timer);                      // a new event cancels the old plan
+    timer = setTimeout(() =&gt; fn(...args), wait);
+  };
+}
+
+function throttle(fn, wait) {
+  let last = 0;
+  return (...args) =&gt; {
+    const now = Date.now();
+    if (now - last &gt;= wait) {                 // enough time has passed?
+      last = now;
+      fn(...args);
+    }                                         // otherwise: ignore this event
+  };
+}
+
+// Simulate a user typing "hello", one letter every 50 ms
+const search = debounce((text) =&gt; console.log("🔍 debounced search:", text), 200);
+const track = throttle((text) =&gt; console.log("📍 throttled:", text), 120);
+
+const word = "hello";
+for (let i = 1; i &lt;= word.length; i++) {
+  setTimeout(() =&gt; {
+    const typed = word.slice(0, i);
+    console.log("typed:", typed);
+    search(typed);
+    track(typed);
+  }, i * 50);
+}
+// debounce prints ONCE ("hello"); throttle prints about every 120 ms</code></pre>
+
+      <div class="demo" id="demo-db"><input id="db-input" placeholder="Search fruits…"> <span id="db-stats" class="muted"></span><div id="db-pad" class="box" style="height:70px">Move the mouse here</div></div>
+
+<pre data-run data-node-skip data-title="live-debounce.js"><code>function debounce(fn, wait) {
+  let timer;
+  return (...args) =&gt; { clearTimeout(timer); timer = setTimeout(() =&gt; fn(...args), wait); };
+}
+function throttle(fn, wait) {
+  let last = 0;
+  return (...args) =&gt; {
+    const now = Date.now();
+    if (now - last &gt;= wait) { last = now; fn(...args); }
+  };
+}
+
+const demo = document.getElementById("demo-db");
+demo.innerHTML = demo.innerHTML;                         // reset listeners
+const input = document.getElementById("db-input");
+const stats = document.getElementById("db-stats");
+const pad = document.getElementById("db-pad");
+const fruits = ["apple", "apricot", "banana", "blueberry", "cherry", "grape", "mango"];
+
+let inputs = 0, searches = 0, moves = 0, handled = 0;
+const runSearch = debounce((text) =&gt; {
+  searches++;
+  const found = fruits.filter((f) =&gt; f.includes(text.toLowerCase()));
+  console.log(`search #${searches} for "${text}" →`, found);
+}, 300);
+input.addEventListener("input", () =&gt; {
+  inputs++;
+  stats.textContent = `${inputs} input events, ${searches} searches`;
+  runSearch(input.value);
+});
+
+const onMove = throttle((e) =&gt; {
+  handled++;
+  pad.textContent = `mousemove events: ${moves} · handled (throttled 200ms): ${handled} · x=${e.offsetX}`;
+}, 200);
+pad.addEventListener("mousemove", (e) =&gt; { moves++; onMove(e); });</code></pre>
+
+      <div class="callout note"><span class="callout-title">Libraries</span>Real apps often use <code>debounce</code> / <code>throttle</code> from <b>lodash</b>, which add options like "run at the start too" (leading edge). Writing your own, as above, is a classic interview question.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Debounce</b>: run once after events stop for <i>wait</i> ms. Search boxes, auto-save.</li>
+          <li><b>Throttle</b>: run at most once per <i>wait</i> ms. Scroll, mousemove, resize.</li>
+          <li>Both are higher-order functions that keep state in a closure.</li>
+        </ul>
+      </div>
+
+
+      <!-- ======================================================
+           15. STORAGE
+           ====================================================== -->
+      <h2 id="storage"><span class="sec-num">15</span> Web Storage: localStorage, sessionStorage and Cookies</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When you reload a page, all your variables are gone. <b>Web storage</b> lets the browser <b>remember</b> small pieces of data for your site. <code>localStorage</code> keeps it <b>forever</b> (until deleted). <code>sessionStorage</code> keeps it only while <b>this tab</b> is open. <b>Cookies</b> are older and small, and they are <b>sent to the server</b> with every request.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Comparison of localStorage, sessionStorage and cookies: how long data lives, size, and whether it is sent to the server">
+          <g class="c-green"><rect class="d-tint" x="10" y="10" width="236" height="220" rx="12"/></g>
+          <text class="d-title d-center" x="128" y="40">localStorage</text>
+          <text class="d-center" x="128" y="80" font-size="30">🗄️</text>
+          <text class="d-text" x="26" y="116">lives: forever</text>
+          <text class="d-text" x="26" y="140">shared: all tabs of the site</text>
+          <text class="d-text" x="26" y="164">size: about 5 MB</text>
+          <text class="d-text" x="26" y="188">sent to server: no</text>
+          <text class="d-muted" x="26" y="214">theme, settings, drafts</text>
+
+          <g class="c-blue"><rect class="d-tint" x="262" y="10" width="236" height="220" rx="12"/></g>
+          <text class="d-title d-center" x="380" y="40">sessionStorage</text>
+          <text class="d-center" x="380" y="80" font-size="30">🗂️</text>
+          <text class="d-text" x="278" y="116">lives: until tab closes</text>
+          <text class="d-text" x="278" y="140">shared: this tab only</text>
+          <text class="d-text" x="278" y="164">size: about 5 MB</text>
+          <text class="d-text" x="278" y="188">sent to server: no</text>
+          <text class="d-muted" x="278" y="214">a half-filled form, wizard step</text>
+
+          <g class="c-orange"><rect class="d-tint" x="514" y="10" width="236" height="220" rx="12"/></g>
+          <text class="d-title d-center" x="632" y="40">Cookies</text>
+          <text class="d-center" x="632" y="80" font-size="30">🍪</text>
+          <text class="d-text" x="530" y="116">lives: until "expires"</text>
+          <text class="d-text" x="530" y="140">shared: all tabs of the site</text>
+          <text class="d-text" x="530" y="164">size: about 4 KB each</text>
+          <text class="d-text" x="530" y="188">sent to server: EVERY request</text>
+          <text class="d-muted" x="530" y="214">login sessions (set by server)</text>
+        </svg>
+        <figcaption>Each website (each <b>origin</b>: protocol + domain + port) has its own separate storage. Other sites can't read yours.</figcaption>
+      </figure>
+
+      <h3 id="storage-api">The storage API</h3>
+      <p><code>localStorage</code> and <code>sessionStorage</code> have the same five methods. Keys and values are <b>always strings</b>.</p>
+
+<pre data-run data-node-skip data-title="local-storage.js"><code>localStorage.setItem("theme-demo", "dark");          // save
+console.log(localStorage.getItem("theme-demo"));     // "dark"
+console.log(localStorage.getItem("nope"));           // null (missing)
+
+// numbers come back as strings!
+localStorage.setItem("visits-demo", 5);
+console.log(typeof localStorage.getItem("visits-demo"));   // "string"
+
+// objects must be turned into JSON text first
+const settings = { fontSize: 18, sound: false };
+localStorage.setItem("settings-demo", JSON.stringify(settings));
+const back = JSON.parse(localStorage.getItem("settings-demo"));
+console.log(back.fontSize + 2);                       // 20
+
+// what happens without JSON.stringify?
+localStorage.setItem("oops-demo", settings);
+console.log(localStorage.getItem("oops-demo"));       // "[object Object]" 😬
+
+console.log("keys stored by this site:", localStorage.length);
+localStorage.removeItem("oops-demo");                 // delete one
+// localStorage.clear();                              // delete ALL (careful)</code></pre>
+
+      <p>A real use: count visits, and remember a draft so it survives a reload. Type in the box, then <b>reload the page</b> and run again:</p>
+
+      <div class="demo" id="demo-store"><input id="draft" style="width:100%;box-sizing:border-box" placeholder="Write a note. It is saved as you type."><span id="visit-info" class="muted"></span> <button id="clear-draft">Clear note</button></div>
+
+<pre data-run data-node-skip data-title="draft-saver.js"><code>const demo = document.getElementById("demo-store");
+demo.innerHTML = demo.innerHTML;                    // reset listeners
+const area = document.getElementById("draft");
+const info = document.getElementById("visit-info");
+
+// 1. visit counter (Number(null) is 0 the first time)
+const visits = Number(localStorage.getItem("demo-visits")) + 1;
+localStorage.setItem("demo-visits", visits);
+info.textContent = `You ran this demo ${visits} time(s).`;
+
+// 2. restore the draft
+area.value = localStorage.getItem("demo-draft") ?? "";
+
+// 3. save while typing
+area.addEventListener("input", () =&gt; {
+  localStorage.setItem("demo-draft", area.value);
+});
+
+document.getElementById("clear-draft").onclick = () =&gt; {
+  localStorage.removeItem("demo-draft");
+  area.value = "";
+  console.log("draft removed");
+};
+
+// 4. sessionStorage: same API, forgotten when the tab closes
+sessionStorage.setItem("demo-opened", new Date().toLocaleTimeString());
+console.log("this tab first ran it at", sessionStorage.getItem("demo-opened"));</code></pre>
+
+      <div class="callout note"><span class="callout-title">The storage event</span>When one tab changes <code>localStorage</code>, <b>other</b> tabs of the same site get a <code>storage</code> event: <code>window.addEventListener("storage", e =&gt; …)</code> with <code>e.key</code>, <code>e.oldValue</code>, <code>e.newValue</code>. Useful to sync a "logged out" state across tabs.</div>
+
+      <h3 id="safe-json">A safe load helper</h3>
+      <p><code>JSON.parse</code> throws an error if the saved text is broken (maybe an old version of your app saved something else). Wrap it, so a bad value can't crash your page. (<code>try / catch</code> is explained in Chapter 4.)</p>
+
+<pre data-run data-node-skip data-title="safe-load.js"><code>function load(key, fallback) {
+  try {
+    const text = localStorage.getItem(key);
+    return text === null ? fallback : JSON.parse(text);
+  } catch {
+    return fallback;                // broken JSON → use the default
+  }
+}
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+localStorage.setItem("broken-demo", "{not json");
+console.log(load("broken-demo", []));            // []  (no crash)
+save("cart-demo", [{ id: 1, qty: 2 }]);
+console.log(load("cart-demo", []));              // [ { id: 1, qty: 2 } ]
+console.log(load("missing-demo", { theme: "light" }));</code></pre>
+
+      <h3 id="cookies">Cookies, briefly</h3>
+      <p>A cookie is a small <code>name=value</code> text that the browser stores and <b>attaches to every request</b> to your server. That's why servers use them to remember who is logged in. From JS you read and write them through one odd string, <code>document.cookie</code>:</p>
+
+<pre data-run data-node-skip data-title="cookies.js"><code>// Writing ADDS or UPDATES one cookie (it doesn't replace all of them)
+document.cookie = "lang=en; max-age=3600; path=/; SameSite=Lax";
+document.cookie = "seen-banner=yes; max-age=3600; path=/";
+
+// Reading gives ALL cookies in one string: "a=1; b=2"
+console.log(document.cookie || "(no cookies – they may be blocked on file:// pages)");
+
+// turn it into an object
+const cookies = Object.fromEntries(
+  document.cookie.split("; ").filter(Boolean).map((pair) =&gt; pair.split("="))
+);
+console.log(cookies);
+
+// delete: set max-age to 0
+document.cookie = "seen-banner=; max-age=0; path=/";</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Never store secrets in web storage</span>Any JavaScript on your page can read <code>localStorage</code> and normal cookies, including an attacker's script after an XSS bug. Login tokens are safest in cookies the <b>server</b> sets with <code>HttpOnly</code> (JS can't read them), <code>Secure</code> and <code>SameSite</code>. Never store passwords or card numbers in the browser.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>setItem / getItem / removeItem / clear / length</code>; values are strings.</li>
+          <li>Save objects with <code>JSON.stringify</code>, read them with <code>JSON.parse</code> (inside try / catch).</li>
+          <li><code>localStorage</code> = forever, all tabs; <code>sessionStorage</code> = this tab only.</li>
+          <li>Cookies are small and go to the server with each request; for logins, let the server set <code>HttpOnly</code> cookies.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           16. WINDOW, LOCATION, HISTORY
+           ====================================================== -->
+      <h2 id="window-history"><span class="sec-num">16</span> Window, Location and History API <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>window</code> is the browser tab itself: its size, its scroll position, its timers. <code>location</code> is the <b>address bar</b>: you can read the URL and go to another page. <code>history</code> is the <b>back / forward</b> list: you can move through it, and even change the URL <b>without</b> loading a new page. That last trick is how single-page apps (like Gmail) work.</p>
+      </div>
+
+      <h3 id="window-obj">window</h3>
+<pre data-run data-node-skip data-title="window.js"><code>console.log("viewport size:", window.innerWidth, "x", window.innerHeight);
+console.log("scrolled down:", Math.round(window.scrollY), "px");
+console.log("screen:", screen.width, "x", screen.height);
+console.log("language:", navigator.language, "| online:", navigator.onLine);
+
+// global variables and functions are properties of window
+console.log(window.document === document);         // true
+console.log(typeof window.setTimeout);             // "function"
+
+// scroll smoothly to the top of this section
+document.getElementById("window-history").scrollIntoView({ behavior: "smooth" });
+
+// matchMedia: ask CSS questions from JS
+const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+console.log("system prefers dark mode:", dark);</code></pre>
+
+      <h3 id="location">location: the URL</h3>
+      <p>A URL has named parts. <code>location</code> gives you each one:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="The parts of a URL: protocol, host, port, pathname, search and hash">
+          <text class="d-mono" x="20" y="60" style="font-size:16px">https:</text>
+          <text class="d-mono" x="76" y="60" style="font-size:16px">//</text>
+          <text class="d-mono" x="98" y="60" style="font-size:16px">shop.com</text>
+          <text class="d-mono" x="178" y="60" style="font-size:16px">:8080</text>
+          <text class="d-mono" x="230" y="60" style="font-size:16px">/products/tea</text>
+          <text class="d-mono" x="358" y="60" style="font-size:16px">?sort=price&amp;page=2</text>
+          <text class="d-mono" x="540" y="60" style="font-size:16px">#reviews</text>
+
+          <g class="c-blue"><path class="d-stroke" d="M20,72 L72,72"/></g>
+          <text class="d-text" x="20" y="98">protocol</text>
+          <g class="c-green"><path class="d-stroke" d="M98,72 L174,72"/></g>
+          <text class="d-text" x="98" y="98">hostname</text>
+          <g class="c-purple"><path class="d-stroke" d="M178,72 L226,72"/></g>
+          <text class="d-text" x="180" y="120">port</text>
+          <g class="c-orange"><path class="d-stroke" d="M230,72 L352,72"/></g>
+          <text class="d-text" x="240" y="98">pathname</text>
+          <g class="c-pink"><path class="d-stroke" d="M358,72 L534,72"/></g>
+          <text class="d-text" x="400" y="98">search (query string)</text>
+          <g class="c-red"><path class="d-stroke" d="M540,72 L620,72"/></g>
+          <text class="d-text" x="550" y="98">hash</text>
+
+          <g class="c-cyan"><path class="d-stroke" d="M98,134 L226,134"/></g>
+          <text class="d-muted" x="98" y="154">host = hostname + port</text>
+          <g class="c-cyan"><path class="d-stroke" d="M20,24 L226,24"/></g>
+          <text class="d-muted" x="20" y="16">origin = protocol + host</text>
+          <text class="d-muted" x="640" y="60">href = all</text>
+        </svg>
+        <figcaption>The <b>search</b> part holds key=value pairs; the <b>hash</b> points to a place on the page and is never sent to the server.</figcaption>
+      </figure>
+
+<pre data-run data-node-skip data-title="location.js"><code>// this page's address
+console.log("href:    ", location.href);
+console.log("protocol:", location.protocol);
+console.log("pathname:", location.pathname);
+console.log("hash:    ", location.hash || "(none)");
+
+// The URL object splits ANY address the same way
+const url = new URL("https://shop.com:8080/products/tea?sort=price&amp;page=2#reviews");
+console.log(url.hostname, url.port, url.pathname, url.hash);
+
+// URLSearchParams reads and builds the ?query part
+console.log("sort =", url.searchParams.get("sort"));
+console.log("page =", Number(url.searchParams.get("page")));
+url.searchParams.set("page", 3);
+url.searchParams.append("q", "green tea &amp; honey");   // encoded for you
+console.log(url.toString());
+
+// Going somewhere (not run here, it would leave the page):
+// location.href = "https://example.com";   // navigate (adds to history)
+// location.replace("/login");              // navigate, no Back entry
+// location.reload();                       // reload</code></pre>
+
+      <h3 id="history">history: back, forward and pushState</h3>
+      <p><code>history.back()</code> and <code>history.forward()</code> work like the browser buttons. The powerful part is <code>history.pushState(state, "", newUrl)</code>: it changes the URL in the address bar and adds a Back entry, <b>but loads nothing</b>. Your JS then shows the right content. When the user presses Back, the browser fires a <code>popstate</code> event with the saved <code>state</code>, and you show the old content again.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="pushState adds entries to the history stack without loading pages; the back button fires popstate">
+          <text class="d-strong" x="20" y="28">history stack (one tab)</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="44" width="160" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="100" y="71">/shop</text>
+          <g class="c-blue"><rect class="d-tint" x="200" y="44" width="160" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="280" y="71">/shop?tab=tea</text>
+          <g class="c-yellow"><rect class="d-solid" x="380" y="44" width="160" height="44" rx="8"/></g>
+          <text class="d-center" x="460" y="71" style="font:700 13px var(--mono);fill:#111">/shop?tab=cake</text>
+          <text class="d-muted d-center" x="460" y="108">current</text>
+          <path class="d-line" d="M180,66 L200,66 M360,66 L380,66"/>
+          <g class="c-green"><path class="d-stroke" d="M560,66 L620,66" marker-end="url(#arrow-green)"/></g>
+          <text class="d-mono" x="560" y="40">pushState()</text>
+          <text class="d-muted" x="560" y="100">adds an entry,</text>
+          <text class="d-muted" x="560" y="118">loads nothing</text>
+          <g class="c-orange"><path class="d-stroke" d="M440,140 C 400,175 320,175 290,100" marker-end="url(#arrow)"/></g>
+          <text class="d-text" x="450" y="160">Back button → "popstate" event</text>
+          <text class="d-muted" x="450" y="180">your code shows the "tea" tab again</text>
+        </svg>
+        <figcaption>pushState + popstate = a single-page app: the URL changes, the page never reloads.</figcaption>
+      </figure>
+
+      <div class="demo" id="demo-history">
+        <button data-tab="tea">🍵 Tea</button> <button data-tab="cake">🍰 Cake</button> <button data-tab="juice">🧃 Juice</button>
+        <div id="tab-view" class="box">Pick a tab, then use the browser's Back button.</div>
+      </div>
+
+<pre data-run data-node-skip data-title="mini-router.js"><code>const demo = document.getElementById("demo-history");
+demo.innerHTML = demo.innerHTML;                     // reset button listeners
+const view = document.getElementById("tab-view");
+const content = { tea: "Green, black, masala chai…", cake: "Chocolate, carrot…", juice: "Mango, orange…" };
+
+function render(tab) {
+  view.textContent = tab ? `${tab.toUpperCase()}: ${content[tab]}` : "Pick a tab.";
+  demo.querySelectorAll("button").forEach((b) =&gt; b.classList.toggle("active", b.dataset.tab === tab));
+}
+
+demo.addEventListener("click", (e) =&gt; {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  const tab = btn.dataset.tab;
+  const url = new URL(location.href);
+  url.searchParams.set("tab", tab);
+  url.hash = "window-history";
+  try {
+    history.pushState({ tab }, "", url);            // change URL, no reload
+  } catch {
+    history.pushState({ tab }, "");                 // some browsers block URL changes on file:// pages
+  }
+  render(tab);
+  console.log("pushState →", url.search, "| history length:", history.length);
+});
+
+// Back / Forward: listen once per page (remove the old listener on re-run)
+window.__tabPop &amp;&amp; window.removeEventListener("popstate", window.__tabPop);
+window.__tabPop = (e) =&gt; {
+  const tab = e.state?.tab ?? null;
+  render(tab);
+  console.log("popstate → state:", e.state);
+};
+window.addEventListener("popstate", window.__tabPop);
+
+render(new URL(location.href).searchParams.get("tab"));
+console.log("Click tabs, look at the address bar, then press Back.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">replaceState and the hash</span><code>history.replaceState(state, "", url)</code> changes the URL <b>without</b> adding a Back entry (good for filters you don't want in the history). Changing <code>location.hash</code> also adds an entry and fires a <code>hashchange</code> event; older single-page apps used <code>#/routes</code> this way.</div>
+
+      <div class="callout tip"><span class="callout-title">Put state in the URL</span>If the current tab, search term or page number is in the URL, users can <b>bookmark</b> it, <b>share</b> it and use <b>Back</b>. Read it on start with <code>new URL(location.href).searchParams</code>, as the demo does.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>window</code> = the tab: size, scroll, <code>matchMedia</code>, global object.</li>
+          <li><code>location</code> = the URL; <code>new URL()</code> and <code>URLSearchParams</code> read and build addresses safely.</li>
+          <li><code>history.pushState</code> changes the URL without loading; handle Back with <code>popstate</code>.</li>
+        </ul>
+      </div>
+
+
+      <div class="callout note"><span class="callout-title">Frameworks do this for you, later</span>React, Vue and Svelte are built on exactly these tools: they create elements, set <code>textContent</code>, add listeners and use <code>pushState</code>. Learning the plain DOM first means you'll understand what they do for you, and you can fix things when they go wrong.</div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">17</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📜 Loading scripts</h4>
+<pre><code>&lt;script defer src="app.js"&gt;&lt;/script&gt;  // default
+&lt;script async src="stats.js"&gt;&lt;/script&gt; // independent
+&lt;script type="module" src="main.js"&gt;&lt;/script&gt;
+document.readyState // loading → interactive → complete</code></pre></div>
+        <div class="card"><h4>🔎 Selecting</h4>
+<pre><code>document.getElementById("cart")
+el.querySelector(".item")      // first or null
+el.querySelectorAll("li")      // static NodeList
+[...list]  Array.from(list)    // real array
+el.getElementsByTagName("li")  // LIVE collection</code></pre></div>
+        <div class="card"><h4>🧭 Traversing</h4>
+<pre><code>el.parentElement   el.closest(".card")
+el.children   el.firstElementChild
+el.previousElementSibling
+el.nextElementSibling</code></pre></div>
+        <div class="card"><h4>✏️ Content</h4>
+<pre><code>el.textContent = userText   // safe, default
+el.innerHTML = "&lt;b&gt;mine&lt;/b&gt;"   // trusted HTML only
+el.insertAdjacentHTML("beforeend", html)
+input.value   checkbox.checked</code></pre></div>
+        <div class="card"><h4>🎨 Attributes &amp; style</h4>
+<pre><code>el.getAttribute("href")  el.setAttribute("title", "x")
+el.classList.add / remove / toggle / contains
+el.dataset.productId  // data-product-id (string)
+el.style.backgroundColor = "red"
+getComputedStyle(el).width</code></pre></div>
+        <div class="card"><h4>🧱 Create &amp; remove</h4>
+<pre><code>const li = document.createElement("li");
+list.append(li)  list.prepend(li)
+el.before(x)  el.after(x)
+el.remove()  el.replaceWith(x)  el.replaceChildren()
+document.createDocumentFragment()
+tpl.content.cloneNode(true)</code></pre></div>
+        <div class="card"><h4>👂 Events</h4>
+<pre><code>el.addEventListener("click", fn, { once, signal, passive, capture })
+el.removeEventListener("click", fn)  // same fn
+e.target  e.currentTarget  e.key  e.clientX
+e.preventDefault()   e.stopPropagation()
+el.dispatchEvent(new CustomEvent("x", { detail, bubbles: true }))</code></pre></div>
+        <div class="card"><h4>🫧 Bubbling &amp; delegation</h4><ul>
+          <li>capture (down) → target → bubble (up)</li>
+          <li>one listener on the parent:</li>
+        </ul>
+<pre><code>list.addEventListener("click", (e) =&gt; {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+});</code></pre></div>
+        <div class="card"><h4>📝 Forms</h4>
+<pre><code>form.addEventListener("submit", (e) =&gt; {
+  e.preventDefault();
+  if (!form.checkValidity()) return form.reportValidity();
+  const data = Object.fromEntries(new FormData(form));
+});
+input.setCustomValidity("msg")  // "" = valid</code></pre></div>
+        <div class="card"><h4>⏱️ Debounce / throttle</h4><ul>
+          <li><b>debounce</b>: run after events stop (search box)</li>
+          <li><b>throttle</b>: at most once per X ms (scroll, mousemove)</li>
+          <li><code>input</code> = every key · <code>change</code> = committed</li>
+          <li><code>DOMContentLoaded</code> before <code>load</code></li>
+        </ul></div>
+        <div class="card"><h4>💾 Storage</h4>
+<pre><code>localStorage.setItem("k", JSON.stringify(obj))
+JSON.parse(localStorage.getItem("k"))  // null if missing
+localStorage.removeItem("k")
+sessionStorage  // same API, this tab only
+document.cookie = "a=1; max-age=3600; path=/"</code></pre></div>
+        <div class="card"><h4>🌐 URL &amp; history</h4>
+<pre><code>location.href  location.pathname  location.search
+const url = new URL(location.href);
+url.searchParams.get("q")  .set("page", 2)
+history.pushState(state, "", url)
+addEventListener("popstate", (e) =&gt; e.state)</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">18</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">Your script is in the <code>&lt;head&gt;</code> and can't find any elements. What is the best fix?</p>
+          <div class="opts">
+            <button class="opt">Wrap all code in <code>setTimeout(…, 1000)</code></button>
+            <button class="opt" data-correct>Add <code>defer</code> to the script tag</button>
+            <button class="opt">Add <code>async</code> to the script tag</button>
+            <button class="opt">Use <code>innerHTML</code> instead</button>
+          </div>
+          <div class="explain"><code>defer</code> downloads the script in the background and runs it after the HTML is fully built, so every element exists. <code>async</code> runs as soon as it's downloaded, which may still be too early. A timer is a guess, not a fix.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>document.querySelector(".item")</code> return when nothing matches?</p>
+          <div class="opts">
+            <button class="opt">An empty NodeList</button>
+            <button class="opt">undefined</button>
+            <button class="opt" data-correct>null</button>
+            <button class="opt">It throws an error</button>
+          </div>
+          <div class="explain"><code>querySelector</code> returns <code>null</code>. (<code>querySelectorAll</code> would return an empty NodeList.) That's why <code>document.querySelector(".x").textContent</code> crashes with "Cannot read properties of null".</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You show a user's comment on the page. Which line is safe?</p>
+          <div class="opts">
+            <button class="opt"><code>box.innerHTML = comment</code></button>
+            <button class="opt" data-correct><code>box.textContent = comment</code></button>
+            <button class="opt"><code>box.outerHTML = comment</code></button>
+            <button class="opt"><code>box.insertAdjacentHTML("beforeend", comment)</code></button>
+          </div>
+          <div class="explain"><code>textContent</code> shows the text as plain letters, so tags like <code>&lt;img onerror=…&gt;</code> can't run. The other three parse HTML and allow XSS attacks.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">The list <code>getElementsByTagName("li")</code> had 3 items. You append a new <code>&lt;li&gt;</code>. What is its <code>length</code> now?</p>
+          <div class="opts">
+            <button class="opt">3</button>
+            <button class="opt" data-correct>4</button>
+            <button class="opt">0</button>
+            <button class="opt">It depends on the browser</button>
+          </div>
+          <div class="explain"><code>getElementsBy…</code> return <b>live</b> HTMLCollections that update by themselves. A NodeList from <code>querySelectorAll</code> would still say 3.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">HTML: <code>&lt;div data-user-id="42"&gt;</code>. How do you read the value in JS?</p>
+          <div class="opts">
+            <button class="opt"><code>div.dataset["user-id"]</code></button>
+            <button class="opt" data-correct><code>div.dataset.userId</code></button>
+            <button class="opt"><code>div.data.userId</code></button>
+            <button class="opt"><code>div.userId</code></button>
+          </div>
+          <div class="explain">The <code>data-</code> part is dropped and the dashed name becomes camelCase: <code>dataset.userId</code>. The value is the <b>string</b> <code>"42"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You click an <code>&lt;i&gt;</code> icon inside a button. The listener is on the button. What is <code>e.target</code>?</p>
+          <div class="opts">
+            <button class="opt">The button</button>
+            <button class="opt" data-correct>The <code>&lt;i&gt;</code> icon</button>
+            <button class="opt">The document</button>
+            <button class="opt">null</button>
+          </div>
+          <div class="explain"><code>e.target</code> is where the click really happened: the icon. <code>e.currentTarget</code> is the button (whose listener is running). Use <code>e.target.closest("button")</code> to get the button.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In which phase do normal <code>addEventListener</code> listeners (no options) run on parent elements?</p>
+          <div class="opts">
+            <button class="opt">Capturing (on the way down)</button>
+            <button class="opt" data-correct>Bubbling (on the way up)</button>
+            <button class="opt">Only at the target</button>
+            <button class="opt">Randomly</button>
+          </div>
+          <div class="explain">By default listeners run in the bubbling phase. Pass <code>{ capture: true }</code> to run during capturing.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A list has 500 rows, each with a delete button, and rows are added later. What's the best way to handle the clicks?</p>
+          <div class="opts">
+            <button class="opt">500 listeners, plus one more for every new row</button>
+            <button class="opt" data-correct>One listener on the list, using <code>e.target.closest("button")</code></button>
+            <button class="opt">A listener on <code>window</code> with <code>stopPropagation</code></button>
+            <button class="opt"><code>onclick="…"</code> attributes in the HTML</button>
+          </div>
+          <div class="explain">That's <b>event delegation</b>: clicks bubble up to the list, so one listener handles all rows, including ones added later.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>e.preventDefault()</code> do in a form's <code>submit</code> listener?</p>
+          <div class="opts">
+            <button class="opt">Stops the event from bubbling</button>
+            <button class="opt">Clears the form</button>
+            <button class="opt" data-correct>Stops the browser from sending the form and reloading the page</button>
+            <button class="opt">Turns off validation</button>
+          </div>
+          <div class="explain"><code>preventDefault</code> cancels the browser's default action, here the page-reloading submit. Stopping bubbling is <code>stopPropagation</code>, a different thing.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A search box should send a request only after the user stops typing for 300 ms. What do you need?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Debounce</button>
+            <button class="opt">Throttle</button>
+            <button class="opt">The <code>change</code> event</button>
+            <button class="opt"><code>setInterval</code></button>
+          </div>
+          <div class="explain">Debounce waits until events <b>stop</b>, then runs once with the last value. Throttle would run regularly <b>while</b> the user types.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>localStorage.setItem("user", { name: "Asha" })</code> save?</p>
+          <div class="opts">
+            <button class="opt">The object, ready to use</button>
+            <button class="opt" data-correct>The string <code>"[object Object]"</code></button>
+            <button class="opt">JSON text</button>
+            <button class="opt">Nothing; it throws</button>
+          </div>
+          <div class="explain">Storage only keeps strings, so the object is turned into <code>"[object Object]"</code> and the data is lost. Use <code>JSON.stringify</code> to save and <code>JSON.parse</code> to read.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>history.pushState({ page: 2 }, "", "?page=2")</code> do?</p>
+          <div class="opts">
+            <button class="opt">Loads <code>?page=2</code> from the server</button>
+            <button class="opt" data-correct>Changes the URL and adds a Back entry, without loading anything</button>
+            <button class="opt">Reloads the page</button>
+            <button class="opt">Goes back one page</button>
+          </div>
+          <div class="explain">It only changes the address bar and the history list. Your code must show the new content, and listen for <code>popstate</code> to handle the Back button.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">19</span> Exercise 1: Shopping List</h2>
+
+      <p>Build a small shopping list app inside the demo box below. It uses almost everything from this chapter: a form, creating elements, delegation, classes and localStorage.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>When the form is submitted, add an item with the name and quantity. Don't reload the page. Ignore empty names (after <code>trim()</code>).</li>
+          <li>Each item shows <code>name ×qty</code>, a <b>✓</b> button (toggle "bought": class <code>done</code>) and a <b>✕</b> button (delete).</li>
+          <li>Handle ✓ and ✕ with <b>one</b> listener on the list (event delegation).</li>
+          <li>Show a summary: <code>"3 items · 1 bought"</code>.</li>
+          <li>"Clear bought" removes every bought item.</li>
+          <li>Save the list in <code>localStorage</code> (key <code>"ex-shopping"</code>) so it survives a reload.</li>
+          <li>Item names come from the user: use <code>textContent</code>, never <code>innerHTML</code>.</li>
+        </ol>
+        <p style="color:var(--muted);font-size:14px"><b>Hint:</b> keep the data in an <b>array of objects</b> (<code>{ id, name, qty, bought }</code>), and write one <code>render()</code> function that rebuilds the list from the array. After every change: update the array → <code>save()</code> → <code>render()</code>. Give each <code>li</code> a <code>data-id</code> so the listener knows which item was clicked.</p>
+      </div>
+
+      <div class="demo" id="demo-ex1">
+        <form id="shop-form"><input name="name" placeholder="Item, e.g. Milk" autocomplete="off"> <input name="qty" type="number" min="1" value="1" style="width:70px"> <button>Add</button></form>
+        <ul id="shop-list"></ul>
+        <p><span id="shop-summary" class="muted">0 items</span> <button id="shop-clear" type="button">Clear bought</button></p>
+      </div>
+
+<pre data-run data-node-skip data-title="shopping-starter.js"><code>// reset the demo so re-running doesn't add listeners twice
+const demo = document.getElementById("demo-ex1");
+demo.innerHTML = demo.innerHTML;
+
+const form = document.getElementById("shop-form");
+const list = document.getElementById("shop-list");
+const summary = document.getElementById("shop-summary");
+const clearBtn = document.getElementById("shop-clear");
+
+let items = [];   // [{ id, name, qty, bought }]
+
+function save() {
+  // TODO 6: localStorage.setItem("ex-shopping", ...)
+}
+
+function render() {
+  list.replaceChildren();
+  // TODO 2: for each item create an li (data-id), the text, ✓ and ✕ buttons
+  // TODO 4: update the summary text
+}
+
+form.addEventListener("submit", (e) =&gt; {
+  // TODO 1: preventDefault, read name + qty, ignore empty names,
+  //         push a new item, save(), render(), reset the form
+});
+
+// TODO 3: ONE click listener on the list (delegation)
+// TODO 5: clearBtn removes bought items
+
+// TODO 6: load saved items first
+render();
+console.log("Start coding! Items:", items);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-node-skip data-title="shopping-solution.js"><code>const demo = document.getElementById("demo-ex1");
+demo.innerHTML = demo.innerHTML;                      // reset listeners
+
+const form = document.getElementById("shop-form");
+const list = document.getElementById("shop-list");
+const summary = document.getElementById("shop-summary");
+const clearBtn = document.getElementById("shop-clear");
+const KEY = "ex-shopping";
+
+// ---------- data ----------
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+let items = load();
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(items));
+}
+
+// ---------- view ----------
+function render() {
+  const frag = document.createDocumentFragment();
+  for (const item of items) {
+    const li = document.createElement("li");
+    li.dataset.id = item.id;
+    li.classList.toggle("done", item.bought);
+
+    const text = document.createElement("span");
+    text.textContent = `${item.name} ×${item.qty} `;     // rule 7: safe
+
+    const doneBtn = document.createElement("button");
+    doneBtn.textContent = "✓";
+    doneBtn.dataset.action = "toggle";
+    doneBtn.title = "Bought";
+
+    const delBtn = document.createElement("button");
+    delBtn.textContent = "✕";
+    delBtn.dataset.action = "delete";
+    delBtn.title = "Delete";
+
+    li.append(text, doneBtn, delBtn);
+    frag.append(li);
+  }
+  list.replaceChildren(frag);
+
+  const bought = items.filter((i) =&gt; i.bought).length;
+  summary.textContent = `${items.length} item${items.length === 1 ? "" : "s"} · ${bought} bought`;
+  clearBtn.disabled = bought === 0;
+}
+
+function update(newItems) {           // one place for: change → save → render
+  items = newItems;
+  save();
+  render();
+}
+
+// ---------- events ----------
+form.addEventListener("submit", (e) =&gt; {
+  e.preventDefault();                                   // rule 1
+  const name = form.elements.name.value.trim();
+  const qty = Math.max(1, Number(form.elements.qty.value) || 1);
+  if (!name) {
+    form.elements.name.focus();
+    return;
+  }
+  const id = Math.max(0, ...items.map((i) =&gt; i.id)) + 1;   // a new unique number
+  update([...items, { id, name, qty, bought: false }]);
+  form.reset();
+  form.elements.name.focus();
+});
+
+list.addEventListener("click", (e) =&gt; {                  // rule 3: delegation
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const id = Number(btn.closest("li").dataset.id);
+
+  if (btn.dataset.action === "toggle") {
+    update(items.map((i) =&gt; (i.id === id ? { ...i, bought: !i.bought } : i)));
+  } else {
+    update(items.filter((i) =&gt; i.id !== id));
+  }
+});
+
+clearBtn.addEventListener("click", () =&gt; {              // rule 5
+  update(items.filter((i) =&gt; !i.bought));
+});
+
+render();
+console.log(`Loaded ${items.length} saved item(s). Add some, reload the page, run again.`);</code></pre>
+          <p><b>Try these changes:</b> add an item named <code>&lt;b&gt;bold?&lt;/b&gt;</code>: it shows as plain text, proving rule 7 works. Then add a <b>"Clear all"</b> button. Then make a <b>double-click</b> on an item's text let the user rename it (hint: <code>dblclick</code> also bubbles to the list).</p>
+          <p><b>Why "data → render"?</b> Instead of patching single elements here and there, the array is the <b>one source of truth</b> and the screen is always rebuilt from it. Saving is easy (just the array) and the screen can never get out of sync. This is the core idea behind React and Vue.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">20</span> Exercise 2: Live Contact Search</h2>
+
+      <p>Build the search for a contacts page: as the user types, the list filters itself, matches are highlighted, and the search is kept in the URL so it can be shared.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Build the contact list from the <code>contacts</code> array using the <code>&lt;template&gt;</code> in the demo.</li>
+          <li>Filter on the <code>input</code> event, <b>debounced</b> by 250 ms. Match the name or the city, ignoring upper / lower case.</li>
+          <li>Hide non-matching rows with the <code>hidden</code> property (don't delete them).</li>
+          <li>Show <code>"3 of 8 contacts"</code>, or <code>"No contacts found"</code>.</li>
+          <li>Pressing <kbd>Escape</kbd> in the box clears the search.</li>
+          <li>Put the search in the URL as <code>?q=…</code> with <code>history.replaceState</code>, and read it at start.</li>
+          <li>Bonus: wrap the matching part of the name in a <code>&lt;mark&gt;</code>, <b>safely</b>.</li>
+        </ol>
+        <p style="color:var(--muted);font-size:14px"><b>Hint for the bonus:</b> don't build HTML strings with the user's text. Split the name into three pieces (before, match, after) with <code>slice</code>, and <code>append</code> two text strings and one <code>&lt;mark&gt;</code> element whose <code>textContent</code> is the match.</p>
+      </div>
+
+      <div class="demo" id="demo-ex2">
+        <template id="contact-row"><li><b class="c-name"></b> <span class="muted">· <span class="c-city"></span></span></li></template>
+        <input id="c-search" type="search" placeholder="Search name or city…" style="width:260px"> <span id="c-count" class="muted"></span>
+        <ul id="c-list"></ul>
+      </div>
+
+<pre data-run data-node-skip data-title="search-starter.js"><code>const demo = document.getElementById("demo-ex2");
+demo.innerHTML = demo.innerHTML;                      // reset listeners
+
+const contacts = [
+  { name: "Asha Verma", city: "Delhi" },
+  { name: "Ravi Kumar", city: "Pune" },
+  { name: "Meera Iyer", city: "Chennai" },
+  { name: "Arjun Singh", city: "Delhi" },
+  { name: "Sara Khan", city: "Mumbai" },
+  { name: "Kabir Das", city: "Varanasi" },
+  { name: "Nina Paul", city: "Kolkata" },
+  { name: "Dev Patel", city: "Ahmedabad" },
+];
+
+const tpl = document.getElementById("contact-row");
+const input = document.getElementById("c-search");
+const count = document.getElementById("c-count");
+const list = document.getElementById("c-list");
+
+function debounce(fn, wait) {
+  let timer;
+  return (...args) =&gt; { clearTimeout(timer); timer = setTimeout(() =&gt; fn(...args), wait); };
+}
+
+// TODO 1: build one row per contact from the template
+// TODO 2-4: function applySearch(text) { hide rows, update the count }
+// TODO 2: input listener with debounce
+// TODO 5: Escape clears
+// TODO 6: read ?q= at start, replaceState on every search
+console.log("Ready. Contacts:", contacts.length);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-node-skip data-title="search-solution.js"><code>const demo = document.getElementById("demo-ex2");
+demo.innerHTML = demo.innerHTML;                      // reset listeners
+
+const contacts = [
+  { name: "Asha Verma", city: "Delhi" },
+  { name: "Ravi Kumar", city: "Pune" },
+  { name: "Meera Iyer", city: "Chennai" },
+  { name: "Arjun Singh", city: "Delhi" },
+  { name: "Sara Khan", city: "Mumbai" },
+  { name: "Kabir Das", city: "Varanasi" },
+  { name: "Nina Paul", city: "Kolkata" },
+  { name: "Dev Patel", city: "Ahmedabad" },
+];
+
+const tpl = document.getElementById("contact-row");
+const input = document.getElementById("c-search");
+const count = document.getElementById("c-count");
+const list = document.getElementById("c-list");
+
+function debounce(fn, wait) {
+  let timer;
+  return (...args) =&gt; { clearTimeout(timer); timer = setTimeout(() =&gt; fn(...args), wait); };
+}
+
+// rule 1: build rows once, remember each row with its contact
+list.replaceChildren();                                  // empty (re-runs)
+const rows = contacts.map((contact) =&gt; {
+  const frag = tpl.content.cloneNode(true);
+  const li = frag.querySelector("li");
+  li.querySelector(".c-city").textContent = contact.city;
+  list.append(frag);
+  return { contact, li, nameEl: li.querySelector(".c-name") };
+});
+
+// rule 7: highlight safely, no innerHTML
+function showName(el, name, query) {
+  const at = query ? name.toLowerCase().indexOf(query) : -1;
+  if (at === -1) {
+    el.textContent = name;
+    return;
+  }
+  const mark = document.createElement("mark");
+  mark.textContent = name.slice(at, at + query.length);
+  el.replaceChildren(name.slice(0, at), mark, name.slice(at + query.length));
+}
+
+// rules 2-4
+function applySearch(text) {
+  const query = text.trim().toLowerCase();
+  let shown = 0;
+  for (const { contact, li, nameEl } of rows) {
+    const match =
+      contact.name.toLowerCase().includes(query) ||
+      contact.city.toLowerCase().includes(query);
+    li.hidden = !match;                                    // rule 3
+    if (match) shown++;
+    showName(nameEl, contact.name, query);
+  }
+  count.textContent = shown ? `${shown} of ${rows.length} contacts` : "No contacts found";
+
+  // rule 6: keep the search in the URL (no new Back entry)
+  const url = new URL(location.href);
+  if (query) url.searchParams.set("q", text.trim());
+  else url.searchParams.delete("q");
+  try { history.replaceState(history.state, "", url); } catch { /* file:// in some browsers */ }
+  console.log(`search "${query}" → ${shown} shown`);
+}
+
+input.addEventListener("input", debounce(() =&gt; applySearch(input.value), 250));
+
+input.addEventListener("keydown", (e) =&gt; {                 // rule 5
+  if (e.key === "Escape") {
+    input.value = "";
+    applySearch("");
+  }
+});
+
+// rule 6: start from the URL
+input.value = new URL(location.href).searchParams.get("q") ?? "";
+applySearch(input.value);</code></pre>
+          <p><b>Try these changes:</b> type <code>del</code>: only the two Delhi contacts stay, because the city matches. Type <code>ar</code>: names and cities both count. Look at the address bar after typing, copy the URL, open it in a new tab and run the code: the search comes back. Then add a <code>&lt;select&gt;</code> to filter by city as well, using the <code>change</code> event.</p>
+          <p><b>What you practised:</b> <code>&lt;template&gt;</code>, <code>hidden</code>, debounce with a closure, keyboard events, <code>replaceChildren</code> with mixed text and elements, <code>URL</code> / <code>searchParams</code> and <code>history.replaceState</code>.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>Your pages can react to users now. But real apps also wait for <b>other things</b>: a server reply, a timer, a file. In <b>Chapter 6 – Asynchronous JavaScript</b> you'll learn how JavaScript waits without freezing the page: the event loop, promises, <code>async</code> / <code>await</code> and <code>fetch</code>.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

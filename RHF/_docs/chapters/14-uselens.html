@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Pass a typed slice of a form to a section that does not need the whole data model."><meta name="color-scheme" content="light dark"><title>useLens: reusable nested sections · RHF Handbook</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><script src="../assets/app.js" defer></script></head><body data-chapter="14-uselens"><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" href="../index.html"><span class="brand-icon">{ }</span><span>RHF<span class="brand-light"> Handbook</span></span></a><div class="top-actions"><span class="version">RHF 7 / Zod 4</span><button type="button" id="theme-toggle" aria-label="Switch color theme">Theme</button><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Chapters</button></div></header><aside class="sidebar" id="sidebar"><div class="search-wrap"><label for="chapter-search">Find a chapter</label><input id="chapter-search" type="search" placeholder="Search topics…" autocomplete="off"><p id="search-status" role="status"></p></div><nav aria-label="Learning path"><a class="nav-home " href="../index.html">Overview & learning path</a><div class="nav-group"><p>Start here</p><a href="../chapters/01-fundamentals.html" ><span class="nav-num">01</span><span>Form fundamentals</span></a><a href="../chapters/02-useform.html" ><span class="nav-num">02</span><span>useForm: your first form</span></a><a href="../chapters/03-validation.html" ><span class="nav-num">03</span><span>Zod validation that helps users</span></a></div><div class="nav-group"><p>Core APIs</p><a href="../chapters/04-usecontroller.html" ><span class="nav-num">04</span><span>useController & Controller</span></a><a href="../chapters/05-useformcontext.html" ><span class="nav-num">05</span><span>useFormContext & FormProvider</span></a><a href="../chapters/06-usewatch.html" ><span class="nav-num">06</span><span>useWatch: react to values</span></a><a href="../chapters/07-useformstate.html" ><span class="nav-num">07</span><span>useFormState: react to status</span></a><a href="../chapters/08-usefieldarray.html" ><span class="nav-num">08</span><span>useFieldArray: dynamic rows</span></a></div><div class="nav-group"><p>Build real forms</p><a href="../chapters/09-reusable-components.html" ><span class="nav-num">09</span><span>Reusable fields: basic to advanced</span></a><a href="../chapters/10-shadcn.html" ><span class="nav-num">10</span><span>Reusable shadcn form components</span></a><a href="../chapters/11-file-uploads.html" ><span class="nav-num">11</span><span>Images & multiple file uploads</span></a><a href="../chapters/12-multistep-fundamentals.html" ><span class="nav-num">12</span><span>Multistep form fundamentals</span></a><a href="../chapters/13-validated-wizard.html" ><span class="nav-num">13</span><span>A multistep form with validation</span></a></div><div class="nav-group"><p>Go further</p><a href="../chapters/14-uselens.html" aria-current="page" class="active"><span class="nav-num">14</span><span>useLens: reusable nested sections</span></a><a href="../chapters/15-createformcontrol.html" ><span class="nav-num">15</span><span>createFormControl: outside React</span></a><a href="../chapters/16-editing-server-errors.html" ><span class="nav-num">16</span><span>Editing saved data & server errors</span></a><a href="../chapters/17-transform-conditional.html" ><span class="nav-num">17</span><span>Transform values & conditional fields</span></a><a href="../chapters/18-custom-resolver.html" ><span class="nav-num">18</span><span>Custom resolvers & submit types</span></a><a href="../chapters/19-smart-context-performance.html" ><span class="nav-num">19</span><span>Smart forms, ConnectForm & performance</span></a><a href="../chapters/20-virtualized-opaque.html" ><span class="nav-num">20</span><span>Virtualized lists & opaque types</span></a><a href="../chapters/21-server-actions.html" ><span class="nav-num">21</span><span>React 19 & Next.js Server Actions</span></a><a href="../chapters/22-accessibility-testing.html" ><span class="nav-num">22</span><span>Accessible errors & testing forms</span></a><a href="../chapters/23-reference.html" ><span class="nav-num">23</span><span>Reference, recipes & learning checklist</span></a></div><a href="../chapters/23-reference.html#sources-and-freshness">Sources & freshness</a></nav><div class="sidebar-note">Small steps. Real examples.<br>Learn by building.</div></aside><div class="page-layout"><main id="main" tabindex="-1"><div class="eyebrow">Go further <span>/</span> Chapter 14</div><h1>useLens: reusable nested sections</h1><p class="lead">Pass a typed slice of a form to a section that does not need the whole data model.</p><div class="lesson-meta"><span>22 min lesson</span><span>Advanced</span><button class="mark-complete" type="button" aria-pressed="false">Mark as learned</button></div><div class="learn-box"><span class="label">Your goal</span><p>Reuse an address section at two different paths with focus and interop.</p></div><section id="when-and-why-to-use-it"><h2>When and why to use it</h2><p>An address section needs city and postal code. It should not need to know whether the parent stores them under <code>shipping</code>, <code>billing</code>, or another nested object. A lens is a typed connection to part of the form. It lets a component receive exactly that part.</p><p>This is an advanced option. Start with register, context, and control props. Use lenses when nested reusable sections make path strings and generic component types difficult to manage.</p></section><section id="install-the-separate-package"><h2>Install the separate package</h2><div class="code-block"><div class="code-bar"><span>bash</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-bash">npm install @hookform/lenses</code></pre></div><p><code>useLens</code> is imported from <code>@hookform/lenses</code>, not from <code>react-hook-form</code>. Check the package's peer dependencies against your installed RHF version before adopting it.</p></section><section id="one-section-two-addresses"><h2>One section, two addresses</h2><div class="code-block"><div class="code-bar"><span>LensCheckout.tsx</span><div><a href="../examples/LensCheckout.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="LensCheckout.tsx" class="language-tsx">import type { z } from &quot;zod&quot;;
+import { zodResolver } from &quot;@hookform/resolvers/zod&quot;;
+import { checkoutSchema } from &quot;./checkout-schema&quot;;
+import { useId } from &quot;react&quot;;
+import { useForm, useController } from &quot;react-hook-form&quot;;
+import { useLens, type Lens } from &quot;@hookform/lenses&quot;;
+
+type Address = { city: string; postalCode: string };
+type Checkout = z.input&lt;typeof checkoutSchema&gt;;
+
+function AddressFields({ lens, title }: { lens: Lens&lt;Address&gt;; title: string }) {
+  const id = useId();
+  const city = useController({
+    ...lens.focus(&quot;city&quot;).interop(),
+
+  });
+  const postal = useController({
+    ...lens.focus(&quot;postalCode&quot;).interop(),
+
+  });
+  return (
+    &lt;fieldset&gt;
+      &lt;legend&gt;{title}&lt;/legend&gt;
+      &lt;label htmlFor={`${id}-city`}&gt;City&lt;/label&gt;
+      &lt;input id={`${id}-city`} {...city.field} aria-invalid={city.fieldState.invalid}
+        aria-describedby={city.fieldState.error ? `${id}-city-error` : undefined} /&gt;
+      {city.fieldState.error &amp;&amp; &lt;p id={`${id}-city-error`} role=&quot;alert&quot;&gt;{city.fieldState.error.message}&lt;/p&gt;}
+      &lt;label htmlFor={`${id}-postal`}&gt;Postal code&lt;/label&gt;
+      &lt;input id={`${id}-postal`} {...postal.field} aria-invalid={postal.fieldState.invalid}
+        aria-describedby={postal.fieldState.error ? `${id}-postal-error` : undefined} /&gt;
+      {postal.fieldState.error &amp;&amp; &lt;p id={`${id}-postal-error`} role=&quot;alert&quot;&gt;{postal.fieldState.error.message}&lt;/p&gt;}
+    &lt;/fieldset&gt;
+  );
+}
+
+export default function LensCheckout() {
+  const { control, handleSubmit } = useForm&lt;Checkout&gt;({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      shipping: { city: &quot;&quot;, postalCode: &quot;&quot; },
+      billing: { city: &quot;&quot;, postalCode: &quot;&quot; },
+    },
+  });
+  const lens = useLens({ control });
+  return (
+    &lt;form noValidate onSubmit={handleSubmit(values =&gt; alert(values.shipping.city))}&gt;
+      &lt;AddressFields title=&quot;Shipping&quot; lens={lens.focus(&quot;shipping&quot;)} /&gt;
+      &lt;AddressFields title=&quot;Billing&quot; lens={lens.focus(&quot;billing&quot;)} /&gt;
+      &lt;button type=&quot;submit&quot;&gt;Continue&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></div><details class="companion-files"><summary>Companion files (2)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/checkout-schema.ts" download>checkout-schema.ts</a></li><li><a href="../examples/field-schemas.ts" download>field-schemas.ts</a></li></ul></details><p><code>focus("shipping")</code> narrows the connection to one address. <code>focus("city")</code> narrows it further. <code>interop()</code> produces the connection props expected by RHF hooks. The shared component is typed as <code>Lens&lt;Address&gt;</code>, so it cannot accidentally access unrelated checkout fields.</p></section><section id="transform-the-component-view-with-reflect"><h2>Transform the component view with reflect</h2><p><code>reflect</code> builds a different view of the same field connections. It does not rename the underlying submitted data. For example, a shared contact component may want a field called name while your model calls it firstName.</p><div class="code-block"><div class="code-bar"><span>tsx</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-tsx">// Inside a component where lens describes { profile: { firstName: string } }:
+const contactLens = lens.reflect((_, root) =&gt; ({
+  name: root.focus(&quot;profile.firstName&quot;),
+}));
+// A component accepting Lens&lt;{ name: string }&gt; can now receive contactLens.</code></pre></div><p>Memoize reflection functions when you depend on stable caching. Do not use reflection as a hidden data migration; make your server payload transformation explicit.</p></section><section id="arrays-and-map"><h2>Arrays and map</h2><p>The lenses package provides an RHF adapter for arrays. This fragment assumes a <code>Lens&lt;{ name: string }[]&gt;</code> named <code>itemsLens</code>.</p><div class="code-block"><div class="code-bar"><span>tsx</span><div><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code class="language-tsx">import { Controller } from &quot;react-hook-form&quot;;
+import { useFieldArray } from &quot;@hookform/lenses/rhf&quot;;
+
+// At the top of your component:
+const { fields, append } = useFieldArray(itemsLens.interop());
+
+// In its JSX:
+itemsLens.map(fields, (row, itemLens) =&gt; (
+  &lt;Controller key={row.id} {...itemLens.focus(&quot;name&quot;).interop()}
+    render={({ field }) =&gt; &lt;input {...field} aria-label=&quot;Item name&quot; /&gt;} /&gt;
+));
+// In a button click handler: append({ name: &quot;&quot; })</code></pre></div><p>Use the adapter import deliberately; it is different from the core RHF <code>useFieldArray</code>. As in the ordinary array chapter, do not call hooks inside the mapping callback.</p></section><section id="practice"><h2>Practice</h2><div class="exercise"><strong>Try it yourself</strong><p>Add a street field to Address. Notice that both shipping and billing sections update through the same component. Then change the parent path from billing to invoiceAddress without changing AddressFields.</p></div></section><section id="official-reading"><h2>Official reading</h2><ul><li><a href="https://react-hook-form.com/docs/uselens" target="_blank" rel="noreferrer">useLens</a></li><li><a href="https://github.com/react-hook-form/lenses" target="_blank" rel="noreferrer">React Hook Form Lenses</a></li></ul></section><nav class="chapter-pagination" aria-label="Chapter navigation"><a href="13-validated-wizard.html"><small>Previous chapter</small>A multistep form with validation</a><a href="15-createformcontrol.html"><small>Next chapter</small>createFormControl: outside React</a></nav><footer class="site-footer">Written in simple English · Checked 9 December 2026<br>Schemas, services, and deployment responsibilities are explained where used.</footer></main><aside class="toc" aria-label="On this page"><p>On this page</p><a href="#when-and-why-to-use-it">When and why to use it</a><a href="#install-the-separate-package">Install the separate package</a><a href="#one-section-two-addresses">One section, two addresses</a><a href="#transform-the-component-view-with-reflect">Transform the component view with reflect</a><a href="#arrays-and-map">Arrays and map</a><a href="#practice">Practice</a><a href="#official-reading">Official reading</a></aside></div><div class="toast" role="status" id="toast"></div></body></html>

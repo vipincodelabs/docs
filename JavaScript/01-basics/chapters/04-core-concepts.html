@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4. Core JavaScript Concepts — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+</head>
+<body data-root=".." data-chapter="b4">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 4 — Core JavaScript Concepts</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 04</span>
+      <h1 style="border:0;margin-top:8px">Core JavaScript Concepts</h1>
+      <p class="lead">You can now write functions and work with arrays and objects. This chapter looks <b>under the hood</b>: how JavaScript keeps track of the code it is running (<b>execution context</b> and the <b>call stack</b>), what to do when things go wrong (<b>errors</b>), and three everyday tools every program needs: <b>dates</b>, <b>nice formatting</b> for people in any country (<b>Intl</b>) and <b>regular expressions</b> for finding patterns in text.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2.5 hrs</span>
+        <span class="pill">📊 Beginner → Intermediate</span>
+        <span class="pill">▶ 38 runnable examples</span>
+        <span class="pill">🗺️ 13 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What an <b>execution context</b> is and its two phases</li>
+            <li>How the <b>call stack</b> works, what a <b>stack overflow</b> is, and how to read a stack trace</li>
+            <li><code>try</code>, <code>catch</code>, <code>finally</code> and <code>throw</code></li>
+            <li>The built-in error types and how to tell them apart</li>
+            <li>The <code>Date</code> object, timestamps and time zones</li>
+            <li>Formatting dates, numbers, money and lists with <code>Intl</code></li>
+            <li><b>Regular expressions</b>: finding, checking and replacing patterns in text</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Variables, strings and conditions (<a href="01-fundamentals.html">Chapter 1</a>)</li>
+            <li>Functions, scope and hoisting (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Arrays, objects and array methods like <code>map</code> (<a href="03-arrays-objects.html">Chapter 3</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">The first two sections are "how it works" ideas. They make hoisting, recursion and error messages finally make sense.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <!-- ======================================================
+           1. EXECUTION CONTEXT
+           ====================================================== -->
+      <h2 id="execution-context"><span class="sec-num">01</span> Execution Context</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>execution context</b> is the <b>workspace</b> JavaScript creates to run a piece of code. It holds everything that code needs: its <b>variables</b>, its <b>functions</b>, and a link to the <b>outer</b> workspace (for the scope chain). There is one big workspace for the whole file, and a new small one each time a function is <b>called</b>.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Think of a kitchen worktop</span>Before a cook starts a recipe, they clear a worktop and lay out all the ingredients and tools the recipe names (but nothing is cooked yet). That is the <b>creation phase</b>. Then they follow the steps one by one: chop, mix, bake. That is the <b>execution phase</b>. Every recipe (function call) gets its own fresh worktop, and when the recipe is finished, the worktop is cleared away.</div>
+
+      <h3>Two kinds of execution context</h3>
+      <ul>
+        <li><b>Global execution context</b>: made <b>once</b>, when your script starts. It holds the variables and functions written at the top level of the file.</li>
+        <li><b>Function execution context</b>: made <b>every time a function is called</b>. Call the same function 3 times and you get 3 separate contexts, each with its own local variables.</li>
+      </ul>
+
+      <h3>The two phases</h3>
+      <p>JavaScript does not just read your code top to bottom once. For every context it makes <b>two passes</b>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Creation phase sets up memory, execution phase runs the lines">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="340" height="260" rx="14"/></g>
+          <text class="d-title" x="40" y="52">1. Creation phase</text>
+          <text class="d-muted" x="40" y="74">"lay out the ingredients"</text>
+          <text class="d-text" x="40" y="108">• scan the code for declarations</text>
+          <text class="d-mono" x="56" y="136">var score</text>
+          <text class="d-muted" x="200" y="136">→ undefined</text>
+          <text class="d-mono" x="56" y="162">let name</text>
+          <text class="d-muted" x="200" y="162">→ uninitialized (TDZ)</text>
+          <text class="d-mono" x="56" y="188">const MAX</text>
+          <text class="d-muted" x="200" y="188">→ uninitialized (TDZ)</text>
+          <text class="d-mono" x="56" y="214">function greet</text>
+          <text class="d-muted" x="200" y="214">→ whole function</text>
+          <text class="d-text" x="40" y="250">• set up the link to the outer scope</text>
+
+          <path class="d-line" d="M362,150 L402,150" marker-end="url(#arrow)"/>
+
+          <g class="c-green"><rect class="d-tint" x="404" y="20" width="336" height="260" rx="14"/></g>
+          <text class="d-title" x="424" y="52">2. Execution phase</text>
+          <text class="d-muted" x="424" y="74">"follow the recipe step by step"</text>
+          <text class="d-text" x="424" y="108">• run the lines from top to bottom</text>
+          <text class="d-mono" x="440" y="136">score = 10</text>
+          <text class="d-muted" x="580" y="136">value stored</text>
+          <text class="d-mono" x="440" y="162">name = "Asha"</text>
+          <text class="d-muted" x="580" y="162">TDZ ends</text>
+          <text class="d-mono" x="440" y="188">greet()</text>
+          <text class="d-muted" x="580" y="188">NEW context!</text>
+          <text class="d-text" x="424" y="226">• each function call repeats</text>
+          <text class="d-text" x="424" y="248">both phases for its own context</text>
+        </svg>
+        <figcaption>The <b>creation phase</b> only makes room for names. The <b>execution phase</b> fills them with values. This is the real reason behind <b>hoisting</b> (Chapter 2).</figcaption>
+      </figure>
+
+      <p>Now hoisting from <a href="02-functions.html#hoisting">Chapter 2</a> is no longer magic. Nothing really "moves to the top". The names were simply <b>created in phase 1</b>, before any line ran in phase 2:</p>
+
+<pre data-run data-title="two-phases.js"><code>// Phase 1 already created: score (undefined), greet (full function),
+//                          and level (uninitialized, in the TDZ).
+
+console.log(score);        // undefined → the name exists, no value yet
+console.log(greet("Ravi")); // works! the whole function was stored in phase 1
+
+try {
+  console.log(level);      // the name exists but is in the TDZ
+} catch (err) {
+  console.log(err.name + ": " + err.message);
+}
+
+var score = 10;
+let level = 3;
+
+function greet(name) {
+  return "Hello, " + name;
+}
+
+console.log(score, level); // 10 3 → phase 2 has now filled them in</code></pre>
+
+      <h3>What happens when a function is called</h3>
+      <p>Let's follow one small program. Watch how a <b>new context</b> appears for each call, with its own copy of the local variables:</p>
+
+<pre data-run data-title="contexts.js"><code>const taxRate = 0.18;              // lives in the GLOBAL context
+
+function priceWithTax(price) {      // each call gets its OWN context
+  const tax = price * taxRate;      // 'price' and 'tax' are local
+  return price + tax;
+}
+
+const a = priceWithTax(100);        // context #1: price = 100, tax = 18
+const b = priceWithTax(250);        // context #2: price = 250, tax = 45
+
+console.log(a, b);                  // 118 295
+console.log(typeof tax);            // "undefined" → tax only lived inside the calls</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Global context with two separate function contexts">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="250" height="210" rx="14"/></g>
+          <text class="d-title" x="40" y="52">Global context</text>
+          <text class="d-mono" x="40" y="88">taxRate = 0.18</text>
+          <text class="d-mono" x="40" y="114">priceWithTax = ƒ</text>
+          <text class="d-mono" x="40" y="140">a = 118</text>
+          <text class="d-mono" x="40" y="166">b = 295</text>
+          <text class="d-muted" x="40" y="206">lives until the page closes</text>
+
+          <g class="c-blue"><rect class="d-tint" x="340" y="20" width="190" height="130" rx="12"/></g>
+          <text class="d-strong" x="356" y="48">priceWithTax(100)</text>
+          <text class="d-mono" x="356" y="80">price = 100</text>
+          <text class="d-mono" x="356" y="104">tax = 18</text>
+          <text class="d-muted" x="356" y="134">returns 118, then gone</text>
+
+          <g class="c-green"><rect class="d-tint" x="550" y="20" width="190" height="130" rx="12"/></g>
+          <text class="d-strong" x="566" y="48">priceWithTax(250)</text>
+          <text class="d-mono" x="566" y="80">price = 250</text>
+          <text class="d-mono" x="566" y="104">tax = 45</text>
+          <text class="d-muted" x="566" y="134">returns 295, then gone</text>
+
+          <path class="d-line d-dash" d="M435,152 C 435,200 300,200 272,190" marker-end="url(#arrow)"/>
+          <path class="d-line d-dash" d="M645,152 C 645,215 320,215 272,205" marker-end="url(#arrow)"/>
+          <text class="d-text" x="420" y="238">outer link: both can read taxRate</text>
+        </svg>
+        <figcaption>Two calls, two separate contexts. Each one points to its <b>outer</b> context, which is how it finds <code>taxRate</code> (the scope chain from Chapter 2).</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">What else is in a context?</span>Besides variables and the outer link, each context also gets a value called <code>this</code>. It depends on <b>how</b> a function is called, and it is a big topic of its own: see <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>. Closures (Chapter 2) are also explained by contexts: when a function is returned, it keeps its outer link, so the variables it needs are not thrown away.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An execution context is a workspace: variables, functions, a link to the outer scope (and <code>this</code>).</li>
+          <li>One <b>global</b> context per script; one <b>new</b> context per function <b>call</b>.</li>
+          <li><b>Creation phase</b>: names are set up (<code>var</code> → <code>undefined</code>, <code>let/const</code> → TDZ, functions → full).</li>
+          <li><b>Execution phase</b>: the lines run and values are stored. This explains hoisting.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. CALL STACK
+           ====================================================== -->
+      <h2 id="call-stack"><span class="sec-num">02</span> Call Stack</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>call stack</b> is the list JavaScript uses to remember <b>which function is running now</b> and <b>where to go back</b> when it finishes. Every function call puts a new execution context <b>on top</b> of the stack. When the function returns, its context is <b>taken off</b> the top.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A stack of plates</span>You can only put a plate on the <b>top</b> and take a plate from the <b>top</b>. The last plate you put down is the first one you pick up. Programmers call this <b>LIFO</b>: <b>L</b>ast <b>I</b>n, <b>F</b>irst <b>O</b>ut. JavaScript has only <b>one</b> call stack, so it can only do <b>one thing at a time</b> (it is "single-threaded").</div>
+
+<pre data-run data-title="call-stack.js"><code>function makeTea() {
+  console.log("  3. makeTea starts");
+  boilWater();
+  console.log("  5. makeTea ends (back from boilWater)");
+}
+
+function boilWater() {
+  console.log("    4. boilWater runs (top of the stack)");
+}
+
+function morning() {
+  console.log("2. morning starts");
+  makeTea();
+  console.log("6. morning ends");
+}
+
+console.log("1. script starts");
+morning();
+console.log("7. script ends");</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="The call stack growing and shrinking over time">
+          <text class="d-muted" x="20" y="24">time →</text>
+          <!-- base line -->
+          <path class="d-line" d="M20,220 L740,220"/>
+          <!-- columns: each 100 wide -->
+          <g class="c-purple"><rect class="d-tint" x="30" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="75" y="202">global</text>
+
+          <g class="c-purple"><rect class="d-tint" x="130" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="175" y="202">global</text>
+          <g class="c-blue"><rect class="d-tint" x="130" y="142" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="175" y="164">morning</text>
+
+          <g class="c-purple"><rect class="d-tint" x="230" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="275" y="202">global</text>
+          <g class="c-blue"><rect class="d-tint" x="230" y="142" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="275" y="164">morning</text>
+          <g class="c-green"><rect class="d-tint" x="230" y="104" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="275" y="126">makeTea</text>
+
+          <g class="c-purple"><rect class="d-tint" x="330" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="375" y="202">global</text>
+          <g class="c-blue"><rect class="d-tint" x="330" y="142" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="375" y="164">morning</text>
+          <g class="c-green"><rect class="d-tint" x="330" y="104" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="375" y="126">makeTea</text>
+          <g class="c-orange"><rect class="d-solid" x="330" y="66" width="90" height="34" rx="6"/></g><text class="d-center" x="375" y="88" style="font:600 13px var(--mono);fill:#111">boilWater</text>
+
+          <g class="c-purple"><rect class="d-tint" x="430" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="475" y="202">global</text>
+          <g class="c-blue"><rect class="d-tint" x="430" y="142" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="475" y="164">morning</text>
+          <g class="c-green"><rect class="d-tint" x="430" y="104" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="475" y="126">makeTea</text>
+
+          <g class="c-purple"><rect class="d-tint" x="530" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="575" y="202">global</text>
+          <g class="c-blue"><rect class="d-tint" x="530" y="142" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="575" y="164">morning</text>
+
+          <g class="c-purple"><rect class="d-tint" x="630" y="180" width="90" height="34" rx="6"/></g><text class="d-mono d-center" x="675" y="202">global</text>
+
+          <text class="d-text d-center" x="75" y="244">start</text>
+          <text class="d-text d-center" x="175" y="244">push</text>
+          <text class="d-text d-center" x="275" y="244">push</text>
+          <text class="d-text d-center" x="375" y="244">push (top)</text>
+          <text class="d-text d-center" x="475" y="244">pop</text>
+          <text class="d-text d-center" x="575" y="244">pop</text>
+          <text class="d-text d-center" x="675" y="244">pop</text>
+          <text class="d-muted" x="440" y="50">the top box is the function running NOW</text>
+        </svg>
+        <figcaption>Each column is a moment in time. A call <b>pushes</b> a box on top; a return <b>pops</b> it off. The program always continues the box that is now on top.</figcaption>
+      </figure>
+
+      <h3>Stack overflow</h3>
+      <p>The stack has a <b>limit</b> (usually around 10,000 boxes, it depends on the browser). If a function keeps calling itself and never stops, the stack fills up and JavaScript gives up with <code>RangeError: Maximum call stack size exceeded</code>. This is a <b>stack overflow</b>. It almost always means a recursive function (Chapter 2) is missing its <b>base case</b>, the "stop" condition.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ No base case</span>
+<pre data-run data-title="overflow.js"><code>function countDown(n) {
+  return countDown(n - 1); // never stops!
+}
+
+try {
+  countDown(5);
+} catch (err) {
+  console.log(err.name);    // RangeError
+  console.log(err.message);
+}</code></pre></div>
+        <div class="good"><span class="label">✅ With a base case</span>
+<pre data-run data-title="no-overflow.js"><code>function countDown(n) {
+  if (n &lt; 0) return;       // base case: STOP
+  console.log(n);
+  countDown(n - 1);
+}
+
+countDown(3); // 3 2 1 0</code></pre></div>
+      </div>
+
+<pre data-run data-title="how-deep.js"><code>// How deep can this browser's stack go? (Just for fun.)
+let depth = 0;
+function dig() {
+  depth++;
+  dig();
+}
+
+try {
+  dig();
+} catch (err) {
+  console.log(`Stack overflowed after about ${depth.toLocaleString()} calls`);
+}</code></pre>
+
+      <h3>Reading a stack trace</h3>
+      <p>When an error happens, JavaScript prints the call stack at that moment. This list is called a <b>stack trace</b>. It is a map of <b>how the program got to the error</b>. Read it from the <b>top</b> (where the error happened) down to the <b>bottom</b> (where it all started).</p>
+
+<pre data-run data-title="stack-trace.js"><code>function getUserName(user) {
+  return user.name.toUpperCase();   // crashes if user.name is missing
+}
+
+function showGreeting(user) {
+  return "Hi " + getUserName(user);
+}
+
+function main() {
+  return showGreeting({ id: 7 });   // oops: no name
+}
+
+try {
+  main();
+} catch (err) {
+  console.log(err.stack);   // the full trace, as text
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="How to read a stack trace">
+          <rect class="d-box" x="20" y="20" width="460" height="180" rx="12"/>
+          <g class="c-red"><rect class="d-tint" x="32" y="32" width="436" height="34" rx="6"/></g>
+          <text class="d-mono" x="44" y="54">TypeError: Cannot read properties of undefined</text>
+          <text class="d-mono" x="44" y="94">at getUserName (app.js:2:20)</text>
+          <text class="d-mono" x="44" y="124">at showGreeting (app.js:6:18)</text>
+          <text class="d-mono" x="44" y="154">at main (app.js:10:10)</text>
+          <text class="d-mono" x="44" y="184">at app.js:14:3</text>
+
+          <path class="d-line" d="M484,49 L530,49" marker-end="url(#arrow-red)"/>
+          <text class="d-strong" x="536" y="44">WHAT went wrong</text>
+          <text class="d-muted" x="536" y="62">error type + message</text>
+          <path class="d-line" d="M484,90 L530,96" marker-end="url(#arrow)"/>
+          <text class="d-strong" x="536" y="94">WHERE it crashed</text>
+          <text class="d-muted" x="536" y="112">file : line : column</text>
+          <path class="d-line" d="M484,180 L530,170" marker-end="url(#arrow)"/>
+          <text class="d-strong" x="536" y="160">WHO called whom</text>
+          <text class="d-muted" x="536" y="178">read upward from the start</text>
+        </svg>
+        <figcaption>Top line: <b>what</b>. Second line: <b>where</b> (your first place to look). The rest: the <b>path</b> of calls that led there. The exact text differs a little between browsers.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Click the file name</span>In the real DevTools Console, the <code>app.js:2:20</code> parts are <b>links</b>. Click one and DevTools opens that exact line. Set a breakpoint there (Chapter 1) and run again to see the variables at the moment of the crash. You can also see the live call stack in the <b>Sources</b> panel under "Call Stack" while paused.</div>
+
+<pre data-run data-title="console-trace.js"><code>// console.trace() prints the current stack without any error.
+// (In the real DevTools it shows a nice clickable list.)
+function a() { b(); }
+function b() { c(); }
+function c() {
+  const stack = new Error().stack.split("\n").slice(1, 4);
+  console.log("c was reached through:");
+  for (const line of stack) console.log("  " + line.trim());
+}
+a();</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The call stack is LIFO: a call <b>pushes</b> a context, a return <b>pops</b> it.</li>
+          <li>JavaScript has one call stack, so it runs one thing at a time.</li>
+          <li>Too many nested calls → <code>RangeError: Maximum call stack size exceeded</code> (stack overflow). Check your base case.</li>
+          <li>A stack trace reads top-down: <b>what</b>, <b>where</b>, then <b>who called whom</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. ERROR HANDLING
+           ====================================================== -->
+      <h2 id="error-handling"><span class="sec-num">03</span> Error Handling: try, catch, finally, throw</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>error</b> (also called an <b>exception</b>) is JavaScript saying "I can't go on". If nobody deals with it, the error <b>stops</b> the program. <b>Error handling</b> means catching that error, so your program can show a friendly message, try something else, or clean up, <b>instead of crashing</b>.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A safety net</span>A trapeze artist tries a hard jump (<code>try</code>). If they fall, the net catches them (<code>catch</code>). Either way, at the end of the act, they bow to the crowd (<code>finally</code>). And <code>throw</code> is when someone shouts "Stop! Something is wrong!" on purpose.</div>
+
+      <h3>try and catch</h3>
+<pre data-run data-title="try-catch.js"><code>console.log("Before");
+
+try {
+  const user = null;
+  console.log(user.name);          // 💥 TypeError: can't read 'name' of null
+  console.log("This line never runs");
+} catch (err) {
+  // we land here the moment an error happens inside try
+  console.log("Caught it!");
+  console.log("name:   ", err.name);
+  console.log("message:", err.message);
+}
+
+console.log("After: the program is still alive 🎉");</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="Flow of try, catch and finally">
+          <g class="c-blue"><rect class="d-tint" x="280" y="16" width="200" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="46">try { ... }</text>
+
+          <path class="d-line" d="M330,68 L180,120" marker-end="url(#arrow-green)"/>
+          <text class="d-text" x="150" y="90">no error</text>
+          <path class="d-line" d="M430,68 L580,120" marker-end="url(#arrow-red)"/>
+          <text class="d-text" x="540" y="90">error thrown!</text>
+
+          <g class="c-green"><rect class="d-tint" x="60" y="122" width="240" height="56" rx="10"/></g>
+          <text class="d-text d-center" x="180" y="146">try finishes normally,</text>
+          <text class="d-text d-center" x="180" y="166">catch is SKIPPED</text>
+
+          <g class="c-red"><rect class="d-tint" x="460" y="122" width="240" height="56" rx="10"/></g>
+          <text class="d-text d-center" x="580" y="146">rest of try is skipped,</text>
+          <text class="d-mono d-center" x="580" y="166">catch (err) { ... } runs</text>
+
+          <path class="d-line" d="M180,180 L330,212" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M580,180 L430,212" marker-end="url(#arrow)"/>
+
+          <g class="c-yellow"><rect class="d-tint" x="260" y="212" width="240" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="234">finally { ... }</text>
+          <text class="d-muted d-center" x="380" y="251">ALWAYS runs (optional)</text>
+        </svg>
+        <figcaption>Two roads, one ending. <code>catch</code> runs only when there is an error. <code>finally</code> runs on both roads.</figcaption>
+      </figure>
+
+      <h3>finally: clean up no matter what</h3>
+      <p>Use <code>finally</code> for work that must happen <b>whether or not</b> there was an error: hide a "Loading…" spinner, close a file, stop a timer. It runs even if <code>try</code> or <code>catch</code> uses <code>return</code>.</p>
+
+<pre data-run data-title="finally.js"><code>function loadData(shouldFail) {
+  console.log("⏳ show spinner");
+  try {
+    if (shouldFail) throw new Error("Server is down");
+    console.log("✅ data loaded");
+    return "data";
+  } catch (err) {
+    console.log("❌ " + err.message);
+    return null;
+  } finally {
+    console.log("🧹 hide spinner (always)");
+  }
+}
+
+console.log("result:", loadData(false));
+console.log("---");
+console.log("result:", loadData(true));</code></pre>
+
+      <h3>throw: make your own error</h3>
+      <p>JavaScript throws errors for its own problems. You can <b>throw</b> errors for <b>your</b> rules too, for example "age can't be negative". Always throw an <code>Error</code> object (not a plain string), because an <code>Error</code> carries a <code>name</code>, a <code>message</code> and a <code>stack</code> trace.</p>
+
+<pre data-run data-title="throw.js"><code>function setAge(age) {
+  if (typeof age !== "number" || Number.isNaN(age)) {
+    throw new TypeError("Age must be a number, got: " + age);
+  }
+  if (age &lt; 0 || age > 150) {
+    throw new RangeError("Age must be between 0 and 150, got: " + age);
+  }
+  return `Age saved: ${age}`;
+}
+
+for (const value of [30, -4, "abc", 200]) {
+  try {
+    console.log(setAge(value));
+  } catch (err) {
+    console.warn(`${err.name} → ${err.message}`);
+  }
+}</code></pre>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Throwing a string</span>
+<pre data-title="throw-string.js"><code>throw "Something broke";
+// no name, no stack trace,
+// err.message is undefined</code></pre></div>
+        <div class="good"><span class="label">✅ Throwing an Error</span>
+<pre data-title="throw-error.js"><code>throw new Error("Something broke");
+// err.name    → "Error"
+// err.message → "Something broke"
+// err.stack   → where it happened</code></pre></div>
+      </div>
+
+      <h3>Catch only what you can fix: rethrowing</h3>
+      <p>A common beginner mistake is to catch <b>every</b> error and hide it. Then real bugs disappear silently. A better rule: <b>catch the errors you expect and know how to handle; throw the others again</b> (this is called <b>rethrowing</b>) so they are not lost.</p>
+
+<pre data-run data-title="rethrow.js"><code>function readSettings(text) {
+  try {
+    return JSON.parse(text);              // may throw SyntaxError
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      console.warn("Bad settings text, using defaults");
+      return { theme: "dark" };           // we KNOW how to fix this one
+    }
+    throw err;                            // anything else: not our job → rethrow
+  }
+}
+
+console.log(readSettings('{"theme":"light"}'));
+console.log(readSettings("{ oops"));</code></pre>
+
+      <h3>Guard clauses: avoid errors before they happen</h3>
+      <p>Often the best error handling is to <b>check first</b>. A <b>guard clause</b> is an <code>if</code> at the top of a function that leaves early (or throws a clear error) when the input is bad. It keeps the main code simple and flat.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Hope for the best</span>
+<pre data-run data-title="no-guard.js"><code>function firstLetter(name) {
+  return name[0].toUpperCase();
+}
+
+try {
+  console.log(firstLetter(""));
+} catch (err) {
+  console.log(err.message); // confusing!
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Guard clause</span>
+<pre data-run data-title="guard.js"><code>function firstLetter(name) {
+  if (typeof name !== "string" || name === "") {
+    return "?";                   // leave early
+  }
+  return name[0].toUpperCase();
+}
+
+console.log(firstLetter(""));     // ?
+console.log(firstLetter("asha")); // A</code></pre></div>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">try/catch does not catch everything</span>
+        <ul style="margin:6px 0 0">
+          <li><b>Syntax errors</b> in the file itself stop the whole script before it runs, so your <code>try</code> never gets a chance.</li>
+          <li>Errors thrown <b>later</b>, inside a timer or a promise, escape a normal <code>try</code>. Async errors are handled with <code>.catch()</code> or <code>try/await</code>: see <a href="06-async.html#async-errors">Chapter 6</a>.</li>
+        </ul>
+      </div>
+
+<pre data-run data-title="timer-escape.js"><code>try {
+  setTimeout(() => {
+    // this runs LATER, after the try block is long finished
+    try {
+      throw new Error("inside the timer");
+    } catch (err) {
+      console.log("Caught by the try INSIDE the timer:", err.message);
+    }
+  }, 0);
+  console.log("try block finished");
+} catch (err) {
+  console.log("never reached for timer errors");
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Your own error types</span>You can make your own named errors like <code>ValidationError</code> or <code>NotFoundError</code> by extending the <code>Error</code> class. That needs classes, so it is taught in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>. For now, the built-in types in the next section plus a clear message are enough. Wrapping one error inside another with <code>cause</code> is in <a href="10-extras.html#error-cause">Chapter 10</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>try</code> runs risky code; <code>catch (err)</code> runs only if it fails; <code>finally</code> always runs.</li>
+          <li><code>throw new Error("message")</code> for your own rules. Never throw plain strings.</li>
+          <li>Catch what you can fix, <b>rethrow</b> the rest. Never silently swallow errors.</li>
+          <li>Guard clauses stop bad input early and keep code flat.</li>
+          <li>A plain <code>try</code> can't catch errors from timers or promises that run later.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. ERROR TYPES
+           ====================================================== -->
+      <h2 id="error-types"><span class="sec-num">04</span> Built-in Error Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>JavaScript has several <b>kinds</b> of errors. Each kind has a <b>name</b> that tells you the <b>type of mistake</b>, much like a doctor's diagnosis. Learning the four common ones lets you understand most error messages in one look.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Error is the parent of TypeError, ReferenceError, RangeError and SyntaxError">
+          <g class="c-yellow"><rect class="d-solid" x="300" y="16" width="160" height="50" rx="10"/></g>
+          <text class="d-center" x="380" y="47" style="font:800 17px var(--mono);fill:#111">Error</text>
+
+          <path class="d-line" d="M380,68 L95,118" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M380,68 L285,118" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M380,68 L475,118" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M380,68 L665,118" marker-end="url(#arrow)"/>
+
+          <g class="c-red"><rect class="d-tint" x="10" y="120" width="170" height="168" rx="12"/></g>
+          <text class="d-strong d-center" x="95" y="146">TypeError</text>
+          <text class="d-text d-center" x="95" y="174">wrong kind of value</text>
+          <text class="d-mono d-center" x="95" y="206">null.name</text>
+          <text class="d-mono d-center" x="95" y="230">(5)()</text>
+          <text class="d-muted d-center" x="95" y="266">the most common one</text>
+
+          <g class="c-orange"><rect class="d-tint" x="200" y="120" width="170" height="168" rx="12"/></g>
+          <text class="d-strong d-center" x="285" y="146">ReferenceError</text>
+          <text class="d-text d-center" x="285" y="174">name doesn't exist</text>
+          <text class="d-mono d-center" x="285" y="206">totl + 1</text>
+          <text class="d-mono d-center" x="285" y="230">let before TDZ ends</text>
+          <text class="d-muted d-center" x="285" y="266">usually a typo</text>
+
+          <g class="c-blue"><rect class="d-tint" x="390" y="120" width="170" height="168" rx="12"/></g>
+          <text class="d-strong d-center" x="475" y="146">RangeError</text>
+          <text class="d-text d-center" x="475" y="174">value out of range</text>
+          <text class="d-mono d-center" x="475" y="206">new Array(-1)</text>
+          <text class="d-mono d-center" x="475" y="230">(1).toFixed(500)</text>
+          <text class="d-muted d-center" x="475" y="266">and stack overflow</text>
+
+          <g class="c-purple"><rect class="d-tint" x="580" y="120" width="170" height="168" rx="12"/></g>
+          <text class="d-strong d-center" x="665" y="146">SyntaxError</text>
+          <text class="d-text d-center" x="665" y="174">code/text can't parse</text>
+          <text class="d-mono d-center" x="665" y="206">JSON.parse("{x")</text>
+          <text class="d-mono d-center" x="665" y="230">let 1x = 2;</text>
+          <text class="d-muted d-center" x="665" y="266">grammar mistake</text>
+        </svg>
+        <figcaption>All built-in errors are special kinds of <code>Error</code>. There are a few rarer ones too: <code>URIError</code>, <code>EvalError</code> and <code>AggregateError</code> (used by <code>Promise.any</code>, Chapter 6).</figcaption>
+      </figure>
+
+<pre data-run data-title="error-types.js"><code>const experiments = [
+  () => null.length,                  // TypeError
+  () => undefinedVariable + 1,        // ReferenceError
+  () => "hi".repeat(-1),              // RangeError
+  () => JSON.parse("{ bad json }"),   // SyntaxError
+  () => decodeURIComponent("%"),      // URIError (rare)
+];
+
+for (const run of experiments) {
+  try {
+    run();
+  } catch (err) {
+    console.log(err.name.padEnd(15), "→", err.message);
+  }
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Error</th><th>What it means</th><th>Typical cause</th><th>How to fix</th></tr>
+        <tr><td><code>TypeError</code></td><td>A value is the wrong type for what you did</td><td>Reading a property of <code>null</code>/<code>undefined</code>; calling something that isn't a function; changing a <code>const</code></td><td>Check the value first (guard, <code>?.</code>)</td></tr>
+        <tr><td><code>ReferenceError</code></td><td>The name does not exist (or is in the TDZ)</td><td>Typo in a variable name; using a <code>let</code> before its line</td><td>Fix the spelling or order</td></tr>
+        <tr><td><code>RangeError</code></td><td>A number is outside the allowed range</td><td>Negative array length, too many decimals, endless recursion</td><td>Check the number; add a base case</td></tr>
+        <tr><td><code>SyntaxError</code></td><td>The text breaks the grammar rules</td><td>Missing bracket; bad JSON; invalid regex</td><td>Read the line it points to</td></tr>
+      </table></div>
+
+      <h3>Telling errors apart: <code>instanceof</code> and <code>err.name</code></h3>
+      <p>Inside <code>catch</code> you often want to react differently to different errors. Two ways to check:</p>
+      <ul>
+        <li><code>err instanceof TypeError</code>: "was this error made as a TypeError?" (most reliable).</li>
+        <li><code>err.name === "TypeError"</code>: compare the name text (handy for logging).</li>
+      </ul>
+
+<pre data-run data-title="instanceof.js"><code>function describe(err) {
+  if (err instanceof TypeError) return "🔧 Wrong type: check your values";
+  if (err instanceof ReferenceError) return "🔤 Unknown name: check spelling";
+  if (err instanceof SyntaxError) return "📝 Bad format: check the text";
+  if (err instanceof RangeError) return "📏 Out of range: check the numbers";
+  return "❓ Some other error";
+}
+
+const tests = [
+  () => { const x = 1; x = 2; },   // assigning to a const
+  () => JSON.parse(""),
+  () => missing(),
+  () => new Array(-5),
+];
+
+for (const t of tests) {
+  try { t(); }
+  catch (err) { console.log(describe(err), "|", err.message); }
+}
+
+// Every built-in error is ALSO an Error:
+console.log(new TypeError("x") instanceof Error);   // true</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Read error messages slowly</span>Modern browsers write very helpful messages. <code>Cannot read properties of undefined (reading 'name')</code> tells you <b>exactly</b> which property was being read (<code>name</code>) and on what (<code>undefined</code>). So look one step to the left: the thing <b>before</b> <code>.name</code> is undefined. Ask: why is it undefined?</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>TypeError</b> = wrong kind of value · <b>ReferenceError</b> = unknown name · <b>RangeError</b> = number out of range · <b>SyntaxError</b> = bad grammar.</li>
+          <li>Every error has <code>name</code>, <code>message</code> and <code>stack</code>.</li>
+          <li>Use <code>err instanceof TypeError</code> to pick how to react in <code>catch</code>.</li>
+          <li>You can throw built-in types yourself: <code>throw new RangeError("...")</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. DATES
+           ====================================================== -->
+      <h2 id="dates"><span class="sec-num">05</span> Dates and Times <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <code>Date</code> object stores <b>one moment in time</b>. Inside, it is just <b>one number</b>: how many <b>milliseconds</b> have passed since <b>1 January 1970, 00:00 UTC</b>. This number is called a <b>timestamp</b>. Everything else (year, month, hour…) is worked out from that number when you ask for it.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="A Date is a number of milliseconds since 1970">
+          <path class="d-line" d="M30,90 L730,90" marker-end="url(#arrow)"/>
+          <g class="c-purple"><circle class="d-solid" cx="90" cy="90" r="8"/></g>
+          <text class="d-strong d-center" x="90" y="60">1 Jan 1970</text>
+          <text class="d-muted d-center" x="90" y="124">timestamp 0</text>
+          <text class="d-muted d-center" x="90" y="142">"the epoch"</text>
+
+          <g class="c-blue"><circle class="d-solid" cx="560" cy="90" r="8"/></g>
+          <text class="d-strong d-center" x="560" y="60">15 Aug 2025, 10:30 UTC</text>
+          <text class="d-mono d-center" x="560" y="124">1755253800000</text>
+          <text class="d-muted d-center" x="560" y="142">milliseconds after the epoch</text>
+
+          <path class="d-line d-dash" d="M100,170 L550,170" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+          <text class="d-text d-center" x="325" y="196">a Date is ONLY this distance: one big number</text>
+        </svg>
+        <figcaption>The same timestamp is the same moment everywhere on Earth. Only the <b>clock reading</b> (10:30 in London, 16:00 in India) changes with the time zone.</figcaption>
+      </figure>
+
+      <h3>Making dates</h3>
+<pre data-run data-title="create-dates.js"><code>// 1. Right now
+const now = new Date();
+console.log("now as a timestamp:", now.getTime());
+console.log("same thing, faster:", Date.now() > 0);
+
+// 2. From an ISO string (the safest text format). "Z" means UTC.
+const launch = new Date("2025-08-15T10:30:00Z");
+console.log(launch.toISOString());     // 2025-08-15T10:30:00.000Z
+
+// 3. From a timestamp
+console.log(new Date(0).toISOString()); // 1970-01-01T00:00:00.000Z
+
+// 4. From parts: year, MONTH (0-11!), day, hours, minutes
+const exam = new Date(2025, 2, 10, 9, 0);   // 2 means MARCH (local time)
+console.log(exam.getMonth(), "→ that's March");
+
+// 5. Exact UTC moment from parts
+const utc = new Date(Date.UTC(2025, 0, 1)); // 1 January 2025, 00:00 UTC
+console.log(utc.toISOString());</code></pre>
+
+      <div class="callout warn"><span class="callout-title">The famous trap: months start at 0</span>In <code>Date</code>, <b>January is 0</b> and <b>December is 11</b>. But days start at 1. So <code>new Date(2025, 1, 1)</code> is <b>1 February</b>. This mistake has caused bugs in thousands of apps. When you read a month with <code>getMonth()</code>, add 1 before showing it to people.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 120" role="img" aria-label="Month numbers in Date start at zero">
+          <text class="d-muted" x="20" y="34">getMonth()</text>
+          <text class="d-muted" x="20" y="84">people say</text>
+          <g class="c-red"><rect class="d-tint" x="120" y="14" width="44" height="32" rx="6"/></g><text class="d-mono d-center" x="142" y="36">0</text>
+          <g class="c-blue"><rect class="d-tint" x="172" y="14" width="44" height="32" rx="6"/></g><text class="d-mono d-center" x="194" y="36">1</text>
+          <g class="c-blue"><rect class="d-tint" x="224" y="14" width="44" height="32" rx="6"/></g><text class="d-mono d-center" x="246" y="36">2</text>
+          <text class="d-muted d-center" x="300" y="36">…</text>
+          <g class="c-red"><rect class="d-tint" x="330" y="14" width="44" height="32" rx="6"/></g><text class="d-mono d-center" x="352" y="36">11</text>
+          <text class="d-text d-center" x="142" y="84">Jan</text>
+          <text class="d-text d-center" x="194" y="84">Feb</text>
+          <text class="d-text d-center" x="246" y="84">Mar</text>
+          <text class="d-muted d-center" x="300" y="84">…</text>
+          <text class="d-text d-center" x="352" y="84">Dec</text>
+          <text class="d-strong" x="420" y="40">month index = month − 1</text>
+          <text class="d-text" x="420" y="66">days (getDate) start at 1</text>
+          <text class="d-text" x="420" y="88">weekdays (getDay): 0 = Sunday</text>
+        </svg>
+      </figure>
+
+      <h3>Reading the parts</h3>
+      <p>There are two sets of "get" methods. <code>getHours()</code>, <code>getDate()</code>… give the <b>local</b> time of the computer running the code. <code>getUTCHours()</code>, <code>getUTCDate()</code>… give <b>UTC</b> time (the world's reference clock), which is the same on every computer.</p>
+
+<pre data-run data-title="date-parts.js"><code>const d = new Date("2025-12-25T18:45:00Z");   // Christmas, 18:45 UTC
+
+console.log("UTC year: ", d.getUTCFullYear());     // 2025
+console.log("UTC month:", d.getUTCMonth() + 1);    // 12 (we add 1!)
+console.log("UTC day:  ", d.getUTCDate());         // 25
+console.log("UTC time: ", d.getUTCHours() + ":" + d.getUTCMinutes()); // 18:45
+console.log("weekday:  ", d.getUTCDay());          // 4 → Thursday (0 = Sunday)
+
+// Local parts depend on YOUR computer's time zone:
+console.log("your local hour:", d.getHours());
+console.log("your offset from UTC (minutes):", -d.getTimezoneOffset());</code></pre>
+
+      <h3>Time zones in one picture</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="One moment, different clock readings in different time zones">
+          <g class="c-yellow"><rect class="d-solid" x="270" y="14" width="220" height="50" rx="10"/></g>
+          <text class="d-center" x="380" y="36" style="font:700 14px var(--font);fill:#111">ONE moment (timestamp)</text>
+          <text class="d-center" x="380" y="55" style="font:600 12.5px var(--mono);fill:#111">2025-12-25T18:45:00Z</text>
+          <path class="d-line" d="M330,66 L120,110" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M380,66 L380,110" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M430,66 L640,110" marker-end="url(#arrow)"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="112" width="200" height="74" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="138">New York</text>
+          <text class="d-mono d-center" x="120" y="166">25 Dec, 13:45</text>
+          <g class="c-green"><rect class="d-tint" x="280" y="112" width="200" height="74" rx="10"/></g>
+          <text class="d-strong d-center" x="380" y="138">London (UTC)</text>
+          <text class="d-mono d-center" x="380" y="166">25 Dec, 18:45</text>
+          <g class="c-orange"><rect class="d-tint" x="540" y="112" width="200" height="74" rx="10"/></g>
+          <text class="d-strong d-center" x="640" y="138">Kolkata (+5:30)</text>
+          <text class="d-mono d-center" x="640" y="166">26 Dec, 00:15</text>
+        </svg>
+        <figcaption>Same moment, three clock readings. In India it is already the <b>next day</b>. Store and send dates as <b>UTC / ISO strings</b>; convert to local time only when you <b>show</b> them.</figcaption>
+      </figure>
+
+      <div class="callout tip"><span class="callout-title">Safe rules for dates</span>
+        <ul style="margin:6px 0 0">
+          <li>Save and send dates as ISO strings with <code>Z</code> (<code>date.toISOString()</code>) or as timestamps.</li>
+          <li>Parse only ISO strings like <code>"2025-08-15T10:30:00Z"</code>. Strings like <code>"08/15/2025"</code> are read differently by different browsers.</li>
+          <li>A date-only string <code>"2025-08-15"</code> means <b>midnight UTC</b>, which may be the 14th in your local time!</li>
+        </ul>
+      </div>
+
+      <h3>Date math</h3>
+      <p>Because a date is a number, you can <b>subtract</b> two dates to get the milliseconds between them. To move a date, change one part with a "set" method; JavaScript fixes overflow for you (day 32 of January becomes 1 February).</p>
+
+<pre data-run data-title="date-math.js"><code>const DAY = 24 * 60 * 60 * 1000;   // milliseconds in one day
+
+// 1. Difference between two dates
+const start = new Date("2025-01-01T00:00:00Z");
+const end   = new Date("2025-03-01T00:00:00Z");
+console.log("days between:", (end - start) / DAY);   // 59
+
+// 2. Add 10 days (setUTCDate handles month overflow)
+const due = new Date("2025-01-25T00:00:00Z");
+due.setUTCDate(due.getUTCDate() + 10);
+console.log("due date:", due.toISOString().slice(0, 10)); // 2025-02-04
+
+// 3. Age in full years
+function ageOn(birthISO, todayISO) {
+  const b = new Date(birthISO), t = new Date(todayISO);
+  let age = t.getUTCFullYear() - b.getUTCFullYear();
+  const hadBirthday =
+    t.getUTCMonth() > b.getUTCMonth() ||
+    (t.getUTCMonth() === b.getUTCMonth() &amp;&amp; t.getUTCDate() >= b.getUTCDate());
+  if (!hadBirthday) age--;
+  return age;
+}
+console.log("age:", ageOn("2000-06-20", "2025-06-19")); // 24 (birthday is tomorrow)
+
+// 4. Last day of a month: day 0 of the NEXT month
+const lastFeb = new Date(Date.UTC(2024, 2, 0));  // month 2 = March, day 0 → 29 Feb
+console.log("Feb 2024 has", lastFeb.getUTCDate(), "days");
+
+// 5. Invalid dates
+const bad = new Date("not a date");
+console.log(bad.getTime(), Number.isNaN(bad.getTime())); // NaN true</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Dates are changeable (mutable)</span><code>setDate()</code>, <code>setHours()</code> and friends <b>change the same object</b>. If two variables point to the same Date, both see the change. Make a copy first: <code>const copy = new Date(original)</code>. (Why sharing happens is explained in <a href="../../02-oops/chapters/02-objects.html">OOP Chapter 2</a>.)</div>
+
+      <h3>Measuring time in code</h3>
+<pre data-run data-title="measure.js"><code>const t0 = Date.now();
+let sum = 0;
+for (let i = 0; i &lt; 2_000_000; i++) sum += i;
+console.log(`loop took about ${Date.now() - t0} ms`);
+
+// performance.now() is more precise (fractions of a millisecond)
+const p0 = performance.now();
+[...Array(100_000).keys()].map((x) => x * 2);
+console.log(`map took ${(performance.now() - p0).toFixed(2)} ms`);</code></pre>
+
+      <div class="callout note"><span class="callout-title">A better date API is coming</span><code>Date</code> is old (copied from Java in 1995) and has many traps. The new <b>Temporal</b> API fixes them: separate types for "a date", "a time", "a moment", real time-zone support and no month-0 trap. It is explained in <a href="10-extras.html#temporal">Chapter 10</a>. Until it is everywhere, <code>Date</code> + <code>Intl</code> (next section) is what you use.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <code>Date</code> is a timestamp: milliseconds since 1 Jan 1970 UTC.</li>
+          <li><b>Months are 0–11</b>; days are 1–31; <code>getDay()</code> 0 = Sunday.</li>
+          <li><code>get…()</code> = local time, <code>getUTC…()</code> = UTC. Store in UTC, show in local.</li>
+          <li>Subtract dates for durations; use <code>set…</code> to move them (overflow is handled).</li>
+          <li>Check for invalid dates with <code>Number.isNaN(d.getTime())</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. INTL
+           ====================================================== -->
+      <h2 id="intl"><span class="sec-num">06</span> Formatting with Intl <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>Intl</code> (short for <b>internationalization</b>) is a built-in toolbox that formats dates, numbers, money and lists the way people in a <b>given country and language</b> expect. You tell it a <b>locale</b>, a short code like <code>"en-IN"</code> (English, India) or <code>"de-DE"</code> (German, Germany), and it does the rest.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A translator for numbers</span>The same amount of money looks different around the world: <b>₹12,34,567.50</b> in India, <b>$1,234,567.50</b> in the US, <b>1.234.567,50 €</b> in Germany. Writing that logic yourself is hard. <code>Intl</code> is a translator that already knows all these rules.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="One number, formatted by Intl for three locales">
+          <g class="c-yellow"><rect class="d-solid" x="20" y="85" width="170" height="60" rx="10"/></g>
+          <text class="d-center" x="105" y="112" style="font:700 13px var(--font);fill:#111">a plain number</text>
+          <text class="d-center" x="105" y="133" style="font:600 14px var(--mono);fill:#111">1234567.5</text>
+          <path class="d-line" d="M192,115 L250,115" marker-end="url(#arrow)"/>
+          <g class="c-purple"><rect class="d-tint" x="252" y="70" width="190" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="347" y="104">Intl.NumberFormat</text>
+          <text class="d-muted d-center" x="347" y="126">locale + options</text>
+          <text class="d-muted d-center" x="347" y="144">style: "currency"</text>
+          <path class="d-line" d="M444,100 L520,40" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M444,115 L520,115" marker-end="url(#arrow)"/>
+          <path class="d-line" d="M444,130 L520,190" marker-end="url(#arrow)"/>
+          <text class="d-muted" x="526" y="30">en-IN · INR</text>
+          <text class="d-mono" x="526" y="52">₹12,34,567.50</text>
+          <text class="d-muted" x="526" y="105">en-US · USD</text>
+          <text class="d-mono" x="526" y="127">$1,234,567.50</text>
+          <text class="d-muted" x="526" y="180">de-DE · EUR</text>
+          <text class="d-mono" x="526" y="202">1.234.567,50 €</text>
+        </svg>
+        <figcaption>Notice the Indian grouping: <b>12,34,567</b> (lakhs and crores), not 1,234,567. <code>Intl</code> knows this.</figcaption>
+      </figure>
+
+      <h3>Numbers and money: <code>Intl.NumberFormat</code></h3>
+<pre data-run data-title="number-format.js"><code>const amount = 1234567.5;
+
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+
+console.log(inr.format(amount));   // ₹12,34,567.50
+console.log(usd.format(amount));   // $1,234,567.50
+console.log(eur.format(amount));   // 1.234.567,50 €
+
+// Plain numbers, percent, units and short forms
+console.log(new Intl.NumberFormat("en-IN").format(9876543));                     // 98,76,543
+console.log(new Intl.NumberFormat("en", { style: "percent" }).format(0.256));    // 26%
+console.log(new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(3.14159)); // 3.1
+console.log(new Intl.NumberFormat("en", { notation: "compact" }).format(2_500_000));    // 2.5M
+console.log(new Intl.NumberFormat("en", { style: "unit", unit: "kilometer-per-hour" }).format(80)); // 80 km/h
+
+// Shortcut: numbers have toLocaleString()
+console.log((45999).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })); // ₹45,999</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Make the formatter once, use it many times</span>Creating a <code>new Intl.NumberFormat(...)</code> does some work. If you format hundreds of prices (a product list), make <b>one</b> formatter and call <code>.format()</code> in the loop. <code>toLocaleString()</code> is fine for a few values.</div>
+
+      <h3>Dates: <code>Intl.DateTimeFormat</code></h3>
+      <p>Pass a <code>timeZone</code> option to choose <b>where</b> on Earth to show the time. Without it, the user's own time zone is used (which is usually what you want in a real app).</p>
+
+<pre data-run data-title="date-format.js"><code>const moment = new Date("2025-12-25T18:45:00Z");
+
+const show = (locale, options) =>
+  console.log(locale.padEnd(6), new Intl.DateTimeFormat(locale, options).format(moment));
+
+show("en-IN", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Kolkata" });
+show("en-US", { dateStyle: "full", timeStyle: "short", timeZone: "America/New_York" });
+show("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
+show("hi-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
+show("ja-JP", { dateStyle: "long", timeZone: "Asia/Tokyo" });
+
+// Pick exactly the parts you want
+show("en-IN", {
+  weekday: "short", day: "numeric", month: "short",
+  hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata",
+});
+
+// Shortcut on Date objects
+console.log(moment.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }));</code></pre>
+
+      <h3>"3 days ago": <code>Intl.RelativeTimeFormat</code></h3>
+<pre data-run data-title="relative-time.js"><code>const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+console.log(rtf.format(-1, "day"));     // yesterday
+console.log(rtf.format(1, "day"));      // tomorrow
+console.log(rtf.format(-3, "day"));     // 3 days ago
+console.log(rtf.format(2, "hour"));     // in 2 hours
+console.log(rtf.format(-1, "month"));   // last month
+
+// A tiny "time ago" helper
+function timeAgo(date, now) {
+  const seconds = Math.round((date - now) / 1000);
+  const units = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]];
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  }
+  return rtf.format(seconds, "second");
+}
+
+const now = new Date("2025-06-10T12:00:00Z");
+console.log(timeAgo(new Date("2025-06-10T11:15:00Z"), now)); // 45 minutes ago
+console.log(timeAgo(new Date("2025-06-07T12:00:00Z"), now)); // 3 days ago</code></pre>
+
+      <h3>Plurals and lists: <code>PluralRules</code> and <code>ListFormat</code></h3>
+<pre data-run data-title="plural-list.js"><code>// PluralRules tells you WHICH word form to use
+const pr = new Intl.PluralRules("en");
+const word = (n) => `${n} ${pr.select(n) === "one" ? "item" : "items"}`;
+console.log(word(1), "|", word(5), "|", word(0));   // 1 item | 5 items | 0 items
+
+// Ordinals: 1st, 2nd, 3rd, 4th…
+const ord = new Intl.PluralRules("en", { type: "ordinal" });
+const suffix = { one: "st", two: "nd", few: "rd", other: "th" };
+const nth = (n) => n + suffix[ord.select(n)];
+console.log([1, 2, 3, 4, 11, 21, 22, 103].map(nth).join(" "));
+
+// ListFormat joins with commas and the right "and"/"or"
+const friends = ["Asha", "Ravi", "Meera"];
+console.log(new Intl.ListFormat("en", { type: "conjunction" }).format(friends)); // Asha, Ravi, and Meera
+console.log(new Intl.ListFormat("en", { type: "disjunction" }).format(friends)); // Asha, Ravi, or Meera
+console.log(new Intl.ListFormat("hi", { type: "conjunction" }).format(friends));</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Tool</th><th>Use it for</th><th>Example output</th></tr>
+        <tr><td><code>Intl.NumberFormat</code></td><td>Numbers, money, percent, units, "2.5M"</td><td>₹12,34,567.50</td></tr>
+        <tr><td><code>Intl.DateTimeFormat</code></td><td>Dates and times, any time zone</td><td>Thursday, 25 December 2025</td></tr>
+        <tr><td><code>Intl.RelativeTimeFormat</code></td><td>"yesterday", "in 2 hours"</td><td>3 days ago</td></tr>
+        <tr><td><code>Intl.PluralRules</code></td><td>Choosing singular / plural words, 1st 2nd 3rd</td><td>"one" / "other"</td></tr>
+        <tr><td><code>Intl.ListFormat</code></td><td>Joining lists in a natural way</td><td>A, B, and C</td></tr>
+      </table></div>
+
+      <div class="callout note"><span class="callout-title">Use the user's locale</span>In a browser, <code>navigator.language</code> gives the user's preferred locale (like <code>"en-IN"</code>). Passing <code>undefined</code> as the locale also means "use the user's default": <code>new Intl.NumberFormat(undefined, ...)</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>Intl</code> formats things the way each country expects. You give a locale like <code>"en-IN"</code>.</li>
+          <li>Money: <code>{ style: "currency", currency: "INR" }</code>. Never build "₹" + number by hand.</li>
+          <li>Dates: <code>Intl.DateTimeFormat</code> with <code>dateStyle</code>, <code>timeStyle</code> and <code>timeZone</code>.</li>
+          <li><code>RelativeTimeFormat</code>, <code>PluralRules</code> and <code>ListFormat</code> handle "3 days ago", "1 item / 2 items" and "A, B and C".</li>
+          <li>Create a formatter once and reuse it in loops.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. REGEX
+           ====================================================== -->
+      <h2 id="regex"><span class="sec-num">07</span> Regular Expressions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>regular expression</b> (regex for short) is a small <b>pattern</b> that describes what some text should look like. "Three digits", "a word that starts with a capital letter", "an @ with text on both sides". JavaScript can then <b>test</b> if text matches the pattern, <b>find</b> the matching parts, or <b>replace</b> them.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A search with wildcards</span>When you press <kbd>Ctrl</kbd> + <kbd>F</kbd>, you search for exact text like "cat". A regex is a search that can say "any digit", "one or more letters", "at the start of the line". It is <kbd>Ctrl</kbd> + <kbd>F</kbd> with superpowers.</div>
+
+      <h3>Making a regex</h3>
+<pre data-run data-title="regex-basics.js"><code>// 1. A regex literal: the pattern goes between slashes, flags after
+const hasCat = /cat/i;               // i = ignore case
+
+console.log(hasCat.test("I love my Cat"));   // true
+console.log(hasCat.test("I love my dog"));   // false
+
+// 2. The RegExp constructor: useful when the pattern comes from a variable
+const word = "dog";
+const re = new RegExp(word, "i");
+console.log(re.test("HOTDOG"));               // true
+console.log(re.source, re.flags);            // dog i</code></pre>
+
+      <h3>Reading a pattern piece by piece</h3>
+      <p>A regex is a row of small parts. Each part matches a little bit of text. Let's read a pattern for an Indian PIN code like <code>110001</code>:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="The pattern caret, d, curly 6, dollar explained piece by piece">
+          <text class="d-mono d-center" x="380" y="40" style="font-size:30px">/ ^ \d{6} $ /</text>
+
+          <g class="c-blue"><rect class="d-tint" x="40" y="90" width="150" height="100" rx="12"/></g>
+          <text class="d-mono d-center" x="115" y="120">^</text>
+          <text class="d-text d-center" x="115" y="148">start of the</text>
+          <text class="d-text d-center" x="115" y="168">text</text>
+
+          <g class="c-green"><rect class="d-tint" x="215" y="90" width="150" height="100" rx="12"/></g>
+          <text class="d-mono d-center" x="290" y="120">\d</text>
+          <text class="d-text d-center" x="290" y="148">one digit</text>
+          <text class="d-text d-center" x="290" y="168">0 to 9</text>
+
+          <g class="c-orange"><rect class="d-tint" x="390" y="90" width="150" height="100" rx="12"/></g>
+          <text class="d-mono d-center" x="465" y="120">{6}</text>
+          <text class="d-text d-center" x="465" y="148">exactly 6 times</text>
+          <text class="d-text d-center" x="465" y="168">(the part before)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="565" y="90" width="150" height="100" rx="12"/></g>
+          <text class="d-mono d-center" x="640" y="120">$</text>
+          <text class="d-text d-center" x="640" y="148">end of the</text>
+          <text class="d-text d-center" x="640" y="168">text</text>
+
+          <path class="d-line d-dash" d="M327,50 L130,88" marker-end="url(#arrow)"/>
+          <path class="d-line d-dash" d="M355,50 L290,88" marker-end="url(#arrow)"/>
+          <path class="d-line d-dash" d="M398,50 L465,88" marker-end="url(#arrow)"/>
+          <path class="d-line d-dash" d="M430,50 L630,88" marker-end="url(#arrow)"/>
+          <text class="d-muted d-center" x="380" y="212">read it as: "from start to end, exactly six digits and nothing else"</text>
+        </svg>
+        <figcaption>Without <code>^</code> and <code>$</code>, the pattern would also match <code>"abc1100019xyz"</code>, because it only needs to find six digits <b>somewhere</b>.</figcaption>
+      </figure>
+
+<pre data-run data-title="anchors.js"><code>const pinLoose  = /\d{6}/;      // six digits anywhere
+const pinStrict = /^\d{6}$/;    // ONLY six digits
+
+for (const text of ["110001", "abc1100019xyz", "11001", "1100012"]) {
+  console.log(text.padEnd(15), "loose:", pinLoose.test(text), " strict:", pinStrict.test(text));
+}</code></pre>
+
+      <h3>The building blocks</h3>
+      <div class="grid two">
+        <div class="card"><h4>🔤 Character classes (one character)</h4>
+<pre><code>.      any character (except new line)
+\d     a digit 0-9        \D  NOT a digit
+\w     letter, digit or _ \W  NOT a word char
+\s     space, tab, new line  \S  NOT space
+[aeiou]   one of these
+[a-z]     one in this range
+[^0-9]    one NOT in this set
+\.        a real dot (escaped)</code></pre></div>
+        <div class="card"><h4>🔁 Quantifiers (how many)</h4>
+<pre><code>a?      0 or 1 (optional)
+a*      0 or more
+a+      1 or more
+a{3}    exactly 3
+a{2,4}  2 to 4
+a{2,}   2 or more
+a+?     1 or more, but as FEW as possible</code></pre></div>
+        <div class="card"><h4>📍 Anchors (positions)</h4>
+<pre><code>^     start of text (or line with m)
+$     end of text (or line with m)
+\b    word boundary (edge of a word)</code></pre></div>
+        <div class="card"><h4>📦 Groups and choice</h4>
+<pre><code>(abc)         group, remembered as $1
+(?:abc)       group, NOT remembered
+(?&lt;year&gt;\d{4}) named group
+cat|dog       cat OR dog</code></pre></div>
+      </div>
+
+<pre data-run data-title="building-blocks.js"><code>const tests = [
+  [/^h.t$/,         ["hat", "hot", "hit!", "ht"]],
+  [/^colou?r$/,     ["color", "colour", "colouur"]],
+  [/^go+gle$/,      ["gogle", "google", "gooooogle", "ggle"]],
+  [/^[A-Z][a-z]+$/, ["Asha", "asha", "ASHA", "A"]],
+  [/\bcat\b/,       ["a cat sat", "concatenate", "cat"]],
+  [/^(cat|dog)s?$/, ["cat", "dogs", "cow"]],
+];
+
+for (const [re, words] of tests) {
+  const result = words.map((w) => `${w}:${re.test(w) ? "✅" : "❌"}`).join("  ");
+  console.log(String(re).padEnd(16), result);
+}</code></pre>
+
+      <h3>Flags</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Flag</th><th>Name</th><th>What it changes</th></tr>
+        <tr><td><code>g</code></td><td>global</td><td>Find <b>all</b> matches, not only the first</td></tr>
+        <tr><td><code>i</code></td><td>ignore case</td><td><code>A</code> and <code>a</code> count as the same</td></tr>
+        <tr><td><code>m</code></td><td>multiline</td><td><code>^</code> and <code>$</code> match at the start / end of <b>every line</b></td></tr>
+        <tr><td><code>s</code></td><td>dotAll</td><td><code>.</code> also matches the new-line character</td></tr>
+        <tr><td><code>u</code></td><td>unicode</td><td>Handles emoji and all languages correctly; makes mistakes in patterns into errors</td></tr>
+      </table></div>
+
+<pre data-run data-title="flags.js"><code>const text = "Red apple\nred CAR\nblue sky";
+
+console.log(text.match(/red/));          // first match only, case sensitive
+console.log(text.match(/red/gi));        // [ 'Red', 'red' ] → all, any case
+console.log(text.match(/^\w+/gm));       // first word of EVERY line
+console.log(/apple.red/.test(text));     // false: . does not match "\n"
+console.log(/apple.red/s.test(text));    // true with the s flag
+console.log("😀😀".match(/./gu).length);  // 2 emoji (without u you'd get 4 pieces)</code></pre>
+
+      <h3>The methods you will use</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Which regex method to use for which job">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="36" y="46">Is it there? (yes / no)</text>
+          <text class="d-mono" x="36" y="74">re.test(text)</text>
+          <text class="d-muted" x="36" y="96">→ true / false</text>
+
+          <g class="c-green"><rect class="d-tint" x="265" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="281" y="46">Get the match(es)</text>
+          <text class="d-mono" x="281" y="74">text.match(re)</text>
+          <text class="d-muted" x="281" y="96">→ details, or array with g</text>
+
+          <g class="c-purple"><rect class="d-tint" x="510" y="20" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="526" y="46">Every match + groups</text>
+          <text class="d-mono" x="526" y="74">text.matchAll(re)</text>
+          <text class="d-muted" x="526" y="96">→ needs the g flag</text>
+
+          <g class="c-orange"><rect class="d-tint" x="140" y="125" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="156" y="151">Change matches</text>
+          <text class="d-mono" x="156" y="179">text.replace(re, new)</text>
+          <text class="d-muted" x="156" y="201">→ new string ($1, function)</text>
+
+          <g class="c-pink"><rect class="d-tint" x="390" y="125" width="230" height="90" rx="12"/></g>
+          <text class="d-strong" x="406" y="151">Cut text into pieces</text>
+          <text class="d-mono" x="406" y="179">text.split(re)</text>
+          <text class="d-muted" x="406" y="201">→ array of parts</text>
+        </svg>
+        <figcaption>Five methods cover almost every job. <code>test</code> is on the regex; the others are string methods that take a regex.</figcaption>
+      </figure>
+
+<pre data-run data-title="regex-methods.js"><code>const msg = "Order #4521 shipped on 2025-03-14. Order #4588 is pending.";
+
+// test → yes / no
+console.log(/#\d+/.test(msg));                       // true
+
+// match without g → first match with details
+const first = msg.match(/#(\d+)/);
+console.log(first[0], "| group 1:", first[1], "| at index", first.index);
+
+// match WITH g → just the matched strings
+console.log(msg.match(/#\d+/g));                     // [ '#4521', '#4588' ]
+
+// matchAll → every match WITH its groups
+for (const m of msg.matchAll(/#(\d+)/g)) {
+  console.log("order number:", m[1]);
+}
+
+// replace → a new string (the original is not changed)
+console.log(msg.replace(/#\d+/g, "#****"));
+
+// split → cut on commas OR semicolons, with any spaces around them
+console.log("apple, banana;cherry ;  mango".split(/\s*[,;]\s*/));</code></pre>
+
+      <h3>Groups: pulling out parts</h3>
+      <p>Round brackets <code>( )</code> make a <b>group</b>. Each group remembers what it matched, so you can take the text apart. <b>Named groups</b> <code>(?&lt;name&gt;...)</code> give each part a label, which is much easier to read than <code>m[1]</code>, <code>m[2]</code>.</p>
+
+<pre data-run data-title="groups.js"><code>const dateRe = /(?&lt;year&gt;\d{4})-(?&lt;month&gt;\d{2})-(?&lt;day&gt;\d{2})/;
+
+const m = "Paid on 2025-03-14 by card".match(dateRe);
+console.log(m.groups);                         // { year: '2025', month: '03', day: '14' }
+const { year, month, day } = m.groups;         // destructuring from Chapter 3
+console.log(`${day}/${month}/${year}`);        // 14/03/2025
+
+// In replace, $1 $2 … (or $&lt;name&gt;) put the groups back in a new order
+console.log("2025-03-14".replace(dateRe, "$&lt;day&gt;.$&lt;month&gt;.$&lt;year&gt;")); // 14.03.2025
+console.log("Sharma, Asha".replace(/(\w+), (\w+)/, "$2 $1"));         // Asha Sharma
+
+// replace with a FUNCTION: compute the new text yourself
+const prices = "pen 10, book 250, bag 1200";
+console.log(prices.replace(/\d+/g, (n) => "₹" + Number(n) * 2));     // double every price</code></pre>
+
+      <h3>Greedy vs lazy: the classic trap</h3>
+      <p>Quantifiers like <code>*</code> and <code>+</code> are <b>greedy</b>: they grab <b>as much text as they can</b>. Often that is more than you wanted. Add <code>?</code> after them (<code>*?</code>, <code>+?</code>) to make them <b>lazy</b>: take <b>as little as possible</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="Greedy match takes too much, lazy match stops early">
+          <text class="d-mono" x="30" y="40">text:</text>
+          <text class="d-mono" x="110" y="40">&lt;b&gt;Hi&lt;/b&gt; and &lt;b&gt;Bye&lt;/b&gt;</text>
+
+          <text class="d-strong" x="30" y="96">/&lt;.+&gt;/</text>
+          <text class="d-muted" x="30" y="116">greedy</text>
+          <g class="c-red"><rect class="d-tint" x="150" y="76" width="560" height="34" rx="6"/></g>
+          <text class="d-mono" x="162" y="98">&lt;b&gt;Hi&lt;/b&gt; and &lt;b&gt;Bye&lt;/b&gt;</text>
+          <text class="d-muted" x="520" y="98">← ONE huge match</text>
+
+          <text class="d-strong" x="30" y="156">/&lt;.+?&gt;/g</text>
+          <text class="d-muted" x="30" y="176">lazy</text>
+          <g class="c-green"><rect class="d-tint" x="150" y="136" width="40" height="34" rx="6"/></g>
+          <text class="d-mono" x="155" y="158">&lt;b&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="220" y="136" width="50" height="34" rx="6"/></g>
+          <text class="d-mono" x="225" y="158">&lt;/b&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="300" y="136" width="40" height="34" rx="6"/></g>
+          <text class="d-mono" x="305" y="158">&lt;b&gt;</text>
+          <g class="c-green"><rect class="d-tint" x="370" y="136" width="50" height="34" rx="6"/></g>
+          <text class="d-mono" x="375" y="158">&lt;/b&gt;</text>
+          <text class="d-muted" x="440" y="158">← 4 small matches</text>
+        </svg>
+        <figcaption>Greedy <code>.+</code> runs to the <b>last</b> <code>&gt;</code> it can find. Lazy <code>.+?</code> stops at the <b>first</b> one.</figcaption>
+      </figure>
+
+<pre data-run data-title="greedy-lazy.js"><code>const html = "&lt;b&gt;Hi&lt;/b&gt; and &lt;b&gt;Bye&lt;/b&gt;";
+
+console.log(html.match(/&lt;.+&gt;/g));    // greedy: [ '&lt;b&gt;Hi&lt;/b&gt; and &lt;b&gt;Bye&lt;/b&gt;' ]
+console.log(html.match(/&lt;.+?&gt;/g));   // lazy:   [ '&lt;b&gt;', '&lt;/b&gt;', '&lt;b&gt;', '&lt;/b&gt;' ]
+
+// Often even clearer: say exactly what is allowed inside
+console.log(html.match(/&lt;[^&gt;]+&gt;/g));  // "anything except &gt;" → same 4 matches</code></pre>
+
+      <h3>Everyday recipes</h3>
+<pre data-run data-title="regex-recipes.js"><code>const recipes = {
+  // Simple email check: something @ something . something (good enough for forms)
+  email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+  // Indian mobile: optional +91, then 10 digits starting with 6-9
+  phone: /^(?:\+91[\s-]?)?[6-9]\d{9}$/,
+  // Has at least one digit / uppercase / symbol
+  hasDigit: /\d/,
+  hasUpper: /[A-Z]/,
+  hasSymbol: /[^A-Za-z0-9]/,
+  // Hex colour like #fff or #1e90ff
+  hexColor: /^#(?:[0-9a-f]{3}){1,2}$/i,
+};
+
+const check = (name, values) =>
+  console.log(name.padEnd(9), values.map((v) => `${v} ${recipes[name].test(v) ? "✅" : "❌"}`).join("  "));
+
+check("email", ["asha@mail.com", "asha@mail", "a b@x.io"]);
+check("phone", ["9876543210", "+91 9876543210", "12345"]);
+check("hexColor", ["#fff", "#1E90FF", "#12"]);
+console.log("Pa55word has digit:", recipes.hasDigit.test("Pa55word"));
+
+// Clean up messy text
+console.log("  too    many   spaces  ".trim().replace(/\s+/g, " "));
+// Keep only digits from a phone number
+console.log("+91 (987) 654-3210".replace(/\D/g, ""));
+// Turn "hello world" into "Hello World"
+console.log("hello big world".replace(/\b\w/g, (ch) => ch.toUpperCase()));</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Regex traps to know</span>
+        <ul style="margin:6px 0 0">
+          <li><b>Special characters must be escaped</b> to mean themselves: <code>. * + ? ^ $ ( ) [ ] { } | \ /</code>. A plain <code>.</code> means "any character", so <code>/1.5/</code> also matches "1x5". Use <code>/1\.5/</code>.</li>
+          <li><b>A regex with <code>g</code> remembers its position</b> (<code>lastIndex</code>) between <code>test()</code> calls. Calling <code>test</code> twice on the same text can give <code>true</code> then <code>false</code>! Don't use the <code>g</code> flag with <code>test</code>.</li>
+          <li><b>Don't validate everything with regex.</b> Real email rules are very complex; a simple check plus sending a confirmation email is better. And never parse HTML with regex: use the DOM (Chapter 5).</li>
+        </ul>
+      </div>
+
+<pre data-run data-title="lastindex-trap.js"><code>const re = /a/g;
+console.log(re.test("banana"), re.lastIndex);   // true 2
+console.log(re.test("banana"), re.lastIndex);   // true 4
+console.log(re.test("banana"), re.lastIndex);   // true 6
+console.log(re.test("banana"), re.lastIndex);   // false 0  ← surprise!
+
+const safe = /a/;          // no g flag → test() always starts at 0
+console.log(safe.test("banana"), safe.test("banana")); // true true</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Test patterns visually</span>Sites like <b>regex101.com</b> explain any pattern in plain words and highlight the matches as you type. Pick the "ECMAScript (JavaScript)" flavour. It is the fastest way to build and debug a regex.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A regex is a text pattern: <code>/pattern/flags</code> or <code>new RegExp(text, flags)</code>.</li>
+          <li><code>\d \w \s .</code> match one character; <code>? * + {n,m}</code> say how many; <code>^ $ \b</code> mark positions.</li>
+          <li>Flags: <code>g</code> all, <code>i</code> ignore case, <code>m</code> lines, <code>s</code> dot matches new line, <code>u</code> unicode.</li>
+          <li><code>test</code> → yes/no, <code>match</code>/<code>matchAll</code> → find, <code>replace</code> → change, <code>split</code> → cut.</li>
+          <li>Groups <code>( )</code> pull out parts; named groups <code>(?&lt;name&gt;)</code> are easier to read.</li>
+          <li><code>*</code> and <code>+</code> are greedy; add <code>?</code> for lazy. Escape special characters.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">08</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧠 Execution context</h4><ul>
+          <li>1 global context + 1 new context per <b>call</b></li>
+          <li>Creation phase: <code>var</code> → undefined, <code>let/const</code> → TDZ, functions → full</li>
+          <li>Execution phase: lines run, values stored</li>
+        </ul></div>
+        <div class="card"><h4>🥞 Call stack</h4><ul>
+          <li>LIFO: call = push, return = pop</li>
+          <li>One stack → one thing at a time</li>
+          <li>No base case → <code>RangeError: Maximum call stack size exceeded</code></li>
+          <li>Stack trace: what → where → who called</li>
+        </ul></div>
+        <div class="card"><h4>🛟 try / catch</h4>
+<pre><code>try {
+  risky();
+} catch (err) {
+  if (!(err instanceof SyntaxError)) throw err;
+  useDefault();
+} finally {
+  cleanUp();           // always
+}
+throw new Error("clear message");</code></pre></div>
+        <div class="card"><h4>🚨 Error types</h4><ul>
+          <li><b>TypeError</b>: wrong kind of value (<code>null.x</code>)</li>
+          <li><b>ReferenceError</b>: unknown name / TDZ</li>
+          <li><b>RangeError</b>: number out of range</li>
+          <li><b>SyntaxError</b>: bad grammar / bad JSON</li>
+          <li><code>err.name</code>, <code>err.message</code>, <code>err.stack</code></li>
+        </ul></div>
+        <div class="card"><h4>📅 Dates</h4>
+<pre><code>new Date("2025-08-15T10:30:00Z")
+new Date(2025, 0, 31)    // month 0 = Jan!
+Date.now()               // timestamp (ms)
+d.toISOString()          // store / send
+d.getUTCFullYear() d.getUTCMonth()+1
+(end - start) / 86_400_000  // days
+d.setUTCDate(d.getUTCDate() + 7)
+Number.isNaN(d.getTime())   // invalid?</code></pre></div>
+        <div class="card"><h4>🌍 Intl</h4>
+<pre><code>new Intl.NumberFormat("en-IN",
+  { style: "currency", currency: "INR" })
+  .format(1234.5)       // ₹1,234.50
+new Intl.DateTimeFormat("en-IN",
+  { dateStyle: "long", timeZone: "Asia/Kolkata" })
+new Intl.RelativeTimeFormat("en",
+  { numeric: "auto" }).format(-1, "day")
+new Intl.ListFormat("en").format(list)</code></pre></div>
+        <div class="card"><h4>🔍 Regex pieces</h4>
+<pre><code>\d digit  \w word  \s space  . any
+[abc] [a-z] [^0-9]    a|b
+?  *  +  {3}  {2,5}   +? lazy
+^ start  $ end  \b word edge
+( ) group  (?&lt;name&gt; ) named
+flags: g i m s u</code></pre></div>
+        <div class="card"><h4>🔧 Regex methods</h4>
+<pre><code>/re/.test(s)          // true / false
+s.match(/re/)         // first + groups
+s.match(/re/g)        // all strings
+s.matchAll(/re/g)     // all + groups
+s.replace(/re/g, "$1") // or a function
+s.split(/\s*,\s*/)</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">09</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">In the <b>creation phase</b> of an execution context, what value does a <code>var</code> variable get?</p>
+          <div class="opts">
+            <button class="opt">Its real value from the code</button>
+            <button class="opt" data-correct><code>undefined</code></button>
+            <button class="opt">It stays uninitialized (TDZ)</button>
+            <button class="opt"><code>null</code></button>
+          </div>
+          <div class="explain"><code>var</code> names are created and set to <code>undefined</code>. <code>let</code> and <code>const</code> are created too but stay uninitialized (in the TDZ) until their line runs. The real value only arrives in the execution phase.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A function is called 3 times. How many function execution contexts are created?</p>
+          <div class="opts">
+            <button class="opt">1, shared by all calls</button>
+            <button class="opt" data-correct>3, one per call</button>
+            <button class="opt">0, functions use the global context</button>
+            <button class="opt">It depends on the number of parameters</button>
+          </div>
+          <div class="explain">Every <b>call</b> gets a brand new context with its own local variables. That is why two calls don't mix up their values.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>a()</code> calls <code>b()</code>, and <code>b()</code> calls <code>c()</code>. While <code>c</code> runs, what is on top of the call stack?</p>
+          <div class="opts">
+            <button class="opt">a</button>
+            <button class="opt">b</button>
+            <button class="opt" data-correct>c</button>
+            <button class="opt">the global context</button>
+          </div>
+          <div class="explain">The stack is LIFO: the most recent call is on top. When <code>c</code> returns it is popped, and <code>b</code> continues.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What usually causes <code>RangeError: Maximum call stack size exceeded</code>?</p>
+          <div class="opts">
+            <button class="opt">An array that is too long</button>
+            <button class="opt" data-correct>A recursive function without a working base case</button>
+            <button class="opt">A loop that runs too many times</button>
+            <button class="opt">Too many variables</button>
+          </div>
+          <div class="explain">Each call adds a box to the stack. A function that keeps calling itself fills the stack until the limit is hit. A plain loop does not add stack boxes.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">When does the <code>finally</code> block run?</p>
+          <div class="opts">
+            <button class="opt">Only when there was an error</button>
+            <button class="opt">Only when there was no error</button>
+            <button class="opt" data-correct>Always, error or not (even after a return)</button>
+            <button class="opt">Only if <code>catch</code> rethrows</button>
+          </div>
+          <div class="explain"><code>finally</code> is for clean-up that must always happen, like hiding a loading spinner.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the best way to signal a problem in your own function?</p>
+          <div class="opts">
+            <button class="opt"><code>throw "bad input";</code></button>
+            <button class="opt" data-correct><code>throw new Error("bad input");</code></button>
+            <button class="opt"><code>return "error";</code></button>
+            <button class="opt"><code>console.log("bad input");</code></button>
+          </div>
+          <div class="explain">An <code>Error</code> object carries a <code>name</code>, a <code>message</code> and a <code>stack</code> trace. A thrown string has none of these, and a returned string can easily be mistaken for a real result.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What error does <code>JSON.parse("{ name: Asha }")</code> throw?</p>
+          <div class="opts">
+            <button class="opt">TypeError</button>
+            <button class="opt">ReferenceError</button>
+            <button class="opt" data-correct>SyntaxError</button>
+            <button class="opt">RangeError</button>
+          </div>
+          <div class="explain">The text breaks JSON's grammar (keys and strings need double quotes), so it can't be parsed: <code>SyntaxError</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What date is <code>new Date(2025, 1, 10)</code>?</p>
+          <div class="opts">
+            <button class="opt">1 October 2025</button>
+            <button class="opt">10 January 2025</button>
+            <button class="opt" data-correct>10 February 2025</button>
+            <button class="opt">2 October 2025</button>
+          </div>
+          <div class="explain">Months start at 0, so 1 means February. Days start at 1, so 10 is the 10th.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">How should you format <code>1234567.5</code> as Indian rupees?</p>
+          <div class="opts">
+            <button class="opt"><code>"₹" + 1234567.5</code></button>
+            <button class="opt"><code>(1234567.5).toFixed(2)</code></button>
+            <button class="opt" data-correct><code>new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(1234567.5)</code></button>
+            <button class="opt"><code>String(1234567.5) + " INR"</code></button>
+          </div>
+          <div class="explain"><code>Intl.NumberFormat</code> gives <code>₹12,34,567.50</code>: the right symbol, Indian grouping (lakhs) and two decimals.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which regex matches a text that is <b>only</b> 3 to 5 digits?</p>
+          <div class="opts">
+            <button class="opt"><code>/\d{3,5}/</code></button>
+            <button class="opt" data-correct><code>/^\d{3,5}$/</code></button>
+            <button class="opt"><code>/[3-5]\d/</code></button>
+            <button class="opt"><code>/^\w{3,5}$/</code></button>
+          </div>
+          <div class="explain">Without <code>^</code> and <code>$</code>, the pattern would also match digits inside a longer text like "abc1234567". <code>\w</code> would allow letters too.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>"&lt;i&gt;a&lt;/i&gt;".match(/&lt;.+&gt;/)[0]</code> return?</p>
+          <div class="opts">
+            <button class="opt"><code>"&lt;i&gt;"</code></button>
+            <button class="opt" data-correct><code>"&lt;i&gt;a&lt;/i&gt;"</code></button>
+            <button class="opt"><code>"a"</code></button>
+            <button class="opt"><code>null</code></button>
+          </div>
+          <div class="explain"><code>.+</code> is <b>greedy</b>: it runs to the <b>last</b> <code>&gt;</code>. Use the lazy <code>.+?</code> to stop at the first one and get <code>"&lt;i&gt;"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which flag makes <code>match</code> return <b>all</b> matches instead of only the first?</p>
+          <div class="opts">
+            <button class="opt"><code>i</code></button>
+            <button class="opt"><code>m</code></button>
+            <button class="opt" data-correct><code>g</code></button>
+            <button class="opt"><code>u</code></button>
+          </div>
+          <div class="explain"><code>g</code> means "global": find every match. <code>i</code> ignores case, <code>m</code> makes <code>^ $</code> work per line, <code>u</code> turns on full unicode.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">10</span> Exercise 1: Server Log Reader</h2>
+
+      <p>A server writes one line of text for every request it gets. Some lines are broken. Your job: read the lines with a <b>regex</b>, skip broken lines safely with <b>try / catch</b>, and print a short report with <b>Intl</b> formatting. This is exactly the kind of small tool real developers write all the time.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>A good line looks like <code>2025-03-14T09:15:02Z GET /products 200 132ms</code>: time, method, path, status code, duration.</li>
+          <li>Write <code>parseLine(line)</code> that uses <b>one regex with named groups</b> to pull out the 5 parts. If the line does not match, <code>throw new SyntaxError("Bad log line: " + line)</code>.</li>
+          <li>If the status is not between 100 and 599, <code>throw new RangeError(...)</code>.</li>
+          <li>Loop over all lines. Catch <b>only</b> <code>SyntaxError</code> and <code>RangeError</code> (count them as "skipped", with a warning). Rethrow anything else.</li>
+          <li>Report: number of requests, number of errors (status 400 or more), average duration, the slowest request, and the time range shown in <b>Asia/Kolkata</b> time with <code>Intl.DateTimeFormat</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="log-reader-starter.js"><code>const logText = `2025-03-14T09:15:02Z GET /products 200 132ms
+2025-03-14T09:15:09Z POST /cart 201 88ms
+this line is broken
+2025-03-14T09:16:40Z GET /products/42 404 15ms
+2025-03-14T09:18:11Z GET /checkout 500 1204ms
+2025-03-14T09:19:30Z DELETE /cart/7 999 20ms
+2025-03-14T09:21:05Z GET / 200 47ms`;
+
+// TODO 1: one regex with named groups: time, method, path, status, ms
+const LINE_RE = /^$/;
+
+function parseLine(line) {
+  // TODO 2: match, throw SyntaxError / RangeError, return an object
+}
+
+const requests = [];
+let skipped = 0;
+
+for (const line of logText.split("\n")) {
+  // TODO 3: try parseLine, catch only SyntaxError and RangeError
+}
+
+// TODO 4: print the report
+console.log(requests.length, "requests,", skipped, "skipped");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="log-reader-solution.js"><code>const logText = `2025-03-14T09:15:02Z GET /products 200 132ms
+2025-03-14T09:15:09Z POST /cart 201 88ms
+this line is broken
+2025-03-14T09:16:40Z GET /products/42 404 15ms
+2025-03-14T09:18:11Z GET /checkout 500 1204ms
+2025-03-14T09:19:30Z DELETE /cart/7 999 20ms
+2025-03-14T09:21:05Z GET / 200 47ms`;
+
+// rule 2: one regex, five named groups
+const LINE_RE =
+  /^(?&lt;time&gt;\S+Z) (?&lt;method&gt;GET|POST|PUT|PATCH|DELETE) (?&lt;path&gt;\/\S*) (?&lt;status&gt;\d{3}) (?&lt;ms&gt;\d+)ms$/;
+
+function parseLine(line) {
+  const m = line.match(LINE_RE);
+  if (!m) throw new SyntaxError("Bad log line: " + line);
+
+  const { time, method, path, status, ms } = m.groups;
+  const code = Number(status);
+  if (code &lt; 100 || code > 599) {                       // rule 3
+    throw new RangeError(`Status ${code} is not a real HTTP status`);
+  }
+  const date = new Date(time);
+  if (Number.isNaN(date.getTime())) throw new SyntaxError("Bad time: " + time);
+
+  return { date, method, path, status: code, ms: Number(ms) };
+}
+
+const requests = [];
+let skipped = 0;
+
+for (const line of logText.split("\n")) {
+  try {
+    requests.push(parseLine(line));
+  } catch (err) {
+    if (err instanceof SyntaxError || err instanceof RangeError) {   // rule 4
+      skipped++;
+      console.warn(`skipped (${err.name}): ${err.message}`);
+    } else {
+      throw err;                                                     // not ours
+    }
+  }
+}
+
+// rule 5: the report
+const num = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+const time = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Kolkata",
+});
+
+const errors = requests.filter((r) => r.status >= 400);
+const avg = requests.reduce((sum, r) => sum + r.ms, 0) / requests.length;
+const slowest = requests.reduce((a, b) => (b.ms > a.ms ? b : a));
+
+console.log("─".repeat(44));
+console.log("Requests:      ", requests.length, `(${skipped} skipped)`);
+console.log("Errors (4xx/5xx):", errors.length, errors.map((r) => r.status).join(", "));
+console.log("Average time:  ", num.format(avg), "ms");
+console.log("Slowest:       ", `${slowest.method} ${slowest.path} (${num.format(slowest.ms)} ms)`);
+console.log("From:          ", time.format(requests[0].date), "IST");
+console.log("To:            ", time.format(requests.at(-1).date), "IST");
+console.log("─".repeat(44));</code></pre>
+          <p><b>Try these changes:</b> add a line with the method <code>FETCH</code> and see it skipped as a SyntaxError. Change one status to <code>99</code> to trigger the RangeError. Change the <code>timeZone</code> to <code>"Europe/London"</code> and watch the hours move by 5:30. Then put a <code>null.x</code> bug inside <code>parseLine</code>: the TypeError is <b>not</b> swallowed, it is rethrown, exactly as it should be.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">11</span> Exercise 2: Event Countdown Board</h2>
+
+      <p>Build the logic for an events page. Each event comes from a form as text, so some data is bad. Check it, work out how many days are left, and show friendly text like "in 3 days" and "Sat, 22 Mar, 2025".</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Use a <b>fixed</b> "today": <code>new Date("2025-03-19T00:00:00Z")</code>, so the answers are the same on every computer.</li>
+          <li>Write <code>checkEvent(e)</code> with <b>guard clauses</b>: the title must be a non-empty string (else <code>TypeError</code>); the date must match <code>/^\d{4}-\d{2}-\d{2}$/</code> and be a valid date (else <code>SyntaxError</code>); the price must be 0 or more (else <code>RangeError</code>).</li>
+          <li>For each good event, work out the whole days between today and the event date.</li>
+          <li>Print: the title, the date (with <code>Intl.DateTimeFormat</code>, weekday + day + short month + year, <code>timeZone: "UTC"</code>), the countdown with <code>Intl.RelativeTimeFormat</code> (so 0 → "today", 1 → "tomorrow"), and the price in INR ("Free" if 0).</li>
+          <li>Sort the good events by date. Print bad events at the end as "⚠ Skipped: …" with the error name and message.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="countdown-starter.js"><code>const TODAY = new Date("2025-03-19T00:00:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+
+const events = [
+  { title: "JS Meetup", date: "2025-03-22", price: 0 },
+  { title: "React Workshop", date: "2025-04-05", price: 1499 },
+  { title: "", date: "2025-03-25", price: 100 },
+  { title: "Hackathon", date: "2025-03-20", price: 299 },
+  { title: "Old Talk", date: "2025-03-10", price: 0 },
+  { title: "Party", date: "22/03/2025", price: 500 },
+  { title: "Coding Dojo", date: "2025-03-19", price: -50 },
+  { title: "Demo Day", date: "2025-03-19", price: 0 },
+];
+
+function checkEvent(e) {
+  // TODO: guard clauses that throw TypeError / SyntaxError / RangeError
+  return { ...e, when: new Date(e.date + "T00:00:00Z") };
+}
+
+// TODO: loop with try/catch, split into good and bad lists,
+//       sort good ones by date, then print them with Intl.
+
+console.log("events to check:", events.length);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="countdown-solution.js"><code>const TODAY = new Date("2025-03-19T00:00:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+
+const events = [
+  { title: "JS Meetup", date: "2025-03-22", price: 0 },
+  { title: "React Workshop", date: "2025-04-05", price: 1499 },
+  { title: "", date: "2025-03-25", price: 100 },
+  { title: "Hackathon", date: "2025-03-20", price: 299 },
+  { title: "Old Talk", date: "2025-03-10", price: 0 },
+  { title: "Party", date: "22/03/2025", price: 500 },
+  { title: "Coding Dojo", date: "2025-03-19", price: -50 },
+  { title: "Demo Day", date: "2025-03-19", price: 0 },
+];
+
+function checkEvent(e) {
+  if (typeof e.title !== "string" || e.title.trim() === "") {
+    throw new TypeError("title must be a non-empty string");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) {
+    throw new SyntaxError(`date "${e.date}" must look like YYYY-MM-DD`);
+  }
+  const when = new Date(e.date + "T00:00:00Z");
+  if (Number.isNaN(when.getTime())) {
+    throw new SyntaxError(`date "${e.date}" is not a real date`);
+  }
+  if (typeof e.price !== "number" || e.price &lt; 0) {
+    throw new RangeError(`price ${e.price} can't be negative`);
+  }
+  return { ...e, when };
+}
+
+const good = [];
+const bad = [];
+for (const e of events) {
+  try {
+    good.push(checkEvent(e));
+  } catch (err) {
+    bad.push({ e, err });
+  }
+}
+good.sort((a, b) => a.when - b.when);   // dates subtract as numbers
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+
+console.log("📅 Upcoming events (today is", dateFmt.format(TODAY) + ")");
+for (const ev of good) {
+  const days = Math.round((ev.when - TODAY) / DAY);
+  const countdown = rtf.format(days, "day");
+  const price = ev.price === 0 ? "Free" : inr.format(ev.price);
+  const icon = days &lt; 0 ? "⏮" : days === 0 ? "🔥" : "⏳";
+  console.log(`${icon} ${ev.title.padEnd(15)} ${dateFmt.format(ev.when).padEnd(18)} ${countdown.padEnd(12)} ${price}`);
+}
+
+for (const { e, err } of bad) {
+  console.warn(`⚠ Skipped "${e.title || "(no title)"}": ${err.name}: ${err.message}`);
+}</code></pre>
+          <p><b>Try these changes:</b> move <code>TODAY</code> to <code>"2025-04-05"</code> and see "today" jump to the workshop. Add an event with date <code>"2025-02-30"</code>: it passes the regex, but <code>new Date</code> rolls it into March 2. How would you catch that? (Hint: compare <code>when.toISOString().slice(0, 10)</code> with the original text.) Then hide past events with <code>filter</code>.</p>
+          <p><b>What you practised:</b> guard clauses, throwing built-in error types, <code>try/catch</code> in a loop, a regex test, date math with timestamps, sorting dates, and three <code>Intl</code> formatters.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 5 – DOM &amp; Browser JavaScript</b> you'll finally make web pages react: how the browser loads your <code>&lt;script&gt;</code> (and why <code>defer</code> matters), finding and changing elements, <code>textContent</code> vs <code>innerHTML</code>, events and forms. The regex and error skills from this chapter come back right away for form validation.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

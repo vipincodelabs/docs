@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Grouping, aggregation, and subqueries in Drizzle · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a aria-current="page" href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 13</div><p class="eyebrow">CHAPTER 13 OF 16</p><h1>Grouping, aggregation, and subqueries in Drizzle</h1><p class="lead">Use SQL thinking when the blog needs a report. The ORM does not change the rules.</p><article class="lesson"><section><h2>Count published posts per author</h2><div class="code-label">typescript</div><pre><code>import { and, count, desc, eq, gte } from 'drizzle-orm';
+import { db } from '@/db';
+import { users, posts } from '@/db/schema';
+
+const report = await db.select({
+  authorId: users.id,
+  author: users.name,
+  postCount: count(posts.id),
+}).from(users)
+  .leftJoin(posts, and(eq(posts.authorId, users.id), eq(posts.published, true)))
+  .groupBy(users.id, users.name)
+  .having(gte(count(posts.id), 2))
+  .orderBy(desc(count(posts.id)), users.id);</code></pre><ol class="steps"><li>LEFT JOIN starts from every user and matches only published posts. Put published in ON so zero-post users can remain before HAVING.</li><li>GROUP BY makes an author bucket.</li><li>count(posts.id) measures matched posts. count() would count the outer join’s placeholder row too.</li><li>HAVING keeps authors with at least two published posts. Remove HAVING if the report should include everyone.</li><li>ORDER BY sorts the result by the count and breaks ties by ID. This report should run only in an admin context if it includes non-public account information.</li></ol></section><section><h2>A derived subquery avoids multiplied counts</h2><div class="code-label">typescript</div><pre><code>import { count, desc, eq, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { posts, likes } from '@/db/schema';
+
+const likeTotals = db.select({
+  postId: likes.postId,
+  total: count().as('total'),
+}).from(likes).groupBy(likes.postId).as('like_totals');
+
+const popular = await db.select({
+  id: posts.id,
+  title: posts.title,
+  likes: sql&lt;number&gt;`coalesce(${likeTotals.total}, 0)`.mapWith(Number),
+}).from(posts)
+  .leftJoin(likeTotals, eq(posts.id, likeTotals.postId))
+  .where(eq(posts.published, true))
+  .orderBy(desc(sql`coalesce(${likeTotals.total}, 0)`), posts.id)
+  .limit(10);</code></pre><p>The inner query makes one like-total row per post. The outer query joins those totals, so a post cannot be duplicated by many likes. LEFT JOIN keeps posts with no likes. COALESCE replaces their missing total with zero. The alias total makes the computed field available through the subquery. mapWith(Number) converts the driver result; a TypeScript sql&lt;number&gt; annotation alone does not convert runtime values.</p></section><section><h2>When the builder is not the clearest choice</h2><p>Drizzle’s sql template can express database-specific SQL, including window functions. Interpolated column objects and values stay structured. Never build an untrusted SQL fragment with sql.raw. Use the SQL course to design and verify a query first, then decide which parts belong in the builder.</p></section><section><h2>Your turn</h2><div class="exercise"><p>Add comment totals without multiplying likes.</p><details><summary>Check your answer</summary><p>Create a separate grouped commentTotals subquery with one row per post, then left join it too. Coalesce both missing totals to zero.</p></details></div><div class="exercise"><p>Why not use WHERE count(posts.id) &gt;= 2?</p><details><summary>Check your answer</summary><p>Aggregate group totals belong in HAVING because WHERE filters the input rows before grouping.</p></details></div></section><section><h2>References</h2><ul><li><a href="https://orm.drizzle.team/docs/select">Select, joins, grouping, and subqueries</a></li><li><a href="https://orm.drizzle.team/docs/sql">Drizzle sql template</a></li></ul></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/13-reports-and-advanced-queries" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="12-post-detail-and-joins.html"><small>← Previous</small>The post detail page</a><a href="14-debug-and-check.html"><small>Next →</small>Run it, inspect it, fix it</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

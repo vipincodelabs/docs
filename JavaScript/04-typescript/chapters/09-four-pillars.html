@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>9. The Four Pillars in TypeScript — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t9">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <!-- UML: hollow triangle = "implements / extends", diamond = "has (owns)" -->
+      <marker id="uml-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+      <marker id="uml-dia" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="14" markerHeight="10" orient="auto"><path d="M1,5 L7,1 L13,5 L7,9 z" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 9 — The Four Pillars in TypeScript</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 09 · Part C: Object-Oriented TypeScript</span>
+      <h1 style="border:0;margin-top:8px">The Four Pillars in TypeScript</h1>
+      <p class="lead">Object-oriented programming stands on four ideas, often called the <b>four pillars</b>: <b>encapsulation</b> (hide the inside, protect the rules), <b>abstraction</b> (show only what matters), <b>inheritance</b> (an "is-a" family of classes) and <b>polymorphism</b> (one call, many behaviors). You met them in plain JavaScript in the OOP docs. TypeScript gives each pillar real <b>tools</b>: <code>private</code>, <code>interface</code>, <code>abstract</code>, <code>override</code> and more. In this chapter you'll learn every tool, and, more important, <b>when, why and where</b> to use it, and when to leave it out.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 55+ runnable examples</span>
+        <span class="pill">🗺️ 16 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li><b>Encapsulation</b>: <code>public</code> / <code>private</code> / <code>protected</code>, <code>#private</code>, getters and setters, read-only lists, invariants, "Tell, Don't Ask"</li>
+            <li><b>Abstraction</b>: interfaces as contracts, <code>implements</code>, abstract classes, abstract constructor types, "program to an interface"</li>
+            <li><b>Inheritance</b>: <code>extends</code>, <code>super</code>, <code>override</code>, the rules for overriding, <code>protected</code> constructors, polymorphic <code>this</code>, error classes, the fragile base class</li>
+            <li><b>Polymorphism</b>: its three kinds, duck typing, replacing <code>if</code>/<code>switch</code>, and the big choice: <b>class hierarchy or discriminated union</b>?</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Classes in TypeScript: typed properties, constructors, parameter properties (<a href="08-classes.html">Chapter 8</a>)</li>
+            <li>Interfaces and object types (<a href="04-objects-interfaces.html">Chapter 4</a>)</li>
+            <li>Unions, narrowing and <code>never</code> (<a href="05-unions-narrowing.html">Chapter 5</a>)</li>
+            <li>Generics, a little (<a href="06-generics.html">Chapter 6</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">The pillars in plain JavaScript are in <a href="../../02-oops/chapters/05-es6-classes.html">OOP Chapter 5</a>. Here we focus on what <b>TypeScript adds</b>.</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Four pillars hold up the roof called OOP: encapsulation, abstraction, inheritance, polymorphism, each with its TypeScript tools">
+          <g class="c-blue"><path class="d-tint" d="M30,70 L380,14 L730,70 Z"/></g>
+          <text class="d-title d-center" x="380" y="58">Object-Oriented TypeScript</text>
+          <g class="c-green"><rect class="d-tint" x="40" y="82" width="155" height="130" rx="8"/></g>
+          <text class="d-strong d-center" x="117" y="108">🔒 Encapsulation</text>
+          <text class="d-muted d-center" x="117" y="130">hide the inside</text>
+          <text class="d-mono d-center" x="117" y="156">private #x</text>
+          <text class="d-mono d-center" x="117" y="176">get / set</text>
+          <text class="d-mono d-center" x="117" y="196">readonly T[]</text>
+          <g class="c-purple"><rect class="d-tint" x="215" y="82" width="155" height="130" rx="8"/></g>
+          <text class="d-strong d-center" x="292" y="108">🎭 Abstraction</text>
+          <text class="d-muted d-center" x="292" y="130">show what matters</text>
+          <text class="d-mono d-center" x="292" y="156">interface</text>
+          <text class="d-mono d-center" x="292" y="176">implements</text>
+          <text class="d-mono d-center" x="292" y="196">abstract class</text>
+          <g class="c-orange"><rect class="d-tint" x="390" y="82" width="155" height="130" rx="8"/></g>
+          <text class="d-strong d-center" x="467" y="108">🧬 Inheritance</text>
+          <text class="d-muted d-center" x="467" y="130">"is-a" family</text>
+          <text class="d-mono d-center" x="467" y="156">extends</text>
+          <text class="d-mono d-center" x="467" y="176">super / override</text>
+          <text class="d-mono d-center" x="467" y="196">protected</text>
+          <g class="c-pink"><rect class="d-tint" x="565" y="82" width="155" height="130" rx="8"/></g>
+          <text class="d-strong d-center" x="642" y="108">🔀 Polymorphism</text>
+          <text class="d-muted d-center" x="642" y="130">one call, many forms</text>
+          <text class="d-mono d-center" x="642" y="156">shape.area()</text>
+          <text class="d-mono d-center" x="642" y="176">generics &lt;T&gt;</text>
+          <text class="d-mono d-center" x="642" y="196">union + switch</text>
+          <path class="d-line" d="M30,222 L730,222"/>
+          <text class="d-muted d-center" x="380" y="242">every tool in this chapter belongs to one of these four pillars</text>
+        </svg>
+        <figcaption>The four pillars and the TypeScript tools for each. The chapter follows this order, left to right.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <div class="callout tip"><span class="callout-title">How to read the "When, why, where" tables</span>Part C has a table for almost every tool. <b>Use it when</b> = the situation that calls for the tool. <b>Why</b> = the problem it solves. <b>Avoid when</b> = when it makes code worse. <b>Where you'll see it</b> = real code that uses it. Golden rule for your projects: for every tool you use, write one line in your README: <i>"I used X here because …, I didn't use Y because …"</i>.</div>
+
+      <!-- ======================================================
+           1. ACCESS MODIFIERS
+           ====================================================== -->
+      <h2 id="access-modifiers"><span class="sec-num">01</span> Encapsulation: public, private, protected</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Encapsulation</b> means a class keeps its <b>data</b> and the <b>code that changes that data</b> together, and <b>hides</b> the inside from the rest of the program. Other code can only use the few doors (methods) the class opens. An <b>access modifier</b> is the word in front of a member that says who may use it: <code>public</code>, <code>private</code> or <code>protected</code>.</p>
+      </div>
+
+      <p>Everyday picture: an <b>ATM</b>. You can press buttons (public methods): "withdraw ₹500", "show balance". You can <b>not</b> open the box and take notes out of the cash drawer (private data). The bank decides the rules inside: "no withdrawal above your balance". Because nobody can reach the drawer directly, the rule can never be skipped.</p>
+
+      <p>First, the problem. Here is a bank account with <b>no</b> encapsulation. Everything is open:</p>
+
+<pre data-run data-title="open-account.ts"><code>class Account {
+  balance = 0;
+  history: string[] = [];
+
+  deposit(amount: number) {
+    if (amount &lt;= 0) throw new Error("amount must be positive");
+    this.balance += amount;
+    this.history.push(`+${amount}`);
+  }
+}
+
+const acc = new Account();
+acc.deposit(1000);
+
+// Somewhere far away, in another file…
+acc.balance = -999_999;          // no rule checked, no history line
+acc.history.length = 0;          // history wiped
+
+console.log(acc.balance, acc.history); // the account is now broken</code></pre>
+
+      <p>The method <code>deposit</code> carefully checks its rule and writes the history. But any code can skip it and write <code>balance</code> directly. In a project with 200 files, you can't know who changes <code>balance</code>. Now let's close the doors:</p>
+
+<pre data-run data-title="modifiers.ts"><code>class Account {
+  private balance = 0;                 // only code INSIDE this class
+  protected readonly history: string[] = []; // this class + subclasses
+  public owner: string;                // anyone (public is the default)
+
+  constructor(owner: string) {
+    this.owner = owner;
+  }
+
+  public deposit(amount: number): void {
+    if (amount &lt;= 0) throw new Error("amount must be positive");
+    this.balance += amount;            // ✅ inside the class: allowed
+    this.history.push(`+${amount}`);
+  }
+
+  public getBalance(): number {
+    return this.balance;
+  }
+}
+
+class SavingsAccount extends Account {
+  addInterest(rate: number) {
+    this.history.push(`interest ${rate}%`); // ✅ protected: subclass may use it
+    this.balance += 1;                       // ❌ private: not even subclasses
+  }
+}
+
+const acc = new Account("Asha");
+acc.deposit(1000);
+console.log(acc.owner, acc.getBalance());
+acc.balance = -999_999;                       // ❌ private
+console.log(acc.history);                     // ❌ protected: not from outside</code></pre>
+
+      <h3>The three modifiers</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Three nested circles: private is visible only in the class, protected also in subclasses, public everywhere">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="720" height="220" rx="16"/></g>
+          <text class="d-strong" x="40" y="46">🌍 public: any code, anywhere</text>
+          <text class="d-muted" x="40" y="66">other files, other classes, tests…</text>
+          <g class="c-yellow"><rect class="d-tint" x="190" y="80" width="530" height="145" rx="14"/></g>
+          <text class="d-strong" x="208" y="104">👪 protected: the class + its subclasses</text>
+          <text class="d-muted" x="208" y="124">class SavingsAccount extends Account</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="138" width="300" height="74" rx="12"/></g>
+          <text class="d-strong" x="418" y="164">🔒 private: only this class</text>
+          <text class="d-mono" x="418" y="190">inside class Account { … }</text>
+        </svg>
+        <figcaption>Each circle sees everything in the circles inside it. <code>private</code> is the smallest circle.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Modifier</th><th>Inside the class</th><th>Subclass</th><th>Outside code</th><th>Default?</th></tr>
+        <tr><td><code>public</code></td><td>✅</td><td>✅</td><td>✅</td><td>Yes: no word = public</td></tr>
+        <tr><td><code>protected</code></td><td>✅</td><td>✅</td><td>❌</td><td></td></tr>
+        <tr><td><code>private</code></td><td>✅</td><td>❌</td><td>❌</td><td></td></tr>
+      </table></div>
+
+      <h3>Private means "private to the class", not "to the object"</h3>
+      <p>One surprise: a method can read the private members of <b>another object of the same class</b>. The check is "is this code written inside class <code>Money</code>?", not "is this <code>this</code>?". That makes methods like <code>equals</code> and <code>add</code> easy:</p>
+
+<pre data-run data-title="private-per-class.ts"><code>class Money {
+  constructor(private readonly cents: number) {}
+
+  add(other: Money): Money {
+    return new Money(this.cents + other.cents); // ✅ other.cents is fine here
+  }
+  equals(other: Money): boolean {
+    return this.cents === other.cents;
+  }
+  toString() {
+    return `₹${(this.cents / 100).toFixed(2)}`;
+  }
+}
+
+const total = new Money(1050).add(new Money(250));
+console.log(total.toString(), total.equals(new Money(1300)));</code></pre>
+
+      <p>Remember the <b>parameter property</b> <code>constructor(private readonly cents: number)</code> from <a href="08-classes.html">Chapter 8</a>: one line declares the property, sets its modifier and assigns it.</p>
+
+      <h3>Make it private by default</h3>
+      <p>A good habit: start every property as <code>private</code>. Open it up only when outside code really needs it, and then prefer a method or a getter over a public field. It's easy to make something public later; it's very hard to make a public thing private, because other code already depends on it.</p>
+
+      <div class="callout warn"><span class="callout-title">TypeScript's private is only a compile-time check</span>After type erasure, <code>private balance</code> is an ordinary JavaScript property. <code>console.log(acc)</code> shows it, <code>JSON.stringify(acc)</code> includes it, and JavaScript code (or a cast to <code>any</code>) can change it. The next section shows the JavaScript <code>#private</code> that is <b>really</b> hidden.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>private</code></td><td>The default for hiding members in app code</td><td>Simple, readable, works with <code>protected</code></td><td>Library code that must be private at runtime (use <code>#</code>)</td><td>Most TypeScript codebases</td></tr>
+        <tr><td><code>protected</code></td><td>Subclasses need a helper, outside code must not</td><td>Shares internals with the "family" only</td><td>Deep hierarchies: it ties parent and child tightly</td><td><code>BaseRepository</code>, <code>BaseController</code></td></tr>
+        <tr><td><code>public</code></td><td>The member is part of the class's real API</td><td>It's the door other code uses</td><td>Raw data fields that have rules</td><td><code>deposit()</code>, <code>getBalance()</code></td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Encapsulation = keep data and its rules together, and hide the data.</li>
+          <li><code>public</code> (default) → everyone · <code>protected</code> → class + subclasses · <code>private</code> → only the class.</li>
+          <li>Private is per <b>class</b>: a method may read <code>other.cents</code> of another <code>Money</code>.</li>
+          <li>Start private; open up only what other code really needs.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. PRIVATE VS #PRIVATE
+           ====================================================== -->
+      <h2 id="private-vs-hash"><span class="sec-num">02</span> private vs #private</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>TypeScript's <code>private</code> is a <b>"please don't touch"</b> sign: the checker enforces it, then it disappears. JavaScript's <code>#name</code> (a <b>private field</b>, part of JavaScript since ES2022) is a <b>locked door</b>: the JavaScript engine itself hides it, at runtime, forever.</p>
+      </div>
+
+<pre data-run data-title="private-vs-hash.ts"><code>class TsPrivate {
+  private secret = "pin-1234";
+}
+class JsPrivate {
+  #secret = "pin-1234";
+  reveal() { return this.#secret.slice(0, 3) + "…"; }
+}
+
+const a = new TsPrivate();
+const b = new JsPrivate();
+
+// 1. what you SEE when you log the objects
+console.log(a);                       // { secret: 'pin-1234' }  ← visible!
+console.log(b);                       // the #secret is not a normal property
+console.log(JSON.stringify(a));       // {"secret":"pin-1234"}
+console.log(JSON.stringify(b));       // {}
+console.log(Object.keys(a), Object.keys(b));
+
+// 2. escape hatches for TS private (all compile!)
+console.log(a["secret"]);             // bracket access is allowed on purpose
+console.log((a as any).secret);       // any switches the checker off
+
+// 3. no escape hatch for #private
+console.log((b as any)["#secret"]);   // undefined: "#secret" is not a key
+console.log(b.reveal());</code></pre>
+
+      <p>Look at the output. <code>a["secret"]</code> compiles: TypeScript lets bracket access skip <code>private</code> on purpose, as an escape hatch for tests. With <code>#secret</code> there is no hatch at all. Even <code>any</code> can't reach it, because <code>#secret</code> is not a property name; it's a special slot only code inside the class body can read.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="TypeScript private: checked at compile time, after erasure a normal property. JS #private: checked by the engine at runtime">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="20" width="350" height="190" rx="12"/></g>
+          <text class="d-strong" x="38" y="48">private secret (TypeScript)</text>
+          <text class="d-mono" x="38" y="80">tsc: a.secret → ❌ error</text>
+          <path class="d-line d-arrow" d="M195,95 L195,120"/>
+          <text class="d-muted" x="205" y="112">types erased</text>
+          <text class="d-mono" x="38" y="145">JS: { secret: "pin-1234" }</text>
+          <text class="d-text" x="38" y="175">a.secret works at runtime 😬</text>
+          <text class="d-muted" x="38" y="197">a sign on the door</text>
+          <g class="c-green"><rect class="d-tint" x="390" y="20" width="350" height="190" rx="12"/></g>
+          <text class="d-strong" x="408" y="48">#secret (JavaScript)</text>
+          <text class="d-mono" x="408" y="80">tsc: b.#secret → ❌ error</text>
+          <path class="d-line d-arrow" d="M565,95 L565,120"/>
+          <text class="d-muted" x="575" y="112">kept as it is</text>
+          <text class="d-mono" x="408" y="145">JS: b.#secret outside class</text>
+          <text class="d-text" x="408" y="175">→ SyntaxError, always 🔒</text>
+          <text class="d-muted" x="408" y="197">a lock on the door</text>
+        </svg>
+        <figcaption>Both are checked by TypeScript. Only <code>#</code> is still checked after the types are gone.</figcaption>
+      </figure>
+
+      <h3>Side by side</h3>
+      <div class="table-wrap"><table>
+        <tr><th></th><th><code>private x</code></th><th><code>#x</code></th></tr>
+        <tr><td>Who enforces it</td><td>The TypeScript checker only</td><td>The JavaScript engine, at runtime</td></tr>
+        <tr><td>In <code>console.log</code> / <code>JSON.stringify</code> / <code>Object.keys</code></td><td>Visible</td><td>Hidden</td></tr>
+        <tr><td>Escape hatch</td><td><code>obj["x"]</code>, <code>as any</code></td><td>None</td></tr>
+        <tr><td>Works with <code>protected</code>-style sharing</td><td>Yes, change it to <code>protected</code></td><td>No: there is no <code>protected #x</code></td></tr>
+        <tr><td>Same name in parent and child</td><td>❌ conflict error</td><td>✅ each class has its own <code>#x</code></td></tr>
+        <tr><td>Brand check</td><td>—</td><td><code>#x in obj</code> tells if obj is a real instance</td></tr>
+        <tr><td>Proxy / mocking libraries</td><td>Work fine</td><td>Can break (a Proxy has no <code>#x</code> slot)</td></tr>
+      </table></div>
+
+      <h3>A bonus: the <code>#x in obj</code> check</h3>
+      <p>Because only real instances have the <code>#</code> slot, <code>#field in value</code> is a perfect test "was this object made by my class?". TypeScript also narrows with it:</p>
+
+<pre data-run data-title="hash-in.ts"><code>class Token {
+  #raw: string;
+  constructor(raw: string) { this.#raw = raw; }
+
+  static isToken(value: unknown): value is Token {
+    return typeof value === "object" &amp;&amp; value !== null &amp;&amp; #raw in value;
+  }
+  sameAs(other: unknown): boolean {
+    return Token.isToken(other) &amp;&amp; other.#raw === this.#raw;
+  }
+}
+
+const t = new Token("abc");
+const fake = { raw: "abc" };              // looks similar, but is not a Token
+console.log(Token.isToken(t), Token.isToken(fake));
+console.log(t.sameAs(new Token("abc")), t.sameAs(fake));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Which one should I use?</span>In <b>app code</b>, <code>private</code> is fine and reads nicely; your team agrees not to cheat. In a <b>library</b> (code other people use), or for <b>secret data</b> (tokens, passwords), use <code>#</code>: users of a library <i>will</i> reach into anything they can see, and then your next version breaks their code. Pick one style per project and stay with it. Never mix both for the same field.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>private</code></td><td>App code; subclasses may need it later (<code>protected</code>)</td><td>Simple, flexible, test-friendly</td><td>Must be hidden at runtime</td><td>Most app codebases, NestJS services</td></tr>
+        <tr><td><code>#private</code></td><td>Libraries, secrets, objects that get logged or serialized</td><td>Truly hidden; can't be reached or leaked by <code>JSON.stringify</code></td><td>Subclasses need access; code that uses Proxy-based mocks</td><td>Node.js core, modern npm libraries</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>private</code> = compile-time only; after erasure it's a normal property.</li>
+          <li><code>#x</code> = runtime privacy: hidden from logs, JSON, <code>Object.keys</code> and <code>any</code>.</li>
+          <li><code>#x in obj</code> is a reliable "is a real instance" check.</li>
+          <li>App code: <code>private</code>. Libraries and secrets: <code>#</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. GETTERS AND SETTERS
+           ====================================================== -->
+      <h2 id="getters-setters"><span class="sec-num">03</span> Typed Getters and Setters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>getter</b> (<code>get name()</code>) is a method that <b>looks like a property</b> when you read it. A <b>setter</b> (<code>set name(v)</code>) is a method that runs when you <b>assign</b> to it. Outside code writes <code>user.email = "x"</code>, but your code runs and can check the value first.</p>
+      </div>
+
+<pre data-run data-title="getters-setters.ts"><code>class User {
+  #email = "";
+  constructor(public firstName: string, public lastName: string, email: string) {
+    this.email = email; // goes through the setter, so it's checked too
+  }
+
+  // computed value: nothing stored, always up to date
+  get fullName(): string {
+    return `${this.firstName} ${this.lastName}`;
+  }
+
+  get email(): string {
+    return this.#email;
+  }
+  set email(value: string) {
+    const clean = value.trim().toLowerCase();
+    if (!clean.includes("@")) throw new Error(`"${value}" is not an email`);
+    this.#email = clean;
+  }
+}
+
+const u = new User("Asha", "Rao", "  ASHA@Example.com ");
+console.log(u.fullName, "|", u.email);
+
+u.lastName = "Iyer";
+console.log(u.fullName);             // the getter recomputes
+
+try {
+  u.email = "not-an-email";          // the setter refuses it
+} catch (e) {
+  console.log("Refused:", (e as Error).message);
+}
+u.fullName = "X";                    // ❌ only a getter: read-only</code></pre>
+
+      <p>Look at the last line: a getter <b>without</b> a setter is <b>read-only</b>, and TypeScript knows it. That is a neat way to expose a value without letting anyone change it.</p>
+
+      <h3>Getters and setters with different types</h3>
+      <p>Since TypeScript 5.1 a getter and its setter may use <b>different types</b>. A common use: the setter accepts several input forms, but the getter always gives back one clean form.</p>
+
+<pre data-run data-title="get-set-types.ts"><code>class Box {
+  #size = 0;
+
+  get size(): number {                 // reading always gives a number
+    return this.#size;
+  }
+  set size(value: number | string) {   // writing accepts "12" too
+    const n = typeof value === "string" ? Number.parseFloat(value) : value;
+    if (!Number.isFinite(n) || n &lt; 0) throw new Error(`bad size: ${value}`);
+    this.#size = n;
+  }
+}
+
+const box = new Box();
+box.size = "12.5";          // from a form input: a string is fine
+box.size = 20;
+const s: number = box.size; // reading is always number
+console.log(s + 1);
+box.size = true;            // ❌ boolean is not number | string</code></pre>
+
+      <h3>When a getter is a bad idea</h3>
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Surprising</span>
+<pre><code>class Report {
+  // looks like a cheap property read…
+  get data() {
+    return fetchAllRowsFromDatabase(); // slow!
+  }
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Honest</span>
+<pre><code>class Report {
+  // a method name says "this does work"
+  async loadData() {
+    return fetchAllRowsFromDatabase();
+  }
+}</code></pre></div>
+      </div>
+      <p>People expect reading a property to be <b>fast</b> and to have <b>no side effects</b>. If the work is slow, async, or changes something, use a normal method with a verb name.</p>
+
+      <div class="callout warn"><span class="callout-title">Don't write Java-style getters for everything</span>A getter and setter that only copy a value (<code>get name() { return this._name } set name(v) { this._name = v }</code>) add code and protect nothing. Use a getter/setter when it <b>does</b> something: validates, computes, converts, or logs. Otherwise use a plain property, or <code>readonly</code>.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Getter / setter</td><td>Reading or writing must run logic: validation, computed values, change tracking</td><td>Keeps a simple property API while enforcing rules</td><td>The work is slow, async or has side effects; it would only copy a value</td><td><code>get fullName()</code>, <code>set email()</code> with validation, Vue/MobX reactive state</td></tr>
+        <tr><td>Getter only</td><td>Outside code may read but never write</td><td>Read-only to the world, writable inside</td><td>—</td><td><code>get balance()</code>, <code>get size()</code> in collections</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Getters/setters look like properties but run your code.</li>
+          <li>Getter without setter = read-only from the outside.</li>
+          <li>The setter may accept a wider type than the getter returns (TS 5.1+).</li>
+          <li>Keep getters fast and side-effect free. Heavy work → a method.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. READONLY COLLECTIONS
+           ====================================================== -->
+      <h2 id="readonly-collections"><span class="sec-num">04</span> Exposing Lists Safely: ReadonlyArray</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>ReadonlyArray&lt;T&gt;</code> (short form: <code>readonly T[]</code>) is an array type <b>without</b> the methods that change the array: no <code>push</code>, <code>pop</code>, <code>splice</code>, <code>sort</code>, and no <code>arr[0] = x</code>. You can still read it, loop over it, and use <code>map</code>, <code>filter</code>, <code>find</code>…</p>
+      </div>
+
+      <p>Here is a classic leak. The cart hides its items with <code>private</code>, then hands out the <b>very same array</b> through a getter. The caller pushes into it, and the cart's rule ("max 3 items") is skipped:</p>
+
+<pre data-run data-title="leaky-cart.ts"><code>type Item = { name: string; price: number };
+
+class Cart {
+  private items: Item[] = [];
+
+  add(item: Item) {
+    if (this.items.length &gt;= 3) throw new Error("cart is full (max 3)");
+    this.items.push(item);
+  }
+  getItems(): Item[] {
+    return this.items;            // 😬 hands out the real array
+  }
+}
+
+const cart = new Cart();
+cart.add({ name: "Pen", price: 10 });
+const list = cart.getItems();
+list.push({ name: "TV", price: 0 }, { name: "Laptop", price: 0 }, { name: "Phone", price: 0 });
+console.log(cart.getItems().length, "items: the max-3 rule was skipped");</code></pre>
+
+      <p>Fix it by changing <b>one word</b> in the return type:</p>
+
+<pre data-run data-title="readonly-cart.ts"><code>type Item = { readonly name: string; readonly price: number };
+
+class Cart {
+  private readonly items: Item[] = [];   // readonly here = the FIELD can't be reassigned
+
+  add(item: Item) {
+    if (this.items.length &gt;= 3) throw new Error("cart is full (max 3)");
+    this.items.push(item);               // inside: still a normal array
+  }
+  get list(): readonly Item[] {          // outside: a read-only VIEW
+    return this.items;
+  }
+  get total(): number {
+    return this.items.reduce((sum, i) =&gt; sum + i.price, 0);
+  }
+}
+
+const cart = new Cart();
+cart.add({ name: "Pen", price: 10 });
+cart.add({ name: "Book", price: 250 });
+
+for (const item of cart.list) console.log(item.name);         // ✅ reading is fine
+console.log(cart.list.map((i) =&gt; i.price), cart.total);       // ✅ map/filter fine
+
+cart.list.push({ name: "TV", price: 0 });   // ❌ no push on readonly Item[]
+cart.list[0] = { name: "TV", price: 0 };    // ❌ no index assignment
+cart.list.sort();                           // ❌ sort changes the array
+cart.list[0].price = 0;                     // ❌ the Item type has readonly fields</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="The cart holds one array. Inside the class it is typed Item[] with push. Outside, the same array is seen through a readonly Item[] window with no push">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="300" height="180" rx="12"/></g>
+          <text class="d-strong" x="38" y="48">inside class Cart</text>
+          <text class="d-mono" x="38" y="78">this.items: Item[]</text>
+          <text class="d-text" x="38" y="108">✅ push · splice · sort</text>
+          <text class="d-text" x="38" y="134">✅ read · map · filter</text>
+          <rect class="d-box" x="330" y="80" width="110" height="60" rx="8"/>
+          <text class="d-strong d-center" x="385" y="106">the ONE</text>
+          <text class="d-strong d-center" x="385" y="126">array</text>
+          <path class="d-line d-arrow" d="M320,110 L328,110"/>
+          <path class="d-line d-arrow d-arrow-start" d="M442,110 L452,110"/>
+          <g class="c-green"><rect class="d-tint" x="455" y="20" width="285" height="180" rx="12"/></g>
+          <text class="d-strong" x="473" y="48">outside code</text>
+          <text class="d-mono" x="473" y="78">cart.list: readonly Item[]</text>
+          <text class="d-text" x="473" y="108">❌ push · splice · sort</text>
+          <text class="d-text" x="473" y="134">✅ read · map · filter</text>
+          <text class="d-muted" x="473" y="176">same array, a narrower TYPE</text>
+        </svg>
+        <figcaption><code>readonly Item[]</code> is a <b>type</b>, not a copy. Outside code looks at the same array through a window with no "change" buttons.</figcaption>
+      </figure>
+
+      <h3>Two different "readonly"s</h3>
+      <div class="table-wrap"><table>
+        <tr><th>You write</th><th>What can't change</th><th>What still can</th></tr>
+        <tr><td><code>private readonly items: Item[]</code></td><td>The <b>field</b>: you can't write <code>this.items = []</code></td><td>The array's contents: <code>push</code> works</td></tr>
+        <tr><td><code>get list(): readonly Item[]</code></td><td>The <b>array's contents</b>, through this type</td><td>Who has the <code>Item[]</code> type (the class) can still change it</td></tr>
+        <tr><td><code>{ readonly price: number }</code></td><td>One <b>property</b> of each item</td><td>Other properties</td></tr>
+      </table></div>
+
+      <h3>View or copy?</h3>
+      <p>Returning the array as <code>readonly Item[]</code> is free (no copying), but it's a <b>live view</b>: if the cart changes later, the caller sees the change. And it only protects at compile time: JavaScript code or a cast can still push. When that matters, return a <b>copy</b>:</p>
+
+<pre data-run data-title="view-vs-copy.ts"><code>class Playlist {
+  #songs: string[] = [];
+  add(song: string) { this.#songs.push(song); }
+
+  get view(): readonly string[] { return this.#songs; }           // live, free
+  snapshot(): readonly string[] { return [...this.#songs]; }       // frozen in time
+  frozen(): readonly string[] { return Object.freeze([...this.#songs]); } // runtime-safe too
+}
+
+const p = new Playlist();
+p.add("Song A");
+const live = p.view;
+const snap = p.snapshot();
+p.add("Song B");
+console.log("view:", live);       // sees Song B
+console.log("snapshot:", snap);   // does not
+
+const f = p.frozen();
+try {
+  (f as string[]).push("hack");   // the cast fools TypeScript, but freeze stops it
+} catch (e) {
+  console.log("runtime refused:", (e as Error).message);
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Accept readonly too</span>The same trick works for <b>parameters</b>: <code>function total(items: readonly Item[])</code> promises the caller "I won't change your array". A function that takes <code>readonly Item[]</code> accepts both normal and read-only arrays, so it's the friendlier type. A <code>ReadonlyMap&lt;K, V&gt;</code> and <code>ReadonlySet&lt;T&gt;</code> exist too.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>readonly T[]</code> return</td><td>You expose an internal list</td><td>The caller can't <code>push</code> into your private array</td><td>—</td><td><code>cart.items</code>, <code>order.lines</code></td></tr>
+        <tr><td>Return a copy</td><td>The caller must not see later changes, or the data must be safe at runtime</td><td>Snapshot; no shared mutable state</td><td>Huge lists read very often (copying costs)</td><td>Immutable libraries, Redux selectors</td></tr>
+        <tr><td><code>readonly T[]</code> parameter</td><td>Your function only reads the array</td><td>Promises the caller you won't change it</td><td>—</td><td>Utility functions, React props</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>private</code> on a field doesn't help if a getter returns the real array.</li>
+          <li>Return <code>readonly T[]</code> (= <code>ReadonlyArray&lt;T&gt;</code>): no push, no index writes, no sort.</li>
+          <li>It's a type-only, live view. Copy (or freeze) when you need a snapshot or runtime safety.</li>
+          <li>Take <code>readonly T[]</code> parameters when you only read.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. INVARIANTS
+           ====================================================== -->
+      <h2 id="invariants"><span class="sec-num">05</span> Invariants: Rules That Must Always Hold</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>invariant</b> is a rule about an object that must be <b>true at every moment</b> other code can look at it. "A balance is never negative." "A date range's start is before its end." "An order has at least one line." Encapsulation exists to <b>protect invariants</b>: if only the class can change its data, only the class can break the rule, so you only have to check the rule in one place.</p>
+      </div>
+
+      <p>A class protects an invariant in <b>three places</b>:</p>
+      <ol class="steps">
+        <li><strong>The constructor</strong>An object must be valid from its first moment. Check the input and throw if it's wrong. There is no "half-made" object.</li>
+        <li><strong>Every method that changes data</strong>Check before changing. If the change would break the rule, refuse (throw), and change <b>nothing</b>.</li>
+        <li><strong>No other way in</strong>Fields are <code>private</code>/<code>#</code>, lists go out as <code>readonly</code>, so no outside code can skip steps 1 and 2.</li>
+      </ol>
+
+<pre data-run data-title="invariants.ts"><code>class BankAccount {
+  #balance: number;
+  readonly #history: string[] = [];
+
+  // INVARIANT: balance is a whole number of rupees and never negative
+  constructor(readonly owner: string, opening: number) {
+    BankAccount.#checkAmount(opening, "opening balance");
+    this.#balance = opening;
+    this.#history.push(`open ${opening}`);
+  }
+
+  static #checkAmount(amount: number, what: string) {
+    if (!Number.isInteger(amount) || amount &lt; 0) {
+      throw new RangeError(`${what} must be a whole number ≥ 0, got ${amount}`);
+    }
+  }
+
+  deposit(amount: number): void {
+    BankAccount.#checkAmount(amount, "deposit");
+    this.#balance += amount;
+    this.#history.push(`+${amount}`);
+  }
+
+  withdraw(amount: number): void {
+    BankAccount.#checkAmount(amount, "withdrawal");
+    if (amount &gt; this.#balance) {
+      throw new Error(`insufficient funds: balance ${this.#balance}, asked ${amount}`);
+    }
+    this.#balance -= amount;        // only reached when the rule still holds
+    this.#history.push(`-${amount}`);
+  }
+
+  get balance(): number { return this.#balance; }
+  get history(): readonly string[] { return this.#history; }
+}
+
+const acc = new BankAccount("Asha", 500);
+acc.deposit(200);
+for (const bad of [() =&gt; acc.withdraw(10_000), () =&gt; acc.deposit(-5), () =&gt; acc.deposit(9.99),
+                   () =&gt; new BankAccount("Ravi", -1)]) {
+  try { bad(); } catch (e) { console.log("✋", (e as Error).message); }
+}
+console.log(acc.balance, acc.history); // still valid after every failed attempt</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Object lifecycle: constructor checks, then each method checks before changing; failed checks throw and leave the object unchanged; the object is always valid between calls">
+          <g class="c-blue"><rect class="d-tint" x="20" y="80" width="130" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="85" y="106">constructor</text>
+          <text class="d-muted d-center" x="85" y="126">check input</text>
+          <path class="d-line d-arrow" d="M150,110 L200,110"/>
+          <g class="c-green"><rect class="d-tint" x="205" y="85" width="110" height="50" rx="25"/></g>
+          <text class="d-strong d-center" x="260" y="115">✅ valid</text>
+          <path class="d-line d-arrow" d="M315,110 L365,110"/>
+          <g class="c-yellow"><rect class="d-tint" x="370" y="80" width="140" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="440" y="106">withdraw(x)</text>
+          <text class="d-muted d-center" x="440" y="126">check first</text>
+          <path class="d-line d-arrow" d="M510,100 L590,60"/>
+          <text class="d-muted" x="520" y="64">ok</text>
+          <g class="c-green"><rect class="d-tint" x="595" y="35" width="145" height="50" rx="25"/></g>
+          <text class="d-strong d-center" x="667" y="65">✅ valid (new)</text>
+          <path class="d-line d-arrow" d="M510,120 L590,165"/>
+          <text class="d-muted" x="520" y="168">rule broken</text>
+          <g class="c-red"><rect class="d-tint" x="595" y="140" width="145" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="667" y="166">throw</text>
+          <text class="d-muted d-center" x="667" y="186">nothing changed</text>
+          <path class="d-line d-dash d-arrow" d="M595,195 C420,225 300,200 270,140"/>
+          <text class="d-muted d-center" x="420" y="222">still the old, valid state</text>
+        </svg>
+        <figcaption>Between any two calls, the object is <b>always valid</b>. A failed call throws <b>before</b> changing anything.</figcaption>
+      </figure>
+
+      <h3>Let the types hold some invariants for you</h3>
+      <p>Some rules can live in the <b>type</b>, so no runtime check is needed at all. "An order has at least one line" can be a <b>non-empty tuple type</b>; "status is one of three values" is a union. The type checker then refuses bad objects before the code runs:</p>
+
+<pre data-run data-title="type-invariants.ts"><code>type Line = { sku: string; qty: number };
+type NonEmpty&lt;T&gt; = readonly [T, ...T[]];   // at least one element
+type Status = "draft" | "paid" | "shipped";
+
+class Order {
+  constructor(
+    readonly lines: NonEmpty&lt;Line&gt;,
+    private status: Status = "draft",
+  ) {}
+  first(): Line {
+    return this.lines[0];                 // always exists: no undefined check
+  }
+  markPaid() { this.status = "paid"; }
+}
+
+const ok = new Order([{ sku: "PEN", qty: 2 }]);
+console.log(ok.first());
+const empty = new Order([]);              // ❌ an empty order can't exist
+ok.markPaid();
+const weird = new Order([{ sku: "A", qty: 1 }], "lost"); // ❌ not a Status</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Rule of thumb</span>Push each rule as far "left" as you can: into the <b>type</b> if possible (checked while you type), else into the <b>constructor and methods</b> (checked at runtime, in one place). Never leave it to "every caller must remember". Callers forget.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An invariant is a rule that must hold whenever outside code can see the object.</li>
+          <li>Check in the constructor and in every changing method, <b>before</b> changing anything.</li>
+          <li>Encapsulation makes the class the only place that can break the rule.</li>
+          <li>Some rules fit in types (unions, non-empty tuples), so they cost nothing at runtime.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. TELL, DON'T ASK
+           ====================================================== -->
+      <h2 id="tell-dont-ask"><span class="sec-num">06</span> Tell, Don't Ask</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Tell, Don't Ask</b> means: don't <b>ask</b> an object for its data, decide something, and then change its data from the outside. Instead, <b>tell</b> the object what you want ("withdraw 500"), and let it decide by itself, using its own rules.</p>
+      </div>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Ask: the caller makes the decision</span>
+<pre><code>// in checkout.ts
+if (wallet.balance &gt;= price
+    &amp;&amp; !wallet.frozen) {
+  wallet.balance -= price;
+  wallet.log.push(`-${price}`);
+}
+// …and the SAME logic copied into
+// refunds.ts, subscriptions.ts…</code></pre></div>
+        <div class="good"><span class="label">✅ Tell: the object makes the decision</span>
+<pre><code>// in checkout.ts
+const paid = wallet.pay(price);
+
+// the rule lives in ONE place:
+// class Wallet { pay(amount) { … } }</code></pre></div>
+      </div>
+
+      <p>In the "ask" version, the wallet's rules (enough money, not frozen, write a log line) are spread across the program. Add one rule ("max ₹10 000 a day") and you must find every copy. In the "tell" version, the rule changes in one method.</p>
+
+<pre data-run data-title="tell-dont-ask.ts"><code>type PayResult = { ok: true; left: number } | { ok: false; reason: string };
+
+class Wallet {
+  #balance = 0;
+  #frozen = false;
+  #spentToday = 0;
+  static readonly DAILY_LIMIT = 10_000;
+
+  topUp(amount: number) { this.#balance += amount; }
+  freeze() { this.#frozen = true; }
+
+  // TELL: "pay this". The wallet decides with its own rules.
+  pay(amount: number): PayResult {
+    if (this.#frozen) return { ok: false, reason: "wallet is frozen" };
+    if (amount &gt; this.#balance) return { ok: false, reason: "not enough money" };
+    if (this.#spentToday + amount &gt; Wallet.DAILY_LIMIT) return { ok: false, reason: "daily limit" };
+    this.#balance -= amount;
+    this.#spentToday += amount;
+    return { ok: true, left: this.#balance };
+  }
+}
+
+const w = new Wallet();
+w.topUp(15_000);
+for (const price of [4_000, 5_000, 3_000]) {
+  const r = w.pay(price);
+  console.log(price, r.ok ? `paid, ${r.left} left` : `refused: ${r.reason}`);
+}
+w.freeze();
+console.log(w.pay(10));</code></pre>
+
+      <p>Notice how the method returns a <b>discriminated union</b> (<code>{ ok: true … } | { ok: false … }</code>, <a href="05-unions-narrowing.html">Chapter 5</a>). The caller doesn't have to guess what went wrong, and TypeScript forces it to check <code>r.ok</code> before reading <code>r.left</code>.</p>
+
+      <div class="callout note"><span class="callout-title">Asking is sometimes fine</span>Reading data just to <b>show</b> it (a balance on screen, a report, JSON for an API) is fine; that's what getters are for. The smell is reading data in order to <b>decide and change</b> the object from the outside. Chapter 11 comes back to this together with the Law of Demeter.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Ask-then-change from outside spreads an object's rules all over the code.</li>
+          <li>Tell the object what you want with a method; the rule lives inside it.</li>
+          <li>Return a typed result (a union) so the caller knows what happened.</li>
+          <li>Reading data to <b>display</b> it is fine. Reading it to <b>decide for</b> the object is the smell.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. INTERFACES AS CONTRACTS
+           ====================================================== -->
+      <h2 id="interfaces-contracts"><span class="sec-num">07</span> Abstraction: Interfaces as Contracts</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Abstraction</b> means showing only <b>what</b> something does and hiding <b>how</b> it does it. An <b>interface</b> is the purest form: a list of methods and properties, with <b>no code</b>. When a class writes <code>implements PaymentGateway</code>, it signs a <b>contract</b>: "I promise to have everything this interface lists". The checker holds it to that promise.</p>
+      </div>
+
+      <p>Everyday picture: a <b>wall socket</b>. Your phone charger doesn't care whether the power comes from coal, sun or wind. It only knows the socket's shape and voltage: the contract. The power company can change everything behind the wall, and your charger still works.</p>
+
+<pre data-run data-title="contract.ts"><code>interface PaymentGateway {
+  readonly name: string;
+  charge(amountInPaise: number, cardToken: string): Promise&lt;string&gt;; // returns a payment id
+  refund(paymentId: string): Promise&lt;void&gt;;
+}
+
+class StripeGateway implements PaymentGateway {
+  readonly name = "Stripe";
+  async charge(amountInPaise: number, cardToken: string): Promise&lt;string&gt; {
+    return `pi_${cardToken.slice(-4)}_${amountInPaise}`;   // pretend API call
+  }
+  async refund(paymentId: string): Promise&lt;void&gt; {
+    console.log(`Stripe refunded ${paymentId}`);
+  }
+}
+
+class RazorpayGateway implements PaymentGateway {
+  readonly name = "Razorpay";
+  async charge(amountInPaise: number, cardToken: string): Promise&lt;string&gt; {
+    return `pay_${Date.now() % 10_000}_${amountInPaise}`;
+  }
+  async refund(paymentId: string): Promise&lt;void&gt; {
+    console.log(`Razorpay refunded ${paymentId}`);
+  }
+}
+
+// This code knows ONLY the contract. Any gateway works.
+async function checkout(gateway: PaymentGateway, total: number) {
+  const id = await gateway.charge(total, "tok_visa_4242");
+  console.log(`${gateway.name} charged ${total / 100} ₹ → ${id}`);
+  return id;
+}
+
+await checkout(new StripeGateway(), 49_900);
+const id = await checkout(new RazorpayGateway(), 12_000);
+await new RazorpayGateway().refund(id);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="UML: checkout depends on the PaymentGateway interface; StripeGateway and RazorpayGateway implement it">
+          <rect class="d-box" x="20" y="40" width="170" height="60" rx="6"/>
+          <text class="d-strong d-center" x="105" y="66">checkout()</text>
+          <text class="d-muted d-center" x="105" y="86">uses the contract</text>
+          <path class="d-line d-dash d-arrow" d="M190,70 L280,70"/>
+          <text class="d-muted d-center" x="235" y="60">depends on</text>
+          <g class="c-purple"><rect class="d-tint" x="285" y="20" width="230" height="110" rx="6"/></g>
+          <text class="d-muted d-center" x="400" y="40">«interface»</text>
+          <text class="d-strong d-center" x="400" y="60">PaymentGateway</text>
+          <path class="d-line" d="M285,70 L515,70"/>
+          <text class="d-mono" x="298" y="92">name: string</text>
+          <text class="d-mono" x="298" y="110">charge(amt, card): Promise</text>
+          <text class="d-mono" x="298" y="126">refund(id): Promise</text>
+          <rect class="d-box" x="200" y="185" width="170" height="46" rx="6"/>
+          <text class="d-strong d-center" x="285" y="213">StripeGateway</text>
+          <rect class="d-box" x="430" y="185" width="170" height="46" rx="6"/>
+          <text class="d-strong d-center" x="515" y="213">RazorpayGateway</text>
+          <path class="d-line d-dash" d="M285,185 L370,134" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M515,185 L430,134" style="marker-end:url(#uml-tri)"/>
+          <text class="d-muted" x="610" y="160">dashed line + hollow</text>
+          <text class="d-muted" x="610" y="178">triangle = "implements"</text>
+        </svg>
+        <figcaption>UML for an interface. <code>checkout</code> points at the <b>interface</b>, never at a concrete class, so a third gateway can be added without touching it.</figcaption>
+      </figure>
+
+      <h3>What <code>implements</code> checks, and what it doesn't</h3>
+      <p><code>implements</code> is only a <b>check</b>. It doesn't add code, and it doesn't change the class's type. Two results surprise people:</p>
+
+<pre data-run data-title="implements-gotchas.ts"><code>interface Greeter {
+  greet(name: string): string;
+}
+
+// 1. A missing or wrong method is caught at the class
+class Broken implements Greeter {
+  greet(name: string) { return name.length; } // ❌ returns number, not string
+}
+
+// 2. implements does NOT give the parameters their types
+class Lazy implements Greeter {
+  greet(name) {                    // ❌ name is implicitly any
+    return `Hi ${name}`;
+  }
+}
+
+// 3. You don't NEED implements: TypeScript is structural
+class Robot {
+  greet(name: string) { return `BEEP ${name.toUpperCase()}`; }
+}
+const g: Greeter = new Robot();    // ✅ same shape, so it fits
+console.log(g.greet("asha"));</code></pre>
+
+      <p>Point 3 is TypeScript's <b>structural typing</b> (<a href="04-objects-interfaces.html">Chapter 4</a>): any object with the right shape fits, with or without <code>implements</code>. So why write it? Because it moves the error to the <b>class</b>, where you can fix it, instead of some far-away line where the object is used. It also documents your intent: "this class is meant to be a <code>Greeter</code>".</p>
+
+      <div class="callout tip"><span class="callout-title">Interfaces cost nothing</span>Click <b>⇄ JS</b> on the first box: the interface and the word <code>implements</code> are gone. An interface is pure type information. You can have as many as you like with zero runtime cost. That also means you can't write <code>x instanceof PaymentGateway</code>: there is nothing left at runtime to check against.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Interface + <code>implements</code></td><td>Several classes must offer the same methods (<code>StripeGateway</code>, <code>RazorpayGateway</code>)</td><td>Code depends on the contract, so you can swap the class, or a fake in tests</td><td>There will only ever be one implementation and you never need a fake</td><td><code>Logger</code>, <code>PaymentGateway</code>, <code>UserRepository</code>, NestJS providers</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An interface is a contract: what you can do, not how.</li>
+          <li><code>implements</code> checks the class against the contract; it adds no code and doesn't type the parameters for you.</li>
+          <li>Structural typing: a matching shape fits even without <code>implements</code>.</li>
+          <li>Interfaces vanish at runtime: no <code>instanceof</code> on them.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. MULTIPLE INTERFACES
+           ====================================================== -->
+      <h2 id="multiple-interfaces"><span class="sec-num">08</span> Implementing Several Interfaces</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A class can <b>extend only one</b> class, but it can <b>implement many</b> interfaces: <code>class File implements Readable, Writable, Closable</code>. Each interface is one <b>ability</b> ("can be read", "can be closed"). Small, ability-sized interfaces let each function ask for <b>exactly</b> what it needs.</p>
+      </div>
+
+<pre data-run data-title="many-interfaces.ts"><code>interface Readable { read(): string }
+interface Writable { write(text: string): void }
+interface Closable { close(): void; readonly closed: boolean }
+
+class MemoryFile implements Readable, Writable, Closable {
+  #text = "";
+  #closed = false;
+  get closed() { return this.#closed; }
+
+  read() { return this.#text; }
+  write(text: string) {
+    if (this.#closed) throw new Error("file is closed");
+    this.#text += text;
+  }
+  close() { this.#closed = true; }
+}
+
+class Keyboard implements Readable {           // can only be read
+  read() { return "typed text"; }
+}
+
+// each function asks only for the ability it uses
+function printAll(source: Readable) { console.log("📄", source.read()); }
+function log(target: Writable, msg: string) { target.write(`[log] ${msg}\n`); }
+function shutdown(things: Closable[]) { things.forEach((t) =&gt; t.close()); }
+
+const file = new MemoryFile();
+log(file, "started");
+log(file, "done");
+printAll(file);
+printAll(new Keyboard());          // ✅ a Keyboard is Readable
+shutdown([file]);
+console.log("closed?", file.closed);
+log(new Keyboard(), "hi");         // ❌ a Keyboard can't be written to</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="MemoryFile implements Readable, Writable and Closable; Keyboard implements only Readable">
+          <g class="c-purple"><rect class="d-tint" x="60" y="20" width="170" height="56" rx="6"/></g>
+          <text class="d-muted d-center" x="145" y="40">«interface»</text><text class="d-strong d-center" x="145" y="62">Readable</text>
+          <g class="c-purple"><rect class="d-tint" x="295" y="20" width="170" height="56" rx="6"/></g>
+          <text class="d-muted d-center" x="380" y="40">«interface»</text><text class="d-strong d-center" x="380" y="62">Writable</text>
+          <g class="c-purple"><rect class="d-tint" x="530" y="20" width="170" height="56" rx="6"/></g>
+          <text class="d-muted d-center" x="615" y="40">«interface»</text><text class="d-strong d-center" x="615" y="62">Closable</text>
+          <rect class="d-box" x="295" y="160" width="170" height="50" rx="6"/>
+          <text class="d-strong d-center" x="380" y="190">MemoryFile</text>
+          <rect class="d-box" x="60" y="160" width="170" height="50" rx="6"/>
+          <text class="d-strong d-center" x="145" y="190">Keyboard</text>
+          <path class="d-line d-dash" d="M350,160 L170,80" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M380,160 L380,80" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M410,160 L590,80" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M145,160 L145,80" style="marker-end:url(#uml-tri)"/>
+        </svg>
+        <figcaption>One class, three abilities. Functions that only need <code>Readable</code> accept both classes.</figcaption>
+      </figure>
+
+      <h3>Combining abilities in one parameter</h3>
+      <p>Sometimes a function needs two abilities. Use an <b>intersection</b> <code>Readable &amp; Closable</code>, or name the combination with an interface that extends both:</p>
+
+<pre data-run data-title="combine.ts"><code>interface Readable { read(): string }
+interface Closable { close(): void }
+interface ReadableStream extends Readable, Closable {}   // a named combination
+
+function readOnce(src: Readable &amp; Closable): string {    // or: src: ReadableStream
+  const text = src.read();
+  src.close();
+  return text;
+}
+
+const tmp: ReadableStream = { read: () =&gt; "hello", close: () =&gt; console.log("closed") };
+console.log(readOnce(tmp));
+readOnce({ read: () =&gt; "x" });   // ❌ close is missing</code></pre>
+
+      <div class="callout warn"><span class="callout-title">When two interfaces clash</span>If <code>A</code> says <code>id: string</code> and <code>B</code> says <code>id: number</code>, no class can implement both: there is no value that is a string and a number at once. TypeScript reports it at the class. If you hit this, the two interfaces probably describe different things and should not be on one class.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Extend one class, implement many interfaces.</li>
+          <li>Small ability interfaces (<code>Readable</code>, <code>Closable</code>) let each function ask for just what it uses.</li>
+          <li>Need two abilities? <code>A &amp; B</code>, or <code>interface AB extends A, B {}</code>.</li>
+          <li>This is the <b>I</b> in SOLID (Interface Segregation), <a href="11-solid.html">Chapter 11</a>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. ABSTRACT CLASSES
+           ====================================================== -->
+      <h2 id="abstract-classes"><span class="sec-num">09</span> Abstract Classes and Members</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>abstract class</b> is a class that is <b>not finished</b>: you can't create it with <code>new</code>, only extend it. It can contain <b>real code</b> that all children share, plus <b>abstract members</b>: methods or properties with no body, which every child <b>must</b> fill in. It is "an interface with some code already written".</p>
+      </div>
+
+      <p>Everyday picture: a <b>form with blanks</b>. The form (abstract class) is printed with the layout and the fixed text. Each person (subclass) fills in the blanks: name, date of birth. You can't hand in the empty form itself.</p>
+
+<pre data-run data-title="abstract-shape.ts"><code>abstract class Shape {
+  abstract readonly name: string;            // every child MUST give a name
+  abstract area(): number;                   // …and an area formula (no body here)
+
+  // real, shared code: written once, used by all children
+  describe(): string {
+    return `${this.name} with area ${this.area().toFixed(2)}`;
+  }
+  isBiggerThan(other: Shape): boolean {
+    return this.area() &gt; other.area();
+  }
+}
+
+class Circle extends Shape {
+  readonly name = "Circle";
+  constructor(private readonly r: number) { super(); }
+  area() { return Math.PI * this.r ** 2; }
+}
+
+class Rect extends Shape {
+  readonly name = "Rectangle";
+  constructor(private readonly w: number, private readonly h: number) { super(); }
+  area() { return this.w * this.h; }
+}
+
+class Triangle extends Shape {               // ❌ forgot area()
+  readonly name = "Triangle";
+}
+
+const shapes: Shape[] = [new Circle(1), new Rect(2, 3)];
+for (const s of shapes) console.log(s.describe());
+console.log(shapes[1].isBiggerThan(shapes[0]));
+
+const s = new Shape();                       // ❌ can't create an abstract class</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="UML: abstract class Shape with abstract name and area, concrete describe and isBiggerThan; Circle and Rect extend it">
+          <g class="c-orange"><rect class="d-tint" x="250" y="15" width="260" height="130" rx="6"/></g>
+          <text class="d-muted d-center" x="380" y="35">«abstract»</text>
+          <text class="d-strong d-center" x="380" y="55" style="font-style:italic">Shape</text>
+          <path class="d-line" d="M250,64 L510,64"/>
+          <text class="d-mono" x="265" y="84" style="font-style:italic">name: string  (abstract)</text>
+          <path class="d-line" d="M250,92 L510,92"/>
+          <text class="d-mono" x="265" y="110" style="font-style:italic">area(): number (abstract)</text>
+          <text class="d-mono" x="265" y="128">describe(): string ✔ code</text>
+          <text class="d-mono" x="265" y="143" style="font-size:11px">isBiggerThan(o) ✔ code</text>
+          <rect class="d-box" x="120" y="200" width="200" height="56" rx="6"/>
+          <text class="d-strong d-center" x="220" y="223">Circle</text>
+          <text class="d-mono d-center" x="220" y="243">area() = π·r²</text>
+          <rect class="d-box" x="440" y="200" width="200" height="56" rx="6"/>
+          <text class="d-strong d-center" x="540" y="223">Rect</text>
+          <text class="d-mono d-center" x="540" y="243">area() = w·h</text>
+          <path class="d-line" d="M220,200 L330,150" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line" d="M540,200 L430,150" style="marker-end:url(#uml-tri)"/>
+          <text class="d-muted" x="560" y="170">solid line + hollow triangle</text>
+          <text class="d-muted" x="560" y="186">= "extends"</text>
+        </svg>
+        <figcaption>In UML, abstract names are written in <i>italics</i>. Children inherit the code and fill in the blanks.</figcaption>
+      </figure>
+
+      <h3>What the JavaScript looks like</h3>
+      <p>Click <b>⇄ JS</b> on the box above. The word <code>abstract</code> and the abstract members are <b>gone</b>; <code>Shape</code> becomes a normal JavaScript class. "You can't <code>new</code> it" is a <b>compile-time</b> rule only. Plain JavaScript code could still do <code>new Shape()</code>.</p>
+
+      <h3>Gotcha: calling an abstract method from the constructor</h3>
+      <p>The parent constructor runs <b>before</b> the child's fields are set. If the parent constructor calls an abstract method, the child's version runs on a half-built object:</p>
+
+<pre data-run data-title="constructor-gotcha.ts"><code>abstract class Widget {
+  constructor() {
+    console.log("rendering:", this.render());   // runs BEFORE the child's fields exist
+  }
+  abstract render(): string;
+}
+
+class Label extends Widget {
+  text = "Hello";                               // set AFTER super() returns
+  render() { return `&lt;label&gt;${this.text}&lt;/label&gt;`; }
+}
+
+const label = new Label();                      // prints "&lt;label&gt;undefined&lt;/label&gt;"
+console.log("later:", label.render());          // now it's fine</code></pre>
+      <p>TypeScript does <b>not</b> warn about this. Rule: <b>never call overridable methods from a constructor</b>. Do that work in a separate <code>init()</code> or let the caller call <code>render()</code>.</p>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Abstract class</td><td>Subclasses share <b>real code</b> and must fill in some steps</td><td>Shares code <b>and</b> forces the missing parts</td><td>Classes share no code: use an interface instead</td><td><code>BaseController</code>, <code>BaseRepository</code>, Template Method pattern</td></tr>
+        <tr><td>Abstract property</td><td>Every child must provide a value (<code>name</code>, <code>tableName</code>)</td><td>Forgetting it is a compile error</td><td>The parent needs it inside its constructor (not set yet!)</td><td>ORM entities, plugins</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>abstract class</code> = can't <code>new</code> it; it has shared code + abstract members.</li>
+          <li>Every concrete child must implement all abstract members, or it's an error.</li>
+          <li><code>abstract</code> is erased: it's a compile-time rule only.</li>
+          <li>Don't call overridable methods from a constructor.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. ABSTRACT CONSTRUCTOR TYPES
+           ====================================================== -->
+      <h2 id="abstract-constructors"><span class="sec-num">10</span> Abstract Constructor Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Sometimes you pass a <b>class itself</b> (not an object) to a function: "register this plugin class", "find all children of class X". The type of a class is a <b>constructor type</b>: <code>new (...args) =&gt; T</code> means "something you can call with <code>new</code> to get a <code>T</code>". An <b>abstract constructor type</b>, <code>abstract new (...args) =&gt; T</code>, also accepts abstract classes, which can't be <code>new</code>-ed.</p>
+      </div>
+
+<pre data-run data-title="constructor-types.ts"><code>abstract class Animal {
+  abstract sound(): string;
+}
+class Dog extends Animal { sound() { return "Woof"; } }
+class Cat extends Animal { sound() { return "Meow"; } }
+
+// 1. a CONCRETE constructor type: we will call new on it
+type Ctor&lt;T&gt; = new () =&gt; T;
+function makeAll&lt;T&gt;(classes: Ctor&lt;T&gt;[]): T[] {
+  return classes.map((C) =&gt; new C());
+}
+console.log(makeAll&lt;Animal&gt;([Dog, Cat]).map((a) =&gt; a.sound()));
+makeAll&lt;Animal&gt;([Dog, Animal]);          // ❌ Animal is abstract: can't be new-ed
+
+// 2. an ABSTRACT constructor type: we only use it to compare, never new
+type AbstractCtor&lt;T&gt; = abstract new (...args: never[]) =&gt; T;
+function countOf&lt;T&gt;(items: unknown[], cls: AbstractCtor&lt;T&gt;): number {
+  return items.filter((x) =&gt; x instanceof cls).length;
+}
+const zoo = [new Dog(), new Cat(), new Dog(), "a rock"];
+console.log("animals:", countOf(zoo, Animal), "dogs:", countOf(zoo, Dog)); // ✅ abstract Animal accepted
+
+// 3. the type of a class name is "typeof ClassName"
+const AnimalClass: typeof Animal = Dog;  // ✅ a subclass fits
+console.log(new Dog() instanceof AnimalClass);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="new () => T accepts only concrete classes; abstract new () => T accepts both concrete and abstract classes">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="720" height="160" rx="14"/></g>
+          <text class="d-mono" x="40" y="48">abstract new () =&gt; Animal   — accepts:</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="70" width="340" height="94" rx="12"/></g>
+          <text class="d-mono" x="398" y="96">new () =&gt; Animal — accepts:</text>
+          <rect class="d-box" x="410" y="112" width="120" height="38" rx="6"/><text class="d-strong d-center" x="470" y="136">Dog</text>
+          <rect class="d-box" x="560" y="112" width="120" height="38" rx="6"/><text class="d-strong d-center" x="620" y="136">Cat</text>
+          <rect class="d-box" x="60" y="90" width="200" height="50" rx="6"/>
+          <text class="d-strong d-center" x="160" y="113" style="font-style:italic">Animal</text>
+          <text class="d-muted d-center" x="160" y="131">abstract: no new</text>
+        </svg>
+        <figcaption>The abstract constructor type is the <b>bigger</b> set: it also accepts abstract classes. Use the plain one when your code calls <code>new</code>.</figcaption>
+      </figure>
+
+      <h3>A real use: a plugin registry</h3>
+<pre data-run data-title="plugin-registry.ts"><code>abstract class Plugin {
+  abstract readonly id: string;
+  abstract run(input: string): string;
+}
+
+class Registry {
+  #plugins = new Map&lt;string, Plugin&gt;();
+
+  // takes a CLASS, creates it, stores the instance
+  register(PluginClass: new () =&gt; Plugin): void {
+    const p = new PluginClass();
+    this.#plugins.set(p.id, p);
+  }
+  runAll(input: string): string {
+    let text = input;
+    for (const p of this.#plugins.values()) text = p.run(text);
+    return text;
+  }
+}
+
+class Shout extends Plugin { readonly id = "shout"; run(s: string) { return s.toUpperCase(); } }
+class Excite extends Plugin { readonly id = "excite"; run(s: string) { return s + "!!!"; } }
+
+const reg = new Registry();
+reg.register(Shout);
+reg.register(Excite);
+console.log(reg.runAll("hello plugins"));
+reg.register(Plugin);  // ❌ abstract: register calls new on it</code></pre>
+
+      <div class="callout note"><span class="callout-title">You'll use this most with mixins</span>Constructor types are the base of <b>mixins</b> (functions that take a class and return a bigger class) and of <code>InstanceType&lt;typeof X&gt;</code>. Both come in <a href="10-advanced-classes.html">Chapter 10</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>new (...args) =&gt; T</code> = a class you can <code>new</code> to get a <code>T</code>.</li>
+          <li><code>abstract new (...args) =&gt; T</code> also accepts abstract classes; use it when you never call <code>new</code> (e.g. for <code>instanceof</code>).</li>
+          <li><code>typeof MyClass</code> is the type of the class itself.</li>
+          <li>Real uses: plugin loaders, DI containers, mixins.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. PROGRAM TO AN INTERFACE
+           ====================================================== -->
+      <h2 id="program-to-interface"><span class="sec-num">11</span> Program to an Interface</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>"Program to an interface, not an implementation"</b> means: in your types (parameters, fields, return types), name the <b>contract</b> (<code>Notifier</code>), not one concrete class (<code>SmtpEmailSender</code>). Then you can swap the real thing for another one, or for a <b>fake</b> in tests, without changing the code that uses it.</p>
+      </div>
+
+      <p>Here is code that is <b>glued</b> to one class. It creates its own email sender, so you can't run it without sending a real email, and you can't switch to SMS:</p>
+
+<pre data-run data-title="glued.ts"><code>class SmtpEmailSender {
+  send(to: string, text: string) {
+    console.log(`(pretend) connecting to smtp.gmail.com… sending to ${to}: ${text}`);
+  }
+}
+
+class SignupService {
+  #mailer = new SmtpEmailSender();          // 😬 chooses its own concrete class
+
+  signup(email: string) {
+    // … save the user …
+    this.#mailer.send(email, "Welcome!");
+  }
+}
+
+new SignupService().signup("asha@example.com"); // a test would send a REAL email</code></pre>
+
+      <p>Now program to an interface. <code>SignupService</code> says what it <b>needs</b> (something that can notify), and whoever creates it <b>passes one in</b>:</p>
+
+<pre data-run data-title="program-to-interface.ts"><code>interface Notifier {
+  notify(to: string, text: string): void;
+}
+
+class EmailNotifier implements Notifier {
+  notify(to: string, text: string) { console.log(`📧 to ${to}: ${text}`); }
+}
+class SmsNotifier implements Notifier {
+  notify(to: string, text: string) { console.log(`📱 to ${to}: ${text}`); }
+}
+
+// A FAKE for tests: it records instead of sending
+class FakeNotifier implements Notifier {
+  readonly sent: { to: string; text: string }[] = [];
+  notify(to: string, text: string) { this.sent.push({ to, text }); }
+}
+
+class SignupService {
+  constructor(private readonly notifier: Notifier) {}   // the CONTRACT, not a class
+  signup(contact: string) {
+    this.notifier.notify(contact, "Welcome!");
+  }
+}
+
+// production
+new SignupService(new EmailNotifier()).signup("asha@example.com");
+new SignupService(new SmsNotifier()).signup("+91 98765 43210");
+
+// a test: no network, and we can check what happened
+const fake = new FakeNotifier();
+new SignupService(fake).signup("test@example.com");
+console.log("test passed:", fake.sent.length === 1 &amp;&amp; fake.sent[0].text === "Welcome!");</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Before: SignupService points straight to SmtpEmailSender. After: SignupService points to the Notifier interface; Email, Sms and Fake notifiers implement it">
+          <text class="d-strong" x="20" y="24">❌ Before: glued</text>
+          <rect class="d-box" x="20" y="40" width="150" height="44" rx="6"/><text class="d-strong d-center" x="95" y="67">SignupService</text>
+          <path class="d-line d-arrow" d="M95,84 L95,140"/>
+          <g class="c-red"><rect class="d-tint" x="20" y="145" width="150" height="44" rx="6"/></g><text class="d-strong d-center" x="95" y="172">SmtpEmailSender</text>
+          <path class="d-line" d="M240,15 L240,225"/>
+          <text class="d-strong" x="270" y="24">✅ After: depends on a contract</text>
+          <rect class="d-box" x="270" y="40" width="150" height="44" rx="6"/><text class="d-strong d-center" x="345" y="67">SignupService</text>
+          <path class="d-line d-dash d-arrow" d="M420,62 L490,62"/>
+          <g class="c-purple"><rect class="d-tint" x="495" y="36" width="160" height="52" rx="6"/></g>
+          <text class="d-muted d-center" x="575" y="54">«interface»</text><text class="d-strong d-center" x="575" y="76">Notifier</text>
+          <rect class="d-box" x="300" y="170" width="120" height="40" rx="6"/><text class="d-strong d-center" x="360" y="195">Email</text>
+          <rect class="d-box" x="450" y="170" width="120" height="40" rx="6"/><text class="d-strong d-center" x="510" y="195">Sms</text>
+          <g class="c-green"><rect class="d-tint" x="600" y="170" width="120" height="40" rx="6"/></g><text class="d-strong d-center" x="660" y="195">Fake (tests)</text>
+          <path class="d-line d-dash" d="M360,170 L540,92" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M510,170 L565,92" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line d-dash" d="M660,170 L595,92" style="marker-end:url(#uml-tri)"/>
+        </svg>
+        <figcaption>After the change, the arrow from <code>SignupService</code> stops at the interface. New senders (and fakes) plug in below without touching it.</figcaption>
+      </figure>
+
+      <p>Passing the dependency in through the constructor is called <b>dependency injection</b>. It's the <b>D</b> in SOLID (<a href="11-solid.html">Chapter 11</a>) and the whole topic of <a href="13-architecture-di.html">Chapter 13</a>.</p>
+
+      <div class="callout warn"><span class="callout-title">Don't invent interfaces "just in case"</span>An interface with exactly one implementation that you never fake is extra code with no benefit. Add the interface when you have (or clearly will have) a <b>second</b> implementation, and remember: a <b>test fake counts</b> as a second one. Code that talks to the network, the database, the clock or the file system almost always deserves one.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Type fields and parameters with the <b>contract</b>, not a concrete class.</li>
+          <li>Let the caller pass the implementation in (dependency injection).</li>
+          <li>Swapping implementations, and testing with fakes, becomes easy.</li>
+          <li>One implementation and no tests? You may not need the interface yet.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. ABSTRACTION DECISION
+           ====================================================== -->
+      <h2 id="abstraction-decision"><span class="sec-num">12</span> Interface vs Abstract Class vs Type</h2>
+
+      <p>You now have three ways to describe "what something looks like": <code>interface</code>, <code>abstract class</code> and <code>type</code>. Here is the <b>same idea</b>, a logger, written all three ways:</p>
+
+<pre data-run data-title="three-ways.ts"><code>// 1. interface: ONLY a shape. No code. Erased completely.
+interface Logger {
+  log(msg: string): void;
+}
+
+// 2. abstract class: a shape PLUS shared code. Exists at runtime.
+abstract class BaseLogger {
+  protected abstract write(line: string): void;          // children fill this in
+  log(msg: string): void {                               // shared: timestamp + level
+    this.write(`${new Date().toISOString().slice(11, 19)} INFO ${msg}`);
+  }
+}
+
+// 3. type alias: any type, including unions, which neither of the others can be
+type LogLevel = "debug" | "info" | "error";
+type LogEntry = { level: LogLevel; msg: string } | { level: "metric"; name: string; value: number };
+
+class ConsoleLogger extends BaseLogger implements Logger {
+  protected write(line: string) { console.log(line); }
+}
+class MemoryLogger extends BaseLogger {
+  readonly lines: string[] = [];
+  protected write(line: string) { this.lines.push(line); }
+}
+
+const loggers: Logger[] = [new ConsoleLogger(), new MemoryLogger()];
+loggers.forEach((l) =&gt; l.log("app started"));
+console.log((loggers[1] as MemoryLogger).lines);
+
+const e: LogEntry = { level: "metric", name: "rps", value: 120 };
+console.log(e);</code></pre>
+
+      <h3>The decision guide</h3>
+      <div class="table-wrap"><table>
+        <tr><th>You need…</th><th>Use</th></tr>
+        <tr><td>Only a shape, no code, maybe for plain JSON data</td><td><code>interface</code> or <code>type</code></td></tr>
+        <tr><td>A contract that classes promise to follow</td><td><code>interface</code> + <code>implements</code></td></tr>
+        <tr><td>A contract <b>plus</b> shared code</td><td><code>abstract class</code></td></tr>
+        <tr><td>Unions, mapped or conditional types</td><td><code>type</code></td></tr>
+        <tr><td>To check at runtime with <code>instanceof</code></td><td>a class (abstract or not); interfaces and types are erased</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Decision flow: is it a union or computed type? use type. Do the classes share real code? use abstract class. Will classes implement it? use interface. Otherwise interface or type for plain data">
+          <g class="c-blue"><rect class="d-tint" x="250" y="10" width="260" height="46" rx="23"/></g>
+          <text class="d-strong d-center" x="380" y="38">Describing a shape…</text>
+          <path class="d-line d-arrow" d="M380,56 L380,78"/>
+          <g class="c-yellow"><rect class="d-tint" x="230" y="80" width="300" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="380" y="105">Union / mapped / conditional?</text>
+          <path class="d-line d-arrow" d="M530,100 L600,100"/><text class="d-muted" x="545" y="92">yes</text>
+          <g class="c-pink"><rect class="d-tint" x="605" y="80" width="140" height="40" rx="8"/></g><text class="d-mono d-center" x="675" y="105">type</text>
+          <path class="d-line d-arrow" d="M380,120 L380,148"/><text class="d-muted" x="388" y="140">no</text>
+          <g class="c-yellow"><rect class="d-tint" x="230" y="150" width="300" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="380" y="175">Children share real code?</text>
+          <path class="d-line d-arrow" d="M530,170 L600,170"/><text class="d-muted" x="545" y="162">yes</text>
+          <g class="c-orange"><rect class="d-tint" x="605" y="150" width="140" height="40" rx="8"/></g><text class="d-mono d-center" x="675" y="175">abstract class</text>
+          <path class="d-line d-arrow" d="M380,190 L380,218"/><text class="d-muted" x="388" y="210">no</text>
+          <g class="c-yellow"><rect class="d-tint" x="230" y="220" width="300" height="40" rx="8"/></g>
+          <text class="d-text d-center" x="380" y="245">Classes will implement it?</text>
+          <path class="d-line d-arrow" d="M530,240 L600,240"/><text class="d-muted" x="545" y="232">yes</text>
+          <g class="c-purple"><rect class="d-tint" x="605" y="220" width="140" height="40" rx="8"/></g><text class="d-mono d-center" x="675" y="245">interface</text>
+          <path class="d-line d-arrow" d="M230,240 L160,240"/><text class="d-muted" x="190" y="232">no</text>
+          <g class="c-green"><rect class="d-tint" x="15" y="220" width="140" height="40" rx="8"/></g><text class="d-mono d-center" x="85" y="238" style="font-size:12px">interface or type</text>
+          <text class="d-muted d-center" x="85" y="254" style="font-size:11px">(plain data)</text>
+          <text class="d-muted d-center" x="380" y="290">pick one style for plain data in your project and stay consistent</text>
+        </svg>
+        <figcaption>Ask the questions top to bottom. The first "yes" wins.</figcaption>
+      </figure>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>interface</code></td><td>A contract for classes, or a plain object shape</td><td>Zero runtime cost, clear errors, can be extended and merged</td><td>You need unions or computed types</td><td><code>Logger</code>, <code>Repository</code>, API DTOs</td></tr>
+        <tr><td><code>abstract class</code></td><td>Contract + shared code</td><td>No copy-pasted code between children; <code>instanceof</code> works</td><td>No shared code (use an interface); you'd need two parents</td><td><code>BaseLogger</code>, <code>BaseController</code></td></tr>
+        <tr><td><code>type</code></td><td>Unions, tuples, function types, computed types</td><td>Can express anything</td><td>A class contract you'd like to extend/merge (prefer interface)</td><td><code>LogLevel</code>, <code>Result&lt;T, E&gt;</code></td></tr>
+      </table>
+
+      <div class="callout tip"><span class="callout-title">A common, strong combination</span>Interface for the <b>contract</b> + abstract class as an optional <b>helper</b>: <code>interface Logger</code> is what the rest of the code depends on; <code>abstract class BaseLogger implements Logger</code> saves code for those who want it. Someone can still write a logger from scratch that only implements <code>Logger</code>. Many libraries do exactly this.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Interface = contract, no code. Abstract class = contract + code. Type = any type, including unions.</li>
+          <li>Shared code → abstract class. No shared code → interface.</li>
+          <li>Only classes exist at runtime; interfaces and types vanish.</li>
+          <li>Interface for the contract + abstract base for convenience is a great pair.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. EXTENDS AND SUPER
+           ====================================================== -->
+      <h2 id="extends-super"><span class="sec-num">13</span> Inheritance: extends and super</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Inheritance</b> lets a new class (the <b>child</b> or <b>subclass</b>) start with everything an existing class (the <b>parent</b> or <b>base class</b>) has, and then add or change things. You write it with <code>extends</code>. It models an <b>"is-a"</b> relationship: a <code>Manager</code> <b>is an</b> <code>Employee</code>. <code>super</code> is how the child talks to its parent: <code>super(...)</code> runs the parent's constructor, <code>super.method()</code> runs the parent's version of a method.</p>
+      </div>
+
+<pre data-run data-title="extends-super.ts"><code>class Employee {
+  constructor(readonly name: string, protected baseSalary: number) {}
+
+  monthlyPay(): number {
+    return this.baseSalary / 12;
+  }
+  describe(): string {
+    return `${this.name} earns ₹${this.monthlyPay().toFixed(0)} a month`;
+  }
+}
+
+class Manager extends Employee {
+  #reports: Employee[] = [];
+
+  constructor(name: string, baseSalary: number, private readonly bonusPct: number) {
+    super(name, baseSalary);               // 1. parent first: sets name and baseSalary
+  }
+
+  addReport(e: Employee) { this.#reports.push(e); }
+
+  monthlyPay(): number {
+    const base = super.monthlyPay();       // 2. reuse the parent's formula…
+    return base * (1 + this.bonusPct / 100); // …and add to it
+  }
+  describe(): string {
+    return `${super.describe()} and manages ${this.#reports.length} people`;
+  }
+}
+
+const dev = new Employee("Ravi", 1_200_000);
+const boss = new Manager("Meera", 2_400_000, 20);
+boss.addReport(dev);
+
+const team: Employee[] = [dev, boss];     // a Manager IS an Employee
+for (const e of team) console.log(e.describe());</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="new Manager calls Manager constructor, which calls super, which runs Employee constructor; then Manager fields are set; method lookup goes from Manager to Employee">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="330" height="210" rx="12"/></g>
+          <text class="d-strong" x="38" y="46">new Manager("Meera", …) runs:</text>
+          <text class="d-mono" x="38" y="78">1. Manager constructor starts</text>
+          <text class="d-mono" x="38" y="106">2. super(name, salary)</text>
+          <text class="d-mono" x="58" y="128">→ Employee sets name, salary</text>
+          <text class="d-mono" x="38" y="156">3. Manager fields: #reports, bonusPct</text>
+          <text class="d-mono" x="38" y="184">4. rest of Manager constructor</text>
+          <text class="d-muted" x="38" y="214">"this" can't be used before step 2</text>
+          <g class="c-orange"><rect class="d-tint" x="400" y="20" width="340" height="210" rx="12"/></g>
+          <text class="d-strong" x="418" y="46">boss.describe() looks up:</text>
+          <rect class="d-box" x="430" y="64" width="280" height="44" rx="6"/>
+          <text class="d-mono" x="444" y="91">Manager.describe ✔ found</text>
+          <path class="d-line d-arrow" d="M570,108 L570,140"/>
+          <text class="d-muted" x="580" y="128">super.describe()</text>
+          <rect class="d-box" x="430" y="142" width="280" height="44" rx="6"/>
+          <text class="d-mono" x="444" y="169">Employee.describe</text>
+          <text class="d-muted" x="418" y="212">this.monthlyPay() → Manager's version!</text>
+        </svg>
+        <figcaption>Left: the order of construction. Right: a method call starts at the object's own class; <code>super.x()</code> jumps one level up.</figcaption>
+      </figure>
+
+      <p>Look closely at the right side: <code>Employee.describe</code> calls <code>this.monthlyPay()</code>, and for a manager that runs <b>Manager's</b> version, with the bonus. The parent's code calls the child's method without knowing it exists. That's polymorphism, and it's powerful (and, as section 19 shows, a little dangerous).</p>
+
+      <h3>The rules TypeScript checks</h3>
+<pre data-run data-title="super-rules.ts"><code>class Base {
+  constructor(readonly id: number) {}
+}
+
+class NoSuper extends Base {
+  constructor() {}                    // ❌ must call super(...)
+}
+
+class ThisTooEarly extends Base {
+  label: string;
+  constructor(id: number) {
+    this.label = "x";                 // ❌ "this" before super()
+    super(id);
+  }
+}
+
+class WrongArgs extends Base {
+  constructor() {
+    super("one");                     // ❌ the parent wants a number
+  }
+}
+
+class NoConstructor extends Base {}   // ✅ no constructor = parent's one is used
+console.log(new NoConstructor(7).id);</code></pre>
+
+      <div class="callout note"><span class="callout-title">Only one parent</span>A class can <code>extends</code> <b>one</b> class only. If you want abilities from several places, implement several interfaces (section 8), use composition (a class <b>has</b> helpers, <a href="11-solid.html">Chapter 11</a>), or mixins (<a href="10-advanced-classes.html">Chapter 10</a>).</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td><code>extends</code></td><td>A true "is-a" relationship <b>and</b> the child can replace the parent everywhere</td><td>Reuses code and enables polymorphism</td><td>It's really "has-a" or "can-do" (use composition / interfaces), or you only want one helper method</td><td><code>class HttpError extends Error</code>, UI component bases</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>class Child extends Parent</code>: the child gets everything and can add or change.</li>
+          <li>A child constructor must call <code>super(...)</code> before using <code>this</code>.</li>
+          <li><code>super.method()</code> reuses the parent's version inside an override.</li>
+          <li>Parent code that calls <code>this.x()</code> runs the child's <code>x</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. OVERRIDE KEYWORD
+           ====================================================== -->
+      <h2 id="override"><span class="sec-num">14</span> The override Keyword</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>To <b>override</b> a method means a child writes its <b>own version</b> of a method the parent already has. The keyword <code>override</code> (TypeScript 4.3+) says "I mean to replace a parent method". With the tsconfig flag <code>noImplicitOverride</code>, TypeScript <b>requires</b> the word, and checks the parent really has that method.</p>
+      </div>
+
+      <p>Why does that matter? Imagine the parent's method gets <b>renamed</b> one day. Without <code>override</code>, the child's old method quietly becomes a <b>new, unused</b> method, and the program silently uses the parent's behavior. This box has <code>noImplicitOverride</code> turned on:</p>
+
+<pre data-run data-ts='{"noImplicitOverride": true}' data-title="override.ts"><code>class Notification {
+  // the team renamed send() to deliver() last week
+  deliver(to: string): string { return `generic message to ${to}`; }
+  format(): string { return "plain"; }
+}
+
+class SmsNotification extends Notification {
+  override send(to: string): string {      // ❌ the parent has no send() any more
+    return `SMS to ${to}`;
+  }
+  format(): string { return "160 chars"; }  // ❌ overrides, but doesn't say so
+}
+
+class PushNotification extends Notification {
+  override deliver(to: string): string {    // ✅ says it, and the parent has it
+    return `push to ${to}: ${super.deliver(to)}`;
+  }
+  override format(): string { return "short"; }
+}
+
+console.log(new PushNotification().deliver("Asha"));
+console.log(new SmsNotification().deliver("Ravi")); // without override: the bug hides here</code></pre>
+
+      <p>The two errors are exactly the two mistakes you want to catch:</p>
+      <ul>
+        <li><b>TS4113</b> "This member cannot have an 'override' modifier because it is not declared in the base class": you think you override, but the parent changed.</li>
+        <li><b>TS4114</b> "This member must have an 'override' modifier because it overrides a member in the base class": you override by accident (maybe you just picked a name the parent already uses).</li>
+      </ul>
+
+<pre data-title="tsconfig.json"><code data-lang="json">{
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true
+  }
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Turn it on in every project</span><code>noImplicitOverride</code> is <b>not</b> part of <code>strict</code>, so you must add it yourself. It costs nothing and catches real bugs. <code>override</code> also works on properties and on abstract members you implement. Like other TypeScript-only words, it is erased in the JavaScript.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Write <code>override</code> every time a child replaces a parent member.</li>
+          <li>Turn on <code>noImplicitOverride</code> so it's required.</li>
+          <li>It catches renamed parent methods (TS4113) and accidental overrides (TS4114).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           15. OVERRIDE RULES
+           ====================================================== -->
+      <h2 id="override-rules"><span class="sec-num">15</span> Rules for Overriding</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A child object must be usable <b>anywhere</b> the parent is expected. So an overriding method must be <b>compatible</b> with the parent's: it must accept the calls the parent accepts, and return something the parent's callers can use. This idea has a name, the <b>Liskov Substitution Principle</b> (the L in SOLID, <a href="11-solid.html">Chapter 11</a>).</p>
+      </div>
+
+<pre data-run data-title="override-rules.ts"><code>class Exporter {
+  export(rows: string[], sep: string): string | null { return rows.join(sep); }
+  protected header(): string { return "id,name"; }
+  public version(): number { return 1; }
+}
+
+class ExporterA extends Exporter {
+  // ✅ return a NARROWER type (string is part of string | null)
+  override export(rows: string[], sep: string): string { return rows.join(sep); }
+}
+
+class ExporterB extends Exporter {
+  // ✅ FEWER parameters is fine: callers may pass extra, we ignore them
+  override export(rows: string[]): string { return rows.join(","); }
+  // ✅ make it MORE visible: protected → public
+  public override header(): string { return "ID,NAME"; }
+}
+
+class ExporterC extends Exporter {
+  // a WIDER return type: callers of Exporter don't expect a number
+  override export(rows: string[], sep: string): string | number { return rows.length; } // ❌
+}
+
+class ExporterD extends Exporter {
+  // an EXTRA required parameter: old calls pass only two
+  override export(rows: string[], sep: string, quote: string): string { return quote; } // ❌
+}
+
+class ExporterE extends Exporter { // ❌ LESS visible: version() becomes private
+  private override version(): number { return 2; }
+}
+
+const all: Exporter[] = [new ExporterA(), new ExporterB()];
+for (const e of all) console.log(e.export(["1,Asha", "2,Ravi"], "\n"));</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>The child may…</th><th>The child may NOT…</th></tr>
+        <tr><td>Return a <b>narrower</b> type (<code>string</code> instead of <code>string | null</code>)</td><td>Return a <b>wider</b> type</td></tr>
+        <tr><td>Take <b>fewer</b> parameters, or add <b>optional</b> ones</td><td>Add <b>required</b> parameters</td></tr>
+        <tr><td>Accept a <b>wider</b> parameter type (<code>string | number</code> instead of <code>string</code>)</td><td>(should not) accept a <b>narrower</b> one; see the warning below</td></tr>
+        <tr><td>Make a member <b>more</b> visible (protected → public)</td><td>Make it <b>less</b> visible (public → private)</td></tr>
+        <tr><td>Narrow a property's type (<code>kind: "circle"</code> for <code>kind: string</code>)</td><td>Change a property to an unrelated type</td></tr>
+      </table></div>
+
+      <h3>The one hole: method parameters</h3>
+      <p>For <b>methods</b>, TypeScript lets a child accept a <b>narrower</b> parameter, even though that breaks the "usable anywhere" rule. It's a deliberate trade-off (called <b>method bivariance</b>) that keeps arrays and DOM types easy to use. The cost: this bug compiles.</p>
+
+<pre data-run data-title="bivariance-hole.ts"><code>type Food = { kind: "meat" | "fish" | "seeds" };
+type Fish = { kind: "fish"; bones: number };
+
+class Animal {
+  eat(food: Food): string { return `eats ${food.kind}`; }
+}
+class Cat extends Animal {
+  override eat(food: Fish): string {        // narrower parameter: still compiles!
+    return `eats fish and spits ${food.bones.toFixed(0)} bones`;
+  }
+}
+
+const pet: Animal = new Cat();
+try {
+  console.log(pet.eat({ kind: "seeds" }));  // compiles, but a Cat gets seeds
+} catch (e) {
+  console.log("💥 runtime:", (e as Error).message);
+}</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Keep parameter types the same as the parent's</span>TypeScript won't stop you here, so you must. If a child only handles some inputs, the hierarchy is probably wrong (a <code>Cat</code> is not "an animal that eats any food"). Chapter 10 shows how writing the member as a function <b>property</b> (<code>eat: (food: Food) =&gt; string</code>) makes TypeScript check this strictly.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An override must keep working for every caller of the parent.</li>
+          <li>OK: narrower return, fewer/optional params, more visibility.</li>
+          <li>Not OK: wider return, extra required params, less visibility.</li>
+          <li>Method parameters are checked loosely (bivariance): keep them the same yourself.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           16. PROTECTED CONSTRUCTORS
+           ====================================================== -->
+      <h2 id="protected-constructor"><span class="sec-num">16</span> protected Constructors</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <code>protected constructor</code> means: <b>only subclasses</b> (and the class itself) may create this class. Outside code can't write <code>new Base()</code>. A <code>private constructor</code> is stricter: only the class itself may call it (usually from a <code>static</code> factory method; more in <a href="10-advanced-classes.html">Chapter 10</a>).</p>
+      </div>
+
+      <p>Why not just use <code>abstract</code>? An abstract class must have something abstract to fill in. Sometimes a base class is <b>complete</b>, with no blanks, but creating it directly still makes no sense: an "entity" with no kind, a "base repository" with no table.</p>
+
+<pre data-run data-title="protected-constructor.ts"><code>class Entity {
+  static #nextId = 1;
+  readonly id: number;
+  readonly createdAt = new Date();
+
+  protected constructor() {            // only subclasses may build one
+    this.id = Entity.#nextId++;
+  }
+  equals(other: Entity): boolean { return this.id === other.id; }
+}
+
+class Customer extends Entity {
+  constructor(readonly name: string) { super(); }  // ✅ a subclass may call it
+}
+class Product extends Entity {
+  constructor(readonly title: string, readonly price: number) { super(); }
+}
+
+const c = new Customer("Asha");
+const p = new Product("Pen", 10);
+console.log(c.id, c.name, "|", p.id, p.title);
+
+const e = new Entity();                // ❌ protected: not from outside</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Constructor</th><th>Who can call <code>new</code></th><th>Typical use</th></tr>
+        <tr><td><code>constructor()</code> (public)</td><td>Anyone</td><td>Normal classes</td></tr>
+        <tr><td><code>protected constructor()</code></td><td>The class and its subclasses</td><td>Complete base classes that should never be used alone</td></tr>
+        <tr><td><code>private constructor()</code></td><td>Only the class itself</td><td>Static factories (<code>User.create()</code>), Singleton</td></tr>
+        <tr><td><code>abstract class</code></td><td>Nobody directly; subclasses via <code>super()</code></td><td>Bases with blanks to fill in</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>protected constructor</code> = only subclasses can create it.</li>
+          <li>Use it for complete base classes that make no sense alone.</li>
+          <li><code>private constructor</code> + a static method = a controlled factory.</li>
+          <li>Like all modifiers, it's a compile-time check only.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           17. POLYMORPHIC THIS
+           ====================================================== -->
+      <h2 id="polymorphic-this"><span class="sec-num">17</span> Polymorphic this Return Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>fluent</b> (chainable) method returns the object itself, so you can write <code>q.where(…).limit(10).run()</code>. If you write its return type as the class name, a subclass loses its own methods in the middle of a chain. Writing the return type as <code>this</code> means "<b>whatever class this object really is</b>", so chains keep working in every subclass.</p>
+      </div>
+
+<pre data-run data-title="polymorphic-this.ts"><code>class QueryBuilder {
+  protected parts: string[] = [];
+  where(cond: string): this {            // returns "the same kind of object"
+    this.parts.push(`WHERE ${cond}`);
+    return this;
+  }
+  limit(n: number): this {
+    this.parts.push(`LIMIT ${n}`);
+    return this;
+  }
+  build(): string { return this.parts.join(" "); }
+}
+
+class UserQuery extends QueryBuilder {
+  onlyActive(): this {
+    return this.where("active = true");
+  }
+}
+
+// where() returns UserQuery here, so onlyActive() is still available
+const sql = new UserQuery().where("age &gt; 18").onlyActive().limit(10).build();
+console.log("SELECT * FROM users", sql);
+
+// --- the same thing with the class name as the return type ---
+class OldBuilder {
+  where(cond: string): OldBuilder { return this; }
+}
+class OldUserQuery extends OldBuilder {
+  onlyActive(): OldUserQuery { return this; }
+}
+new OldUserQuery().where("x").onlyActive();  // ❌ where() returned OldBuilder</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="With return type this, the type stays UserQuery along the chain; with return type QueryBuilder it drops to the parent after the first call">
+          <text class="d-strong" x="20" y="30">return type this</text>
+          <g class="c-green"><rect class="d-tint" x="170" y="12" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="235" y="32">UserQuery</text>
+          <path class="d-line d-arrow" d="M300,27 L340,27"/><text class="d-muted d-center" x="320" y="18" style="font-size:11px">.where</text>
+          <g class="c-green"><rect class="d-tint" x="345" y="12" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="410" y="32">UserQuery</text>
+          <path class="d-line d-arrow" d="M475,27 L515,27"/><text class="d-muted d-center" x="495" y="18" style="font-size:11px">.onlyActive</text>
+          <g class="c-green"><rect class="d-tint" x="520" y="12" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="585" y="32">UserQuery ✅</text>
+          <text class="d-strong" x="20" y="110">return type Old…</text>
+          <g class="c-green"><rect class="d-tint" x="170" y="92" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="235" y="112">OldUserQuery</text>
+          <path class="d-line d-arrow" d="M300,107 L340,107"/><text class="d-muted d-center" x="320" y="98" style="font-size:11px">.where</text>
+          <g class="c-red"><rect class="d-tint" x="345" y="92" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="410" y="112">OldBuilder</text>
+          <path class="d-line d-arrow" d="M475,107 L515,107"/><text class="d-muted d-center" x="495" y="98" style="font-size:11px">.onlyActive</text>
+          <g class="c-red"><rect class="d-tint" x="520" y="92" width="130" height="30" rx="6"/></g><text class="d-mono d-center" x="585" y="112">❌ not found</text>
+          <text class="d-muted" x="170" y="150">the OBJECT is the same in both rows; only what TypeScript knows about it differs</text>
+        </svg>
+        <figcaption><code>this</code> as a return type keeps the most exact type along the whole chain.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">this in parameters, too</span>You can also use <code>this</code> as a parameter or property type: <code>equals(other: this): boolean</code> means "another object of my exact class". And a method can return <code>this is Something</code> as a type guard. Both appear in <a href="10-advanced-classes.html">Chapter 10</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Chainable methods should return <code>this</code> (the type), not the class name.</li>
+          <li><code>this</code> means "the real class of the object", so subclasses keep their methods mid-chain.</li>
+          <li>You'll see it in builders, query builders and test helpers.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           18. ERROR HIERARCHIES
+           ====================================================== -->
+      <h2 id="error-hierarchies"><span class="sec-num">18</span> Custom Error Hierarchies</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>custom error class</b> extends JavaScript's built-in <code>Error</code>. An <b>error hierarchy</b> is a small family of them: <code>AppError</code> at the top, <code>NotFoundError</code> and <code>ValidationError</code> below. Code that catches an error can then ask <code>instanceof NotFoundError</code> and react the right way: send a 404, show a form message, retry…</p>
+      </div>
+
+      <p>This is the best everyday use of inheritance: errors really <b>are</b> "is-a" (a <code>NotFoundError</code> is an <code>AppError</code> is an <code>Error</code>), and the hierarchy stays shallow.</p>
+
+<pre data-run data-title="error-hierarchy.ts"><code>abstract class AppError extends Error {
+  abstract readonly status: number;            // every error says its HTTP status
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);                   // options.cause keeps the original error
+    this.name = new.target.name;               // "NotFoundError", not just "Error"
+  }
+}
+
+class NotFoundError extends AppError {
+  readonly status = 404;
+  constructor(readonly resource: string, readonly id: string) {
+    super(`${resource} ${id} not found`);
+  }
+}
+
+class ValidationError extends AppError {
+  readonly status = 400;
+  constructor(readonly fields: Record&lt;string, string&gt;) {
+    super(`invalid input: ${Object.keys(fields).join(", ")}`);
+  }
+}
+
+class DatabaseError extends AppError {
+  readonly status = 503;
+}
+
+// ---- code that THROWS ----
+function findUser(id: string) {
+  if (id === "42") return { id, name: "Asha" };
+  throw new NotFoundError("User", id);
+}
+function saveUser(input: { email: string; age: number }) {
+  const errors: Record&lt;string, string&gt; = {};
+  if (!input.email.includes("@")) errors.email = "must contain @";
+  if (input.age &lt; 0) errors.age = "must be ≥ 0";
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  try {
+    throw new Error("connection reset");       // pretend the DB failed
+  } catch (cause) {
+    throw new DatabaseError("could not save user", { cause });
+  }
+}
+
+// ---- ONE place that CATCHES and decides ----
+function handle(work: () =&gt; unknown) {
+  try {
+    console.log("200", work());
+  } catch (err) {
+    if (err instanceof ValidationError) console.log(err.status, err.name, err.fields);
+    else if (err instanceof AppError) console.log(err.status, err.name, err.message,
+                                                  err.cause ? `(cause: ${(err.cause as Error).message})` : "");
+    else console.log(500, "unexpected:", err);
+  }
+}
+
+handle(() =&gt; findUser("42"));
+handle(() =&gt; findUser("7"));
+handle(() =&gt; saveUser({ email: "nope", age: -1 }));
+handle(() =&gt; saveUser({ email: "a@b.c", age: 30 }));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Error is the parent of abstract AppError, which is the parent of NotFoundError 404, ValidationError 400 and DatabaseError 503">
+          <rect class="d-box" x="310" y="10" width="140" height="40" rx="6"/>
+          <text class="d-strong d-center" x="380" y="35">Error (built-in)</text>
+          <g class="c-orange"><rect class="d-tint" x="300" y="80" width="160" height="50" rx="6"/></g>
+          <text class="d-muted d-center" x="380" y="98">«abstract»</text>
+          <text class="d-strong d-center" x="380" y="118" style="font-style:italic">AppError · status</text>
+          <path class="d-line" d="M380,80 L380,54" style="marker-end:url(#uml-tri)"/>
+          <g class="c-yellow"><rect class="d-tint" x="60" y="170" width="180" height="46" rx="6"/></g>
+          <text class="d-strong d-center" x="150" y="192">NotFoundError</text><text class="d-mono d-center" x="150" y="209">404</text>
+          <g class="c-red"><rect class="d-tint" x="290" y="170" width="180" height="46" rx="6"/></g>
+          <text class="d-strong d-center" x="380" y="192">ValidationError</text><text class="d-mono d-center" x="380" y="209">400 · fields</text>
+          <g class="c-purple"><rect class="d-tint" x="520" y="170" width="180" height="46" rx="6"/></g>
+          <text class="d-strong d-center" x="610" y="192">DatabaseError</text><text class="d-mono d-center" x="610" y="209">503 · cause</text>
+          <path class="d-line" d="M150,170 L340,134" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line" d="M380,170 L380,134" style="marker-end:url(#uml-tri)"/>
+          <path class="d-line" d="M610,170 L420,134" style="marker-end:url(#uml-tri)"/>
+        </svg>
+        <figcaption>Two levels under <code>Error</code> is enough for almost any app. <code>catch</code> code checks the most specific class first.</figcaption>
+      </figure>
+
+      <h3>Three details that matter</h3>
+      <ul>
+        <li><b><code>this.name = new.target.name</code></b>: without it, every error prints as plain <code>Error</code> in logs. <code>new.target</code> is the class that was actually created, so one line in the base fixes all children.</li>
+        <li><b><code>{ cause }</code></b> (ES2022): wrap a low-level error in a meaningful one without losing the original. Log tools show both.</li>
+        <li><b>In <code>catch (err)</code>, <code>err</code> is <code>unknown</code></b> (with <code>strict</code>, via <code>useUnknownInCatchVariables</code>). Anything can be thrown, even a string. Narrow it with <code>instanceof</code> before you use it.</li>
+      </ul>
+
+      <div class="callout warn"><span class="callout-title">Old projects: target ES5</span>If code is compiled to the old <code>ES5</code> target, <code>instanceof</code> on classes that extend <code>Error</code> can return <code>false</code>, and people add <code>Object.setPrototypeOf(this, new.target.prototype)</code> in the constructor. With any modern target (ES2015+) this is not needed, and TypeScript 7 no longer supports ES5 at all.</div>
+
+      <table class="wwww">
+        <tr><th>Tool</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Custom error classes</td><td>Code must react differently to different failures</td><td><code>instanceof NotFoundError</code> → 404; <code>ValidationError</code> → 400</td><td>Errors are never caught separately; for expected outcomes, a <code>Result</code> union is often better (<a href="15-real-world.html">Chapter 15</a>)</td><td>Express/NestJS error handlers (<code>HttpException</code>, <code>NotFoundException</code>)</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Extend <code>Error</code> with a small, shallow family: <code>AppError</code> → specific errors.</li>
+          <li>Set <code>this.name = new.target.name</code> once in the base.</li>
+          <li>Pass <code>{ cause }</code> to keep the original error.</li>
+          <li>Catch in one place; narrow the <code>unknown</code> error with <code>instanceof</code>, most specific first.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           19. FRAGILE BASE CLASS
+           ====================================================== -->
+      <h2 id="fragile-base"><span class="sec-num">19</span> The Fragile Base Class Problem</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>fragile base class problem</b>: a change <b>inside</b> a parent class, one that looks totally safe, breaks a <b>child</b> class. It happens because the child depends not only on <b>what</b> the parent does, but on <b>how</b> it does it: which of its own methods it calls, and in which order.</p>
+      </div>
+
+      <p>A classic example. A team has a <code>TagList</code>. Another team extends it to <b>count</b> how many tags were ever added. It works, and the tests pass:</p>
+
+<pre data-run data-title="fragile-v1.ts"><code>// ---- version 1 of the parent (team A) ----
+class TagList {
+  protected tags: string[] = [];
+  add(tag: string) { this.tags.push(tag); }
+  addAll(tags: string[]) {
+    for (const t of tags) this.tags.push(t);   // pushes directly
+  }
+}
+
+// ---- the child (team B) ----
+class CountingTagList extends TagList {
+  added = 0;
+  override add(tag: string) { this.added++; super.add(tag); }
+  override addAll(tags: string[]) { this.added += tags.length; super.addAll(tags); }
+}
+
+const list = new CountingTagList();
+list.add("ts");
+list.addAll(["oop", "solid"]);
+console.log("added:", list.added); // 3 ✅</code></pre>
+
+      <p>Months later, team A makes a "harmless" clean-up: <code>addAll</code> now reuses <code>add</code>, so the logic lives in one place. Team B changed <b>nothing</b>:</p>
+
+<pre data-run data-title="fragile-v2.ts"><code>// ---- version 2 of the parent: a "safe refactor" ----
+class TagList {
+  protected tags: string[] = [];
+  add(tag: string) { this.tags.push(tag); }
+  addAll(tags: string[]) {
+    for (const t of tags) this.add(t);         // now calls add()…
+  }
+}
+
+// ---- the child, unchanged ----
+class CountingTagList extends TagList {
+  added = 0;
+  override add(tag: string) { this.added++; super.add(tag); }
+  override addAll(tags: string[]) { this.added += tags.length; super.addAll(tags); }
+}
+
+const list = new CountingTagList();
+list.add("ts");
+list.addAll(["oop", "solid"]);
+console.log("added:", list.added); // 5 ❌ each tag in addAll is counted twice</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Child addAll adds 2 then calls parent addAll, which in v2 calls this.add, which is the child's add, which counts again">
+          <g class="c-orange"><rect class="d-tint" x="20" y="30" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="120" y="55">Child.addAll</text>
+          <text class="d-mono d-center" x="120" y="77">added += 2</text>
+          <path class="d-line d-arrow" d="M220,60 L290,60"/>
+          <text class="d-muted d-center" x="255" y="50">super</text>
+          <g class="c-blue"><rect class="d-tint" x="295" y="30" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="395" y="55">Parent.addAll (v2)</text>
+          <text class="d-mono d-center" x="395" y="77">this.add(t)</text>
+          <path class="d-line d-arrow" d="M495,60 L560,60 L560,130 L495,150"/>
+          <text class="d-muted" x="570" y="100">"this" is the child!</text>
+          <g class="c-red"><rect class="d-tint" x="295" y="125" width="200" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="395" y="150">Child.add</text>
+          <text class="d-mono d-center" x="395" y="172">added++  (again!)</text>
+          <text class="d-muted d-center" x="120" y="160">the child only knew the</text>
+          <text class="d-muted d-center" x="120" y="178">parent's v1 INSIDE details</text>
+        </svg>
+        <figcaption>The parent's change was invisible from its public API, but the child depended on the inside details. That's what "fragile" means.</figcaption>
+      </figure>
+
+      <h3>How to protect yourself</h3>
+      <ol class="steps">
+        <li><strong>Prefer composition</strong>Instead of <code>extends TagList</code>, the counter <b>has</b> a <code>TagList</code> and forwards calls to it. Then the parent's inside details can't reach it. (Try it in the exercise at the end of <a href="11-solid.html">Chapter 11</a>.)</li>
+        <li><strong>Keep hierarchies shallow</strong>2–3 levels at most. Each level adds hidden dependencies.</li>
+        <li><strong>Design for inheritance, or forbid it</strong>If a class is meant to be extended, document which methods call which. If not, say so; TypeScript has no <code>final</code>, but a <code>private constructor</code> with a static factory stops subclassing.</li>
+        <li><strong>Override less</strong>Override abstract "hook" methods the parent made <b>for</b> children, not random working methods.</li>
+      </ol>
+
+<pre data-run data-title="fragile-fixed.ts"><code>class TagList {
+  #tags: string[] = [];
+  add(tag: string) { this.#tags.push(tag); }
+  addAll(tags: string[]) { for (const t of tags) this.add(t); }
+  get all(): readonly string[] { return this.#tags; }
+}
+
+// composition: the counter HAS a TagList, it doesn't extend it
+class CountingTagList {
+  #inner = new TagList();
+  added = 0;
+  add(tag: string) { this.added++; this.#inner.add(tag); }
+  addAll(tags: string[]) { this.added += tags.length; this.#inner.addAll(tags); }
+  get all() { return this.#inner.all; }
+}
+
+const list = new CountingTagList();
+list.add("ts");
+list.addAll(["oop", "solid"]);
+console.log("added:", list.added, list.all); // 3, whatever TagList does inside</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A child depends on the parent's <b>inside</b> details, so "safe" parent changes can break it.</li>
+          <li>Prefer composition when you only want to reuse or wrap behavior.</li>
+          <li>Keep hierarchies 2–3 levels deep; override hooks made for children.</li>
+          <li>The type checker can't catch this kind of bug. Design is the only fix.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           20. POLYMORPHISM KINDS
+           ====================================================== -->
+      <h2 id="polymorphism-kinds"><span class="sec-num">20</span> Polymorphism: Three Kinds (and Duck Typing)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Polymorphism</b> (Greek for "many forms") means <b>one piece of code works with many different types</b>. You write <code>shape.area()</code> once, and it does the right thing for a circle, a square or a triangle. TypeScript gives you three kinds of it, plus a fourth that comes free with structural typing.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Four kinds: subtype (one call, the object decides), parametric (generics, one code for any T), ad-hoc (overloads, different input shapes), duck typing (any object with the right shape)">
+          <g class="c-blue"><rect class="d-tint" x="15" y="15" width="175" height="200" rx="10"/></g>
+          <text class="d-strong d-center" x="102" y="42">1. Subtype</text>
+          <text class="d-mono d-center" x="102" y="72">shape.area()</text>
+          <text class="d-muted d-center" x="102" y="100">one call; the</text>
+          <text class="d-muted d-center" x="102" y="118">OBJECT picks the</text>
+          <text class="d-muted d-center" x="102" y="136">code at runtime</text>
+          <text class="d-text d-center" x="102" y="190">classes, interfaces</text>
+          <g class="c-green"><rect class="d-tint" x="200" y="15" width="175" height="200" rx="10"/></g>
+          <text class="d-strong d-center" x="287" y="42">2. Parametric</text>
+          <text class="d-mono d-center" x="287" y="72">first&lt;T&gt;(xs: T[])</text>
+          <text class="d-muted d-center" x="287" y="100">ONE code that</text>
+          <text class="d-muted d-center" x="287" y="118">works the same</text>
+          <text class="d-muted d-center" x="287" y="136">for every type</text>
+          <text class="d-text d-center" x="287" y="190">generics</text>
+          <g class="c-yellow"><rect class="d-tint" x="385" y="15" width="175" height="200" rx="10"/></g>
+          <text class="d-strong d-center" x="472" y="42">3. Ad-hoc</text>
+          <text class="d-mono d-center" x="472" y="72">format(date|num)</text>
+          <text class="d-muted d-center" x="472" y="100">same NAME,</text>
+          <text class="d-muted d-center" x="472" y="118">different code per</text>
+          <text class="d-muted d-center" x="472" y="136">input type</text>
+          <text class="d-text d-center" x="472" y="190">overloads</text>
+          <g class="c-pink"><rect class="d-tint" x="570" y="15" width="175" height="200" rx="10"/></g>
+          <text class="d-strong d-center" x="657" y="42">4. Duck typing</text>
+          <text class="d-mono d-center" x="657" y="72">{ quack(): void }</text>
+          <text class="d-muted d-center" x="657" y="100">any object with</text>
+          <text class="d-muted d-center" x="657" y="118">the right SHAPE,</text>
+          <text class="d-muted d-center" x="657" y="136">no family needed</text>
+          <text class="d-text d-center" x="657" y="190">structural typing</text>
+        </svg>
+        <figcaption>All four let one piece of code serve many types. They differ in <b>who chooses</b> the behavior and <b>when</b>.</figcaption>
+      </figure>
+
+<pre data-run data-title="four-kinds.ts"><code>// 1. SUBTYPE polymorphism: one call, each class has its own code
+interface Shape { area(): number }
+class Circle implements Shape { constructor(private r: number) {} area() { return Math.PI * this.r ** 2; } }
+class Square implements Shape { constructor(private s: number) {} area() { return this.s ** 2; } }
+const shapes: Shape[] = [new Circle(1), new Square(2)];
+console.log("1.", shapes.map((s) =&gt; s.area().toFixed(2)));   // the object decides
+
+// 2. PARAMETRIC polymorphism: one code, any type T (Chapter 6)
+function last&lt;T&gt;(items: readonly T[]): T | undefined {
+  return items[items.length - 1];
+}
+const n = last([1, 2, 3]);        // number | undefined
+const s = last(["a", "b"]);       // string | undefined
+console.log("2.", n, s);
+
+// 3. AD-HOC polymorphism: overloads, different code per input (Chapter 3)
+function show(value: Date): string;
+function show(value: number): string;
+function show(value: Date | number): string {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value.toFixed(2);
+}
+console.log("3.", show(new Date(2026, 0, 15, 12)), show(3.14159));
+
+// 4. DUCK typing: no class, no implements, just the right shape
+const sticker = { area: () =&gt; 12 };              // a plain object
+const all: Shape[] = [...shapes, sticker];        // ✅ it "quacks" like a Shape
+console.log("4.", all.reduce((sum, x) =&gt; sum + x.area(), 0).toFixed(2));</code></pre>
+
+      <div class="callout note"><span class="callout-title">"If it walks like a duck…"</span>Duck typing comes from the saying "if it walks like a duck and quacks like a duck, it's a duck". TypeScript checks it at compile time, by shape (<a href="04-objects-interfaces.html">Chapter 4</a>). It's why your fakes in tests can be plain objects, and why you rarely need <code>implements</code> to make things fit.</div>
+
+      <table class="wwww">
+        <tr><th>Kind</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Subtype (classes + interface)</td><td>New <b>kinds</b> of things get added often</td><td>Add a class; old code doesn't change</td><td>New <b>operations</b> get added often</td><td>Payment providers, storage drivers</td></tr>
+        <tr><td>Parametric (generics)</td><td>The same logic works for many types</td><td>Type-safe reuse without <code>any</code></td><td>Only one type is ever used</td><td><code>Repository&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, <code>Array&lt;T&gt;</code></td></tr>
+        <tr><td>Ad-hoc (overloads)</td><td>One function has a few clearly different input shapes</td><td>Precise return types for each shape</td><td>Many combinations: use a union parameter</td><td><code>document.createElement</code>, <code>addEventListener</code></td></tr>
+        <tr><td>Duck typing</td><td>Any object with the shape should work: fakes, plain data</td><td>No class family needed</td><td>Two types have the same shape but different meaning (use brands, <a href="14-type-level.html">Chapter 14</a>)</td><td>Test fakes, config objects</td></tr>
+      </table>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Polymorphism = one piece of code, many types.</li>
+          <li>Subtype: the object picks the code at runtime. Parametric: generics. Ad-hoc: overloads.</li>
+          <li>Structural typing gives you duck typing for free.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           21. REPLACE CONDITIONALS
+           ====================================================== -->
+      <h2 id="replace-conditionals"><span class="sec-num">21</span> Replacing if/switch with Polymorphism</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When the <b>same</b> <code>switch (type)</code> appears in many functions, each <code>case</code> is really a piece of one "kind" of thing, cut up and spread around. <b>Replace conditional with polymorphism</b> means: give each kind its own class, move each <code>case</code> into a method of that class, and replace the <code>switch</code> with one method call.</p>
+      </div>
+
+      <p>The "before": a shipping module. The same <code>switch</code> appears in three functions. Adding a <b>drone</b> delivery means editing all three, and missing one is easy:</p>
+
+<pre data-run data-title="switch-before.ts"><code>type Method = "standard" | "express" | "pickup";
+
+function cost(method: Method, kg: number): number {
+  switch (method) {
+    case "standard": return 40 + kg * 10;
+    case "express":  return 100 + kg * 20;
+    case "pickup":   return 0;
+  }
+}
+function days(method: Method): number {
+  switch (method) {
+    case "standard": return 5;
+    case "express":  return 1;
+    case "pickup":   return 0;
+  }
+}
+function label(method: Method): string {
+  switch (method) {
+    case "standard": return "🚚 Standard";
+    case "express":  return "⚡ Express";
+    case "pickup":   return "🏬 Store pickup";
+  }
+}
+
+for (const m of ["standard", "express", "pickup"] as const) {
+  console.log(label(m), cost(m, 2), `${days(m)} days`);
+}</code></pre>
+
+      <p>The "after": each method is a class with all three answers <b>together</b>. The calling code has no <code>switch</code> at all:</p>
+
+<pre data-run data-title="polymorphism-after.ts"><code>interface Shipping {
+  readonly label: string;
+  cost(kg: number): number;
+  days(): number;
+}
+
+class Standard implements Shipping {
+  readonly label = "🚚 Standard";
+  cost(kg: number) { return 40 + kg * 10; }
+  days() { return 5; }
+}
+class Express implements Shipping {
+  readonly label = "⚡ Express";
+  cost(kg: number) { return 100 + kg * 20; }
+  days() { return 1; }
+}
+class Pickup implements Shipping {
+  readonly label = "🏬 Store pickup";
+  cost() { return 0; }
+  days() { return 0; }
+}
+// NEW kind: one new class. No old code changes.
+class Drone implements Shipping {
+  readonly label = "🚁 Drone";
+  cost(kg: number) { if (kg &gt; 3) throw new Error("too heavy for a drone"); return 150; }
+  days() { return 0; }
+}
+
+// the one place that still maps a string to a class (a tiny Factory, Chapter 12)
+const methods: Record&lt;string, Shipping&gt; = {
+  standard: new Standard(), express: new Express(), pickup: new Pickup(), drone: new Drone(),
+};
+
+function quote(s: Shipping, kg: number) {      // no switch, ever
+  return `${s.label}: ₹${s.cost(kg)}, ${s.days()} days`;
+}
+for (const s of Object.values(methods)) console.log(quote(s, 2));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="Before: a table of functions by kinds where each function holds a switch, so a new kind touches every row. After: each kind is a column holding its own methods, so a new kind is one new column">
+          <text class="d-strong" x="20" y="24">❌ switch in every function</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="40" width="330" height="180" rx="10"/></g>
+          <text class="d-mono" x="36" y="70">cost()  { switch: std | exp | pick }</text>
+          <text class="d-mono" x="36" y="105">days()  { switch: std | exp | pick }</text>
+          <text class="d-mono" x="36" y="140">label() { switch: std | exp | pick }</text>
+          <text class="d-muted" x="36" y="180">+ drone → edit 3 functions</text>
+          <text class="d-muted" x="36" y="200">(miss one = bug)</text>
+          <text class="d-strong" x="400" y="24">✅ one class per kind</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="40" width="340" height="180" rx="10"/></g>
+          <rect class="d-box" x="412" y="55" width="72" height="120" rx="6"/><text class="d-strong d-center" x="448" y="75" style="font-size:12px">Standard</text>
+          <rect class="d-box" x="492" y="55" width="72" height="120" rx="6"/><text class="d-strong d-center" x="528" y="75" style="font-size:12px">Express</text>
+          <rect class="d-box" x="572" y="55" width="72" height="120" rx="6"/><text class="d-strong d-center" x="608" y="75" style="font-size:12px">Pickup</text>
+          <g class="c-blue"><rect class="d-tint" x="652" y="55" width="72" height="120" rx="6"/></g><text class="d-strong d-center" x="688" y="75" style="font-size:12px">Drone ✚</text>
+          <text class="d-mono d-center" x="448" y="110" style="font-size:11px">cost</text><text class="d-mono d-center" x="448" y="130" style="font-size:11px">days</text><text class="d-mono d-center" x="448" y="150" style="font-size:11px">label</text>
+          <text class="d-mono d-center" x="528" y="110" style="font-size:11px">cost</text><text class="d-mono d-center" x="528" y="130" style="font-size:11px">days</text><text class="d-mono d-center" x="528" y="150" style="font-size:11px">label</text>
+          <text class="d-mono d-center" x="608" y="110" style="font-size:11px">cost</text><text class="d-mono d-center" x="608" y="130" style="font-size:11px">days</text><text class="d-mono d-center" x="608" y="150" style="font-size:11px">label</text>
+          <text class="d-mono d-center" x="688" y="110" style="font-size:11px">cost</text><text class="d-mono d-center" x="688" y="130" style="font-size:11px">days</text><text class="d-mono d-center" x="688" y="150" style="font-size:11px">label</text>
+          <text class="d-muted" x="412" y="200">+ drone → add 1 class, touch nothing</text>
+        </svg>
+        <figcaption>The code is the same "table" (kinds × operations), cut in a different direction. Polymorphism groups it by <b>kind</b>.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Not every switch is bad</span>One <code>switch</code> in one place, especially one that <b>creates</b> objects (a factory) or reads outside data, is fine. The smell is the <b>same</b> switch over the same kinds, copied into many functions. And as the next section shows, sometimes a <code>switch</code> over a union is actually the better design.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>The same <code>switch (kind)</code> in many places = a missing class per kind.</li>
+          <li>Move each <code>case</code> into a method of that kind's class; call the method instead.</li>
+          <li>A new kind becomes one new class (Open/Closed principle).</li>
+          <li>One switch that picks which object to create is fine.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           22. HIERARCHY VS UNION
+           ====================================================== -->
+      <h2 id="hierarchy-vs-union"><span class="sec-num">22</span> Class Hierarchy vs Discriminated Union</h2>
+
+      <p>This is <b>the most important design choice</b> in object-oriented TypeScript. You have a fixed list of "kinds" (shapes, payment methods, API states) and some operations on them. You can write it two ways:</p>
+
+      <div class="grid two">
+        <div class="card accent-top"><h4>🏛️ Class hierarchy</h4><p>An interface (or abstract class) + one class per kind. Each class holds <b>all operations</b> for its kind. The previous section's design.</p></div>
+        <div class="card accent-top"><h4>🏷️ Discriminated union</h4><p>Plain data objects with a <code>kind</code> tag (<a href="05-unions-narrowing.html">Chapter 5</a>). Each <b>operation</b> is a function with a <code>switch (x.kind)</code>, checked for exhaustiveness with <code>never</code>.</p></div>
+      </div>
+
+      <p>Here are the same shapes both ways:</p>
+
+<pre data-run data-title="hierarchy.ts"><code>// ===== CLASS HIERARCHY =====
+interface Shape {
+  area(): number;
+  perimeter(): number;
+}
+class Circle implements Shape {
+  constructor(readonly r: number) {}
+  area() { return Math.PI * this.r ** 2; }
+  perimeter() { return 2 * Math.PI * this.r; }
+}
+class Rect implements Shape {
+  constructor(readonly w: number, readonly h: number) {}
+  area() { return this.w * this.h; }
+  perimeter() { return 2 * (this.w + this.h); }
+}
+
+// ✅ easy: a NEW KIND is one new class
+class Square extends Rect {
+  constructor(side: number) { super(side, side); }
+}
+
+const shapes: Shape[] = [new Circle(1), new Rect(2, 3), new Square(2)];
+for (const s of shapes) console.log(s.constructor.name, s.area().toFixed(2), s.perimeter().toFixed(2));
+// 😬 hard: a NEW OPERATION (say, toSvg()) means editing EVERY class</code></pre>
+
+<pre data-run data-title="union.ts"><code>// ===== DISCRIMINATED UNION =====
+type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "rect"; w: number; h: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.r ** 2;
+    case "rect":   return s.w * s.h;
+    default:       return assertNever(s);
+  }
+}
+function perimeter(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return 2 * Math.PI * s.r;
+    case "rect":   return 2 * (s.w + s.h);
+    default:       return assertNever(s);
+  }
+}
+// ✅ easy: a NEW OPERATION is one new function; no old code changes
+function toSvg(s: Shape): string {
+  switch (s.kind) {
+    case "circle": return `&lt;circle r="${s.r}"/&gt;`;
+    case "rect":   return `&lt;rect width="${s.w}" height="${s.h}"/&gt;`;
+    default:       return assertNever(s);
+  }
+}
+function assertNever(x: never): never { throw new Error(`unhandled: ${JSON.stringify(x)}`); }
+
+const shapes: Shape[] = [{ kind: "circle", r: 1 }, { kind: "rect", w: 2, h: 3 }];
+for (const s of shapes) console.log(s.kind, area(s).toFixed(2), perimeter(s).toFixed(2), toSvg(s));
+console.log(JSON.stringify(shapes));  // plain data: straight to/from JSON
+// 😬 hard: a NEW KIND ("triangle") means editing EVERY switch, but the compiler lists them all</code></pre>
+
+      <p>Try it: add <code>| { kind: "triangle"; a: number; b: number; c: number }</code> to the union in the second box and run it. TypeScript points at <b>every</b> <code>switch</code> that forgot the triangle (the <code>assertNever</code> line no longer compiles). That's the union's safety net.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 280" role="img" aria-label="A grid of kinds (rows) by operations (columns). Class hierarchy: adding a row is easy, adding a column is hard. Discriminated union: adding a column is easy, adding a row is hard">
+          <text class="d-strong d-center" x="190" y="24">🏛️ Class hierarchy</text>
+          <text class="d-strong d-center" x="570" y="24">🏷️ Discriminated union</text>
+          <!-- left grid -->
+          <g class="c-blue"><rect class="d-tint" x="70" y="40" width="240" height="40"/><rect class="d-tint" x="70" y="85" width="240" height="40"/></g>
+          <text class="d-mono" x="80" y="65">Circle: area · perim</text>
+          <text class="d-mono" x="80" y="110">Rect:   area · perim</text>
+          <g class="c-green"><rect class="d-tint" x="70" y="130" width="240" height="40"/></g>
+          <text class="d-mono" x="80" y="155">Square ✚ (one new class)</text>
+          <g class="c-red"><rect class="d-tint" x="315" y="40" width="50" height="130"/></g>
+          <text class="d-mono d-center" x="340" y="100" style="font-size:11px">toSvg</text>
+          <text class="d-mono d-center" x="340" y="116" style="font-size:11px">✚ ×N</text>
+          <text class="d-muted d-center" x="210" y="200">new kind = easy ✅</text>
+          <text class="d-muted d-center" x="210" y="220">new operation = edit every class ❌</text>
+          <!-- right grid -->
+          <g class="c-purple"><rect class="d-tint" x="430" y="40" width="80" height="130"/><rect class="d-tint" x="515" y="40" width="80" height="130"/></g>
+          <text class="d-mono d-center" x="470" y="65" style="font-size:12px">area()</text>
+          <text class="d-mono d-center" x="555" y="65" style="font-size:12px">perim()</text>
+          <text class="d-muted d-center" x="470" y="100" style="font-size:11px">circle</text><text class="d-muted d-center" x="470" y="120" style="font-size:11px">rect</text>
+          <text class="d-muted d-center" x="555" y="100" style="font-size:11px">circle</text><text class="d-muted d-center" x="555" y="120" style="font-size:11px">rect</text>
+          <g class="c-green"><rect class="d-tint" x="600" y="40" width="80" height="130"/></g>
+          <text class="d-mono d-center" x="640" y="65" style="font-size:12px">toSvg() ✚</text>
+          <text class="d-muted d-center" x="640" y="100" style="font-size:11px">one new</text><text class="d-muted d-center" x="640" y="118" style="font-size:11px">function</text>
+          <g class="c-red"><rect class="d-tint" x="430" y="175" width="250" height="30"/></g>
+          <text class="d-mono d-center" x="555" y="195" style="font-size:12px">triangle ✚ → edit every switch</text>
+          <text class="d-muted d-center" x="555" y="230">new operation = easy ✅</text>
+          <text class="d-muted d-center" x="555" y="250">new kind = edit every function ❌ (compiler helps)</text>
+        </svg>
+        <figcaption>The same table, cut two ways. Pick the design that makes the change you expect <b>most often</b> the easy one. (Computer scientists call this the <b>expression problem</b>.)</figcaption>
+      </figure>
+
+      <h3>How to choose</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Question</th><th>Class hierarchy</th><th>Discriminated union</th></tr>
+        <tr><td>What changes most often?</td><td>New <b>kinds</b> (a new payment provider every quarter)</td><td>New <b>operations</b> (a new report, a new view of the same data)</td></tr>
+        <tr><td>Who adds kinds?</td><td>Maybe <b>other people</b> (plugins, library users): they can add a class without touching your code</td><td>Only <b>you</b>: the list is closed and known</td></tr>
+        <tr><td>Is it data that travels (JSON, API, Redux, database)?</td><td>Needs converting to/from classes</td><td>✅ Plain objects, serialize for free</td></tr>
+        <tr><td>Does each kind have private state and rules (invariants)?</td><td>✅ Classes encapsulate them</td><td>Data is open; rules live in functions</td></tr>
+        <tr><td>Safety net when you add something</td><td>A new class must implement the interface</td><td>Every <code>switch</code> is checked with <code>never</code></td></tr>
+      </table></div>
+
+      <table class="wwww">
+        <tr><th>Design</th><th>Use it when</th><th>Why</th><th>Avoid when</th><th>Where you'll see it</th></tr>
+        <tr><td>Classes + interface</td><td>New <b>kinds</b> get added often, maybe by others</td><td>Add a class; old code doesn't change (Open/Closed)</td><td>New <b>operations</b> get added often: every class must change</td><td>Payment providers, storage drivers, NestJS guards</td></tr>
+        <tr><td>Discriminated union + <code>switch</code></td><td>New <b>operations</b> get added often, and the kinds are fixed</td><td>The compiler checks every case; data stays plain JSON</td><td>New kinds are added often: every <code>switch</code> must change</td><td>Redux actions, API responses, AST nodes in compilers</td></tr>
+      </table>
+
+      <div class="callout tip"><span class="callout-title">In TypeScript, the union is often the default</span>Many TypeScript teams start with discriminated unions for <b>data</b> (API states, events, messages) because they're plain, serializable and checked by the compiler, and use classes for <b>services with behavior and dependencies</b> (gateways, repositories, notifiers). Both are object-oriented thinking; neither is "more correct". The exercises at the end make you build the same program both ways.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Hierarchy: new kinds are cheap, new operations are expensive.</li>
+          <li>Union: new operations are cheap, new kinds are expensive (but the compiler finds every place).</li>
+          <li>Choose by what changes most often, who adds kinds, and whether the data travels as JSON.</li>
+          <li>Common split: unions for data, classes for services.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">23</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🔒 Access modifiers</h4>
+<pre><code>class A {
+  x = 1;              // public (default)
+  protected y = 2;    // A + subclasses
+  private z = 3;      // only A (compile time)
+  #w = 4;             // only A (runtime too)
+  constructor(private readonly id: number) {}
+}</code></pre></div>
+        <div class="card"><h4>🧾 Getters, setters, readonly lists</h4>
+<pre><code>get total(): number { … }      // read-only
+set size(v: number | string) {…} // wider set
+get items(): readonly Item[] {
+  return this.#items;          // no push
+}
+snapshot() { return [...this.#items]; }</code></pre></div>
+        <div class="card"><h4>🛡️ Invariants &amp; Tell, Don't Ask</h4><ul>
+          <li>Check in the constructor and every changing method</li>
+          <li>Check <b>before</b> changing; throw → nothing changed</li>
+          <li>Put rules in types when you can</li>
+          <li><code>wallet.pay(x)</code>, not <code>if (wallet.balance…) wallet.balance -= x</code></li>
+        </ul></div>
+        <div class="card"><h4>🎭 Interfaces &amp; abstract</h4>
+<pre><code>interface Gateway { charge(n: number): Promise&lt;string&gt; }
+class Stripe implements Gateway, Closable { … }
+
+abstract class Shape {
+  abstract area(): number;     // must fill in
+  describe() { return `${this.area()}`; }
+}
+new Shape();                   // error</code></pre></div>
+        <div class="card"><h4>🏗️ Constructor types</h4>
+<pre><code>type Ctor&lt;T&gt; = new () =&gt; T;
+type AnyCtor&lt;T&gt; =
+  abstract new (...a: never[]) =&gt; T;
+const C: typeof Animal = Dog;
+protected constructor() {}     // subclasses only
+private constructor() {}       // class only</code></pre></div>
+        <div class="card"><h4>🧬 Inheritance</h4>
+<pre><code>class B extends A {
+  constructor() { super(1); }  // before this
+  override run() {             // noImplicitOverride
+    return super.run() + 1;
+  }
+  chain(): this { return this; } // fluent
+}</code></pre></div>
+        <div class="card"><h4>📏 Override rules</h4><ul>
+          <li>✅ narrower return · fewer/optional params · more visible</li>
+          <li>❌ wider return · extra required param · less visible</li>
+          <li>⚠️ narrower method params compile (bivariance): don't</li>
+          <li>Never call overridable methods in a constructor</li>
+        </ul></div>
+        <div class="card"><h4>🚨 Error classes</h4>
+<pre><code>class AppError extends Error {
+  constructor(m: string, o?: ErrorOptions) {
+    super(m, o);
+    this.name = new.target.name;
+  }
+}
+throw new DbError("save failed", { cause });</code></pre></div>
+        <div class="card"><h4>🔀 Polymorphism</h4><ul>
+          <li>Subtype: <code>shape.area()</code></li>
+          <li>Parametric: <code>last&lt;T&gt;(xs: T[])</code></li>
+          <li>Ad-hoc: overloads</li>
+          <li>Duck: any object with the shape</li>
+          <li>Same switch in many places → classes</li>
+        </ul></div>
+        <div class="card"><h4>⚖️ Hierarchy vs union</h4><ul>
+          <li>New <b>kinds</b> often → classes + interface</li>
+          <li>New <b>operations</b> often → union + switch + <code>never</code></li>
+          <li>Data that travels as JSON → union</li>
+          <li>Services with state and deps → classes</li>
+          <li>Hierarchies: 2–3 levels max; prefer composition</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">24</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">A class has <code>private token = "abc"</code>. Which statement is true at <b>runtime</b>?</p>
+          <div class="opts">
+            <button class="opt">The engine throws if outside code reads <code>token</code></button>
+            <button class="opt" data-correct><code>JSON.stringify</code> and <code>console.log</code> still show <code>token</code></button>
+            <button class="opt"><code>token</code> is removed from the object</button>
+            <button class="opt"><code>token</code> is turned into <code>#token</code></button>
+          </div>
+          <div class="explain">TypeScript's <code>private</code> is erased with the other types. At runtime it's a normal property. Use <code>#token</code> for runtime privacy.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A subclass needs to use a helper method of its parent, but outside code must not. Which modifier?</p>
+          <div class="opts">
+            <button class="opt"><code>private</code></button>
+            <button class="opt"><code>#helper</code></button>
+            <button class="opt" data-correct><code>protected</code></button>
+            <button class="opt"><code>public readonly</code></button>
+          </div>
+          <div class="explain"><code>protected</code> = the class and its subclasses. <code>private</code> and <code>#</code> hide it from subclasses too (there is no <code>protected #</code>).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A getter returns <code>readonly Item[]</code> pointing at the class's private array. What can outside code still do?</p>
+          <div class="opts">
+            <button class="opt">Call <code>push</code></button>
+            <button class="opt">Call <code>sort</code></button>
+            <button class="opt" data-correct>Read it, loop over it, <code>map</code> and <code>filter</code> it, and see later changes the class makes</button>
+            <button class="opt">Nothing: it's a frozen copy</button>
+          </div>
+          <div class="explain"><code>readonly Item[]</code> is a <b>type</b>, not a copy. It removes the changing methods, but it's a live view of the same array. Return <code>[...items]</code> for a snapshot.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Where must a class check an invariant like "balance is never negative"?</p>
+          <div class="opts">
+            <button class="opt">Only in the constructor</button>
+            <button class="opt">In every caller, before calling <code>withdraw</code></button>
+            <button class="opt" data-correct>In the constructor and in every method that changes the balance, before changing it</button>
+            <button class="opt">In a getter</button>
+          </div>
+          <div class="explain">The object must be valid from birth (constructor) and after every change (methods). Checking in callers is exactly what encapsulation avoids: callers forget.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>class Robot implements Greeter</code> do?</p>
+          <div class="opts">
+            <button class="opt">Copies the methods of <code>Greeter</code> into <code>Robot</code></button>
+            <button class="opt">Gives the parameters of <code>Robot</code>'s methods their types automatically</button>
+            <button class="opt" data-correct>Checks that <code>Robot</code> has everything <code>Greeter</code> lists, and reports errors at the class</button>
+            <button class="opt">Makes <code>robot instanceof Greeter</code> work</button>
+          </div>
+          <div class="explain"><code>implements</code> is only a check. It adds no code, doesn't type parameters for you (they'd be implicit <code>any</code>), and interfaces don't exist at runtime.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Children share a lot of real code and each must fill in one step. What fits best?</p>
+          <div class="opts">
+            <button class="opt">An interface</button>
+            <button class="opt" data-correct>An abstract class with an abstract method</button>
+            <button class="opt">A type alias</button>
+            <button class="opt">A discriminated union</button>
+          </div>
+          <div class="explain">Abstract class = shared code + required blanks. If there were no shared code, an interface would be enough.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A function must accept the abstract class <code>Animal</code> itself (and subclasses) to use with <code>instanceof</code>. Which parameter type?</p>
+          <div class="opts">
+            <button class="opt"><code>new () =&gt; Animal</code></button>
+            <button class="opt" data-correct><code>abstract new (...args: never[]) =&gt; Animal</code></button>
+            <button class="opt"><code>Animal</code></button>
+            <button class="opt"><code>InstanceType&lt;Animal&gt;</code></button>
+          </div>
+          <div class="explain">A plain <code>new () =&gt; T</code> rejects abstract classes, because you could call <code>new</code> on it. The <code>abstract new</code> form accepts both. <code>Animal</code> alone would mean "an animal object", not the class.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>noImplicitOverride</code> on, the parent's <code>send()</code> was renamed to <code>deliver()</code>. A child still has <code>override send()</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">Nothing; the child's <code>send</code> becomes a new method</button>
+            <button class="opt" data-correct>Error TS4113: the base class has no <code>send</code> to override</button>
+            <button class="opt">TypeScript renames the child's method too</button>
+            <button class="opt">A runtime error when <code>send</code> is called</button>
+          </div>
+          <div class="explain">That's the point of <code>override</code>: the silent bug ("my override is never called") becomes a compile error.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which override is <b>not</b> allowed for a parent method <code>find(id: string): User | null</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>find(id: string): User</code></button>
+            <button class="opt"><code>find(): User | null</code></button>
+            <button class="opt"><code>find(id: string, cache?: boolean): User | null</code></button>
+            <button class="opt" data-correct><code>find(id: string): User | null | undefined</code></button>
+          </div>
+          <div class="explain">A <b>wider</b> return type breaks callers that expect <code>User | null</code>. Narrower returns, fewer parameters and extra <b>optional</b> parameters are all fine.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A parent's <code>addAll()</code> is changed to call <code>this.add()</code>, and a child that overrides both now counts twice. What is this called?</p>
+          <div class="opts">
+            <button class="opt" data-correct>The fragile base class problem</button>
+            <button class="opt">Method bivariance</button>
+            <button class="opt">Duck typing</button>
+            <button class="opt">An invariant</button>
+          </div>
+          <div class="explain">The child depended on the parent's inside details. Composition (the counter <b>has</b> a list) avoids it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>function last&lt;T&gt;(xs: T[]): T</code> is an example of which kind of polymorphism?</p>
+          <div class="opts">
+            <button class="opt">Subtype</button>
+            <button class="opt">Ad-hoc</button>
+            <button class="opt">None</button>
+            <button class="opt" data-correct>Parametric</button>
+          </div>
+          <div class="explain">Generics = parametric polymorphism: one piece of code that works the same for every type. Overloads are ad-hoc; classes behind an interface are subtype.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your app has 4 fixed kinds of API events, sent as JSON, and every month you add a new <b>report</b> over them. Which design fits best?</p>
+          <div class="opts">
+            <button class="opt">A class per event kind, with a method per report</button>
+            <button class="opt">One class with an <code>any</code> field</button>
+            <button class="opt" data-correct>A discriminated union, with one function (a <code>switch</code> + <code>never</code>) per report</button>
+            <button class="opt">A deep inheritance tree of events</button>
+          </div>
+          <div class="explain">The kinds are fixed, new <b>operations</b> come often, and the data is JSON. That's exactly the union's strength: a new report is one new function, and the compiler checks every case.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">25</span> Exercise 1: Employee Payroll (Classes)</h2>
+
+      <p>Build a small payroll system with <b>all four pillars</b>. It practises sections 1–5 (encapsulation), 9 (abstract classes), 13–14 (inheritance and <code>override</code>) and 21 (polymorphism instead of <code>if</code>).</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write <code>abstract class Employee</code> with a <code>readonly id</code>, a <code>readonly name</code>, and an <code>abstract calculatePay(): number</code> (the pay for one month, in rupees). Add a shared <code>payslip(): string</code> that uses <code>calculatePay()</code>.</li>
+          <li><code>FullTimeEmployee</code>: a yearly salary. Monthly pay = salary / 12, rounded. Salary is <b>private</b>; it can only change through <code>giveRaise(percent)</code>, which refuses raises below 0% or above 30%.</li>
+          <li><code>Contractor</code>: an hourly rate and logged hours. <code>logHours(h)</code> refuses anything not in 0–12 per call. Pay = rate × hours. Hours are not readable from outside except through a <code>readonly</code> list of entries.</li>
+          <li><code>Intern</code>: a fixed stipend of ₹15 000, plus ₹2 000 if <code>mentorRating</code> is 4 or 5.</li>
+          <li><code>class Payroll</code> with <code>run(employees: readonly Employee[])</code> that prints every payslip and the total. <b>No <code>if</code> or <code>switch</code> on the employee type</b> anywhere.</li>
+          <li>Use <code>override</code> everywhere you implement or replace a parent member (this box has <code>noImplicitOverride</code> on).</li>
+          <li>Bonus: invalid input throws a <code>PayrollError</code> that extends <code>Error</code> with a proper <code>name</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-ts='{"noImplicitOverride": true}' data-title="payroll-starter.ts"><code>abstract class Employee {
+  constructor(readonly id: string, readonly name: string) {}
+  abstract calculatePay(): number;
+
+  payslip(): string {
+    // TODO: e.g. "E1  Asha Rao            ₹ 1,00,000"
+    return "";
+  }
+}
+
+class FullTimeEmployee extends Employee {
+  // TODO: private yearly salary, giveRaise(percent)
+  override calculatePay(): number { return 0; }
+}
+
+class Contractor extends Employee {
+  // TODO: rate, logHours(h), readonly entries
+  override calculatePay(): number { return 0; }
+}
+
+class Intern extends Employee {
+  // TODO: stipend + bonus for mentorRating 4 or 5
+  override calculatePay(): number { return 0; }
+}
+
+class Payroll {
+  run(employees: readonly Employee[]): number {
+    // TODO: print each payslip and the total, return the total
+    return 0;
+  }
+}
+
+const team: Employee[] = [
+  new FullTimeEmployee("E1", "Asha Rao"),
+  new Contractor("C1", "Ravi Kumar"),
+  new Intern("I1", "Meera Iyer"),
+];
+console.log("total:", new Payroll().run(team));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-ts='{"noImplicitOverride": true}' data-title="payroll-classes.ts"><code>class PayrollError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+const rupees = (n: number) =&gt; `₹${n.toLocaleString("en-IN").padStart(9)}`;
+
+abstract class Employee {
+  constructor(readonly id: string, readonly name: string) {}
+  abstract calculatePay(): number;
+  protected abstract readonly kind: string;
+
+  payslip(): string {                                   // shared code (Template)
+    return `${this.id.padEnd(4)}${this.name.padEnd(14)}${this.kind.padEnd(11)}${rupees(this.calculatePay())}`;
+  }
+}
+
+class FullTimeEmployee extends Employee {
+  protected override readonly kind = "full-time";
+  #yearly: number;
+
+  constructor(id: string, name: string, yearlySalary: number) {
+    super(id, name);
+    if (yearlySalary &lt;= 0) throw new PayrollError(`salary must be positive, got ${yearlySalary}`);
+    this.#yearly = yearlySalary;
+  }
+  giveRaise(percent: number): void {                    // the ONLY way to change salary
+    if (percent &lt; 0 || percent &gt; 30) throw new PayrollError(`raise must be 0–30%, got ${percent}%`);
+    this.#yearly = Math.round(this.#yearly * (1 + percent / 100));
+  }
+  override calculatePay(): number {
+    return Math.round(this.#yearly / 12);
+  }
+}
+
+class Contractor extends Employee {
+  protected override readonly kind = "contract";
+  readonly #entries: number[] = [];
+
+  constructor(id: string, name: string, private readonly hourlyRate: number) {
+    super(id, name);
+  }
+  logHours(hours: number): this {                       // polymorphic this: chainable
+    if (hours &lt; 0 || hours &gt; 12) throw new PayrollError(`0–12 hours per entry, got ${hours}`);
+    this.#entries.push(hours);
+    return this;
+  }
+  get entries(): readonly number[] { return this.#entries; }
+  override calculatePay(): number {
+    return this.hourlyRate * this.#entries.reduce((a, b) =&gt; a + b, 0);
+  }
+}
+
+class Intern extends Employee {
+  protected override readonly kind = "intern";
+  static readonly STIPEND = 15_000;
+  static readonly BONUS = 2_000;
+
+  constructor(id: string, name: string, private readonly mentorRating: 1 | 2 | 3 | 4 | 5) {
+    super(id, name);
+  }
+  override calculatePay(): number {
+    return Intern.STIPEND + (this.mentorRating &gt;= 4 ? Intern.BONUS : 0);
+  }
+}
+
+class Payroll {
+  run(employees: readonly Employee[]): number {
+    let total = 0;
+    for (const e of employees) {                        // no if/switch on the type
+      console.log(e.payslip());
+      total += e.calculatePay();
+    }
+    console.log("-".repeat(38));
+    console.log(`${"TOTAL".padEnd(29)}${rupees(total)}`);
+    return total;
+  }
+}
+
+const asha = new FullTimeEmployee("E1", "Asha Rao", 1_200_000);
+const ravi = new Contractor("C1", "Ravi Kumar", 800).logHours(8).logHours(6).logHours(10);
+const meera = new Intern("I1", "Meera Iyer", 5);
+
+asha.giveRaise(10);
+new Payroll().run([asha, ravi, meera]);
+
+for (const bad of [() =&gt; asha.giveRaise(50), () =&gt; ravi.logHours(20)]) {
+  try { bad(); } catch (e) { if (e instanceof PayrollError) console.log(`✋ ${e.name}: ${e.message}`); }
+}
+console.log("Ravi's entries:", ravi.entries);
+ravi.entries.push(100);       // ❌ readonly: no way around the 0–12 rule
+asha.calculatePay = () =&gt; 1e9; // ✅ compiles (methods are writable!), see the note below</code></pre>
+          <p><b>What you practised:</b></p>
+          <ul>
+            <li><b>Encapsulation</b>: <code>#yearly</code> and <code>#entries</code> can only change through <code>giveRaise</code> and <code>logHours</code>, which protect the invariants. Entries go out as <code>readonly number[]</code>.</li>
+            <li><b>Abstraction</b>: <code>Payroll</code> knows only <code>Employee</code>: <code>calculatePay()</code> and <code>payslip()</code>.</li>
+            <li><b>Inheritance</b>: <code>payslip()</code> is written once in the parent and calls the child's <code>calculatePay()</code>; <code>override</code> marks every implementation.</li>
+            <li><b>Polymorphism</b>: no <code>if (type === …)</code>; adding a <code>Freelancer</code> is one new class.</li>
+          </ul>
+          <p><b>About the last line:</b> methods live on the prototype, but anyone can assign a new function to <code>asha.calculatePay</code> on the object. TypeScript allows it because methods are not <code>readonly</code>. In app code, teams simply don't do this; if you must prevent it, <code>Object.freeze(this)</code> at the end of the constructor stops it at runtime (and freezes everything else too).</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">26</span> Exercise 2: Payroll Again (Discriminated Union)</h2>
+
+      <p>Now build the <b>same</b> payroll with no classes at all: plain data + functions. Then compare the two designs. This practises section 22, the most important design choice of the chapter.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Write <code>type Employee</code> as a discriminated union on <code>kind</code>: <code>"fulltime"</code> (yearly salary), <code>"contractor"</code> (rate + hours array) and <code>"intern"</code> (mentor rating).</li>
+          <li>Write <code>calculatePay(e: Employee): number</code> with a <code>switch</code> and an <code>assertNever</code> default.</li>
+          <li>Write <code>runPayroll(employees: readonly Employee[])</code> that prints the payslips and returns the total.</li>
+          <li>Add a <b>new operation</b>: <code>taxFor(e)</code> (10% for full-time, 0% for interns, 5% for contractors). How many places did you touch?</li>
+          <li>Add a <b>new kind</b>: <code>"freelancer"</code> (a fixed price per project, an array of project prices). Let the compiler show you every place to update.</li>
+          <li>Write a short "Design decisions" note (3–5 lines): which version would you choose for a real HR app, and why?</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="payroll-union-starter.ts"><code>type Employee =
+  | { kind: "fulltime"; id: string; name: string; yearly: number };
+  // TODO: | contractor | intern
+
+function assertNever(x: never): never {
+  throw new Error(`unhandled employee: ${JSON.stringify(x)}`);
+}
+
+function calculatePay(e: Employee): number {
+  switch (e.kind) {
+    case "fulltime": return Math.round(e.yearly / 12);
+    default: return assertNever(e.kind);
+  }
+}
+
+const team: Employee[] = [{ kind: "fulltime", id: "E1", name: "Asha Rao", yearly: 1_320_000 }];
+console.log(team.map(calculatePay));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="payroll-union.ts"><code>type FullTime   = { kind: "fulltime"; id: string; name: string; yearly: number };
+type Contract   = { kind: "contractor"; id: string; name: string; rate: number; hours: readonly number[] };
+type InternData = { kind: "intern"; id: string; name: string; mentorRating: 1 | 2 | 3 | 4 | 5 };
+type Freelance  = { kind: "freelancer"; id: string; name: string; projects: readonly number[] }; // step 5
+
+type Employee = FullTime | Contract | InternData | Freelance;
+
+function assertNever(x: never): never {
+  throw new Error(`unhandled employee: ${JSON.stringify(x)}`);
+}
+const sum = (xs: readonly number[]) =&gt; xs.reduce((a, b) =&gt; a + b, 0);
+
+function calculatePay(e: Employee): number {
+  switch (e.kind) {
+    case "fulltime":   return Math.round(e.yearly / 12);
+    case "contractor": return e.rate * sum(e.hours);
+    case "intern":     return 15_000 + (e.mentorRating &gt;= 4 ? 2_000 : 0);
+    case "freelancer": return sum(e.projects);
+    default:           return assertNever(e);
+  }
+}
+
+// step 4: a NEW OPERATION is one new function. Nothing else changes.
+function taxFor(e: Employee): number {
+  const rate = (() =&gt; {
+    switch (e.kind) {
+      case "fulltime":   return 0.10;
+      case "contractor": return 0.05;
+      case "intern":     return 0;
+      case "freelancer": return 0.05;
+      default:           return assertNever(e);
+    }
+  })();
+  return Math.round(calculatePay(e) * rate);
+}
+
+function runPayroll(employees: readonly Employee[]): number {
+  let total = 0;
+  for (const e of employees) {
+    const pay = calculatePay(e);
+    console.log(`${e.id.padEnd(4)}${e.name.padEnd(14)}${e.kind.padEnd(11)}₹${pay.toLocaleString("en-IN").padStart(9)}  tax ₹${taxFor(e)}`);
+    total += pay;
+  }
+  console.log(`TOTAL ₹${total.toLocaleString("en-IN")}`);
+  return total;
+}
+
+const team: Employee[] = [
+  { kind: "fulltime", id: "E1", name: "Asha Rao", yearly: 1_320_000 },
+  { kind: "contractor", id: "C1", name: "Ravi Kumar", rate: 800, hours: [8, 6, 10] },
+  { kind: "intern", id: "I1", name: "Meera Iyer", mentorRating: 5 },
+  { kind: "freelancer", id: "F1", name: "Kabir Shah", projects: [25_000, 18_000] },
+];
+runPayroll(team);
+console.log(JSON.stringify(team[1]));  // the data is plain JSON, ready for an API</code></pre>
+          <p><b>Step 4 (new operation):</b> one new function, <code>taxFor</code>. In the class version you would add <code>taxFor()</code> to the abstract class <b>and</b> to every subclass.</p>
+          <p><b>Step 5 (new kind):</b> adding <code>Freelance</code> to the union made TypeScript flag <b>both</b> <code>assertNever(e)</code> lines ("Argument of type 'Freelance' is not assignable to parameter of type 'never'"), so you couldn't forget a case. In the class version, it's one new class.</p>
+          <p><b>What the union lost:</b> encapsulation. Anyone can write <code>e.yearly = -5</code> or push 40 hours; the rules (0–12 hours, raises ≤ 30%) must now live in separate functions that everyone has to remember to call. You can get some of it back with <code>readonly</code> fields and "smart constructor" functions like <code>makeContractor()</code> that validate.</p>
+          <p><b>A sample "Design decisions" note:</b></p>
+          <div class="callout note"><span class="callout-title">README · Design decisions</span>
+            For the HR app I chose the <b>discriminated union</b> for employee <b>data</b>, because the kinds of employee change rarely (HR adds one every few years), but new <b>reports</b> (tax, bonus, leave, export) come every month, and the data is loaded from and sent to the API as JSON. I did <b>not</b> choose a class hierarchy, because each new report would mean editing every class. Rules that must always hold (hour limits, raise limits) live in validating functions (<code>logHours</code>, <code>giveRaise</code>) that return new objects. If other teams needed to plug in their own employee kinds, I would switch to classes behind an <code>Employee</code> interface.
+          </div>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 10 – Advanced Class Features</b> you'll go further with classes: static factories and private constructors, generic classes, mixins, the new standard <b>decorators</b>, <code>using</code> for automatic clean-up, value objects, and how to turn classes into JSON and back.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

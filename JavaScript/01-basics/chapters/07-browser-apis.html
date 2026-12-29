@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7. Browser APIs &amp; Security — JavaScript Basics</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/basics.css">
+  <style>
+    /* small live-demo areas used by the code boxes on this page */
+    .demo-area { border: 1px dashed var(--border, #555); border-radius: 12px; padding: 14px; margin: 18px 0 6px; background: color-mix(in srgb, var(--blue) 6%, transparent); }
+    .demo-area .demo-label { font: 700 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); display: block; margin-bottom: 10px; }
+    .demo-track { position: relative; height: 56px; border-radius: 10px; background: color-mix(in srgb, var(--text, #ccc) 8%, transparent); overflow: hidden; }
+    .demo-ball { position: absolute; left: 0; top: 8px; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow, #f7df1e); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+    .demo-scroller { height: 220px; overflow-y: auto; border-radius: 10px; background: color-mix(in srgb, var(--text, #ccc) 6%, transparent); padding: 10px; }
+    .demo-card { margin: 10px 0; padding: 14px; border-radius: 10px; border: 1px solid var(--border, #555); transition: background .4s, opacity .4s; opacity: .45; }
+    .demo-card.seen { background: color-mix(in srgb, var(--green) 22%, transparent); opacity: 1; }
+    .demo-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .demo-row input { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border, #555); background: transparent; color: inherit; min-width: 240px; }
+    .demo-out { margin-top: 10px; padding: 10px; border-radius: 8px; min-height: 22px; background: color-mix(in srgb, var(--text, #ccc) 6%, transparent); font-family: var(--mono); font-size: 14px; word-break: break-all; }
+    .spinner { display: inline-block; width: 22px; height: 22px; border: 3px solid var(--blue); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body data-root=".." data-chapter="b7">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> JavaScript Basics</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">Basics</a> / Chapter 7 — Browser APIs &amp; Security</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 07</span>
+      <h1 style="border:0;margin-top:8px">Browser APIs &amp; Security</h1>
+      <p class="lead">The browser gives JavaScript a big <b>toolbox</b> of extra features, called <b>Web APIs</b>. In this chapter you will use the most useful ones: smooth <b>animations</b>, <b>watching</b> what is on screen, running heavy work in a <b>second thread</b>, the <b>clipboard</b>, the user's <b>location</b> and <b>URLs</b>. Then you will learn the two security ideas every web developer must know: <b>XSS</b> (how attackers sneak code into your page) and <b>CORS</b> (why the browser sometimes blocks your <code>fetch</code>).</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2.5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 27 runnable examples</span>
+        <span class="pill">🗺️ 12 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>Make smooth animations with <code>requestAnimationFrame</code></li>
+            <li>Know when an element shows on screen with <code>IntersectionObserver</code> (lazy loading, infinite scroll)</li>
+            <li>Run slow code without freezing the page, with <b>Web Workers</b></li>
+            <li>Copy text, ask for the location, and read / build URLs safely</li>
+            <li>What <b>XSS</b> is, and how to put user text on the page safely</li>
+            <li>What the <b>same-origin policy</b> and <b>CORS</b> are, and how to fix a CORS error</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Functions, callbacks and closures (<a href="02-functions.html">Chapter 2</a>)</li>
+            <li>Arrays and objects (<a href="03-arrays-objects.html">Chapter 3</a>)</li>
+            <li>Selecting elements, events, <code>textContent</code> vs <code>innerHTML</code> (<a href="05-dom.html">Chapter 5</a>)</li>
+            <li>Promises, <code>async</code>/<code>await</code>, <code>fetch</code> and HTTP headers (<a href="06-async.html">Chapter 6</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Many examples here change a small <b>demo area</b> right above the code box, so you can see the result on the page, not only in the console.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How to use the code boxes</span>Click <b>▶ Run</b> to run the code. The output shows below the box. Click <b>✎ Edit</b> to change the code, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. Change numbers, break things, see what happens. You can't hurt anything.</div>
+
+      <p>First, what is a <b>Web API</b>? JavaScript the <b>language</b> only knows about values, functions, objects and so on. It has no idea what a "screen", a "clipboard" or "GPS" is. The <b>browser</b> adds those things as ready-made objects and functions. You already used some: <code>document</code>, <code>setTimeout</code> and <code>fetch</code> are all Web APIs, not part of the language itself.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="The JavaScript language sits inside the browser, which adds Web APIs around it">
+          <g class="c-blue"><rect class="d-tint" x="10" y="10" width="740" height="210" rx="16"/></g>
+          <text class="d-title" x="30" y="40">🌐 The browser</text>
+          <g class="c-yellow"><rect class="d-solid" x="290" y="80" width="180" height="80" rx="14"/></g>
+          <text class="d-center" x="380" y="115" style="font:800 16px var(--font);fill:#111">JS language</text>
+          <text class="d-center" x="380" y="138" style="font:600 12px var(--mono);fill:#111">let, if, function…</text>
+
+          <rect class="d-box" x="40" y="60" width="200" height="40" rx="10"/><text class="d-mono" x="55" y="85">requestAnimationFrame</text>
+          <rect class="d-box" x="40" y="115" width="200" height="40" rx="10"/><text class="d-mono" x="55" y="140">IntersectionObserver</text>
+          <rect class="d-box" x="40" y="170" width="200" height="40" rx="10"/><text class="d-mono" x="55" y="195">Worker</text>
+
+          <rect class="d-box" x="520" y="60" width="210" height="40" rx="10"/><text class="d-mono" x="535" y="85">navigator.clipboard</text>
+          <rect class="d-box" x="520" y="115" width="210" height="40" rx="10"/><text class="d-mono" x="535" y="140">navigator.geolocation</text>
+          <rect class="d-box" x="520" y="170" width="210" height="40" rx="10"/><text class="d-mono" x="535" y="195">URL, URLSearchParams</text>
+
+          <line class="d-line d-arrow" x1="290" y1="110" x2="244" y2="82"/>
+          <line class="d-line d-arrow" x1="290" y1="120" x2="244" y2="135"/>
+          <line class="d-line d-arrow" x1="290" y1="140" x2="244" y2="188"/>
+          <line class="d-line d-arrow" x1="470" y1="110" x2="516" y2="82"/>
+          <line class="d-line d-arrow" x1="470" y1="120" x2="516" y2="135"/>
+          <line class="d-line d-arrow" x1="470" y1="140" x2="516" y2="188"/>
+        </svg>
+        <figcaption>The <b>language</b> is small. The <b>browser</b> wraps it with many <b>Web APIs</b>. Node.js wraps the same language with different APIs (files, network servers).</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. requestAnimationFrame
+           ====================================================== -->
+      <h2 id="raf"><span class="sec-num">01</span> requestAnimationFrame <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>requestAnimationFrame(fn)</code> means: <b>"Browser, please call <code>fn</code> just before you draw the next picture on the screen."</b> It is the right tool for animations made with JavaScript, because your code runs at exactly the moment the screen is about to update.</p>
+      </div>
+
+      <h3 id="raf-frames">Frames: how a screen shows movement</h3>
+      <p>A screen does not really "move" things. It shows many still pictures, very fast, one after another, like a flip book. Each still picture is called a <b>frame</b>. Most screens show <b>60 frames per second</b> (60 <b>FPS</b>, also written 60 Hz). Some newer screens show 120 or 144.</p>
+      <p>At 60 FPS, the browser has <b>1000 ms ÷ 60 ≈ 16.7 ms</b> for each frame. In that small time it must run your JavaScript, work out the styles and layout, and paint the pixels. This time is called the <b>frame budget</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Each frame has about 16.7 milliseconds: run JS, then style and layout, then paint">
+          <text class="d-strong" x="20" y="30">One frame at 60 FPS = about 16.7 ms</text>
+          <!-- frame 1 -->
+          <rect class="d-box-plain" x="20" y="50" width="340" height="70" rx="10"/>
+          <g class="c-yellow"><rect class="d-tint" x="30" y="60" width="110" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="85" y="82">your rAF</text>
+          <text class="d-text d-center" x="85" y="100">callback</text>
+          <g class="c-purple"><rect class="d-tint" x="146" y="60" width="100" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="196" y="82">style +</text>
+          <text class="d-text d-center" x="196" y="100">layout</text>
+          <g class="c-green"><rect class="d-tint" x="252" y="60" width="98" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="301" y="90">paint 🖌️</text>
+          <!-- frame 2 -->
+          <rect class="d-box-plain" x="390" y="50" width="340" height="70" rx="10"/>
+          <g class="c-yellow"><rect class="d-tint" x="400" y="60" width="110" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="455" y="82">your rAF</text>
+          <text class="d-text d-center" x="455" y="100">callback</text>
+          <g class="c-purple"><rect class="d-tint" x="516" y="60" width="100" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="566" y="82">style +</text>
+          <text class="d-text d-center" x="566" y="100">layout</text>
+          <g class="c-green"><rect class="d-tint" x="622" y="60" width="98" height="50" rx="8"/></g>
+          <text class="d-text d-center" x="671" y="90">paint 🖌️</text>
+          <line class="d-line d-arrow" x1="360" y1="85" x2="388" y2="85"/>
+          <text class="d-muted d-center" x="190" y="142">frame 1 (0 → 16.7 ms)</text>
+          <text class="d-muted d-center" x="560" y="142">frame 2 (16.7 → 33.3 ms)</text>
+
+          <!-- too slow -->
+          <text class="d-strong" x="20" y="185">If your JS takes too long, a frame is skipped:</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="200" width="420" height="38" rx="8"/></g>
+          <text class="d-text" x="34" y="224">your slow JS (40 ms)… no picture drawn = "jank"</text>
+          <g class="c-green"><rect class="d-tint" x="450" y="200" width="80" height="38" rx="8"/></g>
+          <text class="d-text d-center" x="490" y="224">paint</text>
+          <text class="d-muted" x="545" y="224">the movement stutters</text>
+        </svg>
+        <figcaption>Keep the work in each frame <b>small</b>. When a frame takes too long, the browser skips drawing, and the animation <b>stutters</b>. Developers call this <b>jank</b>.</figcaption>
+      </figure>
+
+      <h3 id="raf-vs-interval">Why not just use setInterval?</h3>
+      <p>You could move a box every 16 ms with <code>setInterval</code>. It "works", but it has problems:</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th><code>setInterval(fn, 16)</code></th><th><code>requestAnimationFrame(fn)</code></th></tr>
+        <tr><td>When does it run?</td><td>On its own clock, not linked to the screen. It can run twice in one frame, or miss a frame.</td><td>Exactly once per frame, just before the paint.</td></tr>
+        <tr><td>120 Hz screens</td><td>Still 60 times per second. Looks less smooth.</td><td>Runs 120 times per second automatically.</td></tr>
+        <tr><td>Hidden tab</td><td>Keeps running (slowed down), wasting battery.</td><td><b>Pauses</b> automatically. Saves battery.</td></tr>
+        <tr><td>Gives you the time?</td><td>No.</td><td>Yes: a precise timestamp in ms.</td></tr>
+      </table></div>
+
+      <div class="callout analogy"><span class="callout-title">A bus and a timetable</span><code>setInterval</code> is like walking to the bus stop every 16 minutes from your own watch: sometimes you arrive just after the bus left. <code>requestAnimationFrame</code> is like the bus <b>calling you</b> the moment it arrives. You never miss it, and you never wait for nothing.</div>
+
+      <h3 id="raf-loop">The animation loop</h3>
+      <p><code>requestAnimationFrame</code> runs your function <b>only once</b>. To keep animating, the function asks for the next frame <b>again</b> at its end. This is called an <b>animation loop</b>. It returns an <b>id</b> number, which you can pass to <code>cancelAnimationFrame(id)</code> to stop it.</p>
+
+<pre data-title="raf-shape.js"><code>function step(timestamp) {      // the browser passes the time in ms
+  // 1. update: work out where things should be now
+  // 2. draw: change styles on the page
+  if (stillMoving) {
+    requestAnimationFrame(step);  // 3. ask for the next frame
+  }
+}
+requestAnimationFrame(step);      // start the loop</code></pre>
+
+      <p>Try it. Click <b>▶ Run</b>: the yellow ball moves across the box in exactly 2 seconds, then the loop stops by itself.</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · raf</span>
+        <div class="demo-track" id="raf-track"><div class="demo-ball" id="raf-ball"></div></div>
+      </div>
+<pre data-run data-node-skip data-title="raf-ball.js"><code>const ball = document.getElementById("raf-ball");
+const track = document.getElementById("raf-track");
+const distance = track.clientWidth - ball.offsetWidth; // how far to move (px)
+const duration = 2000;                                  // 2 seconds
+
+let start = null;
+let frames = 0;
+
+function step(now) {
+  if (start === null) start = now;   // remember the time of the first frame
+  frames++;
+
+  const elapsed = now - start;                    // ms since start
+  const progress = Math.min(elapsed / duration, 1); // 0 → 1
+
+  ball.style.transform = `translateX(${progress * distance}px)`;
+
+  if (progress &lt; 1) {
+    requestAnimationFrame(step);     // keep going
+  } else {
+    console.log(`Done in ${Math.round(elapsed)} ms, ${frames} frames`);
+    console.log(`≈ ${Math.round(frames / (elapsed / 1000))} frames per second`);
+  }
+}
+
+ball.style.transform = "translateX(0px)";
+requestAnimationFrame(step);</code></pre>
+
+      <p>Notice that the ball's position comes from <b>time</b>, not from "add 5 px each frame". This idea is very important:</p>
+
+      <h3 id="raf-delta">Delta time: move by time, not by frames</h3>
+      <p><b>Delta time</b> (often <code>dt</code>) is the time that passed <b>since the last frame</b>. "Delta" just means "difference". If you move "5 px per frame", the ball moves twice as fast on a 120 Hz screen, and slows down when frames are skipped. If you move "300 px per <b>second</b>" and multiply by <code>dt</code>, the speed is the same on every screen.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Speed depends on the screen</span>
+<pre data-title="per-frame.js"><code>function step() {
+  x += 5;            // 5 px per frame
+  // 60 Hz  → 300 px/s
+  // 120 Hz → 600 px/s 😬
+  box.style.left = x + "px";
+  requestAnimationFrame(step);
+}</code></pre></div>
+        <div class="good"><span class="label">✅ Same speed everywhere</span>
+<pre data-title="per-second.js"><code>let last = performance.now();
+function step(now) {
+  const dt = (now - last) / 1000; // seconds
+  last = now;
+  x += 300 * dt;     // 300 px per second
+  box.style.left = x + "px";
+  requestAnimationFrame(step);
+}</code></pre></div>
+      </div>
+
+      <p>This small program shows the maths without any screen. It "pretends" frames came at uneven times and shows the ball still ends in the right place:</p>
+<pre data-run data-title="delta-time-maths.js"><code>const SPEED = 300;              // px per second
+const frameTimes = [0, 16.7, 33.4, 80, 96.7, 113.4]; // a slow frame at 80!
+
+let x = 0;
+let last = frameTimes[0];
+
+for (const now of frameTimes.slice(1)) {
+  const dt = (now - last) / 1000;  // seconds since last frame
+  last = now;
+  x += SPEED * dt;
+  console.log(`t=${now.toFixed(1).padStart(6)} ms  dt=${(dt * 1000).toFixed(1).padStart(5)} ms  x=${x.toFixed(1)} px`);
+}
+
+console.log("Expected after 113.4 ms:", (SPEED * 0.1134).toFixed(1), "px ✅");</code></pre>
+
+      <h3 id="raf-stop">Stopping an animation</h3>
+      <p>Keep the id from the last <code>requestAnimationFrame</code> call. <code>cancelAnimationFrame(id)</code> stops the next call. Run this, and the counter stops after one second:</p>
+<pre data-run data-node-skip data-title="raf-cancel.js"><code>let id;
+let count = 0;
+
+function tick() {
+  count++;
+  id = requestAnimationFrame(tick);   // always save the newest id
+}
+id = requestAnimationFrame(tick);
+
+setTimeout(() => {
+  cancelAnimationFrame(id);
+  console.log(`Stopped after ~1 s. Frames drawn: ${count}`);
+  console.log("Your screen runs at about", count, "Hz");
+}, 1000);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Try CSS first</span>For simple effects (fade in, slide, hover), <b>CSS transitions and animations</b> are easier and often faster. Use <code>requestAnimationFrame</code> when JavaScript must decide each step: games, drawing on a <code>&lt;canvas&gt;</code>, physics, charts that follow the mouse, or reading the scroll position every frame.</div>
+
+      <div class="callout warn"><span class="callout-title">Animate transform and opacity</span>Changing <code>left</code>, <code>top</code>, <code>width</code> or <code>height</code> makes the browser do <b>layout</b> again every frame, which is slow. <code>transform: translateX(...)</code> and <code>opacity</code> are cheap, so the demo above uses <code>transform</code>. You will learn why in <a href="08-internals.html">Chapter 8 (Reflow and Repaint)</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A screen shows ~60 still <b>frames</b> per second; each frame has a budget of ~<b>16.7 ms</b>.</li>
+          <li><code>requestAnimationFrame(fn)</code> calls <code>fn(timestamp)</code> once, just before the next paint. Call it again inside <code>fn</code> to make a loop.</li>
+          <li>It matches the screen's speed and pauses in hidden tabs. <code>setInterval</code> does neither.</li>
+          <li>Move things by <b>time</b> (<code>speed × dt</code>), never by "pixels per frame".</li>
+          <li>Stop with <code>cancelAnimationFrame(id)</code>. Animate <code>transform</code> / <code>opacity</code> when you can.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. INTERSECTION OBSERVER
+           ====================================================== -->
+      <h2 id="intersection-observer"><span class="sec-num">02</span> Intersection Observer <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>IntersectionObserver</b> is a helper that <b>watches elements</b> and tells you when they <b>come into view</b> or <b>leave the view</b>. "Intersection" means "the part where two things overlap": here, the overlap between an element and the visible screen.</p>
+      </div>
+
+      <p>Many features need to know "can the user see this now?":</p>
+      <ul>
+        <li><b>Lazy loading</b>: load a picture only when the user scrolls near it. The page opens faster.</li>
+        <li><b>Infinite scroll</b>: when the user reaches the bottom of a list, load more items.</li>
+        <li><b>"Seen" tracking</b>: count an advert or a message as "read" only when it was really on screen.</li>
+        <li><b>Animations on scroll</b>: fade in a section when it appears.</li>
+      </ul>
+
+      <h3 id="io-old-way">The old way: listen to scroll</h3>
+      <p>Before this API, people listened to the <code>scroll</code> event and measured every element with <code>getBoundingClientRect()</code>. The <code>scroll</code> event can fire <b>dozens of times per second</b>, and measuring forces the browser to work out the layout. With 100 images, that is thousands of measurements a second, on the main thread. The page becomes slow.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Measure on every scroll</span>
+<pre data-title="scroll-check.js"><code>window.addEventListener("scroll", () => {
+  for (const img of images) {
+    const box = img.getBoundingClientRect();
+    if (box.top &lt; window.innerHeight) {
+      img.src = img.dataset.src;   // load it
+    }
+  }
+}); // runs again and again, very busy</code></pre></div>
+        <div class="good"><span class="label">✅ Let the browser tell you</span>
+<pre data-title="observer-check.js"><code>const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) {
+      e.target.src = e.target.dataset.src;
+      io.unobserve(e.target); // done with it
+    }
+  }
+});
+images.forEach((img) => io.observe(img));</code></pre></div>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">A doorbell instead of checking the door</span>The scroll way is like opening the front door every few seconds to see if a visitor came. The observer is a <b>doorbell</b>: you do nothing until it rings.</div>
+
+      <h3 id="io-how">How it works</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Elements below the viewport are not intersecting; an element crossing the edge is intersecting">
+          <text class="d-muted" x="20" y="22">the long page</text>
+          <rect class="d-box-plain" x="20" y="30" width="300" height="260" rx="10"/>
+          <g class="c-blue"><rect class="d-tint" x="10" y="70" width="320" height="130" rx="10"/></g>
+          <text class="d-strong" x="345" y="90">◀ root (the visible area,</text>
+          <text class="d-strong" x="345" y="110">usually the browser window)</text>
+
+          <rect class="d-box" x="50" y="40" width="240" height="22" rx="5"/><text class="d-text" x="62" y="56">card A · scrolled past</text>
+          <g class="c-green"><rect class="d-tint" x="50" y="95" width="240" height="40" rx="6"/></g>
+          <text class="d-text" x="62" y="120">card B · fully visible ✅</text>
+          <g class="c-yellow"><rect class="d-tint" x="50" y="175" width="240" height="50" rx="6"/></g>
+          <text class="d-text" x="62" y="195">card C · half visible</text>
+          <text class="d-text" x="62" y="215">ratio 0.5 → callback!</text>
+          <rect class="d-box" x="50" y="245" width="240" height="30" rx="6"/><text class="d-text" x="62" y="265">card D · not yet</text>
+
+          <text class="d-strong" x="345" y="170">Each "entry" you get has:</text>
+          <text class="d-mono" x="345" y="196">entry.target</text><text class="d-text" x="525" y="196">the element</text>
+          <text class="d-mono" x="345" y="220">entry.isIntersecting</text><text class="d-text" x="525" y="220">true / false</text>
+          <text class="d-mono" x="345" y="244">entry.intersectionRatio</text><text class="d-text" x="545" y="244">0 to 1</text>
+          <text class="d-muted" x="345" y="275">The callback runs only when an element</text>
+          <text class="d-muted" x="345" y="292">crosses a threshold, not on every scroll.</text>
+        </svg>
+        <figcaption>The <b>root</b> is the window you look through. An element "intersects" when part of it is inside the root.</figcaption>
+      </figure>
+
+      <p>There are three steps:</p>
+      <ol class="steps">
+        <li><strong>Create the observer</strong><code>new IntersectionObserver(callback, options)</code>. The callback gets an array of <b>entries</b> (one per element that changed).</li>
+        <li><strong>Watch elements</strong><code>observer.observe(element)</code> for each element. You can watch many with one observer.</li>
+        <li><strong>Stop when done</strong><code>observer.unobserve(element)</code> stops watching one element; <code>observer.disconnect()</code> stops all.</li>
+      </ol>
+
+      <p>The <b>options</b> object is optional:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Option</th><th>Meaning</th><th>Example</th></tr>
+        <tr><td><code>root</code></td><td>The scrollable box to watch inside. <code>null</code> (default) = the browser window.</td><td><code>root: listBox</code></td></tr>
+        <tr><td><code>rootMargin</code></td><td>Make the root bigger (or smaller), like CSS margin. Good for loading things a little <b>before</b> they appear.</td><td><code>"200px 0px"</code></td></tr>
+        <tr><td><code>threshold</code></td><td>How much must be visible to call you: <code>0</code> = one pixel, <code>1</code> = all of it. Can be a list.</td><td><code>[0, 0.5, 1]</code></td></tr>
+      </table></div>
+
+      <h3 id="io-demo">Live demo: "seen" tracking</h3>
+      <p>Run the code, then <b>scroll inside the grey box</b>. A card turns green when at least 60% of it is visible. The console tells you which cards you have seen.</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · scroll inside this box after you click Run</span>
+        <div class="demo-scroller" id="io-box">
+          <div class="demo-card">📰 Card 1 — scroll down</div>
+          <div class="demo-card">📰 Card 2</div>
+          <div class="demo-card">📰 Card 3</div>
+          <div class="demo-card">📰 Card 4</div>
+          <div class="demo-card">📰 Card 5</div>
+          <div class="demo-card">📰 Card 6</div>
+          <div class="demo-card">📰 Card 7</div>
+          <div class="demo-card">📰 Card 8 — the end</div>
+        </div>
+      </div>
+<pre data-run data-node-skip data-title="seen-tracking.js"><code>const box = document.getElementById("io-box");
+const cards = box.querySelectorAll(".demo-card");
+const seen = new Set();
+
+cards.forEach((c) => c.classList.remove("seen"));   // reset when run again
+
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add("seen");
+    seen.add(entry.target.textContent.trim());
+    console.log(`👀 seen: ${entry.target.textContent.trim()} (${seen.size}/${cards.length})`);
+    observer.unobserve(entry.target);               // count each card once
+    if (seen.size === cards.length) console.log("🎉 You saw every card!");
+  }
+}, {
+  root: box,          // watch inside the grey box, not the window
+  threshold: 0.6,     // 60% of the card must be visible
+});
+
+cards.forEach((card) => observer.observe(card));</code></pre>
+
+      <div class="callout note"><span class="callout-title">The callback runs once at the start</span>Right after <code>observe()</code>, the browser calls your callback once for each element, to tell you its <b>current</b> state. That's why cards 1 and 2 turn green at once, without scrolling.</div>
+
+      <h3 id="io-lazy">Lazy loading images</h3>
+      <p>The trick: put the real picture address in <code>data-src</code> (a data attribute, Chapter 5), and leave <code>src</code> empty or tiny. When the image comes near the screen, copy <code>data-src</code> into <code>src</code>. The browser then downloads it.</p>
+<pre data-title="lazy-images.html"><code data-lang="html">&lt;img class="lazy" data-src="photos/beach.jpg" alt="A beach" width="400" height="300"&gt;
+&lt;img class="lazy" data-src="photos/forest.jpg" alt="A forest" width="400" height="300"&gt;</code></pre>
+<pre data-title="lazy-images.js"><code>const lazyObserver = new IntersectionObserver((entries, observer) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    img.src = img.dataset.src;       // start the download now
+    img.classList.remove("lazy");
+    observer.unobserve(img);         // never needed again
+  }
+}, { rootMargin: "300px 0px" });     // start 300px BEFORE it is on screen
+
+document.querySelectorAll("img.lazy").forEach((img) => lazyObserver.observe(img));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">For plain images, HTML can do it for you</span>Modern browsers support <code>&lt;img loading="lazy"&gt;</code>. No JavaScript needed. Use the observer when you need more control: background images, loading a whole widget, playing a video, or the infinite scroll below.</div>
+
+      <h3 id="io-infinite">Infinite scroll with a "sentinel"</h3>
+      <p>A <b>sentinel</b> (a guard) is an empty element at the <b>end</b> of the list. You watch only the sentinel. When it becomes visible, the user is at the bottom, so you load the next page of items. Run the demo and scroll the box to the bottom a few times:</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · infinite list</span>
+        <div class="demo-scroller" id="inf-box"><div id="inf-list"></div><div id="inf-sentinel" style="padding:10px;text-align:center;color:var(--muted)">⬇ the sentinel</div></div>
+      </div>
+<pre data-run data-node-skip data-title="infinite-scroll.js"><code>const list = document.getElementById("inf-list");
+const sentinel = document.getElementById("inf-sentinel");
+list.innerHTML = "";              // reset when run again
+
+let page = 0;
+let loading = false;
+const LAST_PAGE = 4;
+
+// a fake server: returns 5 items after 400 ms
+function fetchPage(n) {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(Array.from({ length: 5 }, (_, i) => `Item ${n * 5 + i + 1}`)), 400);
+  });
+}
+
+async function loadMore() {
+  if (loading || page >= LAST_PAGE) return;  // avoid double loading
+  loading = true;
+  sentinel.textContent = "⏳ loading…";
+  const items = await fetchPage(page);
+  for (const text of items) {
+    const div = document.createElement("div");
+    div.className = "demo-card seen";
+    div.textContent = text;
+    list.append(div);
+  }
+  page++;
+  console.log(`Loaded page ${page} (${items.length} items)`);
+  loading = false;
+  sentinel.textContent = page >= LAST_PAGE ? "✅ no more items" : "⬇ scroll for more";
+  if (page >= LAST_PAGE) infObserver.disconnect();
+}
+
+const infObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) loadMore();
+}, { root: document.getElementById("inf-box"), rootMargin: "0px 0px 60px 0px" });
+
+infObserver.observe(sentinel);</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Guard against double loading</span>The sentinel can stay visible while a page is loading. Without the <code>loading</code> flag, you would ask the server for the same page two or three times. Always keep a "busy" flag in infinite scroll.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>IntersectionObserver</code> tells you when elements enter or leave a visible area: no scroll listeners, no measuring.</li>
+          <li>Create it with a callback, then <code>observe()</code> each element; the callback gets <b>entries</b> with <code>isIntersecting</code>, <code>target</code> and <code>intersectionRatio</code>.</li>
+          <li>Options: <code>root</code> (scroll box), <code>rootMargin</code> (start early), <code>threshold</code> (how much must show).</li>
+          <li>Use it for lazy loading, infinite scroll (watch a sentinel) and "seen" tracking. <code>unobserve</code> what you no longer need.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. WEB WORKERS
+           ====================================================== -->
+      <h2 id="web-workers"><span class="sec-num">03</span> Web Workers <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Web Worker</b> is a <b>second JavaScript program</b> that runs <b>at the same time</b> as your page, on its own <b>thread</b>. You give it slow, heavy work, so the page stays smooth. A <b>thread</b> is a line of work the computer runs; two threads can run at the same time on different CPU cores.</p>
+      </div>
+
+      <h3 id="workers-problem">The problem: one main thread does everything</h3>
+      <p>Your page's JavaScript runs on the <b>main thread</b>. The same thread also handles clicks, typing, scrolling, layout and painting. JavaScript can only do <b>one thing at a time</b> there (Chapter 6, event loop). So if your code calculates for 3 seconds, the page is <b>frozen</b> for 3 seconds: buttons don't respond, animations stop, text can't be selected.</p>
+
+      <p>Try it. First run the box below with the spinner. The spinner is a CSS animation; watch it <b>stop</b> while the loop runs:</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · is the page frozen?</span>
+        <div class="demo-row"><span class="spinner"></span> <span>If this spinner stops, the main thread is blocked.</span></div>
+      </div>
+<pre data-run data-node-skip data-title="freeze-the-page.js"><code>// ⚠ This blocks the main thread for about 2 seconds on purpose.
+function countPrimes(limit) {
+  let count = 0;
+  for (let n = 2; n &lt; limit; n++) {
+    let isPrime = true;
+    for (let d = 2; d * d &lt;= n; d++) {
+      if (n % d === 0) { isPrime = false; break; }
+    }
+    if (isPrime) count++;
+  }
+  return count;
+}
+
+console.time("main thread");
+const result = countPrimes(5_000_000);   // try clicking on the page now 😬
+console.timeEnd("main thread");
+console.log("Primes found:", result);</code></pre>
+
+      <p>(On a very fast computer, make the number bigger.) During that time, the spinner froze and the page ignored you. Now let's move the same work into a worker.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Main thread and worker thread send messages to each other with postMessage">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="300" height="250" rx="14"/></g>
+          <text class="d-title" x="40" y="50">🧵 Main thread</text>
+          <text class="d-text" x="40" y="80">• your page code</text>
+          <text class="d-text" x="40" y="104">• clicks, typing, scroll</text>
+          <text class="d-text" x="40" y="128">• the DOM (document)</text>
+          <text class="d-text" x="40" y="152">• layout and paint</text>
+          <text class="d-muted" x="40" y="186">must stay free → keep it light</text>
+          <text class="d-mono" x="40" y="222">worker.postMessage(data)</text>
+          <text class="d-mono" x="40" y="250">worker.onmessage = …</text>
+
+          <g class="c-purple"><rect class="d-tint" x="440" y="20" width="300" height="250" rx="14"/></g>
+          <text class="d-title" x="460" y="50">⚙️ Worker thread</text>
+          <text class="d-text" x="460" y="80">• heavy calculations</text>
+          <text class="d-text" x="460" y="104">• parsing big data</text>
+          <text class="d-text" x="460" y="128">• image processing</text>
+          <text class="d-text" x="460" y="152">✗ NO document / DOM</text>
+          <text class="d-muted" x="460" y="186">can be busy for a long time</text>
+          <text class="d-mono" x="460" y="222">self.onmessage = …</text>
+          <text class="d-mono" x="460" y="250">self.postMessage(result)</text>
+
+          <path class="d-line d-arrow" d="M325,110 L435,110"/>
+          <text class="d-text d-center" x="380" y="100">message</text>
+          <path class="d-line d-arrow" d="M435,180 L325,180"/>
+          <text class="d-text d-center" x="380" y="170">result</text>
+          <text class="d-muted d-center" x="380" y="210">data is</text>
+          <text class="d-muted d-center" x="380" y="228">COPIED</text>
+        </svg>
+        <figcaption>The two threads <b>don't share</b> variables. They talk only by sending <b>messages</b>. Each message is <b>copied</b> (with the "structured clone" rules).</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">A shop and its back-room baker</span>The <b>main thread</b> is the shop assistant who must always be at the counter to serve customers. A big cake order takes 3 hours. Instead of leaving the counter, the assistant writes the order on a <b>note</b> and passes it to the <b>baker in the back room</b> (the worker). The baker works, then passes a note back: "cake ready". Customers were never ignored.</div>
+
+      <h3 id="workers-api">The API: postMessage and onmessage</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Where</th><th>Code</th><th>What it does</th></tr>
+        <tr><td>Page</td><td><code>new Worker("worker.js")</code></td><td>Starts a worker from a separate JS file.</td></tr>
+        <tr><td>Page</td><td><code>worker.postMessage(data)</code></td><td>Sends data to the worker.</td></tr>
+        <tr><td>Page</td><td><code>worker.onmessage = (e) =&gt; e.data</code></td><td>Receives the worker's answers.</td></tr>
+        <tr><td>Worker</td><td><code>self.onmessage = (e) =&gt; …</code></td><td>Receives the page's messages. <code>self</code> is the worker's global object.</td></tr>
+        <tr><td>Worker</td><td><code>self.postMessage(result)</code></td><td>Sends a result back.</td></tr>
+        <tr><td>Page</td><td><code>worker.terminate()</code></td><td>Kills the worker at once.</td></tr>
+      </table></div>
+
+      <p>Normally the worker lives in its own file:</p>
+      <div class="grid two">
+<pre data-title="main.js"><code>const worker = new Worker("worker.js");
+
+worker.onmessage = (event) => {
+  console.log("Answer:", event.data);
+};
+worker.postMessage(5_000_000);</code></pre>
+<pre data-title="worker.js"><code>self.onmessage = (event) => {
+  const limit = event.data;
+  const result = countPrimes(limit); // slow
+  self.postMessage(result);
+};
+
+function countPrimes(limit) { /* … */ }</code></pre>
+      </div>
+
+      <p>These docs open from your disk (<code>file://</code>), where loading <code>worker.js</code> is not allowed. So the demo below builds the worker file <b>in memory</b>: it puts the code in a <b>Blob</b> (a chunk of data, Chapter 10) and makes a temporary URL for it with <code>URL.createObjectURL</code>. Run it, and watch the spinner above <b>keep spinning</b> this time:</p>
+<pre data-run data-node-skip data-title="worker-demo.js"><code>// 1. the worker's code, as a string
+const workerCode = `
+  function countPrimes(limit) {
+    let count = 0;
+    for (let n = 2; n &lt; limit; n++) {
+      let isPrime = true;
+      for (let d = 2; d * d &lt;= n; d++) {
+        if (n % d === 0) { isPrime = false; break; }
+      }
+      if (isPrime) count++;
+    }
+    return count;
+  }
+  self.onmessage = (event) => {
+    const start = performance.now();
+    const result = countPrimes(event.data);
+    self.postMessage({ result, ms: Math.round(performance.now() - start) });
+  };
+`;
+
+// 2. turn the string into a file-like URL, and start the worker
+const blob = new Blob([workerCode], { type: "text/javascript" });
+const url = URL.createObjectURL(blob);
+let worker;
+try {
+  worker = new Worker(url);
+} catch (err) {
+  console.error("This browser blocked the worker here:", err.message);
+}
+
+if (worker) {
+  // 3. listen for the answer
+  worker.onmessage = (event) => {
+    console.log(`✅ Worker says: ${event.data.result} primes (${event.data.ms} ms)`);
+    console.log("The spinner never stopped, and the page stayed usable.");
+    worker.terminate();             // we are done with it
+    URL.revokeObjectURL(url);       // free the temporary URL
+  };
+  worker.onerror = (e) => console.error("Worker error:", e.message);
+
+  // 4. send the job
+  worker.postMessage(5_000_000);
+  console.log("📨 Job sent. The main thread is free right now!");
+}</code></pre>
+
+      <p>The order of the output tells the story: "Job sent" prints <b>first</b>, straight away, and the answer arrives later, like an async callback.</p>
+
+      <h3 id="workers-copy">Messages are copied</h3>
+      <p>When you send an object with <code>postMessage</code>, the worker gets a <b>copy</b>, made with the <b>structured clone</b> algorithm (the same one used by <code>structuredClone()</code>). Changing the copy does not change your original. Functions and DOM elements <b>cannot</b> be sent. This little program shows the same copy rules on the main thread:</p>
+<pre data-run data-title="structured-clone.js"><code>const order = { id: 7, items: ["cake", "bread"], when: new Date(2026, 0, 1) };
+
+const copy = structuredClone(order);   // what postMessage does to your data
+copy.items.push("cookies");
+
+console.log("original:", order.items);  // unchanged
+console.log("copy:    ", copy.items);
+console.log("Date survives the copy:", copy.when.getFullYear());   // still a real Date
+
+try {
+  structuredClone({ greet: () => "hi" });   // functions can't be copied
+} catch (err) {
+  console.error(err.name + ":", err.message);
+}</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>A worker CAN use</th><th>A worker CANNOT use</th></tr>
+        <tr><td><code>fetch</code>, <code>setTimeout</code>, <code>JSON</code>, <code>Math</code>, <code>IndexedDB</code>, <code>WebSocket</code>, <code>importScripts()</code>, ES modules (<code>{ type: "module" }</code>)</td><td><code>document</code>, <code>window</code>, any DOM element, <code>alert</code>, <code>localStorage</code></td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">When is a worker worth it?</span>Starting a worker and copying data costs a little time. Use one for work that takes <b>more than ~50 ms</b>: big sorting or searching, parsing a huge JSON or CSV, image filters, compression, maths, games' path-finding. For a tiny calculation, a worker is slower than just doing it.</div>
+
+      <div class="callout note"><span class="callout-title">Other kinds of workers</span><b>Shared Workers</b> can be used by several tabs at once. <b>Service Workers</b> sit between your page and the network: they can cache files so a site works <b>offline</b> and can show push notifications. They use the same message idea.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Long JavaScript on the <b>main thread</b> freezes the whole page.</li>
+          <li>A <b>Web Worker</b> runs code on another thread: <code>new Worker(url)</code>.</li>
+          <li>They talk with <code>postMessage(data)</code> and <code>onmessage</code>; the data is <b>copied</b> (structured clone).</li>
+          <li>Workers have <b>no DOM</b>: they compute, the page shows the result.</li>
+          <li>Call <code>worker.terminate()</code> when you no longer need it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. OTHER USEFUL WEB APIs
+           ====================================================== -->
+      <h2 id="web-apis"><span class="sec-num">04</span> Other Useful Web APIs: Clipboard, Geolocation, URL <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Three small tools you will use often: the <b>Clipboard API</b> copies and pastes text, the <b>Geolocation API</b> asks for the user's position on Earth, and <b>URL / URLSearchParams</b> read and build web addresses without messy string work.</p>
+      </div>
+
+      <h3 id="permissions">First: powerful features need permission</h3>
+      <p>Some APIs can touch private things: what you copied, where you are, your camera. The browser protects the user with three rules:</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 170" role="img" aria-label="Three rules for powerful APIs: secure context, user gesture, permission prompt">
+          <g class="c-green"><rect class="d-tint" x="10" y="20" width="235" height="130" rx="12"/></g>
+          <text class="d-strong" x="28" y="50">🔒 1. Secure page</text>
+          <text class="d-text" x="28" y="76">Only on https:// or</text>
+          <text class="d-text" x="28" y="98">localhost, so nobody on</text>
+          <text class="d-text" x="28" y="120">the network can spy.</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="262" y="20" width="235" height="130" rx="12"/></g>
+          <text class="d-strong" x="280" y="50">👆 2. User gesture</text>
+          <text class="d-text" x="280" y="76">Some need a real click or</text>
+          <text class="d-text" x="280" y="98">key press first, so a page</text>
+          <text class="d-text" x="280" y="120">can't do it secretly.</text>
+
+          <g class="c-blue"><rect class="d-tint" x="514" y="20" width="235" height="130" rx="12"/></g>
+          <text class="d-strong" x="532" y="50">🙋 3. Permission prompt</text>
+          <text class="d-text" x="532" y="76">The browser asks the user</text>
+          <text class="d-text" x="532" y="98">"Allow this site to…?"</text>
+          <text class="d-text" x="532" y="120">The user can say No.</text>
+        </svg>
+        <figcaption>Because the user can refuse, these APIs are <b>async</b> (they return promises or take callbacks) and your code must handle a "No".</figcaption>
+      </figure>
+
+      <h3 id="clipboard">The Clipboard API</h3>
+      <p>The <b>clipboard</b> is the hidden place where "copy" puts text until you "paste". The modern API lives at <code>navigator.clipboard</code> and returns <b>promises</b>:</p>
+      <div class="table-wrap"><table>
+        <tr><th>Code</th><th>What it does</th><th>Permission</th></tr>
+        <tr><td><code>navigator.clipboard.writeText(text)</code></td><td>Copies text. Promise resolves when done.</td><td>Needs a click (user gesture). Usually no prompt.</td></tr>
+        <tr><td><code>navigator.clipboard.readText()</code></td><td>Reads the copied text. Promise gives the text.</td><td>The browser may ask the user (reading is more private).</td></tr>
+      </table></div>
+
+      <p>The most common use is a <b>"Copy" button</b> next to a code sample, a link, or a coupon code. Run the code below. It adds a click handler to the button; then <b>click the button</b> and paste somewhere (<kbd>Ctrl</kbd> + <kbd>V</kbd>) to check.</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · clipboard</span>
+        <div class="demo-row"><input id="clip-input" value="SAVE20-SPRING" aria-label="Text to copy"><button class="btn" id="clip-btn">📋 Copy</button></div>
+        <div class="demo-out" id="clip-out">Click ▶ Run below first, then click Copy.</div>
+      </div>
+<pre data-run data-node-skip data-title="copy-button.js"><code>const input = document.getElementById("clip-input");
+const button = document.getElementById("clip-btn");
+const out = document.getElementById("clip-out");
+
+button.onclick = async () => {          // onclick = replace any old handler
+  const text = input.value;
+  try {
+    await navigator.clipboard.writeText(text);   // needs the click
+    out.textContent = `✅ Copied "${text}". Now paste it somewhere!`;
+    button.textContent = "✓ Copied";
+    setTimeout(() => (button.textContent = "📋 Copy"), 1500);
+  } catch (err) {
+    // blocked: not a secure page, or no permission
+    out.textContent = `❌ Could not copy: ${err.message}`;
+    input.select();                      // fallback: select it for Ctrl+C
+  }
+};
+console.log("Ready: click the Copy button above.");</code></pre>
+
+      <div class="callout note"><span class="callout-title">Why the click matters</span>If any page could write to your clipboard at any time, a bad site could swap the bank number you just copied. So browsers allow <code>writeText</code> only right after a user action. Try calling it from a <code>setTimeout</code> of 5 seconds: many browsers will refuse.</div>
+
+      <div class="callout warn"><span class="callout-title">Always handle failure</span><code>navigator.clipboard</code> is <code>undefined</code> on plain <code>http://</code> pages, and the promise can reject. Show a friendly message and a fallback (select the text so the user can press <kbd>Ctrl</kbd> + <kbd>C</kbd>).</div>
+
+      <h3 id="geolocation">The Geolocation API</h3>
+      <p><b>Geolocation</b> means "where on Earth is this device?". The answer is a <b>latitude</b> (north / south) and a <b>longitude</b> (east / west), plus an <b>accuracy</b> in metres. The device finds it with GPS, Wi-Fi or the network.</p>
+      <p>This is an older API, so it uses <b>callbacks</b>, not promises: one for success and one for error.</p>
+<pre data-title="geolocation-shape.js"><code>navigator.geolocation.getCurrentPosition(
+  (position) => { /* success: position.coords.latitude … */ },
+  (error)    => { /* error.code: 1 = denied, 2 = unavailable, 3 = timeout */ },
+  { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 }  // options
+);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="Your code asks, the browser shows a prompt, then either success or error callback runs">
+          <rect class="d-box" x="10" y="60" width="150" height="60" rx="10"/>
+          <text class="d-text d-center" x="85" y="86">your code calls</text>
+          <text class="d-mono d-center" x="85" y="106">getCurrentPosition</text>
+          <path class="d-line d-arrow" d="M162,90 L228,90"/>
+          <g class="c-yellow"><rect class="d-tint" x="230" y="45" width="230" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="345" y="75">Browser prompt</text>
+          <text class="d-text d-center" x="345" y="100">"Know your location?"</text>
+          <text class="d-text d-center" x="345" y="122">[Allow]  [Block]</text>
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M462,70 L540,40"/>
+          <path class="d-line" style="stroke:var(--red);marker-end:url(#arrow-red)" d="M462,110 L540,145"/>
+          <g class="c-green"><rect class="d-tint" x="545" y="10" width="205" height="65" rx="10"/></g>
+          <text class="d-strong" x="560" y="36">success(position)</text>
+          <text class="d-mono" x="560" y="60">coords.latitude …</text>
+          <g class="c-red"><rect class="d-tint" x="545" y="115" width="205" height="65" rx="10"/></g>
+          <text class="d-strong" x="560" y="141">error(err)</text>
+          <text class="d-mono" x="560" y="165">err.code === 1</text>
+        </svg>
+        <figcaption>The user decides. Your code must work in <b>both</b> branches: if location is blocked, let the user type a city instead.</figcaption>
+      </figure>
+
+      <p>Optional demo: click Run, then the button. Your browser will ask for permission. You can safely click <b>Block</b> to see the error path. (From a <code>file://</code> page some browsers refuse at once.)</p>
+      <div class="demo-area"><span class="demo-label">demo area · geolocation</span>
+        <button class="btn" id="geo-btn">📍 Where am I?</button>
+        <div class="demo-out" id="geo-out">Click ▶ Run below first.</div>
+      </div>
+<pre data-run data-node-skip data-title="where-am-i.js"><code>const out = document.getElementById("geo-out");
+
+document.getElementById("geo-btn").onclick = () => {
+  if (!("geolocation" in navigator)) {
+    out.textContent = "This browser has no geolocation.";
+    return;
+  }
+  out.textContent = "⏳ Asking…";
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      out.textContent = `📍 ${latitude.toFixed(4)}, ${longitude.toFixed(4)} (±${Math.round(accuracy)} m)`;
+      console.log("Map link:", `https://www.openstreetmap.org/?mlat=${latitude}&amp;mlon=${longitude}`);
+    },
+    (err) => {
+      const reasons = { 1: "you said no 🙅", 2: "position unavailable", 3: "it took too long" };
+      out.textContent = `❌ No location: ${reasons[err.code] ?? err.message}. Please type your city instead.`;
+    },
+    { timeout: 10_000 }
+  );
+};
+console.log("Ready: click the button above.");</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Ask at the right moment</span>Never ask for location (or any permission) when the page first loads. Users say "Block" to surprises. Ask <b>when they click</b> something like "Find shops near me", so they understand why. Use <code>watchPosition()</code> only when you need live updates (like a running app), and stop it with <code>clearWatch(id)</code>.</div>
+
+      <h3 id="url">URL: read a web address in parts</h3>
+      <p>A <b>URL</b> (web address) has many parts. Cutting it apart with <code>split("/")</code> and <code>indexOf("?")</code> is easy to get wrong. The built-in <code>URL</code> object does it correctly for you.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="The parts of a URL: protocol, host, port, pathname, search and hash">
+          <text class="d-mono" x="20" y="60" style="font-size:15px">https:</text>
+          <text class="d-mono" x="72" y="60" style="font-size:15px">//</text>
+          <text class="d-mono" x="92" y="60" style="font-size:15px">shop.example.com</text>
+          <text class="d-mono" x="236" y="60" style="font-size:15px">:8080</text>
+          <text class="d-mono" x="282" y="60" style="font-size:15px">/products/shoes</text>
+          <text class="d-mono" x="420" y="60" style="font-size:15px">?color=red&amp;size=42</text>
+          <text class="d-mono" x="590" y="60" style="font-size:15px">#reviews</text>
+
+          <g class="c-blue"><rect class="d-tint" x="18" y="70" width="52" height="8" rx="3"/></g>
+          <g class="c-green"><rect class="d-tint" x="90" y="70" width="142" height="8" rx="3"/></g>
+          <g class="c-orange"><rect class="d-tint" x="234" y="70" width="44" height="8" rx="3"/></g>
+          <g class="c-purple"><rect class="d-tint" x="280" y="70" width="136" height="8" rx="3"/></g>
+          <g class="c-yellow"><rect class="d-tint" x="418" y="70" width="168" height="8" rx="3"/></g>
+          <g class="c-pink"><rect class="d-tint" x="588" y="70" width="76" height="8" rx="3"/></g>
+
+          <text class="d-strong d-center" x="44" y="105">protocol</text>
+          <text class="d-strong d-center" x="160" y="105">hostname</text>
+          <text class="d-strong d-center" x="256" y="125">port</text>
+          <text class="d-strong d-center" x="348" y="105">pathname</text>
+          <text class="d-strong d-center" x="502" y="105">search (query)</text>
+          <text class="d-strong d-center" x="626" y="105">hash</text>
+
+          <path class="d-line d-dash" d="M18,150 L280,150"/>
+          <text class="d-text d-center" x="150" y="175">origin = protocol + host + port</text>
+          <text class="d-muted d-center" x="150" y="194">(remember this for CORS, section 6)</text>
+          <text class="d-text" x="420" y="150">key=value pairs after "?",</text>
+          <text class="d-text" x="420" y="172">joined with "&amp;"</text>
+        </svg>
+        <figcaption>The browser's <code>location</code> object (Chapter 5) has the same parts for the current page.</figcaption>
+      </figure>
+
+<pre data-run data-title="url-parts.js"><code>const url = new URL("https://shop.example.com:8080/products/shoes?color=red&amp;size=42#reviews");
+
+console.log("protocol:", url.protocol);   // "https:"
+console.log("hostname:", url.hostname);   // "shop.example.com"
+console.log("port:    ", url.port);       // "8080"
+console.log("host:    ", url.host);       // hostname + port
+console.log("origin:  ", url.origin);     // protocol + host
+console.log("pathname:", url.pathname);   // "/products/shoes"
+console.log("search:  ", url.search);     // "?color=red&amp;size=42"
+console.log("hash:    ", url.hash);       // "#reviews"
+
+// a relative address + a base address = a full address
+const img = new URL("../images/logo.png", "https://example.com/blog/post/");
+console.log(img.href);                    // https://example.com/blog/images/logo.png
+
+// a bad address throws, so check user input
+console.log(URL.canParse("not a url"));  // false
+try {
+  new URL("not a url");
+} catch (err) {
+  console.error(err.name + ": invalid URL");
+}</code></pre>
+
+      <h3 id="urlsearchparams">URLSearchParams: the query string made easy</h3>
+      <p>The part after <code>?</code> is the <b>query string</b>. It holds <b>key=value</b> pairs, like the settings of a search. <code>URLSearchParams</code> reads and writes them, and handles the tricky part: <b>encoding</b>. Spaces, <code>&amp;</code>, <code>=</code>, <code>#</code> and non-English letters must be changed into safe codes like <code>%20</code>. If you build the string by hand, one <code>&amp;</code> inside a value breaks everything.</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Built by hand</span>
+<pre data-run data-title="query-by-hand.js"><code>const search = "salt &amp; pepper";
+const url = "https://api.example.com/find?q=" + search + "&amp;page=2";
+console.log(url);
+// the server reads q = "salt " and a strange
+// key " pepper" — the &amp; split the value!</code></pre></div>
+        <div class="good"><span class="label">✅ Built with URLSearchParams</span>
+<pre data-run data-title="query-safe.js"><code>const params = new URLSearchParams({ q: "salt &amp; pepper", page: 2 });
+const url = `https://api.example.com/find?${params}`;
+console.log(url);
+// ...?q=salt+%26+pepper&amp;page=2  ✅ (%26 is "&amp;")</code></pre></div>
+      </div>
+
+<pre data-run data-title="search-params.js"><code>const url = new URL("https://shop.example.com/search?q=red+shoes&amp;size=42&amp;tag=sale&amp;tag=new");
+const p = url.searchParams;               // a URLSearchParams object
+
+console.log(p.get("q"));                  // "red shoes"  (+ means space)
+console.log(p.get("size"));               // "42" — always a STRING
+console.log(Number(p.get("size")) + 1);   // 43
+console.log(p.get("color"));              // null (missing)
+console.log(p.has("tag"), p.getAll("tag")); // true ["sale", "new"]
+
+p.set("size", 43);        // replace
+p.append("tag", "kids");  // add one more
+p.delete("q");            // remove
+p.sort();                 // sort keys A→Z (nice for caching)
+
+for (const [key, value] of p) console.log(`  ${key} = ${value}`);
+console.log(url.href);    // the URL updates itself!</code></pre>
+
+      <p>A very common real task: keep the page's <b>filters</b> in the address bar, so the user can bookmark or share them. Here is the logic as plain functions:</p>
+<pre data-run data-title="filters-in-url.js"><code>// Read filters from a URL, with safe defaults
+function readFilters(href) {
+  const p = new URL(href).searchParams;
+  return {
+    category: p.get("category") ?? "all",
+    maxPrice: Number(p.get("max") ?? Infinity),
+    inStock: p.get("stock") === "1",
+  };
+}
+
+// Write filters into a URL, leaving out the defaults
+function writeFilters(href, f) {
+  const url = new URL(href);
+  const p = url.searchParams;
+  f.category !== "all" ? p.set("category", f.category) : p.delete("category");
+  Number.isFinite(f.maxPrice) ? p.set("max", f.maxPrice) : p.delete("max");
+  f.inStock ? p.set("stock", "1") : p.delete("stock");
+  return url.href;
+}
+
+const start = "https://shop.example.com/list?category=books&amp;max=500";
+const filters = readFilters(start);
+console.log(filters);
+
+filters.inStock = true;
+filters.category = "toys &amp; games";
+const next = writeFilters(start, filters);
+console.log(next);
+console.log(readFilters(next));   // reads back the same filters ✅
+// In a real page: history.pushState(null, "", next)  (Chapter 5)</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Values are always strings</span><code>params.get("page")</code> gives <code>"2"</code>, not <code>2</code>, and <code>null</code> when the key is missing. Convert with <code>Number()</code> and give a default with <code>??</code>. Never trust these values: the user can type anything in the address bar (see XSS next).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Powerful APIs need a <b>secure page</b> (https), sometimes a <b>user click</b>, and sometimes the user's <b>permission</b>. Always handle "No".</li>
+          <li><code>navigator.clipboard.writeText(text)</code> copies (promise; call it from a click).</li>
+          <li><code>navigator.geolocation.getCurrentPosition(ok, fail, options)</code> uses callbacks; ask only when the user wants it.</li>
+          <li><code>new URL(href)</code> splits an address into <code>protocol</code>, <code>host</code>, <code>pathname</code>, <code>search</code>, <code>hash</code>, <code>origin</code>.</li>
+          <li><code>URLSearchParams</code> reads and builds query strings with correct encoding. Values are <b>strings</b>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. XSS
+           ====================================================== -->
+      <h2 id="xss"><span class="sec-num">05</span> Security Basics: XSS and Safe DOM Updates <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>XSS</b> (Cross-Site Scripting) is when an attacker gets <b>their</b> JavaScript to run <b>inside your page</b>, in your users' browsers. It happens when your page takes text from someone and puts it into the HTML <b>as code</b> instead of <b>as plain text</b>.</p>
+      </div>
+
+      <p>Once the attacker's script runs in your page, it can do anything your own code can do: read what the user types (even passwords), send requests as the logged-in user, change the page to show a fake login form, or read data the page can see. To the browser, the bad script looks exactly like <b>your</b> code, because it came from your site.</p>
+
+      <div class="callout analogy"><span class="callout-title">A note slipped into the announcements</span>A school reads out notes from a box every morning. Someone writes on a note: <i>"…and all students must give their lunch money to room 12."</i> The reader reads <b>everything on the note aloud</b>, as if it were official. The fix is not to stop reading notes; it's to read them in a way that makes clear: "this is what someone <b>wrote</b>", not an order from the school. In code: show user text <b>as text</b>.</div>
+
+      <h3 id="xss-how">How it happens: data becomes code</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="The attacker's comment is saved, then inserted with innerHTML and runs in the victim's browser">
+          <g class="c-red"><rect class="d-tint" x="10" y="20" width="170" height="100" rx="12"/></g>
+          <text class="d-strong" x="25" y="48">😈 Attacker</text>
+          <text class="d-text" x="25" y="72">posts a comment</text>
+          <text class="d-text" x="25" y="94">with hidden code</text>
+
+          <rect class="d-box" x="230" y="20" width="160" height="100" rx="12"/>
+          <text class="d-strong" x="245" y="48">🗄️ Your server</text>
+          <text class="d-text" x="245" y="72">saves it in the</text>
+          <text class="d-text" x="245" y="94">database</text>
+
+          <rect class="d-box" x="440" y="20" width="310" height="100" rx="12"/>
+          <text class="d-strong" x="455" y="48">📄 Your page's code</text>
+          <text class="d-mono" x="455" y="76">div.innerHTML = comment;</text>
+          <text class="d-muted" x="455" y="100">the browser PARSES it as HTML</text>
+
+          <path class="d-line d-arrow" d="M182,70 L226,70"/>
+          <path class="d-line d-arrow" d="M392,70 L436,70"/>
+
+          <g class="c-red"><rect class="d-tint" x="10" y="160" width="740" height="110" rx="12"/></g>
+          <text class="d-strong" x="28" y="188">😟 Every visitor who opens the page</text>
+          <text class="d-mono" x="28" y="216">Nice post! &lt;img src=x onerror="steal(document.cookie)"&gt;</text>
+          <text class="d-text" x="28" y="246">The image fails → onerror runs → the attacker's code runs as YOUR site.</text>
+          <path class="d-line" style="stroke:var(--red);marker-end:url(#arrow-red)" d="M595,122 L595,156"/>
+        </svg>
+        <figcaption>The core mistake: <b>mixing data into HTML</b>. Characters like <code>&lt;</code> and <code>"</code> stopped being text and became <b>tags</b> and <b>attributes</b>.</figcaption>
+      </figure>
+
+      <div class="callout note"><span class="callout-title">Why not &lt;script&gt;?</span>A <code>&lt;script&gt;</code> tag put in with <code>innerHTML</code> does <b>not</b> run. But that protects nothing: attackers use event attributes like <code>onerror</code>, <code>onload</code>, <code>onmouseover</code>, or links like <code>javascript:…</code>, which <b>do</b> run.</div>
+
+      <h3 id="xss-types">Three kinds of XSS</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Kind</th><th>Where does the bad text come from?</th><th>Example</th></tr>
+        <tr><td><b>Stored</b></td><td>Saved on the server (database), then shown to <b>everyone</b>. The most dangerous.</td><td>A comment, a user name, a product review.</td></tr>
+        <tr><td><b>Reflected</b></td><td>In the request (often the URL); the server puts it straight back into the page. The attacker tricks a victim into clicking a link.</td><td><code>/search?q=&lt;img src=x onerror=…&gt;</code> → "Results for …"</td></tr>
+        <tr><td><b>DOM-based</b></td><td>Never reaches the server. <b>Your front-end JS</b> reads it (URL, <code>location.hash</code>, <code>postMessage</code>, localStorage) and writes it to the page unsafely.</td><td><code>el.innerHTML = location.hash.slice(1)</code></td></tr>
+      </table></div>
+      <p>All three have the <b>same fix</b> in front-end code: treat outside text as <b>text</b>, never as HTML.</p>
+
+      <h3 id="xss-demo">See it safely: innerHTML vs textContent</h3>
+      <p>The demo below uses a <b>harmless</b> "attack": the payload only writes a line to the console. Run it and compare the two boxes.</p>
+
+      <div class="demo-area"><span class="demo-label">demo area · xss</span>
+        <div class="grid two" style="margin:0">
+          <div><b style="color:var(--red)">❌ innerHTML</b><div class="demo-out" id="xss-bad"></div></div>
+          <div><b style="color:var(--green)">✅ textContent</b><div class="demo-out" id="xss-good"></div></div>
+        </div>
+      </div>
+<pre data-run data-node-skip data-title="xss-demo.js"><code>// Imagine this came from a comment form or from the URL.
+// It is harmless here: it only logs to the console.
+const comment = `Nice post! &lt;img src="x" onerror="console.warn('😈 Attacker code ran!')"&gt;&lt;b&gt;bold&lt;/b&gt;`;
+
+// make the payload's console.warn reach this page's output box
+window.__xssLog = console.warn;
+const userText = comment.replace("console.warn", "__xssLog");
+
+// ❌ the browser PARSES the text as HTML: the img is created, fails, onerror runs
+document.getElementById("xss-bad").innerHTML = userText;
+
+// ✅ the text is shown exactly as typed. Nothing is parsed. Nothing runs.
+document.getElementById("xss-good").textContent = userText;
+
+console.log("Look at the two boxes above ⬆, and at the yellow line below.");</code></pre>
+
+      <p>The left box created a real (broken) image, and its <code>onerror</code> code ran. The right box shows the raw characters <code>&lt;img …&gt;</code> on the screen, which is exactly what the user typed. <b>That</b> is safe.</p>
+
+      <h3 id="xss-sinks">Dangerous "sinks" and safe alternatives</h3>
+      <p>A <b>sink</b> is a place where text goes in and may be treated as code. Learn this table by heart:</p>
+      <div class="table-wrap"><table>
+        <tr><th>❌ Dangerous with outside text</th><th>✅ Safe alternative</th></tr>
+        <tr><td><code>el.innerHTML = text</code>, <code>el.outerHTML</code>, <code>insertAdjacentHTML</code></td><td><code>el.textContent = text</code>, or build elements with <code>createElement</code></td></tr>
+        <tr><td><code>document.write(text)</code></td><td>Don't use it at all.</td></tr>
+        <tr><td><code>eval(text)</code>, <code>new Function(text)</code>, <code>setTimeout("code", ms)</code></td><td>Never run strings as code. Pass a <b>function</b> to <code>setTimeout</code>; parse data with <code>JSON.parse</code>.</td></tr>
+        <tr><td><code>a.href = userUrl</code> (could be <code>javascript:…</code>)</td><td>Check the protocol is <code>http:</code> or <code>https:</code> first (example below).</td></tr>
+        <tr><td><code>el.setAttribute("onclick", text)</code>, <code>el.style = text</code></td><td><code>addEventListener</code> with your own function; set single style properties.</td></tr>
+      </table></div>
+
+      <h3 id="xss-build">Building HTML safely</h3>
+      <p>Usually you need a mix: <b>your</b> HTML structure (tags, classes) with <b>their</b> text inside. Two good ways:</p>
+      <p><b>1. Create elements and set <code>textContent</code></b> (the safest, shown in Chapter 5):</p>
+<pre data-run data-node-skip data-title="safe-elements.js"><code>function commentElement(author, text) {
+  const li = document.createElement("li");
+  const name = document.createElement("strong");
+  name.textContent = author;          // their text → text
+  const body = document.createElement("p");
+  body.textContent = text;            // their text → text
+  li.append(name, body);              // our structure
+  return li;
+}
+
+const li = commentElement("Eve&lt;script&gt;", 'Hi &lt;img src=x onerror="alert(1)"&gt;');
+console.log(li.outerHTML);  // the &lt; became &amp;lt; : shown, never run</code></pre>
+
+      <p><b>2. Escape the text, then use it in an HTML string.</b> <b>Escaping</b> means changing the 5 special characters into <b>HTML entities</b>, codes the browser shows as characters but never reads as code:</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 120" role="img" aria-label="Five characters and their HTML entities">
+          <rect class="d-box" x="10" y="15" width="140" height="90" rx="10"/>
+          <text class="d-mono d-center" x="80" y="50" style="font-size:22px">&amp;</text><text class="d-mono d-center" x="80" y="85">&amp;amp;</text>
+          <rect class="d-box" x="160" y="15" width="140" height="90" rx="10"/>
+          <text class="d-mono d-center" x="230" y="50" style="font-size:22px">&lt;</text><text class="d-mono d-center" x="230" y="85">&amp;lt;</text>
+          <rect class="d-box" x="310" y="15" width="140" height="90" rx="10"/>
+          <text class="d-mono d-center" x="380" y="50" style="font-size:22px">&gt;</text><text class="d-mono d-center" x="380" y="85">&amp;gt;</text>
+          <rect class="d-box" x="460" y="15" width="140" height="90" rx="10"/>
+          <text class="d-mono d-center" x="530" y="50" style="font-size:22px">"</text><text class="d-mono d-center" x="530" y="85">&amp;quot;</text>
+          <rect class="d-box" x="610" y="15" width="140" height="90" rx="10"/>
+          <text class="d-mono d-center" x="680" y="50" style="font-size:22px">'</text><text class="d-mono d-center" x="680" y="85">&amp;#39;</text>
+        </svg>
+        <figcaption>Replace <code>&amp;</code> <b>first</b>, otherwise you would escape the <code>&amp;</code> of the entities you just made.</figcaption>
+      </figure>
+<pre data-run data-title="escape-html.js"><code>function escapeHTML(text) {
+  return String(text)
+    .replaceAll("&amp;", "&amp;amp;")   // must be first!
+    .replaceAll("&lt;", "&amp;lt;")
+    .replaceAll("&gt;", "&amp;gt;")
+    .replaceAll('"', "&amp;quot;")
+    .replaceAll("'", "&amp;#39;");
+}
+
+const name = `Bob" onmouseover="steal()`;
+const bio = `&lt;img src=x onerror=steal()&gt; I like cats &amp; dogs`;
+
+// ❌ unsafe: the quote in name breaks out of the attribute
+console.log(`&lt;div title="${name}"&gt;${bio}&lt;/div&gt;`);
+
+// ✅ safe: every special character is now an entity
+console.log(`&lt;div title="${escapeHTML(name)}"&gt;${escapeHTML(bio)}&lt;/div&gt;`);</code></pre>
+
+      <p>Writing <code>escapeHTML(...)</code> everywhere is easy to forget. A <b>tagged template</b> (Chapter 10) can escape every <code>${value}</code> automatically. Here is a small preview:</p>
+<pre data-run data-title="safe-html-tag.js"><code>const escapeHTML = (s) => String(s).replace(/[&amp;&lt;&gt;"']/g, (c) => ({
+  "&amp;": "&amp;amp;", "&lt;": "&amp;lt;", "&gt;": "&amp;gt;", '"': "&amp;quot;", "'": "&amp;#39;",
+})[c]);
+
+// html`...` escapes every ${value}, but keeps the HTML you wrote yourself
+function html(strings, ...values) {
+  return strings.reduce((out, str, i) =>
+    out + str + (i &lt; values.length ? escapeHTML(values[i]) : ""), "");
+}
+
+const user = { name: "&lt;b&gt;Mallory&lt;/b&gt;", city: "Pune" };
+const card = html`&lt;div class="card"&gt;&lt;h4&gt;${user.name}&lt;/h4&gt;&lt;p&gt;${user.city}&lt;/p&gt;&lt;/div&gt;`;
+console.log(card);</code></pre>
+
+      <h3 id="xss-urls">Links from users: check the protocol</h3>
+      <p>Escaping is <b>not</b> enough for URLs. <code>javascript:alert(1)</code> has no special characters, but as a link it <b>runs code</b> when clicked. Use the <code>URL</code> object from section 4 and allow only safe protocols:</p>
+<pre data-run data-title="safe-url.js"><code>function safeHref(input) {
+  try {
+    const url = new URL(input, "https://my-site.example/");   // relative links OK
+    return ["http:", "https:", "mailto:"].includes(url.protocol) ? url.href : "#";
+  } catch {
+    return "#";            // not a valid URL at all
+  }
+}
+
+const tests = [
+  "https://example.com/page",
+  "/profile/42",
+  "javascript:alert(document.cookie)",
+  "  JaVaScRiPt:alert(1)",          // tricks with spaces and capitals
+  "data:text/html,&lt;script&gt;…",
+];
+for (const t of tests) console.log(t.padEnd(36), "→", safeHref(t));</code></pre>
+
+      <h3 id="eval">Never use eval on outside text</h3>
+      <p><code>eval(string)</code> runs a string as JavaScript. If any part of that string comes from a user, the user can run <b>anything</b>. It is also slow and hard to debug. There is almost always a better tool:</p>
+      <div class="compare">
+        <div class="bad"><span class="label">❌ eval</span>
+<pre data-title="eval-bad.js"><code>const data = eval("(" + responseText + ")");
+const total = eval(userFormula); // "2+3"
+setTimeout("refresh()", 1000);</code></pre></div>
+        <div class="good"><span class="label">✅ Safer tools</span>
+<pre data-title="eval-good.js"><code>const data = JSON.parse(responseText);
+const total = calculate(userFormula); // your own small parser
+setTimeout(refresh, 1000);</code></pre></div>
+      </div>
+
+      <h3 id="csp">A safety net: Content Security Policy (CSP)</h3>
+      <p>Even careful teams make mistakes. <b>CSP</b> is an HTTP <b>header</b> (Chapter 6) the server sends with the page. It tells the browser <b>which scripts are allowed</b> to run. If an attacker slips in an inline <code>onerror="…"</code>, the browser refuses to run it.</p>
+<pre data-title="csp-header.txt"><code data-lang="text">Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.example.com; object-src 'none'</code></pre>
+      <div class="table-wrap"><table>
+        <tr><th>Part</th><th>Meaning</th></tr>
+        <tr><td><code>default-src 'self'</code></td><td>By default, load things only from my own origin.</td></tr>
+        <tr><td><code>script-src 'self' https://cdn.example.com</code></td><td>Scripts only from my site and this one CDN. Inline <code>&lt;script&gt;</code> and <code>onclick="…"</code> attributes are <b>blocked</b>.</td></tr>
+        <tr><td><code>object-src 'none'</code></td><td>No old plugins (Flash and similar).</td></tr>
+      </table></div>
+      <div class="callout tip"><span class="callout-title">CSP is a second lock, not the first</span>Write safe code first (<code>textContent</code>, escaping, no <code>eval</code>). Add CSP as <b>defence in depth</b>: a second layer that saves you when the first fails. Frameworks like React and Vue also escape text for you by default; their "raw HTML" options (<code>dangerouslySetInnerHTML</code>, <code>v-html</code>) bring the danger back.</div>
+
+      <div class="callout warn"><span class="callout-title">When you really must show user HTML</span>Some apps let users write rich text (bold, links). Then <b>sanitise</b> it: remove every tag and attribute that is not on a short allow-list. Don't write your own sanitiser with regular expressions; use a well-tested library such as <b>DOMPurify</b>. The browser is also adding a built-in <code>setHTML()</code> method for this.</div>
+
+      <div class="callout note"><span class="callout-title">Protect cookies too</span>Servers should mark login cookies as <code>HttpOnly</code>, so JavaScript (including an attacker's) cannot read them with <code>document.cookie</code>. You met cookies in Chapter 5.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>XSS</b> = an attacker's script running inside your page, because outside text was treated as HTML / code.</li>
+          <li>Three kinds: <b>stored</b>, <b>reflected</b>, <b>DOM-based</b>. One rule fixes them in front-end code: <b>text stays text</b>.</li>
+          <li>Use <code>textContent</code> and <code>createElement</code>. Avoid <code>innerHTML</code> / <code>insertAdjacentHTML</code> with outside text, unless you <b>escape</b> it.</li>
+          <li>Check link protocols (no <code>javascript:</code>). Never <code>eval</code> outside text.</li>
+          <li><b>CSP</b> and <code>HttpOnly</code> cookies are safety nets on top of safe code.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. CORS
+           ====================================================== -->
+      <h2 id="cors"><span class="sec-num">06</span> CORS and the Same-Origin Policy <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>The <b>same-origin policy</b> is a browser rule: <b>a page may freely read data only from its own origin</b> (same protocol, host and port). <b>CORS</b> (Cross-Origin Resource Sharing) is the way a <b>server</b> can say: "it's OK, that other site may read my responses too."</p>
+      </div>
+
+      <h3 id="origin">What is an "origin"?</h3>
+      <p>You met it in the URL section: <b>origin = protocol + hostname + port</b>. Two URLs have the <b>same origin</b> only if <b>all three</b> parts match exactly. The path does not matter.</p>
+      <p>Compare each URL with the page <code>https://shop.example.com/cart</code>:</p>
+      <div class="table-wrap"><table>
+        <tr><th>URL</th><th>Same origin?</th><th>Why</th></tr>
+        <tr><td><code>https://shop.example.com/api/items</code></td><td>✅ Yes</td><td>Only the path is different.</td></tr>
+        <tr><td><code>http://shop.example.com/cart</code></td><td>❌ No</td><td>Different <b>protocol</b> (http vs https).</td></tr>
+        <tr><td><code>https://api.example.com/items</code></td><td>❌ No</td><td>Different <b>host</b> (a subdomain counts as different).</td></tr>
+        <tr><td><code>https://shop.example.com:8443/cart</code></td><td>❌ No</td><td>Different <b>port</b> (https default is 443).</td></tr>
+        <tr><td><code>https://example.com/cart</code></td><td>❌ No</td><td>Different host.</td></tr>
+      </table></div>
+
+<pre data-run data-title="same-origin.js"><code>function sameOrigin(a, b) {
+  return new URL(a).origin === new URL(b).origin;
+}
+
+const page = "https://shop.example.com/cart";
+const others = [
+  "https://shop.example.com/api/items",
+  "http://shop.example.com/cart",
+  "https://api.example.com/items",
+  "https://shop.example.com:8443/cart",
+  "https://shop.example.com:443/other",   // 443 is the default for https
+];
+for (const url of others) {
+  console.log(sameOrigin(page, url) ? "✅ same     " : "❌ different", url);
+}</code></pre>
+
+      <h3 id="sop-why">Why does the browser block other origins?</h3>
+      <p>Imagine you are logged in to your bank in one tab. In another tab you open <code>evil.example</code>. Its JavaScript runs <code>fetch("https://bank.example/api/balance")</code>. Your browser would <b>send your bank cookies</b> with that request, so the bank would answer with your real data. Without the same-origin policy, the evil page could <b>read</b> that answer and send it to the attacker.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="The evil page sends a request to the bank, the bank answers, but the browser refuses to give the answer to the evil page's JavaScript">
+          <g class="c-red"><rect class="d-tint" x="10" y="20" width="210" height="110" rx="12"/></g>
+          <text class="d-strong" x="25" y="48">😈 evil.example page</text>
+          <text class="d-mono" x="25" y="76">fetch("https://</text>
+          <text class="d-mono" x="25" y="96">bank.example/balance")</text>
+
+          <g class="c-blue"><rect class="d-tint" x="275" y="20" width="210" height="230" rx="12"/></g>
+          <text class="d-strong" x="290" y="48">🌐 Your browser</text>
+          <text class="d-text" x="290" y="76">sends it, with cookies</text>
+          <text class="d-text" x="290" y="150">gets the answer, checks:</text>
+          <text class="d-mono" x="290" y="174">Access-Control-</text>
+          <text class="d-mono" x="290" y="194">Allow-Origin?</text>
+          <text class="d-text" x="290" y="222">missing → 🛑 BLOCK</text>
+
+          <g class="c-green"><rect class="d-tint" x="540" y="20" width="210" height="110" rx="12"/></g>
+          <text class="d-strong" x="555" y="48">🏦 bank.example</text>
+          <text class="d-text" x="555" y="76">server answers</text>
+          <text class="d-text" x="555" y="98">{ balance: 52000 }</text>
+
+          <path class="d-line d-arrow" d="M222,70 L271,70"/>
+          <path class="d-line d-arrow" d="M487,70 L536,70"/>
+          <path class="d-line d-arrow" d="M540,115 L489,150"/>
+          <path class="d-line" style="stroke:var(--red);marker-end:url(#arrow-red)" d="M273,205 L150,205 L150,134"/>
+          <text class="d-text" x="20" y="180">your JS gets only:</text>
+          <text class="d-mono" x="20" y="232">TypeError: Failed</text>
+          <text class="d-mono" x="20" y="252">to fetch</text>
+        </svg>
+        <figcaption>The request may <b>reach</b> the server. What the browser blocks is <b>JavaScript reading the response</b>, unless the server allows that origin.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">A guard at your house door</span>The browser is a guard who stands between web pages and <b>you</b>. Letters (responses) from the bank are handed only to the bank's own pages, unless the bank wrote on the envelope "you may also give this to shop.example". That note on the envelope is the CORS header.</div>
+
+      <p>The same-origin policy does <b>not</b> block everything. Pages may still <b>show</b> images, run scripts, load CSS and submit forms from other origins (that's how CDNs work). What is blocked by default is <b>reading</b> cross-origin responses from JavaScript (<code>fetch</code>, <code>XMLHttpRequest</code>), and reading data out of other-origin canvas images or iframes.</p>
+
+      <h3 id="cors-headers">How CORS says "yes"</h3>
+      <p>For a cross-origin <code>fetch</code>, the browser adds an <code>Origin</code> header that says who is asking. The server answers with <b>Access-Control-Allow-*</b> headers. The browser checks them:</p>
+<pre data-title="simple-cors.http"><code data-lang="text">→ GET /api/products HTTP/1.1
+  Host: api.example.com
+  Origin: https://shop.example.com
+
+← HTTP/1.1 200 OK
+  Access-Control-Allow-Origin: https://shop.example.com
+  Content-Type: application/json
+
+  [{"id":1,"name":"Shoes"}]</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Response header</th><th>Meaning</th></tr>
+        <tr><td><code>Access-Control-Allow-Origin</code></td><td>Which origin may read the response: one exact origin, or <code>*</code> (anyone, only for public data without cookies).</td></tr>
+        <tr><td><code>Access-Control-Allow-Methods</code></td><td>Which methods are OK, like <code>GET, POST, DELETE</code> (for preflights).</td></tr>
+        <tr><td><code>Access-Control-Allow-Headers</code></td><td>Which request headers are OK, like <code>Content-Type, Authorization</code>.</td></tr>
+        <tr><td><code>Access-Control-Allow-Credentials</code></td><td><code>true</code> = may include cookies. Then <code>Allow-Origin</code> can't be <code>*</code>.</td></tr>
+        <tr><td><code>Access-Control-Max-Age</code></td><td>How many seconds the browser may remember a preflight answer.</td></tr>
+        <tr><td><code>Access-Control-Expose-Headers</code></td><td>Extra response headers JS may read (by default it sees only a few).</td></tr>
+      </table></div>
+
+      <h3 id="preflight">Preflight: asking before sending</h3>
+      <p>Some requests are "simple" (a <code>GET</code>, or a <code>POST</code> of a plain form). Others could change data in ways old servers never expected: a <code>PUT</code> or <code>DELETE</code>, a <code>Content-Type: application/json</code> body, or an <code>Authorization</code> header. For those, the browser first sends a small <b>preflight</b> request with the method <code>OPTIONS</code>, to ask permission. Only if the server says yes does the real request go out.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Preflight sequence: OPTIONS request, allow headers in response, then the real request and response">
+          <g class="c-blue"><rect class="d-tint" x="10" y="10" width="240" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="130" y="38">🌐 Browser (shop.example)</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="10" width="240" height="44" rx="10"/></g>
+          <text class="d-strong d-center" x="630" y="38">🖥️ api.example.com</text>
+          <line class="d-line d-dash d-thin" x1="130" y1="56" x2="130" y2="320"/>
+          <line class="d-line d-dash d-thin" x1="630" y1="56" x2="630" y2="320"/>
+
+          <path class="d-line d-arrow" d="M134,90 L626,90"/>
+          <text class="d-mono" x="150" y="82">1. OPTIONS /api/orders/7</text>
+          <text class="d-muted" x="150" y="110">Access-Control-Request-Method: DELETE</text>
+
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M626,150 L134,150"/>
+          <text class="d-mono" x="150" y="142">2. 204 No Content</text>
+          <text class="d-muted" x="150" y="170">Allow-Origin: https://shop.example · Allow-Methods: DELETE</text>
+
+          <path class="d-line d-arrow" d="M134,225 L626,225"/>
+          <text class="d-mono" x="150" y="217">3. DELETE /api/orders/7 (the real one)</text>
+
+          <path class="d-line" style="stroke:var(--green);marker-end:url(#arrow-green)" d="M626,280 L134,280"/>
+          <text class="d-mono" x="150" y="272">4. 200 OK + Allow-Origin → JS gets it ✅</text>
+          <text class="d-muted" x="150" y="305">If step 2 says no, steps 3 and 4 never happen.</text>
+        </svg>
+        <figcaption>You never write the preflight yourself: the browser sends it <b>automatically</b>. You see it in DevTools → <b>Network</b> as an extra <code>OPTIONS</code> request.</figcaption>
+      </figure>
+
+      <p>Let's simulate the browser's decision in code. This is a teaching model, not the full spec, but it follows the real rules:</p>
+<pre data-run data-title="cors-simulator.js"><code>const SIMPLE_METHODS = ["GET", "HEAD", "POST"];
+const SIMPLE_TYPES = ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"];
+
+function needsPreflight({ method, headers = {} }) {
+  if (!SIMPLE_METHODS.includes(method)) return true;
+  const names = Object.keys(headers).map((h) => h.toLowerCase());
+  if (names.some((h) => !["accept", "content-type", "accept-language", "content-language"].includes(h))) return true;
+  const type = headers["Content-Type"];
+  return type !== undefined &amp;&amp; !SIMPLE_TYPES.includes(type);
+}
+
+function browserAllows(pageOrigin, request, serverHeaders) {
+  const allowed = serverHeaders["Access-Control-Allow-Origin"];
+  if (allowed !== "*" &amp;&amp; allowed !== pageOrigin) return "🛑 blocked: origin not allowed";
+  if (allowed === "*" &amp;&amp; request.credentials) return "🛑 blocked: * not allowed with cookies";
+  if (needsPreflight(request)) {
+    const methods = (serverHeaders["Access-Control-Allow-Methods"] ?? "").split(/,\s*/);
+    if (!SIMPLE_METHODS.includes(request.method) &amp;&amp; !methods.includes(request.method)) {
+      return `🛑 blocked: preflight says ${request.method} not allowed`;
+    }
+  }
+  return "✅ JavaScript may read the response";
+}
+
+const page = "https://shop.example.com";
+const server = {
+  "Access-Control-Allow-Origin": "https://shop.example.com",
+  "Access-Control-Allow-Methods": "GET, POST, PUT",
+};
+const requests = [
+  { method: "GET" },
+  { method: "POST", headers: { "Content-Type": "application/json" } },
+  { method: "DELETE" },
+];
+for (const r of requests) {
+  console.log(`${r.method.padEnd(6)} preflight: ${String(needsPreflight(r)).padEnd(5)} → ${browserAllows(page, r, server)}`);
+}
+console.log("From another site:", browserAllows("https://evil.example", { method: "GET" }, server));</code></pre>
+
+      <h3 id="cors-error">Reading a CORS error</h3>
+      <p>When CORS blocks you, your code only gets a vague <code>TypeError: Failed to fetch</code>. This is on purpose: the page must not learn anything about the other server. The <b>real reason</b> is printed in the DevTools <b>Console</b>, in red, like:</p>
+<pre data-title="console.txt"><code data-lang="text">Access to fetch at 'https://api.example.com/items' from origin 'http://localhost:5173'
+has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present
+on the requested resource.</code></pre>
+<pre data-run data-node-skip data-title="cors-error.js"><code>// Needs internet. example.com does not send CORS headers, so this is blocked.
+fetch("https://example.com/")
+  .then((res) => console.log("Status:", res.status))
+  .catch((err) => {
+    console.error(`${err.name}: ${err.message}`);
+    console.log("Open DevTools (F12) → Console to read the real CORS message.");
+  });</code></pre>
+
+      <h3 id="cors-fix">How to fix a CORS error</h3>
+      <p>The most important fact: <b>CORS is fixed on the server, not in your front-end code.</b> The browser listens only to the server's headers.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Your situation</th><th>Fix</th></tr>
+        <tr><td>You own the API</td><td>Add the headers on the server. For example, in Node with Express, the <code>cors</code> package: <code>app.use(cors({ origin: "https://shop.example.com" }))</code>. Allow only the origins you trust.</td></tr>
+        <tr><td>Local development (front-end on port 5173, API on 3000)</td><td>Use your dev server's <b>proxy</b> (Vite, webpack): the page calls <code>/api/…</code> on its own origin, and the dev server forwards it. Same origin → no CORS.</td></tr>
+        <tr><td>A third-party API without CORS</td><td>Call it from <b>your own back end</b> (a proxy). Servers don't have the same-origin policy, and your secret API keys stay hidden there too.</td></tr>
+      </table></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 150" role="img" aria-label="Proxy: the page calls its own server, which calls the other API">
+          <g class="c-blue"><rect class="d-tint" x="10" y="40" width="190" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="105" y="70">🌐 Your page</text>
+          <text class="d-mono d-center" x="105" y="94">fetch("/api/weather")</text>
+          <g class="c-green"><rect class="d-tint" x="285" y="40" width="190" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="70">🖥️ Your server</text>
+          <text class="d-text d-center" x="380" y="94">same origin ✅</text>
+          <rect class="d-box" x="560" y="40" width="190" height="70" rx="12"/>
+          <text class="d-strong d-center" x="655" y="70">☁️ Weather API</text>
+          <text class="d-text d-center" x="655" y="94">server-to-server: no CORS</text>
+          <path class="d-line d-arrow" d="M202,75 L281,75"/>
+          <path class="d-line d-arrow" d="M477,75 L556,75"/>
+          <text class="d-muted d-center" x="380" y="138">the API key lives only on your server 🔑</text>
+        </svg>
+        <figcaption>A <b>proxy</b> is a middleman. The browser talks only to your own origin.</figcaption>
+      </figure>
+
+      <div class="compare">
+        <div class="bad"><span class="label">❌ Things that don't fix CORS</span>
+<pre data-title="cors-myths.js"><code>// adding the header in the REQUEST: ignored
+fetch(url, { headers: {
+  "Access-Control-Allow-Origin": "*" } });
+
+// no-cors mode: the request goes out, but
+// the response is "opaque": you can't read it
+fetch(url, { mode: "no-cors" });</code></pre></div>
+        <div class="good"><span class="label">✅ Real fixes</span>
+<pre data-title="cors-fix-server.js"><code>// on YOUR server (Node + Express)
+import cors from "cors";
+app.use(cors({
+  origin: ["https://shop.example.com"],
+  credentials: true,
+}));
+// or: a dev-server proxy, or a back-end proxy</code></pre></div>
+      </div>
+
+      <div class="callout danger"><span class="callout-title">CORS does not protect your server</span>CORS is a rule <b>inside browsers</b>, made to protect <b>users</b>. Tools like <code>curl</code>, Postman or another server ignore it completely and can call your API directly. So your API must still check <b>logins</b> and <b>permissions</b> on every request. And <code>Access-Control-Allow-Origin: *</code> together with cookie logins would be a real hole, which is why browsers forbid that pair.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Origin</b> = protocol + host + port. All three must match for "same origin".</li>
+          <li>The <b>same-origin policy</b> stops JavaScript from <b>reading</b> responses from other origins, to protect logged-in users.</li>
+          <li><b>CORS</b> = the server says who may read, with <code>Access-Control-Allow-Origin</code> and friends.</li>
+          <li>Non-simple requests (PUT / DELETE, JSON body, custom headers) get an automatic <code>OPTIONS</code> <b>preflight</b> first.</li>
+          <li>Fix CORS on the <b>server</b> or with a <b>proxy</b>. It is a browser rule, not a server security feature.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">07</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🎞️ requestAnimationFrame</h4>
+<pre><code>let last = performance.now(), id;
+function step(now) {
+  const dt = (now - last) / 1000;
+  last = now;
+  x += speed * dt;          // by time!
+  el.style.transform = `translateX(${x}px)`;
+  id = requestAnimationFrame(step);
+}
+id = requestAnimationFrame(step);
+cancelAnimationFrame(id);   // stop</code></pre></div>
+        <div class="card"><h4>👀 IntersectionObserver</h4>
+<pre><code>const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    use(e.target);
+    io.unobserve(e.target);
+  }
+}, { root: null, rootMargin: "200px", threshold: 0.5 });
+io.observe(el);   io.disconnect();</code></pre></div>
+        <div class="card"><h4>⚙️ Web Worker</h4>
+<pre><code>// page
+const w = new Worker("worker.js");
+w.onmessage = (e) => show(e.data);
+w.postMessage(bigData);   // copied
+w.terminate();
+// worker.js  (no DOM!)
+self.onmessage = (e) =>
+  self.postMessage(heavy(e.data));</code></pre></div>
+        <div class="card"><h4>📋 Clipboard &amp; 📍 Location</h4>
+<pre><code>btn.onclick = async () => {   // needs a click
+  await navigator.clipboard.writeText(t);
+};
+navigator.geolocation.getCurrentPosition(
+  (pos) => pos.coords.latitude,
+  (err) => err.code === 1 /* denied */,
+  { timeout: 10000 });</code></pre></div>
+        <div class="card"><h4>🔗 URL &amp; URLSearchParams</h4>
+<pre><code>const u = new URL(href);
+u.origin  u.pathname  u.search  u.hash
+u.searchParams.get("page")   // string | null
+u.searchParams.set("q", "a &amp; b")
+new URLSearchParams({ q, page: 2 }).toString()
+URL.canParse(text)</code></pre></div>
+        <div class="card"><h4>🛡️ XSS rules</h4><ul>
+          <li>Outside text → <code>textContent</code>, never <code>innerHTML</code></li>
+          <li>Need HTML strings? <b>escape</b> <code>&amp; &lt; &gt; " '</code> (&amp; first)</li>
+          <li>User links: allow only <code>http:</code> / <code>https:</code></li>
+          <li>No <code>eval</code>, no <code>setTimeout("string")</code></li>
+          <li>Rich text → sanitise with DOMPurify; add <b>CSP</b> + <code>HttpOnly</code> cookies</li>
+        </ul></div>
+        <div class="card"><h4>🌍 Same origin</h4><ul>
+          <li>origin = <b>protocol + host + port</b></li>
+          <li><code>new URL(a).origin === new URL(b).origin</code></li>
+          <li>Blocked by default: <b>reading</b> other-origin responses in JS</li>
+          <li>Allowed: showing images, scripts, CSS, forms</li>
+        </ul></div>
+        <div class="card"><h4>🚦 CORS</h4><ul>
+          <li>Server: <code>Access-Control-Allow-Origin: https://my.site</code></li>
+          <li>PUT / DELETE / JSON / custom headers → <code>OPTIONS</code> preflight</li>
+          <li>Cookies: <code>Allow-Credentials: true</code>, no <code>*</code></li>
+          <li>Fix on the <b>server</b> or with a <b>proxy</b>; <code>no-cors</code> is not a fix</li>
+          <li>Not server security: curl ignores it</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">08</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">At 60 frames per second, about how much time does the browser have for one frame?</p>
+          <div class="opts">
+            <button class="opt">1 ms</button>
+            <button class="opt" data-correct>16.7 ms</button>
+            <button class="opt">60 ms</button>
+            <button class="opt">1 second</button>
+          </div>
+          <div class="explain">1000 ms ÷ 60 ≈ 16.7 ms. Your JavaScript, the layout and the paint must all fit in that budget, or a frame is skipped ("jank").</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why should you move an animated object by <code>speed × dt</code> instead of "5 px every frame"?</p>
+          <div class="opts">
+            <button class="opt">It uses less memory</button>
+            <button class="opt" data-correct>So the speed is the same on 60 Hz and 120 Hz screens, even when frames are skipped</button>
+            <button class="opt"><code>requestAnimationFrame</code> needs it to work</button>
+            <button class="opt">It makes the animation run in a worker</button>
+          </div>
+          <div class="explain">Frames come at different rates on different screens. Moving by <b>time</b> (delta time) keeps the real speed fixed, in pixels per second.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens to a <code>requestAnimationFrame</code> loop when the user switches to another tab?</p>
+          <div class="opts">
+            <button class="opt">It speeds up</button>
+            <button class="opt">It throws an error</button>
+            <button class="opt" data-correct>It pauses until the tab is visible again</button>
+            <button class="opt">It keeps running exactly as before</button>
+          </div>
+          <div class="explain">Browsers don't draw hidden tabs, so they don't call rAF callbacks. That saves battery. (That's also why you must use the timestamp, not count frames.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With infinite scroll and <code>IntersectionObserver</code>, what do you usually observe?</p>
+          <div class="opts">
+            <button class="opt">Every item in the list</button>
+            <button class="opt">The <code>window</code> object</button>
+            <button class="opt" data-correct>A "sentinel" element placed after the last item</button>
+            <button class="opt">The scroll event</button>
+          </div>
+          <div class="explain">When the sentinel becomes visible, the user has reached the end, so you load the next page. Keep a "loading" flag to avoid loading the same page twice.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which of these can a Web Worker <b>not</b> use?</p>
+          <div class="opts">
+            <button class="opt"><code>fetch</code></button>
+            <button class="opt"><code>setTimeout</code></button>
+            <button class="opt" data-correct><code>document.querySelector</code></button>
+            <button class="opt"><code>JSON.parse</code></button>
+          </div>
+          <div class="explain">Workers have <b>no DOM</b>. They compute and send the result back with <code>postMessage</code>; the main thread updates the page.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You send an object to a worker with <code>postMessage(obj)</code>, then the worker changes it. What happens to your <code>obj</code>?</p>
+          <div class="opts">
+            <button class="opt">It changes too, because they share it</button>
+            <button class="opt" data-correct>Nothing: the worker got a copy (structured clone)</button>
+            <button class="opt">It becomes <code>undefined</code></button>
+            <button class="opt">The browser throws an error</button>
+          </div>
+          <div class="explain">Messages are <b>copied</b>. The two threads never share normal objects, which is why they can't get in each other's way.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>navigator.clipboard.writeText()</code> often fail when called from a timer instead of a click?</p>
+          <div class="opts">
+            <button class="opt">Timers can't use promises</button>
+            <button class="opt" data-correct>Browsers allow it only right after a user gesture, so pages can't change your clipboard secretly</button>
+            <button class="opt">The clipboard is read-only</button>
+            <button class="opt">It only works in workers</button>
+          </div>
+          <div class="explain">Powerful APIs need a secure page, often a <b>user gesture</b>, and sometimes a permission prompt. Always <code>catch</code> the failure.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>new URLSearchParams("page=2").get("page")</code> return?</p>
+          <div class="opts">
+            <button class="opt"><code>2</code> (a number)</button>
+            <button class="opt" data-correct><code>"2"</code> (a string)</button>
+            <button class="opt"><code>["2"]</code></button>
+            <button class="opt"><code>null</code></button>
+          </div>
+          <div class="explain">Query values are always <b>strings</b> (or <code>null</code> when the key is missing). Convert with <code>Number()</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A comment says <code>&lt;img src=x onerror="steal()"&gt;</code>. Which line shows it safely?</p>
+          <div class="opts">
+            <button class="opt"><code>div.innerHTML = comment</code></button>
+            <button class="opt"><code>div.insertAdjacentHTML("beforeend", comment)</code></button>
+            <button class="opt" data-correct><code>div.textContent = comment</code></button>
+            <button class="opt"><code>eval(comment)</code></button>
+          </div>
+          <div class="explain"><code>textContent</code> never parses HTML: the user sees the characters they typed, and nothing runs. The other three would create the image (or run code), and <code>onerror</code> would fire.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which two URLs have the <b>same origin</b>?</p>
+          <div class="opts">
+            <button class="opt"><code>http://site.com</code> and <code>https://site.com</code></button>
+            <button class="opt"><code>https://site.com</code> and <code>https://api.site.com</code></button>
+            <button class="opt" data-correct><code>https://site.com/a</code> and <code>https://site.com/b?x=1</code></button>
+            <button class="opt"><code>https://site.com</code> and <code>https://site.com:8080</code></button>
+          </div>
+          <div class="explain">Origin = protocol + host + port. The path and query don't count. Different protocol, subdomain or port = different origin.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your front end gets a CORS error from an API you own. Where is the fix?</p>
+          <div class="opts">
+            <button class="opt">Add <code>Access-Control-Allow-Origin</code> to the fetch request headers</button>
+            <button class="opt">Use <code>mode: "no-cors"</code></button>
+            <button class="opt" data-correct>Make the server send <code>Access-Control-Allow-Origin</code> (and friends) for your origin</button>
+            <button class="opt">Wrap the fetch in try / catch</button>
+          </div>
+          <div class="explain">The browser trusts only the <b>server's</b> response headers. <code>no-cors</code> gives you an "opaque" response you can't read. A proxy is the other real fix.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which statement about CORS is <b>true</b>?</p>
+          <div class="opts">
+            <button class="opt">It stops hackers from calling your API with curl</button>
+            <button class="opt" data-correct>It is enforced by browsers to protect users; your server must still check logins</button>
+            <button class="opt">It is the same thing as XSS</button>
+            <button class="opt">It only applies to images</button>
+          </div>
+          <div class="explain">CORS and the same-origin policy live in the <b>browser</b>. Other programs ignore them, so they are never a replacement for real authentication and permission checks on the server.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">09</span> Exercise 1: Safe Comment Wall</h2>
+
+      <p>You are building the comment section of a blog. Comments come from users, so you must <b>assume some of them are attacks</b>. Write a function that turns a list of comments into HTML that is safe to put on the page, and that respects filters from the page URL. This uses XSS escaping, safe links, <code>URL</code> and <code>URLSearchParams</code>.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Write <code>escapeHTML(text)</code> that escapes <code>&amp; &lt; &gt; " '</code>.</li>
+          <li>Write <code>safeHref(url)</code> that returns the URL only if its protocol is <code>http:</code> or <code>https:</code>; otherwise <code>null</code>.</li>
+          <li>Read the filters from <code>pageUrl</code>: <code>?author=</code> (show only that author, if given) and <code>?limit=</code> (how many to show, default 10).</li>
+          <li>Render each comment as <code>&lt;li&gt;&lt;b&gt;author&lt;/b&gt;: text&lt;/li&gt;</code>. If it has a <code>website</code> and it is safe, make the author a link: <code>&lt;a href="…"&gt;</code>. Escape <b>every</b> user value, including the link.</li>
+          <li>Print the final HTML. No real <code>&lt;script</code> or <code>&lt;img</code> tag, no <code>"</code> that closes an attribute, and no <code>javascript:</code> link may survive. (The <b>text</b> "onerror" may stay: once escaped, it is harmless words.)</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="comments-starter.js"><code>const pageUrl = "https://blog.example.com/post/42?limit=3";
+
+const comments = [
+  { author: "Asha", text: "Great post! 5 &lt; 10 &amp; 10 > 5 😄", website: "https://asha.dev" },
+  { author: "Mallory", text: '&lt;img src=x onerror="steal()"&gt;', website: "javascript:steal()" },
+  { author: 'Eve" onmouseover="steal()', text: "Hover my name!", website: "" },
+  { author: "Ravi", text: "&lt;script&gt;alert(1)&lt;/script&gt; just kidding", website: "http://ravi.example" },
+  { author: "Asha", text: "One more thing…", website: "https://asha.dev" },
+];
+
+function escapeHTML(text) {
+  // TODO 1
+  return text;
+}
+
+function safeHref(url) {
+  // TODO 2: use new URL(), check url.protocol, return null when unsafe or invalid
+  return url;
+}
+
+// TODO 3: read author and limit from pageUrl with URL / searchParams
+
+// TODO 4: filter, cut to limit, and build the &lt;li&gt; strings
+
+// TODO 5: print the final &lt;ul&gt;…&lt;/ul&gt;
+console.log("comments:", comments.length);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="comments-solution.js"><code>const pageUrl = "https://blog.example.com/post/42?limit=3";
+
+const comments = [
+  { author: "Asha", text: "Great post! 5 &lt; 10 &amp; 10 > 5 😄", website: "https://asha.dev" },
+  { author: "Mallory", text: '&lt;img src=x onerror="steal()"&gt;', website: "javascript:steal()" },
+  { author: 'Eve" onmouseover="steal()', text: "Hover my name!", website: "" },
+  { author: "Ravi", text: "&lt;script&gt;alert(1)&lt;/script&gt; just kidding", website: "http://ravi.example" },
+  { author: "Asha", text: "One more thing…", website: "https://asha.dev" },
+];
+
+// rule 1
+function escapeHTML(text) {
+  return String(text)
+    .replaceAll("&amp;", "&amp;amp;")
+    .replaceAll("&lt;", "&amp;lt;")
+    .replaceAll("&gt;", "&amp;gt;")
+    .replaceAll('"', "&amp;quot;")
+    .replaceAll("'", "&amp;#39;");
+}
+
+// rule 2
+function safeHref(url) {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// rule 3
+function readFilters(href) {
+  const p = new URL(href).searchParams;
+  const limit = Number(p.get("limit"));
+  return {
+    author: p.get("author"),                                // null = everyone
+    limit: Number.isInteger(limit) &amp;&amp; limit > 0 ? limit : 10, // bad input → default
+  };
+}
+
+// rule 4
+function renderComment(c) {
+  const name = escapeHTML(c.author);
+  const href = safeHref(c.website);
+  const who = href ? `&lt;a href="${escapeHTML(href)}" rel="nofollow"&gt;${name}&lt;/a&gt;` : name;
+  return `  &lt;li&gt;&lt;b&gt;${who}&lt;/b&gt;: ${escapeHTML(c.text)}&lt;/li&gt;`;
+}
+
+function renderWall(list, href) {
+  const { author, limit } = readFilters(href);
+  const shown = list
+    .filter((c) => author === null || c.author === author)
+    .slice(0, limit);
+  return ["&lt;ul&gt;", ...shown.map(renderComment), "&lt;/ul&gt;"].join("\n");
+}
+
+// rule 5
+const html = renderWall(comments, pageUrl);
+console.log(html);
+
+// attacks need RAW characters: a real tag, a quote that closes an attribute, a javascript: link
+const danger = [/&lt;script/i, /&lt;img/i, /"\s+on\w+=/i, /href="\s*javascript:/i];
+console.log("Safe?", danger.every((re) => !re.test(html)) ? "✅ yes" : "❌ NO");
+
+console.log("\nOnly Asha:");
+console.log(renderWall(comments, "https://blog.example.com/post/42?author=Asha"));</code></pre>
+          <p><b>Try these changes:</b> set <code>?limit=abc</code> or <code>?limit=-5</code> and check you get the default of 10. Add a comment whose website is <code>"  JAVASCRIPT:alert(1)"</code> and confirm it is not linked. Remove the <code>replaceAll("&lt;", …)</code> line and watch the "Safe?" check turn ❌: a real <code>&lt;img&gt;</code> tag got through. Put it back, then move the <code>&amp;</code> line to the end: now every entity gets escaped twice (<code>&amp;amp;lt;</code>), so users would see junk.</p>
+          <p><b>Why escape the link too?</b> A URL can contain a <code>"</code>. Without escaping, it could close the <code>href="…"</code> attribute and start a new one, like <code>onclick</code>. Escape every value that goes inside HTML, no exceptions.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">10</span> Exercise 2: Count-Up Stats on Scroll</h2>
+
+      <p>Many landing pages show numbers like "12,500 users" that <b>count up from 0</b> when you scroll to them. Build it with the two tools from this chapter: <code>IntersectionObserver</code> to know <b>when</b> a number is visible, and <code>requestAnimationFrame</code> to animate it <b>smoothly</b>.</p>
+
+      <div class="card">
+        <h4>📋 The rules</h4>
+        <ol>
+          <li>Each <code>.stat</code> element has a <code>data-target</code> (the final number). It starts showing <code>0</code>.</li>
+          <li>When at least <b>half</b> of a stat is visible inside the grey box, start its animation. Each stat animates <b>only once</b> (<code>unobserve</code>).</li>
+          <li>The animation lasts <b>1500 ms</b>, uses the rAF <b>timestamp</b> (not a frame counter), and ends on the exact target number.</li>
+          <li>Show numbers with thousands separators: <code>Math.round(n).toLocaleString()</code>.</li>
+          <li>Bonus: use an <b>easing</b> function so it starts fast and slows down at the end: <code>easeOut = (t) =&gt; 1 - (1 - t) ** 3</code>.</li>
+        </ol>
+        <p style="color:var(--muted);font-size:14px">Click Run, then scroll inside the grey box.</p>
+      </div>
+
+      <div class="demo-area"><span class="demo-label">demo area · stats (scroll inside)</span>
+        <div class="demo-scroller" id="stats-box">
+          <p style="color:var(--muted);margin:6px 0 240px">⬇ Scroll down to see the numbers…</p>
+          <div class="demo-card stat-wrap seen">👥 Users: <b class="stat" data-target="12500">0</b></div>
+          <div class="demo-card stat-wrap seen">📦 Orders: <b class="stat" data-target="48210">0</b></div>
+          <div class="demo-card stat-wrap seen">⭐ Reviews: <b class="stat" data-target="3075">0</b></div>
+          <div class="demo-card stat-wrap seen">🌍 Countries: <b class="stat" data-target="42">0</b></div>
+          <p style="height:40px"></p>
+        </div>
+      </div>
+
+<pre data-run data-node-skip data-title="countup-starter.js"><code>const box = document.getElementById("stats-box");
+const stats = box.querySelectorAll(".stat");
+stats.forEach((s) => (s.textContent = "0"));    // reset when run again
+
+const DURATION = 1500;
+
+function animateCount(el) {
+  const target = Number(el.dataset.target);
+  // TODO 3: start a requestAnimationFrame loop.
+  //   progress = elapsed / DURATION (max 1)
+  //   el.textContent = Math.round(target * progress).toLocaleString()
+  //   keep going while progress &lt; 1
+}
+
+// TODO 2: create an IntersectionObserver with root: box, threshold: 0.5.
+//   When a stat is intersecting: animateCount(it), then unobserve it.
+
+console.log("Found", stats.length, "stats");</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-node-skip data-title="countup-solution.js"><code>const box = document.getElementById("stats-box");
+const stats = box.querySelectorAll(".stat");
+stats.forEach((s) => (s.textContent = "0"));    // reset when run again
+box.scrollTop = 0;
+
+const DURATION = 1500;
+const easeOut = (t) => 1 - (1 - t) ** 3;         // fast start, slow end
+
+function animateCount(el) {
+  const target = Number(el.dataset.target);
+  let start = null;
+
+  function step(now) {
+    if (start === null) start = now;
+    const progress = Math.min((now - start) / DURATION, 1); // 0 → 1, by TIME
+    const value = target * easeOut(progress);
+    el.textContent = Math.round(value).toLocaleString();
+
+    if (progress &lt; 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = target.toLocaleString();   // exact final number
+      console.log(`✅ ${el.parentElement.textContent.trim()}`);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    animateCount(entry.target);
+    observer.unobserve(entry.target);            // only once
+  }
+}, { root: box, threshold: 0.5 });
+
+stats.forEach((s) => observer.observe(s));
+console.log("Scroll inside the grey box ⬆");</code></pre>
+          <p><b>Try these changes:</b> set <code>DURATION</code> to <code>4000</code> to see the easing clearly. Replace <code>easeOut(progress)</code> with just <code>progress</code> (linear) and compare how it feels. Remove the <code>unobserve</code> line, scroll up and down, and notice the numbers restart every time: sometimes that's wanted, usually not.</p>
+          <p><b>Going further:</b> users who set "reduce motion" in their system don't want animations. Check <code>matchMedia("(prefers-reduced-motion: reduce)").matches</code> and, if true, show the final number at once. You'll learn more about accessibility in Chapter 10.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 8 – JavaScript Internals</b> you'll look under the hood: how engines like <b>V8</b> turn your code into machine code, how <b>memory</b> and <b>garbage collection</b> work, what causes <b>memory leaks</b> (forgotten observers and timers are a classic!), and why changing layout makes pages slow (<b>reflow and repaint</b>).</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Build a reusable picker with validation, previews, removal, and a multipart upload request."><meta name="color-scheme" content="light dark"><title>Images &amp; multiple file uploads · RHF Handbook</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><script src="../assets/app.js" defer></script></head><body data-chapter="11-file-uploads"><a class="skip-link" href="#main">Skip to content</a><header class="topbar"><a class="brand" href="../index.html"><span class="brand-icon">{ }</span><span>RHF<span class="brand-light"> Handbook</span></span></a><div class="top-actions"><span class="version">RHF 7 / Zod 4</span><button type="button" id="theme-toggle" aria-label="Switch color theme">Theme</button><button type="button" id="menu-toggle" aria-expanded="false" aria-controls="sidebar">Chapters</button></div></header><aside class="sidebar" id="sidebar"><div class="search-wrap"><label for="chapter-search">Find a chapter</label><input id="chapter-search" type="search" placeholder="Search topics…" autocomplete="off"><p id="search-status" role="status"></p></div><nav aria-label="Learning path"><a class="nav-home " href="../index.html">Overview & learning path</a><div class="nav-group"><p>Start here</p><a href="../chapters/01-fundamentals.html" ><span class="nav-num">01</span><span>Form fundamentals</span></a><a href="../chapters/02-useform.html" ><span class="nav-num">02</span><span>useForm: your first form</span></a><a href="../chapters/03-validation.html" ><span class="nav-num">03</span><span>Zod validation that helps users</span></a></div><div class="nav-group"><p>Core APIs</p><a href="../chapters/04-usecontroller.html" ><span class="nav-num">04</span><span>useController & Controller</span></a><a href="../chapters/05-useformcontext.html" ><span class="nav-num">05</span><span>useFormContext & FormProvider</span></a><a href="../chapters/06-usewatch.html" ><span class="nav-num">06</span><span>useWatch: react to values</span></a><a href="../chapters/07-useformstate.html" ><span class="nav-num">07</span><span>useFormState: react to status</span></a><a href="../chapters/08-usefieldarray.html" ><span class="nav-num">08</span><span>useFieldArray: dynamic rows</span></a></div><div class="nav-group"><p>Build real forms</p><a href="../chapters/09-reusable-components.html" ><span class="nav-num">09</span><span>Reusable fields: basic to advanced</span></a><a href="../chapters/10-shadcn.html" ><span class="nav-num">10</span><span>Reusable shadcn form components</span></a><a href="../chapters/11-file-uploads.html" aria-current="page" class="active"><span class="nav-num">11</span><span>Images & multiple file uploads</span></a><a href="../chapters/12-multistep-fundamentals.html" ><span class="nav-num">12</span><span>Multistep form fundamentals</span></a><a href="../chapters/13-validated-wizard.html" ><span class="nav-num">13</span><span>A multistep form with validation</span></a></div><div class="nav-group"><p>Go further</p><a href="../chapters/14-uselens.html" ><span class="nav-num">14</span><span>useLens: reusable nested sections</span></a><a href="../chapters/15-createformcontrol.html" ><span class="nav-num">15</span><span>createFormControl: outside React</span></a><a href="../chapters/16-editing-server-errors.html" ><span class="nav-num">16</span><span>Editing saved data & server errors</span></a><a href="../chapters/17-transform-conditional.html" ><span class="nav-num">17</span><span>Transform values & conditional fields</span></a><a href="../chapters/18-custom-resolver.html" ><span class="nav-num">18</span><span>Custom resolvers & submit types</span></a><a href="../chapters/19-smart-context-performance.html" ><span class="nav-num">19</span><span>Smart forms, ConnectForm & performance</span></a><a href="../chapters/20-virtualized-opaque.html" ><span class="nav-num">20</span><span>Virtualized lists & opaque types</span></a><a href="../chapters/21-server-actions.html" ><span class="nav-num">21</span><span>React 19 & Next.js Server Actions</span></a><a href="../chapters/22-accessibility-testing.html" ><span class="nav-num">22</span><span>Accessible errors & testing forms</span></a><a href="../chapters/23-reference.html" ><span class="nav-num">23</span><span>Reference, recipes & learning checklist</span></a></div><a href="../chapters/23-reference.html#sources-and-freshness">Sources & freshness</a></nav><div class="sidebar-note">Small steps. Real examples.<br>Learn by building.</div></aside><div class="page-layout"><main id="main" tabindex="-1"><div class="eyebrow">Build real forms <span>/</span> Chapter 11</div><h1>Images & multiple file uploads</h1><p class="lead">Build a reusable picker with validation, previews, removal, and a multipart upload request.</p><div class="lesson-meta"><span>35 min lesson</span><span>Intermediate</span><button class="mark-complete" type="button" aria-pressed="false">Mark as learned</button></div><div class="learn-box"><span class="label">Your goal</span><p>Handle File objects deliberately, clean up preview URLs, and send one or several files with FormData.</p></div><section id="selection-preview-and-upload-are-different"><h2>Selection, preview, and upload are different</h2><p>Selecting a file gives your code a browser <code>File</code> object. A preview displays that local file. Uploading sends its bytes to a server. RHF manages the selected value and validation; it does not provide the storage server.</p><p>A native registered file input normally yields a <code>FileList</code>. For a component with removal and repeated selection, an application-managed <code>File[]</code> is easier. We use <code>useController</code> to store the array. We never bind the array to the file input's <code>value</code>.</p></section><section id="start-with-a-file-schema"><h2>Start with a file schema</h2><p>Use Zod 4's z.file for each file, then validate the selected list's minimum and maximum count. Both the picker and schema receive the same multiple/maxFiles configuration from UploadForm.</p><div class="code-block"><div class="code-bar"><span>image-schema.ts</span><div><a href="../examples/image-schema.ts" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="image-schema.ts" class="language-ts">import { z } from &quot;zod&quot;;
+
+export const IMAGE_TYPES = [&quot;image/png&quot;, &quot;image/jpeg&quot;, &quot;image/webp&quot;];
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const imageSchema = z.file({ error: &quot;Choose an image file.&quot; })
+  .min(1, &quot;The image is empty.&quot;)
+  .max(MAX_IMAGE_BYTES, &quot;Each image must be 5 MB or smaller.&quot;)
+  .mime(IMAGE_TYPES, &quot;Use PNG, JPEG, or WebP images.&quot;);
+
+export function createUploadSchema({ multiple = true, maxFiles = 5 }: { multiple?: boolean; maxFiles?: number } = {}) {
+  if (!Number.isInteger(maxFiles) || maxFiles &lt; 1) throw new Error(&quot;maxFiles must be a positive integer.&quot;);
+  const limit = multiple ? maxFiles : 1;
+  return z.object({ images: z.array(imageSchema)
+    .min(1, &quot;Choose at least one image.&quot;)
+    .max(limit, `Choose no more than ${limit} images.`) });
+}
+export type UploadValues = z.input&lt;ReturnType&lt;typeof createUploadSchema&gt;&gt;;</code></pre></div><p>For a single image, reuse the same form with multiple false. This changes both the control and the schema's count limit, rather than only removing the HTML multiple attribute.</p><div class="code-block"><div class="code-bar"><span>SingleImageForm.tsx</span><div><a href="../examples/SingleImageForm.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="SingleImageForm.tsx" class="language-tsx">import UploadForm from &quot;./UploadForm&quot;;
+export default function SingleImageForm() {
+  return &lt;UploadForm multiple={false} maxFiles={1} /&gt;;
+}</code></pre></div><details class="companion-files"><summary>Companion files (3)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/UploadForm.tsx" download>UploadForm.tsx</a></li><li><a href="../examples/ImageUpload.tsx" download>ImageUpload.tsx</a></li><li><a href="../examples/image-schema.ts" download>image-schema.ts</a></li></ul></details></section><section id="a-reusable-image-picker"><h2>A reusable image picker</h2><div class="code-block"><div class="code-bar"><span>ImageUpload.tsx</span><div><a href="../examples/ImageUpload.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="ImageUpload.tsx" class="language-tsx">import { useEffect, useId, useState } from &quot;react&quot;;
+import { useController, useFormState, type Control } from &quot;react-hook-form&quot;;
+import { IMAGE_TYPES, type UploadValues } from &quot;./image-schema&quot;;
+export type { UploadValues } from &quot;./image-schema&quot;;
+
+function ImagePreview({ file }: { file: File }) {
+  const [url, setUrl] = useState(&quot;&quot;);
+  useEffect(() =&gt; {
+    const next = URL.createObjectURL(file); setUrl(next);
+    return () =&gt; URL.revokeObjectURL(next);
+  }, [file]);
+  return url ? &lt;img src={url} alt={`Preview of ${file.name}`} width={140} height={100}
+    style={{ objectFit: &quot;cover&quot; }} /&gt; : null;
+}
+
+// Validation belongs to createUploadSchema in the owning form.
+export function ImageUpload({ control, multiple = true, maxFiles = 5, disabled = false }: {
+  control: Control&lt;UploadValues&gt;; multiple?: boolean; maxFiles?: number; disabled?: boolean;
+}) {
+  const id = useId();
+  const { field } = useController({ control, name: &quot;images&quot; });
+  const { errors } = useFormState({ control, name: &quot;images&quot; });
+  const files = field.value;
+  const arrayError = errors.images?.root?.message ?? errors.images?.message;
+  const hasErrors = !!errors.images;
+  return &lt;div&gt;
+    &lt;label htmlFor={id}&gt;{multiple ? &quot;Images&quot; : &quot;Profile image&quot;}&lt;/label&gt;
+    &lt;p id={`${id}-hint`}&gt;PNG, JPEG, WebP. Up to {multiple ? maxFiles : 1} file(s), 5 MB each.&lt;/p&gt;
+    &lt;input id={id} type=&quot;file&quot; name={field.name} ref={field.ref} accept={IMAGE_TYPES.join(&quot;,&quot;)}
+      multiple={multiple} disabled={disabled} onBlur={field.onBlur} aria-invalid={hasErrors}
+      aria-describedby={`${id}-hint${hasErrors ? ` ${id}-error` : &quot;&quot;}`}
+      onChange={event =&gt; {
+        const chosen = Array.from(event.currentTarget.files ?? []);
+        if (chosen.length) field.onChange(multiple ? [...files, ...chosen] : chosen.slice(0, 1));
+        event.currentTarget.value = &quot;&quot;;
+      }} /&gt;
+    {hasErrors &amp;&amp; &lt;p id={`${id}-error`} role=&quot;alert&quot;&gt;{arrayError ?? &quot;Check the highlighted files below.&quot;}&lt;/p&gt;}
+    &lt;ul&gt;{files.map((file, index) =&gt; {
+      const error = errors.images?.[index]?.message;
+      return &lt;li key={`${file.name}-${file.lastModified}-${index}`}&gt;
+        {IMAGE_TYPES.includes(file.type) &amp;&amp; &lt;ImagePreview file={file} /&gt;}
+        &lt;span&gt;{file.name} ({Math.ceil(file.size / 1024)} KB)&lt;/span&gt;
+        {error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{error}&lt;/p&gt;}
+        &lt;button type=&quot;button&quot; disabled={disabled} onClick={() =&gt; field.onChange(files.filter((_, i) =&gt; i !== index))}&gt;
+          Remove {file.name}
+        &lt;/button&gt;
+      &lt;/li&gt;;
+    })}&lt;/ul&gt;
+  &lt;/div&gt;;
+}</code></pre></div><details class="companion-files"><summary>Companion files (1)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/image-schema.ts" download>image-schema.ts</a></li></ul></details><p>Use <code>defaultValues: { images: [] }</code>. Multiple selections append to the list; single mode replaces it. Cancelling the picker leaves the existing list alone. An over-limit selection remains visible with an error, so the user can remove files. Duplicate selections count as separate files in this basic version.</p><p>Files are special objects. RHF advises managing file selection at the application level; do not rely on its dirty comparison to compare file contents. The component's array is the explicit source for submission. Its per-file preview effect releases every object URL on removal, replacement, or unmount.</p></section><section id="a-complete-form-and-upload-request"><h2>A complete form and upload request</h2><div class="code-block"><div class="code-bar"><span>UploadForm.tsx</span><div><a href="../examples/UploadForm.tsx" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="UploadForm.tsx" class="language-tsx">import { useMemo, useState } from &quot;react&quot;;
+import { useForm } from &quot;react-hook-form&quot;;
+import { zodResolver } from &quot;@hookform/resolvers/zod&quot;;
+import { ImageUpload } from &quot;./ImageUpload&quot;;
+import { createUploadSchema, type UploadValues } from &quot;./image-schema&quot;;
+
+// POST /api/uploads must validate the multipart data and persist every file
+// before returning 2xx. It is an application endpoint, not an RHF service.
+export async function uploadToServer(files: File[]) {
+  const body = new FormData();
+  for (const file of files) body.append(&quot;images&quot;, file, file.name);
+  const response = await fetch(&quot;/api/uploads&quot;, { method: &quot;POST&quot;, body });
+  if (!response.ok) throw new Error(&quot;Upload failed. Please try again.&quot;);
+}
+export default function UploadForm({ send = uploadToServer, multiple = true, maxFiles = 5 }: {
+  send?: (files: File[]) =&gt; Promise&lt;void&gt;; multiple?: boolean; maxFiles?: number;
+}) {
+  const [message, setMessage] = useState(&quot;&quot;);
+  const schema = useMemo(() =&gt; createUploadSchema({ multiple, maxFiles }), [multiple, maxFiles]);
+  const { control, handleSubmit, reset, clearErrors, setError, formState: { isSubmitting, errors } } = useForm&lt;UploadValues&gt;({
+    resolver: zodResolver(schema), defaultValues: { images: [] }, mode: &quot;onChange&quot;,
+  });
+  return &lt;form noValidate onSubmit={handleSubmit(async values =&gt; {
+    setMessage(&quot;&quot;); clearErrors(&quot;root.upload&quot;);
+    try {
+      await send(values.images);
+      reset({ images: [] }); setMessage(&quot;Images uploaded.&quot;);
+    } catch { setError(&quot;root.upload&quot;, { type: &quot;server&quot;, message: &quot;Upload failed. Please try again.&quot; }); }
+  })}&gt;
+    &lt;ImageUpload control={control} multiple={multiple} maxFiles={maxFiles} disabled={isSubmitting} /&gt;
+    {errors.root?.upload &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{errors.root.upload.message}&lt;/p&gt;}
+    &lt;button type=&quot;submit&quot; disabled={isSubmitting}&gt;{isSubmitting ? &quot;Uploading…&quot; : &quot;Upload images&quot;}&lt;/button&gt;
+    &lt;button type=&quot;button&quot; disabled={isSubmitting} onClick={() =&gt; { reset({ images: [] }); setMessage(&quot;&quot;); }}&gt;Clear&lt;/button&gt;
+    {message &amp;&amp; &lt;p role=&quot;status&quot;&gt;{message}&lt;/p&gt;}
+  &lt;/form&gt;;
+}</code></pre></div><details class="companion-files"><summary>Companion files (2)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/ImageUpload.tsx" download>ImageUpload.tsx</a></li><li><a href="../examples/image-schema.ts" download>image-schema.ts</a></li></ul></details><p>The default transport sends files to your /api/uploads endpoint. No fake success is built into this component. Tests inject a mock send function. To use single mode, render UploadForm with multiple false and maxFiles 1.</p><div class="callout"><strong>Keep the multipart boundary intact</strong><p>Do not set Content-Type yourself when sending FormData. The browser adds the boundary. JSON serialization does not contain the file bytes.</p></div></section><section id="validate-again-before-storage"><h2>Validate again before storage</h2><p>The server validates the multipart fields again with the same image schema. The handler below uses Web Request/Response APIs and dependency injection. Supply real authorization and storage functions; the storage service must inspect file signatures, generate safe names, and clean up a partially failed batch.</p><div class="code-block"><div class="code-bar"><span>upload-handler.ts</span><div><a href="../examples/upload-handler.ts" download>Download</a><button class="copy-code" type="button">Copy</button></div></div><pre tabindex="0"><code data-source="upload-handler.ts" class="language-ts">import { createUploadSchema } from &quot;./image-schema&quot;;
+
+type Dependencies = {
+  authorize: (request: Request) =&gt; Promise&lt;boolean&gt;;
+  // Must inspect actual bytes, choose safe storage names, and clean up partial
+  // failures. Never trust browser MIME metadata or the original filename.
+  storeImages: (files: File[]) =&gt; Promise&lt;{ id: string; url: string }[]&gt;;
+};
+export function createUploadHandler({ authorize, storeImages }: Dependencies) {
+  return async function POST(request: Request) {
+    if (!await authorize(request)) return Response.json({ message: &quot;Not allowed.&quot; }, { status: 403 });
+    if (!request.headers.get(&quot;content-type&quot;)?.toLowerCase().startsWith(&quot;multipart/form-data;&quot;)) {
+      return Response.json({ message: &quot;Send multipart form data.&quot; }, { status: 415 });
+    }
+    // Configure a real streamed body limit at your server/proxy before formData().
+    // A Content-Length header check alone does not enforce the actual body size.
+    let data: FormData;
+    try { data = await request.formData(); }
+    catch { return Response.json({ message: &quot;Invalid multipart data.&quot; }, { status: 400 }); }
+    const parsed = createUploadSchema().safeParse({ images: data.getAll(&quot;images&quot;) });
+    if (!parsed.success) return Response.json({ message: &quot;Check your images.&quot;,
+      issues: parsed.error.issues.map(issue =&gt; ({ path: issue.path, message: issue.message })) }, { status: 422 });
+    try {
+      const images = await storeImages(parsed.data.images);
+      return Response.json({ images }, { status: 201, headers: { &quot;Cache-Control&quot;: &quot;no-store&quot; } });
+    } catch { return Response.json({ message: &quot;Could not store the images.&quot; }, { status: 500 }); }
+  };
+}</code></pre></div><details class="companion-files"><summary>Companion files (1)</summary><p>Keep relative imports together. Application aliases require the setup described in the chapter.</p><ul><li><a href="../examples/image-schema.ts" download>image-schema.ts</a></li></ul></details><p>Enforce a streamed multipart body limit in your server or proxy before request.formData. Zod checks files after parsing and cannot prevent an oversized request from consuming parser memory. A Content-Length check alone is insufficient. Apply quotas/rate limits and serve stored files through a controlled storage policy.</p><p>For PDF attachments, use z.file().max(...).mime("application/pdf") inside a z.array, update accept and the hint, and display a file list without image previews. Browser MIME metadata is only a usability check; inspect actual content on the server.</p></section><section id="advanced-behavior-to-add-deliberately"><h2>Advanced behavior to add deliberately</h2><ul><li><strong>Drag and drop:</strong> use <code>event.dataTransfer.files</code> and send the resulting array through the same selection and validation path. Keep the native picker for keyboard users.</li><li><strong>Progress:</strong> the simple fetch example has no upload progress indicator. Use an upload transport with progress events if you need a percentage.</li><li><strong>Existing images:</strong> store saved image IDs or URLs separately from new File objects. A server URL cannot be assigned to a file input.</li><li><strong>Drafts:</strong> ordinary JSON storage cannot restore File objects. Ask the user to select them again after a reload, or design a separate persistent upload flow.</li></ul><div class="exercise"><strong>Try it yourself</strong><p>Select two valid images, add another, remove the middle one, cancel the picker, and select an oversized file. Try single mode. Confirm that removing or resetting a preview revokes its URL.</p></div></section><section id="official-reading"><h2>Official reading</h2><ul><li><a href="https://react-hook-form.com/docs/usecontroller" target="_blank" rel="noreferrer">useController: file handling</a></li><li><a href="https://react-hook-form.com/docs/useform/register" target="_blank" rel="noreferrer">register</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file" target="_blank" rel="noreferrer">MDN: file input</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest_API/Using_FormData_Objects" target="_blank" rel="noreferrer">MDN: FormData</a></li></ul></section><nav class="chapter-pagination" aria-label="Chapter navigation"><a href="10-shadcn.html"><small>Previous chapter</small>Reusable shadcn form components</a><a href="12-multistep-fundamentals.html"><small>Next chapter</small>Multistep form fundamentals</a></nav><footer class="site-footer">Written in simple English · Checked 9 December 2026<br>Schemas, services, and deployment responsibilities are explained where used.</footer></main><aside class="toc" aria-label="On this page"><p>On this page</p><a href="#selection-preview-and-upload-are-different">Selection, preview, and upload are different</a><a href="#start-with-a-file-schema">Start with a file schema</a><a href="#a-reusable-image-picker">A reusable image picker</a><a href="#a-complete-form-and-upload-request">A complete form and upload request</a><a href="#validate-again-before-storage">Validate again before storage</a><a href="#advanced-behavior-to-add-deliberately">Advanced behavior to add deliberately</a><a href="#official-reading">Official reading</a></aside></div><div class="toast" role="status" id="toast"></div></body></html>

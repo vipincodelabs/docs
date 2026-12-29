@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+export const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+export const p = text => `<p>${text}</p>`;
+export const code = (text, label = 'TypeScript') => `<figure class="code"><figcaption>${esc(label)}</figcaption><pre><code>${esc(text.trim())}</code></pre><button class="copy" type="button" aria-label="Copy code">Copy</button></figure>`;
+export const file = path => p(`Working file: <a href="../${path}">${path}</a>.`) + code(readFileSync(path, 'utf8'), path);
+export const ul = items => `<ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+export const table = (headers, rows) => `<div class="table-wrap"><table><thead><tr>${headers.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export const note = (title, text) => `<aside class="note"><strong>${title}</strong>${p(text)}</aside>`;
+export const exercise = (task, answer) => `<div class="exercise"><h3>Try it yourself</h3>${p(task)}<details><summary>Check your reasoning</summary>${p(answer)}</details></div>`;
+export const s = (id, title, body) => ({ id, title, body });
+export const sources = links => p('Official reading for this lesson:') + ul(links.map(([label, url]) => `<a href="${url}">${label}</a>`));
+export const F = (page, category = 'Reference') => `https://fastify.dev/docs/latest/${category}/${page}/`;

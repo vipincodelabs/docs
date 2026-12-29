@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>13 · Public, private and role routes — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="13">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 13 · Part 4 — Real-world app</p>
+      <h1>Public, private and role routes (auth)</h1>
+      <p class="lead">Almost every real app has pages for everyone, pages only for logged-in users, pages only for admins, and pages opened by a secret link. In this chapter we build all four in TaskBoard, using pathless layouts and <code>beforeLoad</code> guards, and we learn the one rule that matters most: <strong>the router shapes the interface, the server is the real wall.</strong></p>
+      <div class="meta">
+        <span class="chip">⏱ 40 min</span>
+        <span class="chip">TaskBoard: login, guards, roles</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>The kinds of routes</h2>
+    <p>Before writing code, sort every page of your app into one of these buckets. Each bucket gets its own folder.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Kind</th><th>Who may open it</th><th>If someone else opens it</th><th>TaskBoard examples</th><th>Folder</th></tr>
+      <tr><td><strong>Public (open)</strong></td><td>Everyone</td><td>—</td><td><code>/about</code></td><td><code>(marketing)/</code></td></tr>
+      <tr><td><strong>Public-only (guest)</strong></td><td>Only logged-<em>out</em> users</td><td>Logged-in user → their home</td><td><code>/login</code>, <code>/register</code></td><td><code>_public/</code></td></tr>
+      <tr><td><strong>Private</strong></td><td>Logged-in users</td><td>Visitor → <code>/login?redirect=…</code></td><td><code>/dashboard</code>, <code>/projects/…</code></td><td><code>_app/</code></td></tr>
+      <tr><td><strong>Role-restricted</strong></td><td>Logged-in users with a role</td><td>Wrong role → their home (or "forbidden")</td><td><code>/admin/users</code></td><td><code>_app/admin/</code></td></tr>
+      <tr><td><strong>Token link</strong></td><td>Anyone holding the link's token</td><td>Bad/expired token → "link ended" page</td><td><code>/share/abc123</code></td><td><code>_link/</code></td></tr>
+    </table></div>
+
+    <h3>The folder layout</h3>
+    <div class="tree">src/routes/
+├── __root.tsx
+├── index.tsx                   <span class="c">"/" → /dashboard or /login</span>
+├── (marketing)/                <span class="c">route GROUP: just tidies files, no layout, no guard</span>
+│   └── about.tsx               <span class="c">/about  — open to all</span>
+├── <span class="hl">_public</span>/                    <span class="c">pathless LAYOUT for guest pages</span>
+│   ├── route.tsx               <span class="c">centered card layout</span>
+│   ├── login.tsx               <span class="c">/login     beforeLoad: requireLoggedOut</span>
+│   └── register.tsx            <span class="c">/register  beforeLoad: requireLoggedOut</span>
+├── <span class="hl">_app</span>/                       <span class="c">pathless LAYOUT for private pages</span>
+│   ├── route.tsx               <span class="c">beforeLoad: requireLogin + app shell</span>
+│   ├── dashboard.tsx
+│   ├── projects/…
+│   └── <span class="hl">admin</span>/
+│       ├── route.tsx           <span class="c">beforeLoad: requireRole('admin')</span>
+│       └── users.tsx           <span class="c">/admin/users</span>
+└── <span class="hl">_link</span>/                      <span class="c">pathless LAYOUT for token links: no login</span>
+    ├── route.tsx
+    └── share.$token.tsx        <span class="c">/share/:token</span></div>
+    <p>Why does this work so well? A guard on a layout's <code>beforeLoad</code> runs for <strong>every child</strong>. Put <code>requireLogin</code> once on <code>_app/route.tsx</code> and you can never forget it on a new private page: just create the file inside <code>_app/</code>. And because <code>_app</code> starts with <code>_</code>, it adds nothing to the URL: the page is <code>/dashboard</code>, not <code>/app/dashboard</code>.</p>
+    <div class="callout tip">
+      <span class="callout-title">Group vs layout, once more</span>
+      <p><code>(marketing)</code> is only a folder for your eyes: no route, no component, no <code>beforeLoad</code>. <code>_public</code> is a real route that renders a layout and can guard its children. If you need a guard or a shared frame, you need <code>_name</code>, not <code>(name)</code>.</p>
+    </div>
+
+    <h2>Auth in the router context</h2>
+    <p>Guards run in <code>beforeLoad</code>, which is not a React component. It can't call <code>useAuth()</code>. So, like the <code>queryClient</code>, we pass auth through the <strong>router context</strong> (chapter 10).</p>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import { createRouter } from '@tanstack/react-router';
+      import type { QueryClient } from '@tanstack/react-query';
+      import { routeTree } from './routeTree.gen';
+      import { queryClient } from './lib/query-client';
+      import { auth, type Auth } from './lib/auth';
+
+      export type RouterContext = { queryClient: QueryClient; auth: Auth };
+
+      export const router = createRouter({
+        routeTree,
+        context: { queryClient, auth },
+        defaultPreload: 'intent',
+        defaultPreloadStaleTime: 0,
+      });
+    </script>
+    <p>Our <code>auth</code> is a plain module whose <code>getUser()</code> always reads the latest state. That keeps things simple: every guard just asks <code>context.auth.getUser()</code>.</p>
+
+    <h3>When auth lives in React state</h3>
+    <p>Many apps keep the user in a React context (an <code>AuthProvider</code> with <code>useAuth()</code>). Then the router can't import it. Instead, create the router with a placeholder and pass the real value in through <code>&lt;RouterProvider context&gt;</code>:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/app.tsx (auth from React state)">
+      import { RouterProvider } from '@tanstack/react-router';
+      import { useEffect } from 'react';
+      import { router } from './router';
+      import { useAuth } from './providers/auth-provider';
+
+      export function App() {
+        const auth = useAuth(); // { user, isLoading, login, logout }
+
+        // Re-run guards whenever the user changes (login / logout in another tab, token expiry…).
+        useEffect(() => {
+          router.invalidate();
+        }, [auth.user]);
+
+        // IMPORTANT: wait until the session is restored, or the first guard sees "logged out"
+        // and bounces a logged-in user to /login on every refresh.
+        if (auth.isLoading) return <p>Loading…</p>;
+
+        return <RouterProvider router={router} context={{ auth }} />;
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx (placeholder)">
+      export const router = createRouter({
+        routeTree,
+        // auth is filled in by <RouterProvider context={{ auth }} />
+        context: { queryClient, auth: undefined! },
+      });
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">The "flash to login" bug</span>
+      <p>If the session is restored asynchronously (reading a token, calling <code>/me</code>, an OIDC silent sign-in), render nothing (or a splash) until it is done. Otherwise the first navigation runs the guard while the user is still "unknown", treats them as logged out, and redirects to <code>/login</code>.</p>
+    </div>
+
+    <h2>The private guard: _app/route.tsx</h2>
+    <p>Guards live in one file of their own so every route uses the same logic. This mirrors norevia's <code>middleware/auth.middleware.ts</code>.</p>
+    <script type="text/code" data-lang="ts" data-file="src/middleware/auth.middleware.ts">
+      // Route guards: what must be true before a screen opens. Used in beforeLoad.
+      // They only shape the interface: the API still checks every request.
+      import { redirect, type ParsedLocation } from '@tanstack/react-router';
+      import type { Auth } from '@/lib/auth';
+      import type { Role } from '@/lib/fake-api';
+
+      type GuardArgs = { context: { auth: Auth }; location: ParsedLocation };
+
+      /** Private pages: a visitor goes to /login and comes back here afterwards. */
+      export function requireLogin({ context, location }: GuardArgs) {
+        const user = context.auth.getUser();
+        if (!user) {
+          throw redirect({ to: '/login', search: { redirect: location.href } });
+        }
+        return { user }; // ← merged into the context of every child route
+      }
+
+      /** Guest pages: a logged-in user has no business on /login. */
+      export function requireLoggedOut({ context }: Pick<GuardArgs, 'context'>) {
+        if (context.auth.isAuthenticated()) throw redirect({ to: '/dashboard' });
+      }
+
+      /** Role pages: needs a user (from requireLogin above) with one of the roles. */
+      export function requireRole(...roles: Role[]) {
+        return ({ context }: { context: { user: { role: Role } } }) => {
+          if (!roles.includes(context.user.role)) throw redirect({ to: '/dashboard' });
+        };
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+      import { requireLogin } from '@/middleware/auth.middleware';
+      import { AppShell } from '@/components/layout/app-shell';
+
+      // Every page inside _app/ is private. Adds nothing to the URL.
+      export const Route = createFileRoute('/_app')({
+        beforeLoad: requireLogin,
+        component: () => (
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        ),
+      });
+    </script>
+    <p>Three things are happening here:</p>
+    <ol>
+      <li><strong><code>throw redirect(...)</code></strong> stops the navigation before any child loader runs or any private component renders. Nothing private is fetched for a visitor.</li>
+      <li><strong><code>search: { redirect: location.href }</code></strong> remembers where the user wanted to go, so we can send them there after login.</li>
+      <li><strong><code>return { user }</code></strong> adds the user to the context. Every child's <code>beforeLoad</code>, <code>loader</code> and <code>useRouteContext()</code> now has a typed, non-null <code>context.user</code>.</li>
+    </ol>
+    <div class="flow">
+      <div class="step"><b>Visitor opens</b>/projects/42</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>_app beforeLoad</b>no user → throw redirect</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>/login?redirect=</b>%2Fprojects%2F42</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>After login</b>back to /projects/42</div>
+    </div>
+    <div class="callout info">
+      <span class="callout-title">Why throw, and not return?</span>
+      <p><code>redirect()</code> creates a special object. Throwing it lets the router abort the whole chain of matches from anywhere (a guard, a loader, a helper function deep inside). Same idea as <code>notFound()</code> in chapter 14.</p>
+    </div>
+
+    <h2>The guest-only guard and the login page</h2>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_public/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+
+      // Layout of guest pages: logo + one centered card. No guard here on purpose:
+      // some guest pages (forgot password, accept invite) are fine for logged-in users too.
+      export const Route = createFileRoute('/_public')({
+        component: () => (
+          <main className="auth-layout">
+            <div className="card">
+              <Outlet />
+            </div>
+          </main>
+        ),
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_public/login.tsx">
+      import { createFileRoute, useRouter } from '@tanstack/react-router';
+      import { useState } from 'react';
+      import { z } from 'zod';
+      import { requireLoggedOut } from '@/middleware/auth.middleware';
+      import { safeRedirect } from '@/lib/safe-redirect';
+
+      export const Route = createFileRoute('/_public/login')({
+        beforeLoad: requireLoggedOut,
+        validateSearch: z.object({
+          redirect: z.string().max(2000).optional().catch(undefined),
+        }),
+        component: LoginPage,
+      });
+
+      function LoginPage() {
+        const { redirect } = Route.useSearch();
+        const { auth } = Route.useRouteContext();
+        const router = useRouter();
+        const [email, setEmail] = useState('');
+        const [busy, setBusy] = useState(false);
+
+        async function onSubmit(e: React.FormEvent) {
+          e.preventDefault();
+          setBusy(true);
+          await auth.login(email);
+          // 1. Guards read auth state: re-run them for the current matches.
+          await router.invalidate();
+          // 2. Go where the user wanted to go, but only if it's a path on OUR site.
+          await router.navigate({ to: safeRedirect(redirect), replace: true });
+        }
+
+        return (
+          <form onSubmit={onSubmit}>
+            <h1>Log in to TaskBoard</h1>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+            <p>Tip: an email starting with "admin" logs you in as an admin.</p>
+          </form>
+        );
+      }
+    </script>
+    <p><code>replace: true</code> replaces <code>/login</code> in the history. Pressing Back after login takes the user to the page before, not back to the login form.</p>
+
+    <h3>Safe redirects (stop open redirects)</h3>
+    <p>The <code>?redirect=</code> value comes from the URL, so <strong>anyone can set it</strong>. An attacker can send a link like <code>https://taskboard.app/login?redirect=https://evil.example/fake-login</code>. The real login page is shown, the victim logs in, and is then sent to the attacker's site, which looks like TaskBoard and asks for the password "again". This is called an <strong>open redirect</strong>.</p>
+    <p>The fix: accept only a <em>path on this site</em>. Everything else becomes the default.</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/safe-redirect.ts">
+      /** A redirect target from the URL, kept only if it is a path on this site; otherwise the default. */
+      export function safeRedirect(target: unknown, fallback = '/dashboard'): string {
+        if (typeof target !== 'string') return fallback;
+        // Must start with ONE slash: "/projects" is fine, "//evil.example" is a protocol-relative URL.
+        if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return fallback;
+        try {
+          // Resolve against our origin; if the origin changes, it was not ours.
+          const url = new URL(target, window.location.origin);
+          if (url.origin !== window.location.origin) return fallback;
+          return url.pathname + url.search + url.hash;
+        } catch {
+          return fallback;
+        }
+      }
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">Don't skip this</span>
+      <p>Never write <code>navigate({ to: search.redirect })</code> or <code>window.location.href = search.redirect</code> without checking it. Also watch out for <code>javascript:</code> URLs. Chapter 17 covers more URL attacks.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>middleware/auth.middleware.ts</code> has <code>requireLogin</code> (redirect to <code>/login</code> with <code>search: { redirect: location.href }</code>; a user who opens another role's area is sent to their own), <code>requireLoggedOut</code>, <code>requirePendingLogin</code> (the code step needs the password step first) and <code>redirectFromStart</code> for <code>/</code>. <code>safeRedirect</code> uses <code>safePath</code> from <code>lib/auth.ts</code>. The login route <code>routes/_public/login/index.tsx</code> validates <code>redirect</code> with <code>z.string().max(2000).optional().catch(undefined)</code> and passes <code>safeRedirect(redirect)</code> to the page.</p>
+    </div>
+
+    <h2>Logout</h2>
+    <p>Logging out is more than deleting a token. The app still holds the previous user's data in memory: the Query cache, loader data, maybe search state. If someone else logs in on the same device, they must not see any of it.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/logout-button.tsx">
+      import { useQueryClient } from '@tanstack/react-query';
+      import { useRouter } from '@tanstack/react-router';
+      import { auth } from '@/lib/auth';
+
+      export function LogoutButton() {
+        const router = useRouter();
+        const queryClient = useQueryClient();
+
+        async function logout() {
+          auth.logout();          // 1. end the session (real app: also call the server / identity provider)
+          queryClient.clear();    // 2. forget every cached answer of the old user
+          await router.invalidate(); // 3. re-run guards: _app now redirects
+          await router.navigate({ to: '/login' });
+        }
+
+        return <button onClick={logout}>Log out</button>;
+      }
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Order matters</span>
+      <p>Clear the cache <em>before</em> navigating. If you navigate first, the private page may briefly re-render or refetch with stale data while the redirect happens.</p>
+    </div>
+
+    <h2>Role routes: _app/admin</h2>
+    <p>Because <code>_app</code>'s <code>beforeLoad</code> returned <code>{ user }</code>, the admin layout gets a typed <code>context.user</code>. It only needs to check the role:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/admin/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+      import { requireRole } from '@/middleware/auth.middleware';
+
+      // /admin/* — admins only. Runs AFTER _app's beforeLoad, so context.user is set.
+      export const Route = createFileRoute('/_app/admin')({
+        beforeLoad: requireRole('admin'),
+        component: () => (
+          <section>
+            <h1>Admin</h1>
+            <Outlet />
+          </section>
+        ),
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/admin/users.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { useSuspenseQuery } from '@tanstack/react-query';
+      import { usersQuery } from '@/modules/users/api/users.queries';
+
+      export const Route = createFileRoute('/_app/admin/users')({
+        loader: ({ context }) => context.queryClient.ensureQueryData(usersQuery),
+        component: UsersPage,
+      });
+
+      function UsersPage() {
+        const { data: users } = useSuspenseQuery(usersQuery);
+        return (
+          <ul>
+            {users.map((u) => <li key={u.id}>{u.name} — {u.role}</li>)}
+          </ul>
+        );
+      }
+    </script>
+    <p>The order is guaranteed: <code>beforeLoad</code> runs <strong>top-down, one after another</strong> (<code>__root</code> → <code>_app</code> → <code>_app/admin</code> → <code>users</code>), and loaders only start after every <code>beforeLoad</code> passed. A member who types <code>/admin/users</code> is redirected before <code>usersQuery</code> is ever requested.</p>
+
+    <h3>Redirect or "forbidden" page?</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>When it fits</th></tr>
+      <tr><td>Redirect to the user's home</td><td>The user has no reason to know the page exists (norevia: a maintainer opening <code>/admin</code> goes to <code>/maintainer</code>).</td></tr>
+      <tr><td>Show a "You don't have access" page</td><td>The user may ask an admin for access, or followed a shared link and should understand why it doesn't open.</td></tr>
+    </table></div>
+    <p>For a forbidden page, throw an error and render it in the layout's <code>errorComponent</code>, or redirect to a dedicated <code>/forbidden</code> route. Chapter 14 shows the error version.</p>
+
+    <h3>Reading the user in components</h3>
+    <script type="text/code" data-lang="tsx" data-file="anywhere under _app">
+      import { getRouteApi } from '@tanstack/react-router';
+
+      const appRoute = getRouteApi('/_app');
+
+      export function UserMenu() {
+        // Typed: user is NOT null here, _app's beforeLoad guaranteed it.
+        const { user } = appRoute.useRouteContext();
+        return <span>{user.name}</span>;
+      }
+    </script>
+
+    <h2>Hiding links by role (UX only)</h2>
+    <p>A member should not see an "Admin" link in the sidebar. Hiding it is good UX:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/sidebar.tsx">
+      import { Link, getRouteApi } from '@tanstack/react-router';
+
+      const appRoute = getRouteApi('/_app');
+
+      export function Sidebar() {
+        const { user } = appRoute.useRouteContext();
+        return (
+          <nav>
+            <Link to="/dashboard">Dashboard</Link>
+            <Link to="/projects" search={{ page: 1 }}>Projects</Link>
+            {user.role === 'admin' && <Link to="/admin/users">Users</Link>}
+          </nav>
+        );
+      }
+    </script>
+    <div class="callout danger">
+      <span class="callout-title">Hiding is not protecting</span>
+      <p>A hidden link is not a locked door: the user can type the URL. The route guard stops that, but even the guard is just JavaScript in <em>their</em> browser. They can change it in devtools, or call your API with curl. <strong>Every API endpoint must check the user and role itself.</strong> The router's job is a pleasant interface: don't show screens that will only fail.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p>The top of <code>middleware/auth.middleware.ts</code> says it plainly: <em>"They only shape the interface: every API route still checks the user, role and tenant."</em> In norevia the tenant comes from the verified token on the server, never from the URL or the request.</p>
+    </div>
+
+    <h2>Token link routes: _link</h2>
+    <p>Some pages are opened by people who have no account: a client viewing a shared project, a contractor filling in a job. The link itself carries a secret token: <code>/share/abc123</code>. These pages:</p>
+    <ul>
+      <li>have <strong>no login guard</strong> (the token <em>is</em> the permission);</li>
+      <li>usually have <strong>no app shell</strong> (the visitor isn't "in" the app);</li>
+      <li>show a friendly "this link has ended" page when the token is bad, never a login prompt.</li>
+    </ul>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_link/route.tsx">
+      import { createFileRoute, Outlet } from '@tanstack/react-router';
+
+      // Pages opened by a link with a token: no login, no shell. Adds nothing to the URL.
+      export const Route = createFileRoute('/_link')({
+        component: () => (
+          <div className="link-layout">
+            <header>TaskBoard · shared view</header>
+            <Outlet />
+          </div>
+        ),
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_link/share.$token.tsx">
+      import { createFileRoute, notFound } from '@tanstack/react-router';
+      import { useSuspenseQuery, queryOptions } from '@tanstack/react-query';
+      import { api, NotFoundError } from '@/lib/fake-api';
+
+      // The token is a secret: keep it in memory only (query key), never log it or send it to analytics.
+      const shareQuery = (token: string) =>
+        queryOptions({ queryKey: ['share', token], queryFn: () => api.getShare(token), staleTime: 5 * 60_000 });
+
+      export const Route = createFileRoute('/_link/share/$token')({
+        loader: async ({ context, params }) => {
+          try {
+            return await context.queryClient.ensureQueryData(shareQuery(params.token));
+          } catch (e) {
+            if (e instanceof NotFoundError) throw notFound();
+            throw e;
+          }
+        },
+        notFoundComponent: () => <p>This link has ended. Ask the person who sent it for a new one.</p>,
+        component: SharePage,
+      });
+
+      function SharePage() {
+        const { token } = Route.useParams();
+        const { data } = useSuspenseQuery(shareQuery(token));
+        return (
+          <>
+            <h1>{data.project.name}</h1>
+            <ul>{data.tasks.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+          </>
+        );
+      }
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Tokens in URLs leak easily</span>
+      <p>URLs end up in browser history, server logs, and the <code>Referer</code> header when the page links elsewhere. Make share tokens long and random, give them an expiry, let users revoke them, set <code>Referrer-Policy: no-referrer</code> (or <code>same-origin</code>) for these pages, and never send the URL to error tracking or analytics as-is. More in chapter 17.</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/_link/route.tsx</code> is the token-link layout (no login, no shell; the page draws its own slim header). <code>routes/_link/jobs.$token.tsx</code> loads the job with <code>ensureQueryData(providerJobQuery(params.token))</code>. An expired link will show "link has ended", never a login prompt.</p>
+    </div>
+
+    <h2>The "/" route and other redirects</h2>
+    <p><code>/</code> has no page of its own. It just decides where you belong:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/index.tsx">
+      import { createFileRoute, redirect } from '@tanstack/react-router';
+
+      export const Route = createFileRoute('/')({
+        beforeLoad: ({ context }) => {
+          throw redirect({ to: context.auth.isAuthenticated() ? '/dashboard' : '/login' });
+        },
+      });
+    </script>
+    <p>A route with only <code>beforeLoad</code> and no component is perfectly fine. The redirect happens before anything renders.</p>
+
+    <h2>Real login: OIDC callback routes</h2>
+    <p>With a real identity provider (Keycloak, Zitadel, Auth0, Entra ID…), login happens on <em>their</em> site, which then sends the browser back to a <strong>callback</strong> URL in your app, like <code>/auth/callback?code=…&amp;state=…</code>. That route is special:</p>
+    <ul>
+      <li>At that moment the user is <strong>neither logged in nor logged out</strong>: the code still has to be exchanged for tokens. So the callback route must have <strong>no guard</strong>. A <code>requireLoggedOut</code> guard would be fine at first, but a <code>requireLogin</code> guard would loop forever.</li>
+      <li>It should not live under <code>_public</code> if <code>_public</code> ever gains a guard. Give it its own folder.</li>
+      <li>After the exchange, call <code>router.invalidate()</code> and navigate to the saved target, again through <code>safeRedirect</code>.</li>
+      <li>Remove <code>code</code> and <code>state</code> from the URL (<code>replace: true</code>) so they don't stay in history.</li>
+    </ul>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/auth/callback.tsx">
+      import { createFileRoute, useRouter } from '@tanstack/react-router';
+      import { useEffect } from 'react';
+      import { oidc } from '@/lib/oidc'; // wraps your OIDC client library
+      import { safeRedirect } from '@/lib/safe-redirect';
+
+      // No beforeLoad on purpose: the user is mid-login.
+      export const Route = createFileRoute('/auth/callback')({
+        component: CallbackPage,
+      });
+
+      function CallbackPage() {
+        const router = useRouter();
+        useEffect(() => {
+          oidc.finishSignIn().then(async ({ returnTo }) => {
+            await router.invalidate();
+            await router.navigate({ to: safeRedirect(returnTo), replace: true });
+          });
+        }, [router]);
+        return <p>Signing you in…</p>;
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>routes/auth/route.tsx</code> is the layout of the pages Zitadel redirects back to, in the sign-in layout, with <em>"No guard: the callback runs mid-login, when the user is neither signed in nor signed out."</em> Note also that in <code>routes/_public/route.tsx</code> the guest guard sits on the login routes only: forgot password, reset password and invite open for anyone.</p>
+    </div>
+
+    <h2>Checklist</h2>
+    <div class="table-wrap"><table>
+      <tr><th>✔</th><th>Rule</th></tr>
+      <tr><td>☐</td><td>Every page is sorted into open / guest / private / role / token, each with its own folder.</td></tr>
+      <tr><td>☐</td><td>Guards live in one file (<code>middleware/</code>), used in <code>beforeLoad</code> of layouts.</td></tr>
+      <tr><td>☐</td><td>Private guard redirects with <code>?redirect=location.href</code>; login validates and uses <code>safeRedirect</code>.</td></tr>
+      <tr><td>☐</td><td>The app waits for session restore before rendering <code>RouterProvider</code>.</td></tr>
+      <tr><td>☐</td><td>Login and logout call <code>router.invalidate()</code>; logout also clears the Query cache.</td></tr>
+      <tr><td>☐</td><td><code>beforeLoad</code> returns the user so children have a typed, non-null <code>context.user</code>.</td></tr>
+      <tr><td>☐</td><td>Callback routes have no guard. Token routes have no login and a friendly "ended" page.</td></tr>
+      <tr><td>☐</td><td>Every API endpoint checks user and role itself. The router is not the wall.</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Log out, open <code>/projects/3/tasks</code>, log in, and check that you land on the tasks page.</li>
+        <li>Open <code>/login?redirect=//example.com</code> and <code>/login?redirect=https://example.com</code>. After login you must land on <code>/dashboard</code>.</li>
+        <li>Log in as a member and type <code>/admin/users</code>. Then change the guard to show a "forbidden" page instead of redirecting.</li>
+        <li>Open <code>/share/demo-token</code> while logged out (works) and <code>/share/wrong</code> (link ended).</li>
+        <li>Make <code>auth.getUser()</code> async with a 500 ms delay and see the flash-to-login bug. Fix it by waiting before rendering the router.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

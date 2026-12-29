@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7. Modules, Configuration &amp; Tooling — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t7">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 7 — Modules, Configuration &amp; Tooling</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 07 · Part B: Core TypeScript</span>
+      <h1 style="border:0;margin-top:8px">Modules, Configuration &amp; Tooling</h1>
+      <p class="lead">Until now every example lived in <b>one file</b>. Real projects have hundreds of files, use packages from npm, and are built, linted and shipped by tools. This chapter is about everything <b>around</b> your types: how files share code with <b>modules</b>, how <code>tsconfig.json</code> really works, how TypeScript knows the types of a JavaScript library (<b>.d.ts files</b>), how to <b>lint</b> and <b>build</b> a project, and what the new native <b>TypeScript 7</b> compiler changes for you.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 30+ runnable examples</span>
+        <span class="pill">🗺️ 11 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How <code>import</code> and <code>export</code> work in TypeScript, and why imports end in <code>.js</code></li>
+            <li><code>import type</code>, <code>export type</code> and <code>verbatimModuleSyntax</code></li>
+            <li>The important <code>tsconfig.json</code> options, one family at a time</li>
+            <li>What a <code>.d.ts</code> file is, how to read one and how to write your own</li>
+            <li><code>@types</code> packages, <code>declare</code>, global types and module augmentation</li>
+            <li>Project references, linting with <code>typescript-eslint</code>, and build tools</li>
+            <li>Why <b>type checking</b> and <b>transpiling</b> are two separate steps</li>
+            <li>What TypeScript 7 (the Go compiler) changes</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>Chapter 1: <code>tsc</code>, a first <code>tsconfig.json</code>, running <code>.ts</code> files (<a href="01-getting-started.html">Chapter 1</a>)</li>
+            <li>Interfaces and types (<a href="04-objects-interfaces.html">Chapter 4</a>), unions (<a href="05-unions-narrowing.html">Chapter 5</a>), generics (<a href="06-generics.html">Chapter 6</a>)</li>
+            <li>JavaScript modules: <code>import</code> / <code>export</code> (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">The setup parts need <b>Node.js 22.18+</b> (Node 24 is best) and a terminal. The code boxes run in this page.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Boxes with many files</span>Some code boxes in this chapter have <b>tabs</b>, one per file. Click a tab to see that file. <b>▶ Run</b> type-checks <b>all</b> the files together, like <code>tsc</code> does for a project, then runs the entry file. Boxes titled <b>(view only)</b> show config files you can't run here, like <code>tsconfig.json</code> or <code>package.json</code>.</div>
+
+      <!-- ======================================================
+           1. ES MODULES
+           ====================================================== -->
+      <h2 id="es-modules"><span class="sec-num">01</span> ES Modules in TypeScript</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>module</b> is a file that keeps its variables <b>private</b> unless it <b>exports</b> them. Another file can <b>import</b> what was exported. TypeScript uses the normal JavaScript module syntax (called <b>ES modules</b>, or ESM). The only new thing: types can be exported and imported too.</p>
+      </div>
+
+      <p>Here is a tiny project with two files. <code>money.ts</code> exports a type and two functions. <code>main.ts</code> imports them. Click the tabs, then <b>▶ Run</b>:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="shop · runs main.ts">
+<pre data-file="main.ts"><code>import { formatPrice, addTax, type Price } from "./money.js";
+
+const book: Price = { amount: 499, currency: "INR" };
+const withTax = addTax(book, 0.18);
+
+console.log(formatPrice(book));
+console.log(formatPrice(withTax));</code></pre>
+<pre data-file="money.ts"><code>// a type can be exported, just like a value
+export type Currency = "INR" | "USD" | "EUR";
+
+export interface Price {
+  amount: number;   // in the smallest unit? no: in rupees, to keep it simple
+  currency: Currency;
+}
+
+const symbols: Record&lt;Currency, string&gt; = { INR: "₹", USD: "$", EUR: "€" };
+
+export function formatPrice(p: Price): string {
+  return `${symbols[p.currency]}${p.amount.toFixed(2)}`;
+}
+
+export function addTax(p: Price, rate: number): Price {
+  return { ...p, amount: p.amount * (1 + rate) };
+}
+
+// not exported: private to this file
+function round(n: number) {
+  return Math.round(n * 100) / 100;
+}</code></pre>
+      </div>
+
+      <p>Everything you know from JavaScript modules works the same: named exports, <code>export default</code>, <code>import * as</code>, re-exports. TypeScript adds two things: it <b>checks</b> that every imported name really exists in the other file with the right type, and you can export <b>types</b> (<code>type</code>, <code>interface</code>) next to values.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="main.ts imports formatPrice, addTax and the type Price from money.ts. round stays private.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="300" height="190" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">money.ts</text>
+          <g class="c-purple"><rect class="d-tint" x="38" y="72" width="264" height="30" rx="6"/></g>
+          <text class="d-mono" x="50" y="92">export type Price / Currency</text>
+          <g class="c-green"><rect class="d-tint" x="38" y="110" width="264" height="30" rx="6"/></g>
+          <text class="d-mono" x="50" y="130">export function formatPrice</text>
+          <g class="c-green"><rect class="d-tint" x="38" y="148" width="264" height="30" rx="6"/></g>
+          <text class="d-mono" x="50" y="168">export function addTax</text>
+          <text class="d-mono d-muted" x="50" y="204">function round  🔒 private</text>
+          <g class="c-orange"><rect class="d-tint" x="440" y="60" width="300" height="130" rx="12"/></g>
+          <text class="d-strong" x="458" y="88">main.ts</text>
+          <text class="d-mono" x="458" y="118">import { formatPrice,</text>
+          <text class="d-mono" x="458" y="138">  addTax, type Price }</text>
+          <text class="d-mono" x="458" y="158">  from "./money.js"</text>
+          <path class="d-line d-arrow" d="M302,87 L440,115"/>
+          <path class="d-line d-arrow" d="M302,125 L440,125"/>
+          <path class="d-line d-arrow" d="M302,163 L440,140"/>
+          <text class="d-muted d-center" x="380" y="232">only exported names cross the border</text>
+        </svg>
+        <figcaption>A module is a box with a wall. Only what you <b>export</b> can be imported. Types (purple) cross the wall too, but they disappear when the code runs.</figcaption>
+      </figure>
+
+      <h3>All the export and import shapes</h3>
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="every import shape · runs main.ts">
+<pre data-file="main.ts"><code>import greet from "./greet.js";                 // default import: any name you like
+import { PI, area as circleArea } from "./geometry.js"; // named + rename
+import * as geo from "./geometry.js";           // everything, as one object
+import { formatPrice, type Price } from "./index.js"; // from a "barrel" file
+
+console.log(greet("Asha"));
+console.log(PI, circleArea(2).toFixed(2));
+console.log(geo.perimeter(2).toFixed(2));
+
+const p: Price = { amount: 10, currency: "USD" };
+console.log(formatPrice(p));</code></pre>
+<pre data-file="greet.ts"><code>// one default export per file
+export default function greet(name: string): string {
+  return `Hello, ${name}!`;
+}</code></pre>
+<pre data-file="geometry.ts"><code>export const PI = 3.14159;
+export function area(r: number) { return PI * r * r; }
+export function perimeter(r: number) { return 2 * PI * r; }</code></pre>
+<pre data-file="money.ts"><code>export interface Price { amount: number; currency: "INR" | "USD" }
+export function formatPrice(p: Price) { return `${p.amount} ${p.currency}`; }</code></pre>
+<pre data-file="index.ts"><code>// a "barrel": one file that re-exports from others
+export { formatPrice } from "./money.js";
+export type { Price } from "./money.js";
+export * from "./geometry.js";</code></pre>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Prefer named exports</span>A <b>default</b> export can be imported under any name, so the same thing gets five names in five files, and "rename symbol" in the editor can't follow it. A <b>named</b> export has one name everywhere and auto-import finds it easily. Many teams use named exports only.</div>
+
+      <h3>Why do imports end in <code>.js</code>?</h3>
+      <p>This surprises everyone. The file is <code>money.ts</code>, but you write <code>import … from "./money.js"</code>. The reason: TypeScript does <b>not rewrite import paths</b> (by default). After compiling, the file next to <code>main.js</code> is called <code>money.js</code>. Node.js needs the <b>real file name</b> with its extension. So you write the name of the file that will exist <b>at runtime</b>, and TypeScript is smart enough to find <code>money.ts</code> for the types.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="At compile time ./money.js is mapped to money.ts for types; at runtime Node loads money.js">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="330" height="150" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">🔧 compile time (tsc)</text>
+          <text class="d-mono" x="38" y="90">"./money.js"</text>
+          <path class="d-line d-arrow" d="M150,86 L215,86"/>
+          <text class="d-mono" x="222" y="90">money.ts</text>
+          <text class="d-muted" x="38" y="122">"there is no money.js yet,</text>
+          <text class="d-muted" x="38" y="142">so I read the types from money.ts"</text>
+          <g class="c-green"><rect class="d-tint" x="410" y="30" width="330" height="150" rx="12"/></g>
+          <text class="d-strong" x="428" y="58">▶ runtime (node)</text>
+          <text class="d-mono" x="428" y="90">"./money.js"</text>
+          <path class="d-line d-arrow" d="M540,86 L605,86"/>
+          <text class="d-mono" x="612" y="90">money.js</text>
+          <text class="d-muted" x="428" y="122">"I load exactly the file you named."</text>
+          <text class="d-muted" x="428" y="142">The path was never changed.</text>
+        </svg>
+        <figcaption>One import path, read by two programs. You write the path that is true <b>at runtime</b>.</figcaption>
+      </figure>
+
+      <p>When does this rule apply? It depends on <code>moduleResolution</code> (section 4):</p>
+      <div class="table-wrap"><table>
+        <tr><th>Your setup</th><th>What you write</th><th>Why</th></tr>
+        <tr><td>Node.js project, <code>"module": "nodenext"</code></td><td><code>"./money.js"</code> (extension required)</td><td>Node's ESM loader needs full file names.</td></tr>
+        <tr><td>Bundler (Vite, esbuild, webpack), <code>"moduleResolution": "bundler"</code></td><td><code>"./money"</code> or <code>"./money.js"</code></td><td>The bundler finds the file for you.</td></tr>
+        <tr><td>Running <code>.ts</code> directly with <code>node</code>, plus <code>rewriteRelativeImportExtensions</code></td><td><code>"./money.ts"</code></td><td>Node runs the <code>.ts</code> file itself; tsc rewrites <code>.ts</code> → <code>.js</code> when it builds.</td></tr>
+      </table></div>
+
+      <h3>Module or script?</h3>
+      <p>A file with at least one <code>import</code> or <code>export</code> is a <b>module</b>: its top-level names are private. A file with neither is an old-style <b>script</b>: its top-level names are <b>global</b> and clash with other scripts. That causes the famous error <i>Cannot redeclare block-scoped variable 'name'</i>. The fix is <code>"moduleDetection": "force"</code> (which <code>tsc --init</code> turns on), which treats every file as a module. The code boxes in this course use it too, so each box is its own module.</p>
+
+      <div class="callout warn"><span class="callout-title">CommonJS still exists</span>Old Node.js code uses <code>require()</code> and <code>module.exports</code> (CommonJS). With <code>"module": "nodenext"</code>, TypeScript decides per file: if the nearest <code>package.json</code> has <code>"type": "module"</code>, a <code>.ts</code> file is ESM; otherwise it is CommonJS. <code>.mts</code> files are always ESM and <code>.cts</code> files are always CommonJS. For new projects: set <code>"type": "module"</code> and write ESM everywhere.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript uses normal ES module syntax. Types can be exported and imported too.</li>
+          <li>tsc checks that every imported name exists with the right type.</li>
+          <li>Write the path that exists <b>at runtime</b>: <code>"./money.js"</code> in a Node project.</li>
+          <li>Prefer named exports. Use <code>"type": "module"</code> and <code>moduleDetection: "force"</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. IMPORT TYPE
+           ====================================================== -->
+      <h2 id="import-type"><span class="sec-num">02</span> import type and export type</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>import type { User } from "./user.js"</code> says: "I only need <code>User</code> <b>as a type</b>." Because types are erased, the whole import line is <b>deleted</b> from the JavaScript. A normal import of a value stays in the JavaScript and <b>loads</b> the other file at runtime.</p>
+      </div>
+
+      <p>Run this box. <code>orders.ts</code> has a <code>console.log</code> at the top, but it never prints: both files import it with <code>import type</code>, so after the types are removed, <b>nobody imports it at all</b>. <code>cart.ts</code> is imported as a value, so it runs:</p>
+
+<div class="files" data-run-files="esm" data-entry="main.ts" data-title="import type · runs main.ts">
+<pre data-file="main.ts"><code>import type { Order } from "./orders.js"; // type only: this line is erased
+import { total } from "./cart.js";         // a value: kept, cart.js is loaded
+
+const order: Order = { id: 7, lines: [{ price: 120, qty: 2 }, { price: 40, qty: 1 }] };
+console.log(`order ${order.id} costs`, total(order));</code></pre>
+<pre data-file="orders.ts"><code>console.log("orders.ts is running!"); // you never see this line: the file is never loaded
+
+export interface Line { price: number; qty: number }
+export interface Order { id: number; lines: Line[] }</code></pre>
+<pre data-file="cart.ts"><code>import type { Order } from "./orders.js";
+console.log("cart.ts is running");
+
+export function total(o: Order): number {
+  return o.lines.reduce((sum, l) =&gt; sum + l.price * l.qty, 0);
+}</code></pre>
+      </div>
+
+      <p>There are two ways to write a type-only import:</p>
+<pre data-title="two spellings"><code>import type { User, Role } from "./user.js";   // the whole line is type-only
+import { saveUser, type User } from "./user.js"; // only User is type-only</code></pre>
+
+      <p>The first form removes the whole line. The second keeps the line (for <code>saveUser</code>) and removes only <code>User</code>. If a file imports <b>only</b> types, prefer the first: then the other file is not loaded at all.</p>
+
+      <h3>Why does it matter? Three reasons</h3>
+      <div class="grid three">
+        <div class="card accent-top"><h4>⚡ Fast single-file tools</h4><p>Tools like esbuild, Vite, tsx and Node's type stripping look at <b>one file at a time</b>. When they see <code>import { User }</code>, they can't know if <code>User</code> is a type or a value, so they can't safely delete it. <code>type</code> tells them.</p></div>
+        <div class="card accent-top"><h4>🔁 No accidental loading</h4><p>A value import <b>runs</b> the other file (its top-level code, side effects). A type-only import never does. This also breaks many "circular import" problems.</p></div>
+        <div class="card accent-top"><h4>📖 Clear intent</h4><p>A reader sees at once: "this file only uses the <b>shape</b> of User, it never creates one."</p></div>
+      </div>
+
+      <h3><code>verbatimModuleSyntax</code>: make it a rule</h3>
+      <p>With the option <code>"verbatimModuleSyntax": true</code> (on in every new <code>tsc --init</code> project), TypeScript follows a very simple rule: <b>an import without <code>type</code> is kept, an import with <code>type</code> is removed</b>. Nothing is guessed. Because of that, it becomes an <b>error</b> to import a type without the word <code>type</code>. This box has the option turned on:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-ts='{"verbatimModuleSyntax": true}' data-title="verbatimModuleSyntax on · runs main.ts">
+<pre data-file="main.ts"><code>import { User, makeUser } from "./user.js"; // ❌ User is a type: needs "type"
+import { type Role, isAdmin } from "./user.js";
+
+const u: User = makeUser("Asha", "admin");
+const r: Role = "guest";
+console.log(u.name, isAdmin(u), r);</code></pre>
+<pre data-file="user.ts"><code>export type Role = "admin" | "guest";
+export interface User { name: string; role: Role }
+
+export function makeUser(name: string, role: Role): User {
+  return { name, role };
+}
+export function isAdmin(u: User): boolean {
+  return u.role === "admin";
+}</code></pre>
+      </div>
+
+      <p>Look at the output: the code also <b>crashes</b> at runtime with <i>does not provide an export named 'User'</i>. That is exactly the bug the rule protects you from: the import line is kept as written, and <code>user.js</code> has no <code>User</code> at runtime (types are erased). The fix is to write <code>import { type User, makeUser }</code>. Your editor's quick fix (<kbd>Ctrl</kbd> + <kbd>.</kbd>) does it for you, and ESLint's <code>consistent-type-imports</code> rule can add <code>type</code> automatically.</p>
+
+      <h3><code>export type</code></h3>
+      <p>The same idea works for exports. In a barrel file, <code>export type { Price } from "./money.js"</code> re-exports only the type and is removed from the JavaScript. With <code>verbatimModuleSyntax</code> on, re-exporting a type <b>must</b> use <code>export type</code>:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-ts='{"verbatimModuleSyntax": true}' data-title="export type · runs main.ts">
+<pre data-file="main.ts"><code>import { area, type Shape } from "./index.js";
+
+const s: Shape = { kind: "square", size: 3 };
+console.log(area(s));</code></pre>
+<pre data-file="index.ts"><code>export { area } from "./shapes.js";      // a value: fine
+export type { Shape } from "./shapes.js"; // a type: must say "type"
+export { Circle } from "./shapes.js";    // ❌ Circle is only a type</code></pre>
+<pre data-file="shapes.ts"><code>export interface Circle { kind: "circle"; r: number }
+export interface Square { kind: "square"; size: number }
+export type Shape = Circle | Square;
+
+export function area(s: Shape): number {
+  return s.kind === "circle" ? Math.PI * s.r ** 2 : s.size ** 2;
+}</code></pre>
+      </div>
+
+      <p>This box crashes at runtime too, for the same reason: <code>export { Circle }</code> is kept in the JavaScript, and <code>shapes.js</code> has no <code>Circle</code>. Change it to <code>export type { Circle }</code> and both problems go away.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="import with type is deleted from JavaScript; import without type stays">
+          <g class="c-purple"><rect class="d-tint" x="20" y="30" width="330" height="60" rx="10"/></g>
+          <text class="d-mono" x="36" y="66">import type { User } from "./u.js"</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="120" width="330" height="60" rx="10"/></g>
+          <text class="d-mono" x="36" y="156">import { saveUser } from "./u.js"</text>
+          <path class="d-line d-arrow" d="M350,60 L450,60"/>
+          <path class="d-line d-arrow" d="M350,150 L450,150"/>
+          <g class="c-red"><rect class="d-tint" x="450" y="30" width="290" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="595" y="58">🗑️ deleted</text>
+          <text class="d-muted d-center" x="595" y="78">nothing loads at runtime</text>
+          <g class="c-green"><rect class="d-tint" x="450" y="120" width="290" height="60" rx="10"/></g>
+          <text class="d-strong d-center" x="595" y="148">✅ kept as written</text>
+          <text class="d-muted d-center" x="595" y="168">u.js is loaded and runs</text>
+        </svg>
+        <figcaption>With <code>verbatimModuleSyntax</code> the rule is "what you see is what you get": the word <code>type</code> alone decides.</figcaption>
+      </figure>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>import type</code> / <code>export type</code> are fully erased from the JavaScript.</li>
+          <li>Inline form: <code>import { save, type User }</code>.</li>
+          <li><code>verbatimModuleSyntax: true</code> makes "type imports need <code>type</code>" an error. Keep it on.</li>
+          <li>It lets one-file-at-a-time tools (esbuild, Node, tsx) remove types safely.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. TSCONFIG: STRICT FAMILY
+           ====================================================== -->
+      <h2 id="tsconfig-strict"><span class="sec-num">03</span> tsconfig in Depth: the strict Family</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>"strict": true</code> is not one check. It is a <b>switch for a whole family</b> of checks. Turning it on turns all of them on. You can still turn one member off by name (but you almost never should). Since TypeScript 6, <code>strict</code> is <b>on by default</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="strict is an umbrella over nine flags">
+          <g class="c-blue"><rect class="d-tint" x="270" y="16" width="220" height="50" rx="25"/></g>
+          <text class="d-strong d-center" x="380" y="47">☂️ "strict": true</text>
+          <path class="d-line" d="M380,66 L380,90"/>
+          <path class="d-line" d="M100,90 L660,90"/>
+          <path class="d-line d-arrow" d="M100,90 L100,112"/>
+          <path class="d-line d-arrow" d="M290,90 L290,112"/>
+          <path class="d-line d-arrow" d="M470,90 L470,112"/>
+          <path class="d-line d-arrow" d="M660,90 L660,112"/>
+          <g class="c-green"><rect class="d-tint" x="20" y="114" width="160" height="170" rx="10"/></g>
+          <text class="d-strong d-center" x="100" y="140">values</text>
+          <text class="d-mono d-center" x="100" y="170">noImplicitAny</text>
+          <text class="d-mono d-center" x="100" y="196">strictNullChecks</text>
+          <text class="d-mono d-center" x="100" y="222">useUnknownIn…</text>
+          <text class="d-mono d-center" x="100" y="242">…CatchVariables</text>
+          <g class="c-purple"><rect class="d-tint" x="200" y="114" width="180" height="170" rx="10"/></g>
+          <text class="d-strong d-center" x="290" y="140">functions</text>
+          <text class="d-mono d-center" x="290" y="170">strictFunctionTypes</text>
+          <text class="d-mono d-center" x="290" y="196">strictBindCallApply</text>
+          <text class="d-mono d-center" x="290" y="222">noImplicitThis</text>
+          <g class="c-orange"><rect class="d-tint" x="400" y="114" width="140" height="170" rx="10"/></g>
+          <text class="d-strong d-center" x="470" y="140">classes</text>
+          <text class="d-mono d-center" x="470" y="170">strictProperty…</text>
+          <text class="d-mono d-center" x="470" y="190">…Initialization</text>
+          <g class="c-yellow"><rect class="d-tint" x="560" y="114" width="190" height="170" rx="10"/></g>
+          <text class="d-strong d-center" x="655" y="140">runtime &amp; misc</text>
+          <text class="d-mono d-center" x="655" y="170">alwaysStrict</text>
+          <text class="d-mono d-center" x="655" y="196">strictBuiltin…</text>
+          <text class="d-mono d-center" x="655" y="216">…IteratorReturn</text>
+        </svg>
+        <figcaption>The <code>strict</code> umbrella. New members are added in new TypeScript versions, and you get them for free when you upgrade.</figcaption>
+      </figure>
+
+      <p>One box, one bug per member. Every <code>❌</code> line is caught only because <code>strict</code> is on:</p>
+
+<pre data-run data-title="strict-family.ts"><code>// noImplicitAny: a parameter with no type and nothing to infer from
+function double(n) { return n * 2; } // ❌ n is silently any
+
+// strictFunctionTypes: parameter types of function types are checked properly
+let onText: (value: string | number) =&gt; void;
+onText = (value: string) =&gt; console.log(value.toUpperCase()); // ❌ it may get a number
+
+// strictBindCallApply: call / apply / bind check their arguments
+function greet(name: string) { return "Hi " + name; }
+greet.call(null, 42); // ❌ 42 is not a string
+
+// strictPropertyInitialization: class fields must be set
+class Account {
+  owner: string; // ❌ never given a value
+  balance = 0;
+}
+
+// noImplicitThis: "this" with no known type
+function show() { return this.name; } // ❌ this is implicitly any
+
+// useUnknownInCatchVariables: a caught error is unknown, not any
+try { JSON.parse("{oops"); }
+catch (err) { console.log(err.message); } // ❌ err is unknown: check it first
+
+// strictNullChecks: null and undefined are their own types
+const users = ["Asha", "Ravi"];
+const found = users.find((u) =&gt; u.startsWith("Z"));
+console.log(found.length); // ❌ found may be undefined (and it IS: this line crashes)</code></pre>
+
+      <p>Now the <b>same code</b> with <code>"strict": false</code>. No errors at all, and look at what happens when it runs:</p>
+
+<pre data-run data-ts='{"strict": false}' data-title="strict-off.ts"><code>const users = ["Asha", "Ravi"];
+const found = users.find((u) =&gt; u.startsWith("Z"));
+console.log("checked fine, now running…");
+console.log(found.length); // TypeError at runtime, no warning before</code></pre>
+
+      <h3>The members, one by one</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Flag</th><th>What it catches</th><th>Error you see</th></tr>
+        <tr><td><code>noImplicitAny</code></td><td>A value whose type TypeScript can't figure out silently becoming <code>any</code></td><td>TS7006 <i>Parameter 'n' implicitly has an 'any' type</i></td></tr>
+        <tr><td><code>strictNullChecks</code></td><td>Using a value that may be <code>null</code> / <code>undefined</code>. The most valuable flag of all</td><td>TS18048 <i>'found' is possibly 'undefined'</i></td></tr>
+        <tr><td><code>strictFunctionTypes</code></td><td>Passing a function that accepts <b>less</b> than will be given to it (see variance, <a href="14-type-level.html">Chapter 14</a>)</td><td>TS2322</td></tr>
+        <tr><td><code>strictBindCallApply</code></td><td>Wrong arguments in <code>.call</code>, <code>.apply</code>, <code>.bind</code></td><td>TS2345</td></tr>
+        <tr><td><code>strictPropertyInitialization</code></td><td>Class fields that are never set (<a href="08-classes.html">Chapter 8</a>)</td><td>TS2564</td></tr>
+        <tr><td><code>noImplicitThis</code></td><td><code>this</code> whose type is unknown (<a href="03-functions.html">Chapter 3</a>)</td><td>TS2683</td></tr>
+        <tr><td><code>useUnknownInCatchVariables</code></td><td><code>catch (err)</code> gives <code>unknown</code>, so you must check it is an <code>Error</code></td><td>TS18046</td></tr>
+        <tr><td><code>alwaysStrict</code></td><td>Emits <code>"use strict"</code> for script files (modules are already strict)</td><td>none</td></tr>
+        <tr><td><code>strictBuiltinIteratorReturn</code></td><td>Built-in iterators' "done" value is <code>undefined</code>, not <code>any</code></td><td>TS2322 and friends</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Migrating an old project? Go member by member</span>On a big old JavaScript-ish project, <code>strict: true</code> can show 2,000 errors at once. Then set <code>"strict": true</code> but switch off the noisiest members, e.g. <code>"strictNullChecks": false</code>, fix the rest, then remove one "off" line at a time. Chapter 15 shows a full migration plan.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>strict</code> = a family of about nine checks. On by default since TS 6. Keep it on.</li>
+          <li>The two biggest: <code>noImplicitAny</code> and <code>strictNullChecks</code>.</li>
+          <li>You can turn one member off by name, but only as a step in a migration.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. TSCONFIG: MODULE, TARGET, LIB, PATHS
+           ====================================================== -->
+      <h2 id="tsconfig-modules"><span class="sec-num">04</span> tsconfig in Depth: module, target, lib and paths</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>These options describe <b>where your code will run</b>. <code>target</code> = which JavaScript version to write out. <code>lib</code> = which built-in things exist there (<code>Array.prototype.at</code>, <code>document</code>…). <code>module</code> = which module system to write out. <code>moduleResolution</code> = how to find the file behind an import path. Get them wrong and TypeScript either complains about valid code, or allows code that crashes.</p>
+      </div>
+
+      <h3>Start with one question: where does the code run?</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Decision: Node app uses module nodenext; bundled app uses module esnext/preserve with moduleResolution bundler; library uses nodenext">
+          <g class="c-blue"><rect class="d-tint" x="260" y="14" width="240" height="46" rx="23"/></g>
+          <text class="d-strong d-center" x="380" y="43">Who loads my code?</text>
+          <path class="d-line d-arrow" d="M330,60 L130,110"/>
+          <path class="d-line d-arrow" d="M380,60 L380,110"/>
+          <path class="d-line d-arrow" d="M430,60 L630,110"/>
+          <g class="c-green"><rect class="d-tint" x="20" y="112" width="220" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="138">🟢 Node.js runs it</text>
+          <text class="d-muted d-center" x="130" y="158">server, CLI, script</text>
+          <text class="d-mono d-center" x="130" y="192">"module": "nodenext"</text>
+          <text class="d-muted d-center" x="130" y="218">imports need .js</text>
+          <text class="d-muted d-center" x="130" y="238">types: ["node"]</text>
+          <g class="c-orange"><rect class="d-tint" x="270" y="112" width="220" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="138">📦 A bundler runs it</text>
+          <text class="d-muted d-center" x="380" y="158">Vite, webpack, esbuild</text>
+          <text class="d-mono d-center" x="380" y="186">"module": "preserve"</text>
+          <text class="d-mono d-center" x="380" y="206">"moduleResolution":</text>
+          <text class="d-mono d-center" x="380" y="224">   "bundler"</text>
+          <text class="d-muted d-center" x="380" y="252">lib: ["esnext", "dom"]</text>
+          <g class="c-purple"><rect class="d-tint" x="520" y="112" width="220" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="630" y="138">📚 Other people's code</text>
+          <text class="d-muted d-center" x="630" y="158">a library on npm</text>
+          <text class="d-mono d-center" x="630" y="192">"module": "nodenext"</text>
+          <text class="d-muted d-center" x="630" y="218">strictest rules, so it</text>
+          <text class="d-muted d-center" x="630" y="238">works for every user</text>
+        </svg>
+        <figcaption>Pick the column first. Most other settings follow from it.</figcaption>
+      </figure>
+
+      <h3><code>target</code>: which JavaScript to write</h3>
+      <p><code>target</code> tells tsc how <b>modern</b> the output JavaScript may be. With an old target, tsc rewrites new syntax (like <code>?.</code> and <code>??</code>) into older code. Run this box and click <b>⇄ JS</b>: the box uses <code>"target": "es2017"</code>, so <code>?.</code> and <code>??</code> become longer, older code:</p>
+
+<pre data-run data-ts='{"target": "es2017"}' data-title="target-es2017.ts"><code>interface Config { retries?: number; server?: { port?: number } }
+
+function port(c: Config): number {
+  return c.server?.port ?? 8080;  // ES2020 syntax
+}
+console.log(port({}), port({ server: { port: 3000 } }));</code></pre>
+
+      <p>Today every browser and Node version you care about runs modern JavaScript, so use <code>"target": "esnext"</code> (or a recent year like <code>"es2024"</code>). In TypeScript 7 the oldest allowed target is <code>es2015</code>; <code>es5</code> was removed. If you still need very old browsers, let a bundler handle that, not tsc.</p>
+
+      <div class="callout warn"><span class="callout-title">target does NOT add missing functions</span>tsc rewrites <b>syntax</b> (like <code>?.</code>), but it never adds missing <b>functions</b> (like <code>Array.prototype.at</code>). That's called a <b>polyfill</b> and is a different job. That is why <code>lib</code> is a separate option.</div>
+
+      <h3><code>lib</code>: which built-ins exist</h3>
+      <p><code>lib</code> is a list of <b>type files that come with TypeScript</b>, describing the built-in JavaScript world: <code>es2015</code> knows <code>Promise</code> and <code>Map</code>, <code>es2016</code> adds <code>Array.prototype.includes</code>, <code>dom</code> describes <code>document</code> and <code>window</code>. If you don't set <code>lib</code>, it follows <code>target</code> (plus <code>dom</code>). This box pretends the runtime is ES2015 with a browser:</p>
+
+<pre data-run data-ts='{"lib": ["es2015", "dom"]}' data-title="lib-es2015.ts"><code>const tags = ["ts", "js", "go"];
+console.log(tags.indexOf("ts") !== -1); // ES5: fine
+console.log(tags.includes("ts"));        // ❌ includes() is ES2016
+console.log("7".padStart(3, "0"));        // ❌ padStart() is ES2017
+console.log(Object.entries({ a: 1 }));   // ❌ Object.entries is ES2017</code></pre>
+
+      <p>The code still <b>runs</b> here (your browser is modern). The errors mean: "you told me the runtime is ES2015, and these don't exist there". That's the job of <code>lib</code>: match the place your code really runs. Here's the opposite mistake, a server project that forgot it has no browser:</p>
+
+<pre data-run data-ts='{"lib": ["esnext"]}' data-title="lib-no-dom.ts"><code>// lib: ["esnext"], no "dom": nothing from the browser exists
+const title = document.title; // ❌ no document in this lib
+console.log(title);           // ❌ even console comes from "dom" or @types/node!</code></pre>
+
+      <p>Surprised by <code>console</code>? Plain JavaScript (the ECMAScript spec) has no <code>console</code>. It is described in the <code>dom</code> lib for browsers, and in <code>@types/node</code> for Node.js. A Node project uses <code>"lib": ["esnext"]</code> plus <code>"types": ["node"]</code>, so <code>document</code> is an error (good: it doesn't exist there) but <code>console</code> and <code>process</code> work.</p>
+
+      <h3><code>module</code> and <code>moduleResolution</code></h3>
+      <div class="table-wrap"><table>
+        <tr><th>Value</th><th>Use it when</th><th>What it means</th></tr>
+        <tr><td><code>"module": "nodenext"</code></td><td>Node.js apps and npm libraries</td><td>Follow Node's real rules: <code>.js</code> extensions required in ESM, <code>package.json</code> <code>"type"</code> decides ESM vs CJS, <code>"exports"</code> field respected. Implies <code>moduleResolution: "nodenext"</code>.</td></tr>
+        <tr><td><code>"module": "preserve"</code><br><code>"moduleResolution": "bundler"</code></td><td>Apps built by Vite, webpack, esbuild, Bun</td><td>Leave imports as written, the bundler handles them. Extensions optional.</td></tr>
+        <tr><td><code>"module": "commonjs"</code></td><td>Old Node code that must stay CommonJS</td><td>Write <code>require()</code> output. Avoid for new code.</td></tr>
+        <tr><td><s><code>node10</code>, <code>classic</code>, <code>amd</code>, <code>umd</code>, <code>system</code></s></td><td>never</td><td>Removed in TypeScript 7.</td></tr>
+      </table></div>
+
+      <h3><code>types</code>: which <code>@types</code> packages are global</h3>
+      <p><code>"types": ["node"]</code> says "load the global types from <code>@types/node</code>" (things like <code>process</code> and <code>Buffer</code>). In TypeScript 7 the default is <b>an empty list</b>, so you must name them. Here is what tsc 7 prints for <code>console.log(process.version)</code> with <code>@types/node</code> installed but not listed:</p>
+
+      <div class="tsc-out"><span class="loc">a.ts(1,13)</span>: <span class="err">error TS2591</span>: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.</div>
+
+      <p>Add <code>"types": ["node"]</code> and the error goes away. Test projects often add <code>"vitest/globals"</code> or <code>"jest"</code> there too.</p>
+
+      <h3>Which files: <code>include</code>, <code>exclude</code>, <code>rootDir</code>, <code>outDir</code></h3>
+      <div class="files" data-title="file layout options (view only)">
+<pre data-file="tsconfig.json"><code data-lang="json">{
+  "compilerOptions": {
+    "rootDir": "./src",   // the top folder of your source
+    "outDir": "./dist"    // where .js files go, same folder layout
+  },
+  "include": ["src"],                  // which files are in the project
+  "exclude": ["src/**/*.test.ts"]      // …minus these
+}</code></pre>
+<pre data-file="before and after" data-lang="bash"><code data-lang="bash">src/                     dist/
+├─ index.ts      ──tsc──▶ ├─ index.js
+└─ utils/                 └─ utils/
+   └─ math.ts    ──tsc──▶    └─ math.js</code></pre>
+      </div>
+
+      <h3><code>paths</code>: import aliases</h3>
+      <p>Deep folders lead to ugly imports like <code>"../../../utils/math.js"</code>. <code>paths</code> lets you write <code>"@/utils/math.js"</code> instead:</p>
+
+      <div class="files" data-title="paths (view only)">
+<pre data-file="tsconfig.json"><code data-lang="json">{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]   // "@/x" means "./src/x" (relative to this tsconfig)
+    }
+  }
+}</code></pre>
+<pre data-file="src/features/cart/total.ts"><code>import { round } from "@/utils/math.js"; // instead of "../../utils/math.js"
+
+export const total = (xs: number[]) =&gt; round(xs.reduce((a, b) =&gt; a + b, 0));</code></pre>
+      </div>
+
+      <div class="callout danger"><span class="callout-title">paths only teaches the CHECKER</span><code>paths</code> changes how tsc <b>finds types</b>. It does <b>not</b> rewrite the import in the output JavaScript. So <code>dist/…/total.js</code> still says <code>"@/utils/math.js"</code> and Node crashes with <i>Cannot find package '@'</i>. Bundlers (Vite: with a matching <code>resolve.alias</code>) fix it for you. For plain Node, use Node's own feature instead, <b>subpath imports</b>: add <code>"imports": { "#src/*": "./dist/*" }</code> to <code>package.json</code> and write <code>import … from "#src/utils/math.js"</code>. Node understands it at runtime and <code>nodenext</code> understands it at check time, so no <code>paths</code> needed. (<code>baseUrl</code>, which old configs used with <code>paths</code>, is removed in TypeScript 7.)</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>First decide who runs the code: Node (<code>nodenext</code>) or a bundler (<code>preserve</code> + <code>bundler</code>).</li>
+          <li><code>target</code> = output syntax; <code>lib</code> = built-ins that exist. Neither adds polyfills.</li>
+          <li><code>types</code> lists global <code>@types</code> packages; empty by default in TS 7.</li>
+          <li><code>paths</code> only affects checking; Node needs <code>"imports"</code> in package.json or a bundler.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. TSCONFIG: SAFETY FLAGS
+           ====================================================== -->
+      <h2 id="tsconfig-safety"><span class="sec-num">05</span> tsconfig in Depth: Extra Safety Flags</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Some useful checks are <b>not</b> part of <code>strict</code>, because they would break too much old code. You turn them on one by one. The most important ones close holes where TypeScript is "too trusting".</p>
+      </div>
+
+      <h3><code>noUncheckedIndexedAccess</code>: the array hole</h3>
+      <p>By default, TypeScript believes that <code>arr[5]</code> is always there. It says the type is <code>string</code>, even if the array has 2 items. The value is really <code>undefined</code>, and your code crashes. First, with the flag <b>off</b>:</p>
+
+<pre data-run data-ts='{"noUncheckedIndexedAccess": false}' data-title="unchecked-off.ts"><code>const names = ["Asha", "Ravi"];
+const third = names[2];          // type: string (a lie!)
+console.log(third.toUpperCase()); // no error… then a crash at runtime</code></pre>
+
+      <p>Now <b>on</b>. Reading by index gives <code>string | undefined</code>, so you must check:</p>
+
+<pre data-run data-ts='{"noUncheckedIndexedAccess": true}' data-title="unchecked-on.ts"><code>const names = ["Asha", "Ravi"];
+const third = names[2];
+if (third !== undefined) console.log(third.toUpperCase());
+console.log(names[2]?.toUpperCase() ?? "(nobody)");
+
+// for…of and array methods are NOT affected: they only visit real items
+for (const n of names) console.log(n.toUpperCase());
+
+// same for objects with an index signature
+const stock: Record&lt;string, number&gt; = { apple: 3 };
+const pears: number = stock["pear"]; // ❌ number | undefined
+
+console.log(names[2].toUpperCase()); // ❌ may be undefined (it is: this line crashes)</code></pre>
+
+      <p><code>tsc --init</code> turns this on in new projects. It adds a few checks, but it finds real "off by one" bugs. If you are <b>sure</b> an index exists (you just checked <code>length</code>), the <code>!</code> operator says so: <code>names[0]!</code>.</p>
+
+      <h3><code>exactOptionalPropertyTypes</code>: missing vs undefined</h3>
+      <p>Normally <code>age?: number</code> means "missing, or <code>undefined</code>, or a number". With this flag it means "missing, or a number". Writing <code>undefined</code> into it is then an error. This matters because <code>"age" in user</code> and <code>Object.keys</code> see a difference between the two:</p>
+
+<pre data-run data-ts='{"exactOptionalPropertyTypes": true}' data-title="exact-optional.ts"><code>interface Profile { name: string; age?: number }
+
+const a: Profile = { name: "Asha" };                 // ✅ missing
+const b: Profile = { name: "Ravi", age: 30 };        // ✅ a number
+const c: Profile = { name: "Meera", age: undefined }; // ❌ undefined is not "missing"
+
+console.log(Object.keys(a), Object.keys(c)); // [ 'name' ] vs [ 'name', 'age' ]
+
+// if undefined IS allowed, say so:
+interface Draft { name: string; age?: number | undefined }
+const d: Draft = { name: "Zoya", age: undefined }; // ✅</code></pre>
+
+      <h3>Flags for code style bugs</h3>
+<pre data-run data-ts='{"noImplicitReturns": true, "noFallthroughCasesInSwitch": true, "noImplicitOverride": true, "noPropertyAccessFromIndexSignature": true}' data-title="style-flags.ts"><code>// noImplicitReturns: every path must return
+function sign(n: number): string { // ❌ the path for 0 returns nothing
+  if (n &gt; 0) return "+";
+  if (n &lt; 0) return "-";
+}
+
+// noFallthroughCasesInSwitch: a case that "falls" into the next one
+function label(code: number): string {
+  let s = "";
+  switch (code) {
+    case 200: // empty case: allowed (grouping)
+    case 201: // ❌ this case falls into 404
+      s = "ok"; // forgot break!
+    case 404:
+      s = "missing";
+      break;
+  }
+  return s;
+}
+
+// noImplicitOverride: overriding needs the word override
+class Animal { speak() { return "..."; } }
+class Dog extends Animal {
+  speak() { return "Woof"; } // ❌ write "override speak()"
+}
+
+// noPropertyAccessFromIndexSignature: dynamic keys use ["…"]
+const env: Record&lt;string, string&gt; = { MODE: "dev" };
+console.log(env.MODE);    // ❌ use env["MODE"]: it may not exist
+console.log(env["MODE"]); // ✅ the brackets say "this key might be missing"
+console.log(sign(1), label(200), new Dog().speak());</code></pre>
+
+      <h3><code>erasableSyntaxOnly</code>: only types that can be deleted</h3>
+      <p>Node.js runs <code>.ts</code> files by <b>deleting</b> the types (type stripping, Chapter 1). That only works for syntax that is "just types". A few old TypeScript features <b>generate</b> code: <code>enum</code>, <code>namespace</code> with values, and <b>parameter properties</b>. Node can't run them (<code>ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX</code>). The flag <code>erasableSyntaxOnly</code> makes them compile errors, so you find out early:</p>
+
+<pre data-run data-ts='{"erasableSyntaxOnly": true}' data-title="erasable-only.ts"><code>enum Color { Red, Green } // ❌ enum generates an object
+
+namespace Utils { // ❌ a namespace with values generates code
+  export const version = 1;
+}
+
+class Point {
+  constructor(public x: number, public y: number) {} // ❌ parameter properties generate code
+}
+
+// ✅ the erasable way to write the same things
+const Colors = { Red: 0, Green: 1 } as const;
+type Colors = (typeof Colors)[keyof typeof Colors];
+
+class Point2 {
+  x: number;
+  y: number;
+  constructor(x: number, y: number) { this.x = x; this.y = y; }
+}
+console.log(Colors.Green, new Point2(1, 2));</code></pre>
+
+      <h3>The whole list, with a recommendation</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Flag</th><th>What it does</th><th>Turn it on?</th></tr>
+        <tr><td><code>noUncheckedIndexedAccess</code></td><td><code>arr[i]</code> and <code>obj[key]</code> may be <code>undefined</code></td><td>✅ yes (in <code>tsc --init</code>)</td></tr>
+        <tr><td><code>exactOptionalPropertyTypes</code></td><td><code>x?: T</code> does not accept <code>undefined</code></td><td>✅ yes for new code (in <code>tsc --init</code>)</td></tr>
+        <tr><td><code>noImplicitReturns</code></td><td>Every code path returns</td><td>✅ yes</td></tr>
+        <tr><td><code>noFallthroughCasesInSwitch</code></td><td>No forgotten <code>break</code></td><td>✅ yes</td></tr>
+        <tr><td><code>noImplicitOverride</code></td><td><code>override</code> keyword required (<a href="09-four-pillars.html">Chapter 9</a>)</td><td>✅ yes if you use classes</td></tr>
+        <tr><td><code>noPropertyAccessFromIndexSignature</code></td><td>Dynamic keys must use <code>["key"]</code></td><td>🤔 team taste</td></tr>
+        <tr><td><code>noUnusedLocals</code> / <code>noUnusedParameters</code></td><td>Error on unused variables</td><td>🤔 better done by ESLint (a warning, not a build failure)</td></tr>
+        <tr><td><code>verbatimModuleSyntax</code></td><td><code>type</code> required on type imports (section 2)</td><td>✅ yes</td></tr>
+        <tr><td><code>isolatedModules</code></td><td>Each file can be compiled alone (needed by esbuild, Vite, swc)</td><td>✅ yes</td></tr>
+        <tr><td><code>erasableSyntaxOnly</code></td><td>No <code>enum</code>, <code>namespace</code>, parameter properties</td><td>✅ yes if Node runs your <code>.ts</code> directly</td></tr>
+        <tr><td><code>noUncheckedSideEffectImports</code></td><td><code>import "./styles.css"</code> must point to a real file</td><td>✅ yes (in <code>tsc --init</code>)</td></tr>
+        <tr><td><code>skipLibCheck</code></td><td>Don't re-check every <code>.d.ts</code> in <code>node_modules</code></td><td>✅ yes: much faster, and their bugs are not yours</td></tr>
+      </table></div>
+
+      <div class="files" data-title="a strict, modern tsconfig for a Node app (view only)">
+<pre data-file="tsconfig.json"><code data-lang="json">{
+  "compilerOptions": {
+    /* where the code runs */
+    "target": "esnext",
+    "module": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+
+    /* files */
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "sourceMap": true,
+
+    /* safety */
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+
+    /* work well with other tools */
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}</code></pre>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>noUncheckedIndexedAccess</code> closes the biggest remaining hole: indexes that don't exist.</li>
+          <li><code>exactOptionalPropertyTypes</code> separates "missing" from "set to undefined".</li>
+          <li><code>erasableSyntaxOnly</code> keeps your code runnable by type-stripping tools like Node.</li>
+          <li>Leave "unused variable" checks to the linter.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. DECLARATION FILES
+           ====================================================== -->
+      <h2 id="declaration-files"><span class="sec-num">06</span> Declaration Files (.d.ts)</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>declaration file</b> ends in <code>.d.ts</code>. It holds <b>only types</b>, no running code. It describes code that lives somewhere else, usually in a <code>.js</code> file. Think of a restaurant: the <code>.js</code> file is the <b>kitchen</b> (it does the work), the <code>.d.ts</code> file is the <b>menu</b> (it tells you what you can order and what you get). TypeScript only reads the menu.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="math.js runs, math.d.ts describes it, main.ts uses the types at compile time and the code at runtime">
+          <g class="c-green"><rect class="d-tint" x="20" y="30" width="250" height="100" rx="12"/></g>
+          <text class="d-strong" x="38" y="58">🍳 math.js (the kitchen)</text>
+          <text class="d-mono" x="38" y="86">export function add(a, b)</text>
+          <text class="d-mono" x="38" y="106">  { return a + b }</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="150" width="250" height="100" rx="12"/></g>
+          <text class="d-strong" x="38" y="178">📜 math.d.ts (the menu)</text>
+          <text class="d-mono" x="38" y="206">export declare function add(</text>
+          <text class="d-mono" x="38" y="226">  a: number, b: number): number</text>
+          <g class="c-blue"><rect class="d-tint" x="500" y="90" width="240" height="100" rx="12"/></g>
+          <text class="d-strong" x="518" y="118">main.ts</text>
+          <text class="d-mono" x="518" y="146">import { add }</text>
+          <text class="d-mono" x="518" y="166">  from "./math.js"</text>
+          <path class="d-line d-arrow" d="M270,200 L500,160"/>
+          <text class="d-muted" x="310" y="214">🔧 tsc reads the types</text>
+          <path class="d-line d-dash d-arrow" d="M270,80 L500,120"/>
+          <text class="d-muted" x="310" y="76">▶ node runs the code</text>
+        </svg>
+        <figcaption>Two files with the same name. The <code>.js</code> runs; the <code>.d.ts</code> is read by TypeScript only.</figcaption>
+      </figure>
+
+      <p>Here it is for real. <code>math.js</code> is old plain JavaScript; <code>math.d.ts</code> describes it. <code>main.ts</code> imports <code>"./math.js"</code>: TypeScript reads the types from <code>math.d.ts</code>, and at runtime the <code>.js</code> file runs:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title=".js + .d.ts pair · runs main.ts">
+<pre data-file="main.ts"><code>import { add, clamp, VERSION } from "./math.js";
+
+console.log(VERSION, add(2, 3), clamp(15, 0, 10));
+console.log(add("2", 3)); // ❌ the .d.ts says numbers only</code></pre>
+<pre data-file="math.js"><code data-lang="js">// plain JavaScript: no types here
+export const VERSION = "1.2.0";
+export function add(a, b) { return a + b; }
+export function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }</code></pre>
+<pre data-file="math.d.ts"><code>// only types: "declare" means "this exists somewhere, trust me"
+export declare const VERSION: string;
+export declare function add(a: number, b: number): number;
+export declare function clamp(n: number, min: number, max: number): number;</code></pre>
+      </div>
+
+      <p>Notice the word <code>declare</code>: it means "this thing <b>exists</b> at runtime, here is its type, but I'm not giving you its code". A <code>.d.ts</code> file can't contain function bodies or values; only declarations. (And look at the output: <code>add("2", 3)</code> printed <code>23</code>. The type error was a real bug.)</p>
+
+      <h3>Where do .d.ts files come from?</h3>
+      <div class="grid three">
+        <div class="card accent-top"><h4>🔧 tsc writes them</h4><p>With <code>"declaration": true</code>, tsc writes a <code>.d.ts</code> next to every <code>.js</code>. That's how TypeScript libraries ship their types.</p></div>
+        <div class="card accent-top"><h4>📦 TypeScript itself</h4><p>The <code>lib</code> files (<code>lib.es2015.d.ts</code>, <code>lib.dom.d.ts</code>…) describe JavaScript's built-ins. Press <kbd>F12</kbd> on <code>.map</code> in VS Code to open one.</p></div>
+        <div class="card accent-top"><h4>✍️ People write them</h4><p>For JavaScript libraries without types, someone writes a <code>.d.ts</code> by hand: in <code>@types</code> packages (next section) or in your project (section 8).</p></div>
+      </div>
+
+      <p>This is what <code>tsc --declaration</code> (TypeScript 7) really writes for a small file. Look at what is <b>kept</b> (all the types, the signatures) and what is <b>gone</b> (every function body):</p>
+
+      <div class="files" data-title="tsc --declaration output (view only)">
+<pre data-file="user.ts"><code>export interface User { name: string; age?: number }
+
+export function greet(u: User, loud = false): string {
+  return loud ? u.name.toUpperCase() : u.name;
+}
+
+export const MAX = 10;
+
+export class Counter {
+  private n = 0;
+  inc(by = 1) { this.n += by; return this; }
+  get value() { return this.n; }
+}</code></pre>
+<pre data-file="user.d.ts"><code>export interface User {
+    name: string;
+    age?: number;
+}
+export declare function greet(u: User, loud?: boolean): string;
+export declare const MAX = 10;
+export declare class Counter {
+    private n;
+    inc(by?: number): this;
+    get value(): number;
+}</code></pre>
+      </div>
+
+      <p>A few things to notice: the default value <code>loud = false</code> became an optional parameter <code>loud?: boolean</code>; inferred return types were written out (<code>this</code>, <code>number</code>); the private field shows only its name (<code>private n;</code>) so users can't depend on its type.</p>
+
+      <h3>How to read a real .d.ts</h3>
+      <p>Library type files look scary at first. Here is a real piece of TypeScript's own <code>lib.es5.d.ts</code>, the type of <code>Array.prototype.filter</code>:</p>
+
+<pre data-title="lib.es5.d.ts (part of interface Array&lt;T&gt;)"><code>interface Array&lt;T&gt; {
+    /**
+     * Returns the elements of an array that meet the condition specified in a callback function.
+     */
+    filter&lt;S extends T&gt;(predicate: (value: T, index: number, array: T[]) =&gt; value is S, thisArg?: any): S[];
+    filter(predicate: (value: T, index: number, array: T[]) =&gt; unknown, thisArg?: any): T[];
+}</code></pre>
+
+      <ol class="steps">
+        <li><strong>Two lines = two overloads</strong>TypeScript tries the first; if it doesn't fit, the second (<a href="03-functions.html">Chapter 3</a>).</li>
+        <li><strong>The first overload</strong>If your callback is a <b>type guard</b> (<code>value is S</code>, <a href="05-unions-narrowing.html">Chapter 5</a>), the result is <code>S[]</code>: a <b>narrower</b> array.</li>
+        <li><strong>The second overload</strong>Any other callback returns anything (<code>unknown</code>, used as true/false), and you get back the same <code>T[]</code>.</li>
+        <li><strong><code>thisArg?: any</code></strong>The rarely used second argument. You can ignore it.</li>
+      </ol>
+
+<pre data-run data-title="filter-overloads.ts"><code>const values = [1, null, 2, null, 3];
+
+const a = values.filter((v) =&gt; v !== null);              // inferred guard → number[]
+const b = values.filter((v): v is number =&gt; v !== null); // written guard → number[]
+const c = values.filter((v) =&gt; Boolean(v));              // not a guard → (number | null)[]
+
+// Since TypeScript 5.5, a simple arrow like "v !== null" is INFERRED as a type guard,
+// so "a" uses the 1st overload too. "c" hides the check inside Boolean(), so it can't.
+const total: number = b.reduce((s, n) =&gt; s + n, 0);
+console.log(a, b, c, total);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Reading tips</span>Read the <b>name</b> and the <b>return type</b> first, then the parameters. Ignore generic constraints on the first read. Look for the JSDoc comment (<code>/** … */</code>) above, it often explains in words. And remember <kbd>F12</kbd> (go to definition) jumps right into the <code>.d.ts</code>. <a href="06-generics.html">Chapter 6</a> has a whole section on reading generic library types.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <code>.d.ts</code> file has only types: the "menu" for code that lives in a <code>.js</code> file.</li>
+          <li><code>declare</code> = "this exists at runtime; here is its type".</li>
+          <li>tsc writes them with <code>"declaration": true</code>; libraries ship them.</li>
+          <li>Read signatures: name → return type → parameters → overloads.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. @TYPES
+           ====================================================== -->
+      <h2 id="types-packages"><span class="sec-num">07</span> @types Packages and DefinitelyTyped</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Many npm packages are written in plain JavaScript and ship <b>no types</b>. <b>DefinitelyTyped</b> is a huge community project on GitHub where volunteers write <code>.d.ts</code> files for them. Each one is published to npm as <code>@types/&lt;package-name&gt;</code>, for example <code>@types/express</code>. You install it next to the library, and TypeScript finds it automatically.</p>
+      </div>
+
+      <h3>How TypeScript finds the types of a package</h3>
+      <p>When you write <code>import express from "express"</code>, TypeScript looks for types in this order:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 300" role="img" aria-label="TypeScript first looks in the package itself, then in @types, otherwise reports error TS7016">
+          <g class="c-blue"><rect class="d-tint" x="250" y="10" width="260" height="44" rx="22"/></g>
+          <text class="d-mono d-center" x="380" y="38">import x from "express"</text>
+          <path class="d-line d-arrow" d="M380,54 L380,76"/>
+          <g class="c-green"><rect class="d-tint" x="120" y="78" width="520" height="56" rx="10"/></g>
+          <text class="d-strong" x="140" y="102">1. Does the package ship its own types?</text>
+          <text class="d-muted" x="140" y="122">package.json "types" / "exports" → a .d.ts  (zod, axios, vue, prisma…)</text>
+          <path class="d-line d-arrow" d="M380,134 L380,156"/>
+          <text class="d-muted" x="392" y="150">no</text>
+          <g class="c-orange"><rect class="d-tint" x="120" y="158" width="520" height="56" rx="10"/></g>
+          <text class="d-strong" x="140" y="182">2. Is there node_modules/@types/express?</text>
+          <text class="d-muted" x="140" y="202">installed with npm i -D @types/express</text>
+          <path class="d-line d-arrow" d="M380,214 L380,236"/>
+          <text class="d-muted" x="392" y="230">no</text>
+          <g class="c-red"><rect class="d-tint" x="120" y="238" width="520" height="52" rx="10"/></g>
+          <text class="d-strong" x="140" y="262">3. error TS7016: no declaration file</text>
+          <text class="d-muted" x="140" y="280">the import is "any" → write your own .d.ts (next section)</text>
+        </svg>
+        <figcaption>Most modern packages answer "yes" at step 1. Older ones need step 2.</figcaption>
+      </figure>
+
+      <p>This is the real error tsc 7 prints at step 3, for a package with no types:</p>
+      <div class="tsc-out"><span class="loc">a.ts(1,18)</span>: <span class="err">error TS7016</span>: Could not find a declaration file for module 'old-slug'. '…/node_modules/old-slug/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/old-slug` if it exists or add a new declaration (.d.ts) file containing `declare module 'old-slug';`</div>
+
+      <h3>Installing @types</h3>
+<pre data-title="terminal"><code data-lang="bash">$ npm i express                  # the library: a normal dependency
+$ npm i -D @types/express        # its types: a DEV dependency
+$ npm i -D @types/node           # types for Node.js itself (fs, process, Buffer…)
+
+# how do I know if a package has types? Look at npmjs.com:
+#   "TS" badge   = it ships its own types → nothing to install
+#   "DT" badge   = types exist in @types/… → install them</code></pre>
+
+      <div class="table-wrap"><table>
+        <tr><th>Question</th><th>Answer</th></tr>
+        <tr><td>Dependency or devDependency?</td><td>For an <b>app</b>: <code>-D</code> (types are only needed to build). For a <b>library</b> whose own public types mention Express types: a normal dependency, so your users get them too.</td></tr>
+        <tr><td>Which version?</td><td>Match the library's <b>major</b> (and ideally minor) version: <code>express@5</code> → <code>@types/express@5</code>. A big mismatch means the types describe a different API.</td></tr>
+        <tr><td>Scoped packages?</td><td><code>@babel/core</code> → <code>@types/babel__core</code> (the <code>@</code> goes, <code>/</code> becomes <code>__</code>).</td></tr>
+        <tr><td>Are @types files always right?</td><td>No. They are written by people, separately from the library. If you find a bug, you can fix it with a pull request to DefinitelyTyped, or patch it locally with module augmentation (section 9).</td></tr>
+        <tr><td>Why do I need <code>"types": ["node"]</code>?</td><td><code>@types/node</code> adds <b>global</b> names (<code>process</code>, <code>Buffer</code>). Globals from <code>@types</code> are only loaded when listed in <code>types</code> (empty by default in TS 7). Packages you <b>import</b> are found anyway.</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Don't install @types for a package that has its own</span>Some old <code>@types</code> packages are now "stub" packages that only say "this library provides its own types". Installing them does nothing useful. If <code>npm i @types/x</code> prints a deprecation warning, remove it.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript looks for types: in the package → in <code>@types/&lt;name&gt;</code> → error TS7016.</li>
+          <li>DefinitelyTyped = community-written types, published as <code>@types/…</code>.</li>
+          <li>Install them as dev dependencies, with a matching version.</li>
+          <li>Global types (like Node's) must be listed in <code>"types"</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. WRITING YOUR OWN .D.TS
+           ====================================================== -->
+      <h2 id="own-dts"><span class="sec-num">08</span> Writing Your Own .d.ts</h2>
+
+      <p>Sometimes there are no types anywhere: an old internal library, a tiny npm package, or your own JavaScript file. Then you write the <code>.d.ts</code> yourself. There are three levels of effort.</p>
+
+      <h3>Level 1: the one-line escape hatch</h3>
+      <p>Create a file like <code>src/types/vendor.d.ts</code> with one line. Now the import works, but everything from the package is <code>any</code>. It's a quick fix to get unblocked, not a real solution:</p>
+<pre data-title="src/types/vendor.d.ts"><code>declare module "old-slug"; // "this module exists; I don't know its types (any)"</code></pre>
+
+      <h3>Level 2: describe what you use</h3>
+      <p>Better: describe the functions you actually call. <code>declare module "name" { … }</code> wraps the types of a package by its import name. Inside, you write <code>export</code> just like in a module:</p>
+<pre data-title="src/types/old-slug.d.ts"><code>declare module "old-slug" {
+  export interface SlugOptions {
+    separator?: string; // default "-"
+    lower?: boolean;    // default true
+  }
+  // the package uses "module.exports = function", which we import as a default export
+  export default function slug(text: string, options?: SlugOptions): string;
+}</code></pre>
+
+      <h3>Level 3: a complete .d.ts next to the .js</h3>
+      <p>For your <b>own</b> JavaScript files, put a <code>.d.ts</code> with the same name next to the <code>.js</code> file. No <code>declare module</code> needed: the file name is the link. This runnable box is a small JavaScript "date helper" library with a hand-written <code>.d.ts</code> that uses everything you know: overloads, unions, JSDoc and a generic:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="hand-written .d.ts · runs main.ts">
+<pre data-file="main.ts"><code>import { format, addDays, groupByDay, type DateStyle } from "./dates.js";
+
+const d = new Date(2026, 11, 17);
+const style: DateStyle = "long";
+
+console.log(format(d));                    // overload 1
+console.log(format(d, style));             // overload 2
+console.log(format(d.getTime(), "iso"));   // overload 3 (a timestamp)
+console.log(format(addDays(d, 3), "iso"));
+
+const events = [
+  { title: "Standup", at: new Date(2026, 11, 17, 9) },
+  { title: "Review", at: new Date(2026, 11, 17, 15) },
+  { title: "Retro", at: new Date(2026, 11, 18, 11) },
+];
+const byDay = groupByDay(events, (e) =&gt; e.at);
+for (const [day, list] of Object.entries(byDay)) {
+  console.log(day, list.map((e) =&gt; e.title)); // e is typed as an event!
+}
+
+function mistakes() {
+  format("2026-12-17"); // ❌ no overload takes a string
+  format(d, "medium");  // ❌ not a DateStyle
+}</code></pre>
+<pre data-file="dates.js"><code data-lang="js">// an old plain-JavaScript helper file
+export function format(date, style = "short") {
+  const d = typeof date === "number" ? new Date(date) : date;
+  if (style === "iso") return d.toISOString().slice(0, 10);
+  if (style === "long") return d.toDateString();
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+export function addDays(date, days) {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}
+
+export function groupByDay(items, getDate) {
+  const out = {};
+  for (const item of items) {
+    const key = format(getDate(item), "iso");
+    (out[key] ??= []).push(item);
+  }
+  return out;
+}</code></pre>
+<pre data-file="dates.d.ts"><code>/** How format() writes a date. */
+export type DateStyle = "short" | "long" | "iso";
+
+/** Format a Date or a timestamp (milliseconds). Default style: "short". */
+export declare function format(date: Date): string;
+export declare function format(date: Date, style: DateStyle): string;
+export declare function format(timestamp: number, style: DateStyle): string;
+
+/** A NEW date, `days` later (the input is not changed). */
+export declare function addDays(date: Date, days: number): Date;
+
+/** Group items by their day ("YYYY-MM-DD"). */
+export declare function groupByDay&lt;T&gt;(
+  items: readonly T[],
+  getDate: (item: T) =&gt; Date,
+): Record&lt;string, T[]&gt;;</code></pre>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">A .d.ts is a promise nobody checks</span>tsc does <b>not</b> compare your <code>.d.ts</code> with the <code>.js</code> code. If the <code>.d.ts</code> says <code>add(a: number, b: number): number</code> but the JavaScript really returns a string, TypeScript believes the lie. Test the code through its types (a small <code>.ts</code> file that uses it), and keep both files side by side so they change together.</div>
+
+      <h3>Let TypeScript write it for you: JSDoc + allowJs</h3>
+      <p>If the JavaScript file has <b>JSDoc comments</b> with types, tsc can <b>generate</b> the <code>.d.ts</code>. This is real tsc 7 output:</p>
+
+      <div class="files" data-title="generate a .d.ts from JavaScript (view only)">
+<pre data-file="lib.js" data-lang="js"><code data-lang="js">/**
+ * @param {string} text
+ * @param {number} [max]
+ * @returns {string}
+ */
+export function shorten(text, max = 20) {
+  return text.length &gt; max ? text.slice(0, max) + "…" : text;
+}
+export const VERSION = "1.0.0";</code></pre>
+<pre data-file="terminal" data-lang="bash"><code data-lang="bash">$ npx tsc lib.js --allowJs --declaration --emitDeclarationOnly --outDir types</code></pre>
+<pre data-file="types/lib.d.ts"><code>/**
+ * @param {string} text
+ * @param {number} [max]
+ * @returns {string}
+ */
+export declare function shorten(text: string, max?: number): string;
+export declare const VERSION = "1.0.0";</code></pre>
+      </div>
+
+      <h3>Types for non-code imports</h3>
+      <p>Bundlers let you <code>import logo from "./logo.svg"</code> or <code>import styles from "./app.module.css"</code>. TypeScript has no idea what these are. A <b>wildcard module declaration</b> tells it (Vite ships these for you in <code>vite/client</code>):</p>
+<pre data-title="src/types/assets.d.ts"><code>declare module "*.svg" {
+  const url: string;      // the bundler turns the import into a URL
+  export default url;
+}
+
+declare module "*.module.css" {
+  const classes: Record&lt;string, string&gt;;
+  export default classes;
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Script vs module .d.ts</span>A <code>.d.ts</code> file <b>without</b> any top-level <code>import</code>/<code>export</code> is a <b>global</b> declaration file: its <code>declare module "x"</code> blocks are seen everywhere. Add an <code>import</code> at the top and it becomes a module, and then <code>declare module "x"</code> <b>augments</b> an existing module instead of creating one (next section). Keep "vendor" declaration files import-free.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Quick fix: <code>declare module "pkg";</code> (everything <code>any</code>).</li>
+          <li>Real fix: <code>declare module "pkg" { export … }</code> describing what you use.</li>
+          <li>For your own <code>.js</code>, put a <code>.d.ts</code> with the same name next to it, or generate it from JSDoc.</li>
+          <li><code>declare module "*.svg"</code> types non-code imports. A <code>.d.ts</code> is never checked against the real code.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. DECLARE, GLOBAL, AUGMENTATION
+           ====================================================== -->
+      <h2 id="declare-global"><span class="sec-num">09</span> declare, Global Types and Module Augmentation</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>declare</code> describes something that exists but that TypeScript can't see. <b>Global types</b> describe things available everywhere without an import (like <code>window</code> or a value your bundler injects). <b>Module augmentation</b> means <b>adding</b> members to a type that lives in another module, for example adding <code>user</code> to Express's <code>Request</code>.</p>
+      </div>
+
+      <h3><code>declare const</code>: values made by someone else</h3>
+      <p>Bundlers can replace names at build time (Vite's <code>define</code>, webpack's <code>DefinePlugin</code>), and a <code>&lt;script&gt;</code> tag can create a global. TypeScript doesn't see these, so you <code>declare</code> them. In this box, <code>setup.js</code> plays the part of "someone else":</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="declare a global · runs main.ts">
+<pre data-file="main.ts"><code>import "./setup.js"; // in a real app: the bundler or a &lt;script&gt; tag
+
+console.log(`App v${APP_VERSION}, debug: ${DEBUG}`);
+if (DEBUG) console.log("extra logging is on");
+
+function bump() {
+  APP_VERSION = "2.0.0"; // ❌ declared as const
+}</code></pre>
+<pre data-file="globals.d.ts"><code>// no import/export: these names are GLOBAL in the whole project
+declare const APP_VERSION: string;
+declare const DEBUG: boolean;</code></pre>
+<pre data-file="setup.js" data-lang="js"><code data-lang="js">globalThis.APP_VERSION = "1.4.2";
+globalThis.DEBUG = true;</code></pre>
+      </div>
+
+      <h3><code>declare global</code>: adding globals from inside a module</h3>
+      <p>Inside a <b>module</b> (a file with <code>import</code>/<code>export</code>), top-level declarations are private. To add to the global scope from a module, wrap them in <code>declare global { … }</code>. A common use: adding your own properties to <code>window</code> or <code>globalThis</code>:</p>
+
+<pre data-run data-title="declare-global.ts"><code>interface Analytics {
+  track(event: string, data?: Record&lt;string, unknown&gt;): void;
+}
+
+declare global {
+  var analytics: Analytics;              // a new global variable (must be var)
+  interface Window { appReady: boolean } // add a property to the Window type
+}
+
+globalThis.analytics = {
+  track(event, data) { console.log("📈", event, data ?? {}); },
+};
+analytics.track("page_view", { path: "/home" });
+
+if (typeof window !== "undefined") window.appReady = true; // typed, thanks to the merge
+
+function oops() {
+  analytics.trak("click"); // ❌ typo caught: trak
+}
+
+export {}; // makes this file a module (declare global needs one)</code></pre>
+
+      <p>How can we "add to" <code>interface Window</code>? Because of <b>declaration merging</b> (<a href="04-objects-interfaces.html">Chapter 4</a>): two <code>interface</code> declarations with the same name in the same scope <b>merge</b> into one. <code>lib.dom.d.ts</code> declares <code>Window</code> with hundreds of members; your declaration adds one more.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="interface Window from lib.dom.d.ts and from your file merge into one Window type">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="290" height="80" rx="10"/></g>
+          <text class="d-strong" x="36" y="46">lib.dom.d.ts</text>
+          <text class="d-mono" x="36" y="74">interface Window { document; … }</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="120" width="290" height="80" rx="10"/></g>
+          <text class="d-strong" x="36" y="146">your-file.ts (declare global)</text>
+          <text class="d-mono" x="36" y="174">interface Window { appReady }</text>
+          <path class="d-line d-arrow" d="M310,60 L450,100"/>
+          <path class="d-line d-arrow" d="M310,160 L450,120"/>
+          <g class="c-purple"><rect class="d-tint" x="452" y="60" width="290" height="100" rx="10"/></g>
+          <text class="d-strong" x="470" y="88">the Window type everyone sees</text>
+          <text class="d-mono" x="470" y="116">document, location, … ,</text>
+          <text class="d-mono" x="470" y="138">appReady: boolean</text>
+        </svg>
+        <figcaption>Interfaces with the same name merge. That is the engine behind global types and module augmentation.</figcaption>
+      </figure>
+
+      <h3>Module augmentation: adding to another module's types</h3>
+      <p>The same trick works for types <b>exported by a module</b>. You write <code>declare module "that-module" { … }</code> inside a file that is itself a module, and re-open an interface from it. This is how plugins add features to a library's types. A small event bus that plugins can extend:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="module augmentation · runs main.ts">
+<pre data-file="main.ts"><code>import { emit, on } from "./events.js";
+import "./billing-plugin.js"; // loads the plugin (and its type additions)
+
+on("login", (e) =&gt; console.log("hello", e.user));
+on("invoicePaid", (e) =&gt; console.log("paid ₹" + e.amount)); // known thanks to the plugin
+
+emit("login", { user: "Asha" });
+emit("invoicePaid", { invoiceId: "INV-7", amount: 1200 });
+
+function mistakes() {
+  emit("invoicePaid", { invoiceId: "INV-8" }); // ❌ amount is missing
+  emit("logout", {}); // ❌ nobody declared "logout"
+}</code></pre>
+<pre data-file="events.ts"><code>// The map of event names to their data. Plugins ADD to it.
+export interface EventMap {
+  login: { user: string };
+}
+
+type Handler&lt;K extends keyof EventMap&gt; = (data: EventMap[K]) =&gt; void;
+const handlers: { [K in keyof EventMap]?: Handler&lt;K&gt;[] } = {};
+
+export function on&lt;K extends keyof EventMap&gt;(name: K, fn: Handler&lt;K&gt;): void {
+  const list: Handler&lt;K&gt;[] = handlers[name] ?? [];
+  list.push(fn);
+  handlers[name] = list as (typeof handlers)[K];
+}
+export function emit&lt;K extends keyof EventMap&gt;(name: K, data: EventMap[K]): void {
+  const list: Handler&lt;K&gt;[] = handlers[name] ?? [];
+  for (const fn of list) fn(data);
+}</code></pre>
+<pre data-file="billing-plugin.ts"><code>import { on } from "./events.js";
+
+// re-open the EventMap interface of "./events.js" and add an event
+declare module "./events.js" {
+  interface EventMap {
+    invoicePaid: { invoiceId: string; amount: number };
+  }
+}
+
+on("invoicePaid", (e) =&gt; console.log("[billing] saving", e.invoiceId));</code></pre>
+      </div>
+
+      <p>Real libraries are built for exactly this. Two famous examples:</p>
+<pre data-title="src/types/express.d.ts (Express)"><code>import "express"; // makes this file a module, so the block below AUGMENTS
+
+declare module "express-serve-static-core" {
+  interface Request {
+    user?: { id: string; role: "admin" | "member" }; // set by your auth middleware
+  }
+}
+// now req.user is typed in every route handler</code></pre>
+<pre data-title="src/env.d.ts (Node's process.env)"><code>declare global {
+  namespace NodeJS {
+    interface ProcessEnv {
+      DATABASE_URL: string;
+      PORT?: string;
+    }
+  }
+}
+export {};</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Augmentation can lie too</span>Augmenting a type does not make the value exist. If you declare <code>req.user</code> but no middleware sets it, TypeScript trusts you and the code crashes. Make augmented properties <b>optional</b> (<code>user?</code>) when they might be missing. And never augment built-ins like <code>Array.prototype</code> in a library: you'd be changing every user's global types.</div>
+
+      <h3>Which tool when?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>You want to…</th><th>Write…</th><th>Where</th></tr>
+        <tr><td>Describe a global value made by a bundler or script tag</td><td><code>declare const X: T</code></td><td>A <code>.d.ts</code> with no imports</td></tr>
+        <tr><td>Add a global from a module file</td><td><code>declare global { var x: T }</code></td><td>Any module (<code>export {}</code> if needed)</td></tr>
+        <tr><td>Add a property to <code>Window</code>, <code>Array</code>…</td><td><code>declare global { interface Window { … } }</code></td><td>Same</td></tr>
+        <tr><td>Type an untyped package</td><td><code>declare module "pkg" { … }</code></td><td>A <code>.d.ts</code> with <b>no</b> imports</td></tr>
+        <tr><td>Add to a typed package's types</td><td><code>declare module "pkg" { interface X { … } }</code></td><td>A file that <b>is</b> a module</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>declare</code> = "exists at runtime, made elsewhere".</li>
+          <li><code>declare global</code> adds globals from inside a module.</li>
+          <li>Module augmentation re-opens an interface of another module; it works because interfaces merge.</li>
+          <li>Declaring something never creates it. Make "maybe there" things optional.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. PROJECT REFERENCES
+           ====================================================== -->
+      <h2 id="project-references"><span class="sec-num">10</span> Project References and Monorepos</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>monorepo</b> is one Git repository with several packages inside, for example <code>shared</code>, <code>api</code> and <code>web</code>. <b>Project references</b> split one big TypeScript project into smaller ones that <b>depend on each other</b>. <code>tsc --build</code> then builds them in the right order and <b>skips</b> the ones that didn't change.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 270" role="img" aria-label="api and web both reference shared; tsc -b builds shared first, then api and web">
+          <g class="c-purple"><rect class="d-tint" x="280" y="180" width="200" height="74" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="208">packages/shared</text>
+          <text class="d-muted d-center" x="380" y="230">types, validation</text>
+          <g class="c-green"><rect class="d-tint" x="60" y="30" width="220" height="74" rx="12"/></g>
+          <text class="d-strong d-center" x="170" y="58">packages/api</text>
+          <text class="d-muted d-center" x="170" y="80">Node server</text>
+          <g class="c-orange"><rect class="d-tint" x="480" y="30" width="220" height="74" rx="12"/></g>
+          <text class="d-strong d-center" x="590" y="58">packages/web</text>
+          <text class="d-muted d-center" x="590" y="80">React app</text>
+          <path class="d-line d-arrow" d="M200,104 L330,180"/>
+          <path class="d-line d-arrow" d="M560,104 L430,180"/>
+          <text class="d-muted" x="150" y="150">references</text>
+          <text class="d-muted" x="530" y="150">references</text>
+          <text class="d-text d-center" x="380" y="20">tsc -b: ① shared  →  ② api and web (in parallel)</text>
+        </svg>
+        <figcaption>Arrows point to what a project depends on. Change only <code>web</code>, and <code>tsc -b</code> rebuilds only <code>web</code>.</figcaption>
+      </figure>
+
+      <div class="files" data-title="a small monorepo (view only)">
+<pre data-file="tsconfig.json" data-lang="json"><code data-lang="json">// the root: a "solution" file. It has no code, only references.
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/api" },
+    { "path": "./packages/web" }
+  ]
+}</code></pre>
+<pre data-file="tsconfig.base.json" data-lang="json"><code data-lang="json">// settings every package shares
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "esnext",
+    "module": "nodenext",
+    "composite": true,        // required for a referenced project
+    "declaration": true,      // (composite turns it on anyway)
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  }
+}</code></pre>
+<pre data-file="packages/shared/tsconfig.json" data-lang="json"><code data-lang="json">{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist" },
+  "include": ["src"]
+}</code></pre>
+<pre data-file="packages/api/tsconfig.json" data-lang="json"><code data-lang="json">{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "types": ["node"] },
+  "include": ["src"],
+  "references": [{ "path": "../shared" }]   // api depends on shared
+}</code></pre>
+<pre data-file="package.json" data-lang="json"><code data-lang="json">{
+  "private": true,
+  "workspaces": ["packages/*"],   // npm links packages/shared as "@acme/shared"
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b --watch",
+    "clean": "tsc -b --clean"
+  }
+}</code></pre>
+      </div>
+
+      <h3>The important pieces</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Piece</th><th>What it does</th></tr>
+        <tr><td><code>"composite": true</code></td><td>Marks a project as "can be referenced". It requires <code>declaration</code> and that all files are listed by <code>include</code>/<code>files</code>.</td></tr>
+        <tr><td><code>"references": [{ "path": … }]</code></td><td>"This project uses that one." TypeScript then reads the other project's <b>.d.ts output</b> instead of re-checking its source: much faster.</td></tr>
+        <tr><td><code>tsc -b</code> (<code>--build</code>)</td><td>Builds all referenced projects in dependency order, and skips up-to-date ones (it keeps notes in <code>.tsbuildinfo</code> files).</td></tr>
+        <tr><td><code>"extends"</code></td><td>Inherit settings from a base file, so all packages share one config.</td></tr>
+        <tr><td>npm / pnpm <b>workspaces</b></td><td>Link the packages together, so <code>api</code> can <code>import { … } from "@acme/shared"</code> like any npm package.</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Do you need this?</span>For one app: <b>no</b>. A single <code>tsconfig.json</code> is simpler. Reach for project references when a repo has several packages, or when one project is so big that <code>tsc</code> gets slow. With TypeScript 7, <code>tsc -b</code> can build several projects <b>at the same time</b> (the <code>--builders</code> option sets how many).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Project references split a big codebase into small projects that depend on each other.</li>
+          <li>Referenced projects need <code>composite: true</code>; build them all with <code>tsc -b</code>.</li>
+          <li>Unchanged projects are skipped, and other projects read their <code>.d.ts</code> files.</li>
+          <li>Small repo? Skip it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. LINTING
+           ====================================================== -->
+      <h2 id="linting"><span class="sec-num">11</span> Linting with typescript-eslint</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>linter</b> reads your code and warns about <b>risky patterns</b> that are not type errors: a forgotten <code>await</code>, an unused variable, a needless <code>any</code>. <b>ESLint</b> is the standard JavaScript linter. <b>typescript-eslint</b> is the plugin that lets ESLint read TypeScript and <b>use your types</b> to find even more bugs.</p>
+      </div>
+
+      <p>Here is a bug that TypeScript <b>does not</b> report. Run it: zero type errors, but the output order is wrong, and the "saved" message is a lie:</p>
+
+<pre data-run data-title="floating-promise.ts"><code>async function saveOrder(id: number): Promise&lt;void&gt; {
+  await new Promise((r) =&gt; setTimeout(r, 50)); // pretend to call a database
+  console.log(`order ${id} written to the database`);
+}
+
+async function checkout(): Promise&lt;void&gt; {
+  saveOrder(42); // 🐛 no await: nobody waits, nobody sees errors
+  console.log("✅ checkout complete, order saved");
+}
+
+await checkout();</code></pre>
+
+      <p>The code is <b>type-correct</b>: calling an async function without <code>await</code> is allowed. But it's almost always a bug. The typescript-eslint rule <code>no-floating-promises</code> catches it, because it can <b>see the type</b> <code>Promise&lt;void&gt;</code>:</p>
+
+      <div class="tsc-out"><span class="loc">src/checkout.ts</span>
+  <span class="loc">7:3</span>  <span class="err">error</span>  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  <span class="dim">@typescript-eslint/no-floating-promises</span></div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="tsc finds type errors; ESLint finds risky patterns; formatting is Prettier's job">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="135" y="58">🔧 tsc</text>
+          <text class="d-muted d-center" x="135" y="84">"is this code</text>
+          <text class="d-muted d-center" x="135" y="102">type-correct?"</text>
+          <text class="d-mono d-center" x="135" y="138">wrong argument</text>
+          <text class="d-mono d-center" x="135" y="160">missing property</text>
+          <g class="c-purple"><rect class="d-tint" x="265" y="30" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="58">🧹 ESLint</text>
+          <text class="d-muted d-center" x="380" y="84">"is this code</text>
+          <text class="d-muted d-center" x="380" y="102">probably a mistake?"</text>
+          <text class="d-mono d-center" x="380" y="138">forgotten await</text>
+          <text class="d-mono d-center" x="380" y="160">unused variable</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="30" width="230" height="160" rx="12"/></g>
+          <text class="d-strong d-center" x="625" y="58">💅 Prettier</text>
+          <text class="d-muted d-center" x="625" y="84">"does this code</text>
+          <text class="d-muted d-center" x="625" y="102">look consistent?"</text>
+          <text class="d-mono d-center" x="625" y="138">spaces, quotes</text>
+          <text class="d-mono d-center" x="625" y="160">line breaks</text>
+        </svg>
+        <figcaption>Three tools, three questions. They don't replace each other.</figcaption>
+      </figure>
+
+      <h3>Setting it up</h3>
+<pre data-title="terminal"><code data-lang="bash">$ npm i -D eslint @eslint/js typescript-eslint
+$ npx eslint .</code></pre>
+
+      <div class="files" data-title="eslint.config.mjs (view only)">
+<pre data-file="eslint.config.mjs" data-lang="js"><code data-lang="js">// @ts-check
+import eslint from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+export default defineConfig(
+  { ignores: ["dist/**"] },
+  eslint.configs.recommended,
+  // rules that need type information (they ask TypeScript about each file)
+  tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,               // find the tsconfig.json for each file
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+);</code></pre>
+      </div>
+
+      <h3>Rules worth knowing</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Rule</th><th>What it catches</th><th>Needs types?</th></tr>
+        <tr><td><code>no-floating-promises</code></td><td>A promise nobody awaits (the bug above)</td><td>yes</td></tr>
+        <tr><td><code>no-misused-promises</code></td><td>An async function where a normal one is expected, e.g. <code>if (asyncCheck())</code> is always true</td><td>yes</td></tr>
+        <tr><td><code>switch-exhaustiveness-check</code></td><td>A <code>switch</code> on a union that forgets a case (<a href="05-unions-narrowing.html">Chapter 5</a>)</td><td>yes</td></tr>
+        <tr><td><code>no-unnecessary-condition</code></td><td><code>if (x)</code> where <code>x</code> can never be falsy: dead code or a wrong type</td><td>yes</td></tr>
+        <tr><td><code>no-explicit-any</code></td><td>Writing <code>any</code> by hand</td><td>no</td></tr>
+        <tr><td><code>no-unused-vars</code></td><td>Variables and imports you never use</td><td>no</td></tr>
+        <tr><td><code>consistent-type-imports</code></td><td>Adds <code>type</code> to type-only imports (auto-fixable)</td><td>no</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">typescript-eslint and TypeScript 7</span>typescript-eslint talks to the TypeScript <b>JavaScript API</b>. TypeScript 7.0 doesn't offer that old API, so typescript-eslint 8 refuses to load with TypeScript 7 and prints a message pointing to the TypeScript team's advice: run them <b>side by side</b>. Keep TypeScript 6 installed as the <code>typescript</code> package (for ESLint and other tools that use the API), and use TypeScript 7's <code>tsc</code> for fast type checking. Check the typescript-eslint docs for the current state: support for newer TypeScript versions is being worked on.</div>
+
+      <div class="callout tip"><span class="callout-title">Linter vs compiler flags</span>Some checks exist in both places, like "unused variables". Prefer the <b>linter</b> for style-like checks: they show as warnings while you work, can be auto-fixed, and don't break a build just because you commented out a line.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>tsc checks types; ESLint finds risky patterns; Prettier formats. Use all three.</li>
+          <li>Install <code>eslint</code>, <code>@eslint/js</code>, <code>typescript-eslint</code>; use a flat <code>eslint.config.mjs</code>.</li>
+          <li>Typed rules (<code>projectService: true</code>) catch the best bugs, like forgotten <code>await</code>s.</li>
+          <li>With TS 7, tools that need the TypeScript API run on TypeScript 6 side by side.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. BUILDING
+           ====================================================== -->
+      <h2 id="building"><span class="sec-num">12</span> Building: Type Checking vs Transpiling</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Turning TypeScript into runnable JavaScript is really <b>two different jobs</b>. <b>Type checking</b>: read the whole project and find type errors (slow, needs every file). <b>Transpiling</b>: delete the types from each file and write JavaScript (fast, one file at a time). <code>tsc</code> does both. Most other tools (esbuild, Vite, swc, tsx, Node) only <b>transpile</b>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Two lanes: type checking with tsc --noEmit reads all files; transpiling with esbuild or Vite handles each file alone">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="720" height="110" rx="12"/></g>
+          <text class="d-strong" x="40" y="48">Lane 1 · type checking  (tsc --noEmit, your editor)</text>
+          <g class="c-blue"><rect class="d-box" x="40" y="62" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="85" y="92">a.ts</text>
+          <g class="c-blue"><rect class="d-box" x="140" y="62" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="185" y="92">b.ts</text>
+          <g class="c-blue"><rect class="d-box" x="240" y="62" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="285" y="92">c.ts</text>
+          <path class="d-line d-arrow" d="M340,87 L440,87"/>
+          <text class="d-text" x="450" y="80">reads ALL files together</text>
+          <text class="d-muted" x="450" y="102">→ ✖ errors, or ✓ (no output)</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="150" width="720" height="120" rx="12"/></g>
+          <text class="d-strong" x="40" y="178">Lane 2 · transpiling  (esbuild, Vite, swc, tsx, node)</text>
+          <g class="c-green"><rect class="d-box" x="40" y="194" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="85" y="224">a.ts</text>
+          <path class="d-line d-arrow" d="M130,219 L170,219"/>
+          <g class="c-green"><rect class="d-box" x="172" y="194" width="90" height="50" rx="8"/></g>
+          <text class="d-mono d-center" x="217" y="224">a.js</text>
+          <text class="d-text" x="300" y="212">each file ALONE: just delete the types</text>
+          <text class="d-muted" x="300" y="234">very fast, but never reports a type error</text>
+        </svg>
+        <figcaption>Fast tools skip lane 1. Your project needs both lanes, so run <code>tsc --noEmit</code> yourself (in CI and before commits).</figcaption>
+      </figure>
+
+      <p>This course's code boxes work the same way. Run this box: the checker reports an error, and the code <b>still runs</b>, because transpiling doesn't care about types:</p>
+
+<pre data-run data-title="two-lanes.ts"><code>function area(width: number, height: number): number {
+  return width * height;
+}
+
+console.log(area(3, 4));
+console.log(area("3", 4)); // ❌ lane 1 complains… lane 2 runs it anyway (prints 12)</code></pre>
+
+      <div class="callout danger"><span class="callout-title">"vite build" does not check types</span>Vite, esbuild, tsx and <code>node file.ts</code> will happily build or run code full of type errors. A project made with a Vite template has a build script like <code>"build": "tsc -b &amp;&amp; vite build"</code> for exactly this reason: first check, then bundle. Never remove the <code>tsc</code> part.</div>
+
+      <h3>The tools</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Tool</th><th>Checks types?</th><th>What it's for</th></tr>
+        <tr><td><code>tsc</code></td><td>✅ yes</td><td>Checking; building Node apps and libraries; writing <code>.d.ts</code> files.</td></tr>
+        <tr><td><code>tsx</code>, <code>node file.ts</code></td><td>❌ no</td><td>Running <code>.ts</code> files directly while developing (Chapter 1).</td></tr>
+        <tr><td><b>esbuild</b>, <b>swc</b></td><td>❌ no</td><td>Very fast transpilers (written in Go and Rust); used inside other tools.</td></tr>
+        <tr><td><b>Vite</b></td><td>❌ no</td><td>Dev server + bundler for web apps (React, Vue…).</td></tr>
+        <tr><td><b>tsup</b> (and its newer successor <b>tsdown</b>)</td><td>❌ (but can write <code>.d.ts</code>)</td><td>Bundling <b>libraries</b>: ESM + CommonJS output and type files in one command.</td></tr>
+      </table></div>
+
+      <h3>Why <code>isolatedModules</code> matters</h3>
+      <p>Lane 2 sees one file at a time. Some TypeScript features need information from <b>other</b> files to compile, for example re-exporting a type without the word <code>type</code> (is <code>Shape</code> a type or a value? the other file knows). <code>"isolatedModules": true</code> makes tsc report every such case, so you know lane 2 will work. <code>verbatimModuleSyntax</code> includes the same protection for imports and exports.</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-ts='{"isolatedModules": true}' data-title="isolatedModules on · runs main.ts">
+<pre data-file="main.ts"><code>import { area } from "./index.js";
+console.log(area({ kind: "square", size: 2 }));</code></pre>
+<pre data-file="index.ts"><code>export { area } from "./shapes.js";
+import { Shape } from "./shapes.js";
+export { Shape }; // ❌ a one-file tool can't know Shape is only a type
+export type { Shape as ShapeType } from "./shapes.js"; // ✅ says it plainly</code></pre>
+<pre data-file="shapes.ts"><code>export type Shape = { kind: "square"; size: number };
+export function area(s: Shape): number { return s.size ** 2; }</code></pre>
+      </div>
+
+      <p>The crash you see when you run it is exactly what esbuild or Vite would do: the import of <code>Shape</code> is kept, and at runtime <code>shapes.js</code> has no <code>Shape</code>. The <code>export type</code> line has no such problem.</p>
+
+      <h3>Three recommended setups</h3>
+      <div class="files" data-title="package.json scripts for three kinds of project (view only)">
+<pre data-file="Node app" data-lang="json"><code data-lang="json">{
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",   // fast restart, no checking
+    "check": "tsc --noEmit",           // lane 1
+    "build": "tsc",                    // lane 1 + 2 → dist/
+    "start": "node dist/index.js",
+    "lint": "eslint ."
+  }
+}</code></pre>
+<pre data-file="Vite web app" data-lang="json"><code data-lang="json">{
+  "type": "module",
+  "scripts": {
+    "dev": "vite",                     // transpile only, instant reload
+    "build": "tsc -b &amp;&amp; vite build",   // check FIRST, then bundle
+    "lint": "eslint ."
+  }
+}</code></pre>
+<pre data-file="npm library" data-lang="json"><code data-lang="json">{
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsup src/index.ts --format esm,cjs --dts",  // or plain tsc
+    "lint": "eslint ."
+  }
+}</code></pre>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Your editor is lane 1, always on</span>VS Code type-checks the files you have open while you type. But it only shows errors for <b>open</b> files. A change in one file can break ten others you didn't open. That's why CI must run <code>tsc --noEmit</code> on the whole project.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Type checking (whole project, slow) and transpiling (one file, fast) are separate jobs.</li>
+          <li>Only <code>tsc</code> (and your editor) check types. Vite, esbuild, tsx, Node don't.</li>
+          <li>Always run <code>tsc --noEmit</code> in CI, even when another tool builds.</li>
+          <li><code>isolatedModules</code> / <code>verbatimModuleSyntax</code> make your code safe for one-file tools.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. TYPESCRIPT 7
+           ====================================================== -->
+      <h2 id="ts7"><span class="sec-num">13</span> TypeScript 7: the Native Compiler</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Until version 6, the TypeScript compiler was itself written in TypeScript and ran on Node.js. <b>TypeScript 7</b> is the same compiler <b>rewritten in Go</b>, a language that compiles to a fast native program and can use all your CPU cores. It checks your code the same way, but about <b>10 times faster</b>. For you, most things stay the same: same language, same <code>tsconfig.json</code>, same <code>npx tsc</code>.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Checking a big project: TypeScript 6 takes about ten times longer than TypeScript 7">
+          <text class="d-muted" x="20" y="28">type-checking a big project (illustration, not a benchmark)</text>
+          <text class="d-strong" x="20" y="80">TS 6</text>
+          <g class="c-orange"><rect class="d-tint" x="110" y="56" width="600" height="38" rx="6"/></g>
+          <text class="d-text" x="122" y="81">JavaScript on Node · one thread · ≈ 60 s</text>
+          <text class="d-strong" x="20" y="150">TS 7</text>
+          <g class="c-green"><rect class="d-tint" x="110" y="126" width="60" height="38" rx="6"/></g>
+          <text class="d-text" x="182" y="151">native Go · many threads · ≈ 6 s</text>
+          <text class="d-muted" x="20" y="200">same errors, same output, just much faster (often about 10×)</text>
+        </svg>
+        <figcaption>Speed is the point of TypeScript 7. Big projects that took a minute to check now take seconds, and the editor reacts faster too.</figcaption>
+      </figure>
+
+      <h3>What stays the same</h3>
+      <ul>
+        <li>The <b>language</b>: every type you learn in this course works the same.</li>
+        <li>The <b>install</b>: <code>npm i -D typescript</code>, then <code>npx tsc</code>.</li>
+        <li><code>tsconfig.json</code>, error codes and messages, <code>tsc -b</code>, <code>--watch</code>.</li>
+      </ul>
+
+      <h3>What changes for you</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Change</th><th>Details</th></tr>
+        <tr><td>⚡ Speed and parallelism</td><td>New options control threads: <code>--checkers</code> (type checkers per project), <code>--builders</code> (projects built at once with <code>-b</code>), <code>--singleThreaded</code>.</td></tr>
+        <tr><td>🗑️ Old options removed</td><td><code>target: "es5"</code>, <code>moduleResolution: "node10"</code> / <code>"classic"</code>, <code>module: "amd"</code> / <code>"umd"</code> / <code>"system"</code>, <code>baseUrl</code>, <code>outFile</code>, <code>downlevelIteration</code>, <code>esModuleInterop: false</code>… are now errors.</td></tr>
+        <tr><td>⚙️ New defaults</td><td><code>strict</code> is on, <code>types</code> is <code>[]</code>, default <code>target</code> is a recent year (<code>es2025</code>), and <code>moduleResolution</code> follows <code>module</code> (<code>nodenext</code> → <code>nodenext</code>, otherwise <code>bundler</code>).</td></tr>
+        <tr><td>📄 <code>tsc file.ts</code> with a tsconfig</td><td>Error TS5112 (Chapter 1). Use plain <code>tsc</code>, or add <code>--ignoreConfig</code> if you really mean "just this file".</td></tr>
+        <tr><td>🧩 The JavaScript API</td><td>TypeScript 7.0 doesn't ship the old JavaScript compiler API that tools like typescript-eslint use. Those tools keep using TypeScript 6 <b>side by side</b> for now (section 11).</td></tr>
+      </table></div>
+
+      <p>Here is exactly what tsc 7 says for some removed options:</p>
+      <div class="tsc-out"><span class="loc">tsconfig.json(1,30)</span>: <span class="err">error TS5108</span>: Option 'target=ES5' has been removed. Please remove it from your configuration.
+<span class="loc">tsconfig.json(1,40)</span>: <span class="err">error TS5108</span>: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration.
+<span class="loc">tsconfig.json(1,21)</span>: <span class="err">error TS5102</span>: Option 'baseUrl' has been removed. Please remove it from your configuration.
+  Use '"paths": {"*": ["./*"]}' instead.</div>
+
+      <h3>How to upgrade an older project</h3>
+      <ol class="steps">
+        <li><strong>Go to TypeScript 6 first</strong>TypeScript 6 is the "bridge" release: it still accepts the old options, but reports them as <b>deprecated</b> (error TS5101 / TS5107 "…will stop functioning in TypeScript 7.0"). Fix those first.</li>
+        <li><strong>Fix the config, not the code</strong>Most work is in <code>tsconfig.json</code>: switch <code>node10</code> to <code>nodenext</code> or <code>bundler</code>, drop <code>baseUrl</code> (keep <code>paths</code> with <code>./</code> paths), raise <code>target</code>, add <code>"types": ["node"]</code>.</li>
+        <li><strong>Install 7 and run <code>npx tsc --noEmit</code></strong>Compare the errors with TypeScript 6. They should be the same.</li>
+        <li><strong>Check your tools</strong>ESLint and other tools that use the TypeScript API may need TypeScript 6 installed next to 7. Read their docs.</li>
+      </ol>
+
+      <div class="tsc-out"><span class="dim"># TypeScript 6 warns early (the bridge release)</span>
+<span class="loc">tsconfig.json(1,21)</span>: <span class="err">error TS5101</span>: Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0. Specify compilerOption '"ignoreDeprecations": "6.0"' to silence this error.
+  Visit https://aka.ms/ts6 for migration information.</div>
+
+      <div class="callout note"><span class="callout-title">Why Go and not Rust or C#?</span>The TypeScript team wanted to <b>port</b> the existing code file by file, keeping its structure, instead of redesigning it. Go's style (garbage collection, simple data structures) is close to how the old compiler was written, so the port was mostly mechanical, and the results match the old compiler closely.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript 7 = the same compiler, rewritten in Go: about 10× faster, multi-threaded.</li>
+          <li>Same language and config; old options (es5, node10, baseUrl, outFile…) are removed.</li>
+          <li>New defaults: strict on, <code>types: []</code>, modern target.</li>
+          <li>Upgrade through TypeScript 6 and fix its deprecation errors first.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">14</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>📦 Modules</h4>
+<pre><code>import { a, type T } from "./m.js";
+import type { U } from "./m.js";
+export type { T } from "./m.js";
+export * from "./other.js";
+// Node + nodenext: write ".js"</code></pre></div>
+        <div class="card"><h4>☂️ strict family</h4><ul>
+          <li><code>noImplicitAny</code> · <code>strictNullChecks</code></li>
+          <li><code>strictFunctionTypes</code> · <code>strictBindCallApply</code></li>
+          <li><code>strictPropertyInitialization</code> · <code>noImplicitThis</code></li>
+          <li><code>useUnknownInCatchVariables</code> · <code>alwaysStrict</code></li>
+          <li>on by default since TS 6</li>
+        </ul></div>
+        <div class="card"><h4>🎯 Where does it run?</h4><ul>
+          <li>Node: <code>module: "nodenext"</code>, <code>types: ["node"]</code></li>
+          <li>Bundler: <code>module: "preserve"</code> + <code>moduleResolution: "bundler"</code></li>
+          <li><code>target</code> = syntax out · <code>lib</code> = built-ins that exist</li>
+          <li><code>paths</code> ≠ runtime aliases</li>
+        </ul></div>
+        <div class="card"><h4>🛡️ Extra safety</h4><ul>
+          <li><code>noUncheckedIndexedAccess</code></li>
+          <li><code>exactOptionalPropertyTypes</code></li>
+          <li><code>noImplicitReturns</code> · <code>noImplicitOverride</code></li>
+          <li><code>verbatimModuleSyntax</code> · <code>isolatedModules</code></li>
+          <li><code>erasableSyntaxOnly</code> (Node runs .ts)</li>
+        </ul></div>
+        <div class="card"><h4>📜 .d.ts</h4>
+<pre><code>// next to x.js → x.d.ts
+export declare function f(a: number): string;
+// untyped package
+declare module "pkg" { export … }
+declare module "pkg";      // all any
+declare module "*.svg" { const u: string; export default u; }</code></pre></div>
+        <div class="card"><h4>🌍 Globals &amp; augmentation</h4>
+<pre><code>declare const VERSION: string;
+declare global {
+  var analytics: Analytics;
+  interface Window { appReady: boolean }
+}
+declare module "./events.js" {
+  interface EventMap { paid: {…} }
+}</code></pre></div>
+        <div class="card"><h4>🔧 Commands</h4>
+<pre><code data-lang="bash">npx tsc --noEmit       # check only
+npx tsc -b             # build references
+npm i -D @types/node   # Node types
+npx eslint .           # lint
+npx tsc lib.js --allowJs --declaration \
+  --emitDeclarationOnly # .d.ts from JS</code></pre></div>
+        <div class="card"><h4>⚡ TypeScript 7</h4><ul>
+          <li>Go rewrite, ~10× faster, multi-threaded</li>
+          <li>Removed: es5, node10, classic, amd, baseUrl, outFile</li>
+          <li>Defaults: strict, <code>types: []</code>, es2025</li>
+          <li>Upgrade via TS 6 deprecation errors</li>
+          <li>API tools (typescript-eslint) use TS 6 side by side</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">15</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">In a Node.js project with <code>"module": "nodenext"</code>, how do you import <code>src/money.ts</code> from <code>src/main.ts</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>import … from "./money"</code></button>
+            <button class="opt"><code>import … from "./money.ts"</code> with no extra options</button>
+            <button class="opt" data-correct><code>import … from "./money.js"</code></button>
+            <button class="opt"><code>import … from "money"</code></button>
+          </div>
+          <div class="explain">You write the name of the file that exists <b>at runtime</b>. tsc doesn't rewrite paths, and Node's ESM loader needs the full file name. TypeScript maps <code>./money.js</code> to <code>money.ts</code> for the types.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens to <code>import type { User } from "./user.js"</code> in the JavaScript output?</p>
+          <div class="opts">
+            <button class="opt">It becomes <code>import { User } from "./user.js"</code></button>
+            <button class="opt" data-correct>It is removed completely; user.js is not loaded</button>
+            <button class="opt">It becomes a runtime type check</button>
+            <button class="opt">It is kept as a comment</button>
+          </div>
+          <div class="explain">Type-only imports are fully erased. That's why they never run the other file's code, and why one-file tools can delete them safely.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>verbatimModuleSyntax</code> on, why is <code>import { User, save } from "./user.js"</code> an error when <code>User</code> is an interface?</p>
+          <div class="opts">
+            <button class="opt">Interfaces can't be exported</button>
+            <button class="opt" data-correct>Imports without <code>type</code> are kept as written, and at runtime user.js has no <code>User</code></button>
+            <button class="opt">You must import types and values from different files</button>
+            <button class="opt">verbatimModuleSyntax forbids named imports</button>
+          </div>
+          <div class="explain">The rule is "what you write is what you get". A kept import of a name that doesn't exist at runtime would crash, so TypeScript asks for <code>type User</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your tsconfig has <code>"lib": ["es2015"]</code> and you call <code>[1, 2].includes(2)</code>. What happens?</p>
+          <div class="opts">
+            <button class="opt">tsc adds a polyfill for <code>includes</code></button>
+            <button class="opt">It compiles fine; lib only affects output</button>
+            <button class="opt" data-correct>A type error: <code>includes</code> is not in the ES2015 lib</button>
+            <button class="opt">tsc rewrites it to <code>indexOf</code></button>
+          </div>
+          <div class="explain"><code>lib</code> describes which built-ins <b>exist</b> where the code runs. <code>includes</code> is ES2016. TypeScript never adds polyfills.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You set <code>"paths": { "@/*": ["./src/*"] }</code>. <code>tsc</code> builds fine, but <code>node dist/index.js</code> crashes. Why?</p>
+          <div class="opts">
+            <button class="opt"><code>paths</code> needs <code>baseUrl</code></button>
+            <button class="opt" data-correct><code>paths</code> only helps the type checker; the output still says <code>"@/…"</code></button>
+            <button class="opt">Node doesn't support ES modules</button>
+            <button class="opt">The <code>@</code> character is not allowed</button>
+          </div>
+          <div class="explain">tsc doesn't rewrite import paths. Use a bundler's alias, or Node's own <code>"imports"</code> field (<code>#src/*</code>) in package.json.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>noUncheckedIndexedAccess</code>, what is the type of <code>names[0]</code> when <code>names: string[]</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>string</code></button>
+            <button class="opt" data-correct><code>string | undefined</code></button>
+            <button class="opt"><code>unknown</code></button>
+            <button class="opt"><code>string[]</code></button>
+          </div>
+          <div class="explain">An index may be out of range, so TypeScript adds <code>undefined</code>. <code>for…of</code> and array methods are not affected.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is inside a <code>.d.ts</code> file?</p>
+          <div class="opts">
+            <button class="opt">Minified JavaScript</button>
+            <button class="opt" data-correct>Only type declarations, no runnable code</button>
+            <button class="opt">Tests for the types</button>
+            <button class="opt">The compiled output of tsc</button>
+          </div>
+          <div class="explain">It's the "menu" for code that lives in a <code>.js</code> file. TypeScript reads it; the JavaScript engine never does.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>import slug from "old-slug"</code> gives error TS7016. Which fix keeps the most type safety?</p>
+          <div class="opts">
+            <button class="opt">Add <code>// @ts-ignore</code> above the import</button>
+            <button class="opt">Add <code>declare module "old-slug";</code></button>
+            <button class="opt" data-correct>Install <code>@types/old-slug</code> if it exists, else write <code>declare module "old-slug" { … }</code> with real types</button>
+            <button class="opt">Turn off <code>strict</code></button>
+          </div>
+          <div class="explain"><code>declare module "old-slug";</code> works but makes everything <code>any</code>. Real declarations (from DefinitelyTyped or your own) keep the checks.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why can a plugin add an event to a library's <code>interface EventMap</code> with <code>declare module "lib" { interface EventMap { … } }</code>?</p>
+          <div class="opts">
+            <button class="opt">Because interfaces are mutable at runtime</button>
+            <button class="opt" data-correct>Because interfaces with the same name merge (declaration merging)</button>
+            <button class="opt">Because <code>declare</code> copies the library</button>
+            <button class="opt">It can't; you must fork the library</button>
+          </div>
+          <div class="explain">Module augmentation re-opens the interface, and both declarations merge into one type. <code>type</code> aliases can't be merged, which is why libraries use <code>interface</code> for extension points.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your Vite app builds with <code>vite build</code> only. A teammate pushes code with a type error. What happens?</p>
+          <div class="opts">
+            <button class="opt">The build fails with the type error</button>
+            <button class="opt" data-correct>The build succeeds; Vite only transpiles and never checks types</button>
+            <button class="opt">Vite fixes the error</button>
+            <button class="opt">The page refuses to load</button>
+          </div>
+          <div class="explain">Transpiling and type checking are separate. That's why the template script is <code>tsc -b &amp;&amp; vite build</code>, and why CI should run <code>tsc --noEmit</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which bug does <code>@typescript-eslint/no-floating-promises</code> catch that tsc does not?</p>
+          <div class="opts">
+            <button class="opt">Calling a function with the wrong argument type</button>
+            <button class="opt" data-correct>Calling an async function without <code>await</code> or <code>.catch</code></button>
+            <button class="opt">A missing semicolon</button>
+            <button class="opt">An unused import</button>
+          </div>
+          <div class="explain">Not awaiting a promise is type-correct, but the order of events and error handling are lost. The rule uses type information to see that the value is a <code>Promise</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the best way to move an old project (with <code>baseUrl</code> and <code>moduleResolution: "node10"</code>) to TypeScript 7?</p>
+          <div class="opts">
+            <button class="opt">Install 7 and add <code>"ignoreDeprecations": "7.0"</code></button>
+            <button class="opt">Rewrite the code in Go</button>
+            <button class="opt" data-correct>Upgrade to TypeScript 6 first, fix its deprecation errors, then install 7</button>
+            <button class="opt">Stay on TypeScript 5 forever</button>
+          </div>
+          <div class="explain">In TypeScript 7 those options are <b>removed</b> (TS5108, TS5102). TypeScript 6 still accepts them but warns, so it's the bridge for the migration. Your code itself stays the same.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">16</span> Exercise 1: A Strict Node.js Project</h2>
+
+      <p>Set up the project you'd use at work, then make some old code pass the strictest flags. Part A is in your terminal; part B can be done in the box below.</p>
+
+      <div class="card">
+        <h4>📋 Part A: the project (terminal)</h4>
+        <ol>
+          <li>Create a folder <code>inventory</code> with <code>package.json</code> (<code>"type": "module"</code>). Install <code>typescript</code>, <code>@types/node</code>, <code>tsx</code>, <code>eslint</code>, <code>@eslint/js</code> and <code>typescript-eslint</code> as dev dependencies.</li>
+          <li>Write a <code>tsconfig.json</code> for a Node app: <code>nodenext</code>, <code>types: ["node"]</code>, <code>src</code> → <code>dist</code>, <code>strict</code>, <code>noUncheckedIndexedAccess</code>, <code>exactOptionalPropertyTypes</code>, <code>verbatimModuleSyntax</code>, <code>erasableSyntaxOnly</code>.</li>
+          <li>Add <code>eslint.config.mjs</code> with typed linting and the <code>no-floating-promises</code> rule.</li>
+          <li>Add scripts: <code>dev</code>, <code>check</code>, <code>lint</code>, <code>build</code>, <code>start</code>, and <code>ci</code> (check + lint + build).</li>
+          <li>Split the code below into <code>src/stock.ts</code> (types + functions) and <code>src/index.ts</code> (uses them), with correct <code>.js</code> import paths and <code>import type</code> where needed.</li>
+        </ol>
+        <h4>📋 Part B: fix the code</h4>
+        <p>This code was written with the default settings. The box turns on <code>noUncheckedIndexedAccess</code>, <code>exactOptionalPropertyTypes</code> and <code>erasableSyntaxOnly</code>. Run it, read every error, and fix them <b>without</b> using <code>!</code> or <code>as</code>. There are 5 errors (one of them happens twice).</p>
+      </div>
+
+<pre data-run data-ts='{"noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "erasableSyntaxOnly": true}' data-title="inventory-starter.ts"><code>enum Unit { Piece = "pc", Kilo = "kg" }
+
+interface Product {
+  sku: string;
+  name: string;
+  unit: Unit;
+  stock: number;
+  note?: string;
+}
+
+const products: Product[] = [
+  { sku: "P-1", name: "Pen", unit: Unit.Piece, stock: 120 },
+  { sku: "R-7", name: "Rice", unit: Unit.Kilo, stock: 35, note: undefined },
+];
+
+const bySku: Record&lt;string, Product&gt; = {};
+for (const p of products) bySku[p.sku] = p;
+
+function firstProduct(): string {
+  return products[0].name;
+}
+
+function restock(sku: string, amount: number): number {
+  const product = bySku[sku];
+  product.stock += amount;
+  return product.stock;
+}
+
+function lowStock(limit: number): string[] {
+  return products.filter((p) =&gt; p.stock &lt; limit).map((p) =&gt; `${p.name} (${p.stock} ${p.unit})`);
+}
+
+console.log(firstProduct());
+console.log("Pen now:", restock("P-1", 30));
+console.log("Low:", lowStock(50));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-ts='{"noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "erasableSyntaxOnly": true}' data-title="inventory-solution.ts"><code>// 1. enum → a const object + a union type (erasable)
+const Unit = { Piece: "pc", Kilo: "kg" } as const;
+type Unit = (typeof Unit)[keyof typeof Unit]; // "pc" | "kg"
+
+interface Product {
+  sku: string;
+  name: string;
+  unit: Unit;
+  stock: number;
+  note?: string;
+}
+
+const products: Product[] = [
+  { sku: "P-1", name: "Pen", unit: Unit.Piece, stock: 120 },
+  { sku: "R-7", name: "Rice", unit: Unit.Kilo, stock: 35 }, // 2. leave "note" out instead of undefined
+];
+
+const bySku: Record&lt;string, Product&gt; = {};
+for (const p of products) bySku[p.sku] = p;
+
+function firstProduct(): string {
+  const first = products[0];                 // 3. may be undefined
+  return first ? first.name : "(no products)";
+}
+
+function restock(sku: string, amount: number): number {
+  const product = bySku[sku];                // 4. may be undefined (unknown sku)
+  if (!product) throw new Error(`Unknown SKU: ${sku}`);
+  product.stock += amount;
+  return product.stock;
+}
+
+function lowStock(limit: number): string[] {
+  return products.filter((p) =&gt; p.stock &lt; limit).map((p) =&gt; `${p.name} (${p.stock} ${p.unit})`);
+}
+
+console.log(firstProduct());
+console.log("Pen now:", restock("P-1", 30));
+console.log("Low:", lowStock(50));</code></pre>
+          <p><b>What the flags found:</b></p>
+          <ol>
+            <li><code>enum</code> is not erasable (<code>erasableSyntaxOnly</code>). A <code>const</code> object with <code>as const</code> plus a union type gives the same names and values, and Node can run it directly.</li>
+            <li><code>note: undefined</code> is not allowed with <code>exactOptionalPropertyTypes</code>. Either leave the key out, or change the type to <code>note?: string | undefined</code> if "set to undefined" really means something.</li>
+            <li><code>products[0]</code> may be <code>undefined</code> (an empty list). Now the function says what happens then.</li>
+            <li><code>bySku[sku]</code> may be <code>undefined</code> (two errors: reading and writing <code>stock</code>). An unknown SKU used to <b>crash</b> with "cannot read properties of undefined"; now it throws a clear error.</li>
+          </ol>
+          <p><code>lowStock</code> needed no change: <code>filter</code> and <code>map</code> only visit real items.</p>
+
+      <div class="files" data-title="inventory project (view only)">
+<pre data-file="package.json" data-lang="json"><code data-lang="json">{
+  "name": "inventory",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "check": "tsc --noEmit",
+    "lint": "eslint .",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "ci": "npm run check &amp;&amp; npm run lint &amp;&amp; npm run build"
+  }
+}</code></pre>
+<pre data-file="tsconfig.json" data-lang="json"><code data-lang="json">{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}</code></pre>
+<pre data-file="eslint.config.mjs" data-lang="js"><code data-lang="js">// @ts-check
+import eslint from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+export default defineConfig(
+  { ignores: ["dist/**"] },
+  eslint.configs.recommended,
+  tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { "@typescript-eslint/no-floating-promises": "error" },
+  },
+);</code></pre>
+<pre data-file="src/index.ts" data-lang="ts"><code>import { firstProduct, lowStock, restock } from "./stock.js";
+
+console.log(firstProduct());
+console.log("Pen now:", restock("P-1", 30));
+console.log("Low:", lowStock(50));</code></pre>
+      </div>
+          <p><b>What you practised:</b> a full Node tsconfig (section 4–5), import paths and <code>import type</code> (sections 1–2), ESLint setup (section 11), the check/build split (section 12).</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">17</span> Exercise 2: Write a .d.ts for Old JavaScript</h2>
+
+      <p>Your team has a tiny state store written in plain JavaScript years ago. New code is in TypeScript and wants types for it. <b>Don't change <code>store.js</code></b>: write <code>store.d.ts</code> so that <code>main.ts</code> type-checks, and so that wrong uses are errors.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Read <code>store.js</code> carefully: what does each function take and return?</li>
+          <li>Write a generic <code>Store&lt;T&gt;</code> interface. <code>set</code> takes <b>either</b> a new state <b>or</b> an update function (two overloads, or one union parameter).</li>
+          <li>Type <code>subscribe</code>: the listener gets the new and the previous state, and <code>subscribe</code> returns an "unsubscribe" function.</li>
+          <li>Export <code>createStore</code> and <code>VERSION</code>, and a <code>Listener&lt;T&gt;</code> type.</li>
+          <li>Add JSDoc comments so the editor shows help on hover.</li>
+          <li><b>Bonus:</b> make <code>get()</code> return a <code>Readonly&lt;T&gt;</code>, so nobody changes the state behind the store's back.</li>
+        </ol>
+      </div>
+
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="store starter · runs main.ts">
+<pre data-file="main.ts"><code>import { createStore, VERSION } from "./store.js";
+
+interface CartState {
+  items: { name: string; price: number }[];
+  coupon: string | null;
+}
+
+const cart = createStore&lt;CartState&gt;({ items: [], coupon: null });
+
+const stop = cart.subscribe((state, prev) =&gt; {
+  console.log(`items: ${prev.items.length} → ${state.items.length}, coupon: ${state.coupon}`);
+});
+
+cart.set((s) =&gt; ({ ...s, items: [...s.items, { name: "Pen", price: 12 }] }));
+cart.set({ items: [], coupon: "WELCOME" });
+stop();
+cart.set((s) =&gt; ({ ...s, coupon: null })); // no log: unsubscribed
+
+console.log(`store v${VERSION}`, cart.get());</code></pre>
+<pre data-file="store.js" data-lang="js"><code data-lang="js">// store.js: old code, do not change
+export const VERSION = "0.3.1";
+
+export function createStore(initial) {
+  let state = initial;
+  const listeners = new Set();
+  return {
+    get() {
+      return state;
+    },
+    set(update) {
+      const next = typeof update === "function" ? update(state) : update;
+      if (Object.is(next, state)) return;
+      const prev = state;
+      state = next;
+      for (const listener of listeners) listener(state, prev);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () =&gt; { listeners.delete(listener); };
+    },
+  };
+}</code></pre>
+<pre data-file="store.d.ts"><code>// TODO: describe store.js here
+export {};</code></pre>
+      </div>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+      <div class="files" data-run-files="esm" data-entry="main.ts" data-title="store solution · runs main.ts">
+<pre data-file="store.d.ts"><code>/** The library version, e.g. "0.3.1". */
+export declare const VERSION: string;
+
+/** Called after every change, with the new and the previous state. */
+export type Listener&lt;T&gt; = (state: Readonly&lt;T&gt;, previous: Readonly&lt;T&gt;) =&gt; void;
+
+/** A box that holds one state value and tells listeners when it changes. */
+export interface Store&lt;T&gt; {
+  /** The current state. Read-only: change it with set(). */
+  get(): Readonly&lt;T&gt;;
+  /** Replace the state. */
+  set(next: T): void;
+  /** Compute the new state from the current one. */
+  set(update: (current: Readonly&lt;T&gt;) =&gt; T): void;
+  /** Listen for changes. Returns a function that stops listening. */
+  subscribe(listener: Listener&lt;T&gt;): () =&gt; void;
+}
+
+/** Create a store with a starting state. */
+export declare function createStore&lt;T&gt;(initial: T): Store&lt;T&gt;;</code></pre>
+<pre data-file="main.ts"><code>import { createStore, VERSION, type Store } from "./store.js";
+
+interface CartState {
+  items: { name: string; price: number }[];
+  coupon: string | null;
+}
+
+const cart = createStore&lt;CartState&gt;({ items: [], coupon: null });
+
+const stop = cart.subscribe((state, prev) =&gt; {
+  console.log(`items: ${prev.items.length} → ${state.items.length}, coupon: ${state.coupon}`);
+});
+
+cart.set((s) =&gt; ({ ...s, items: [...s.items, { name: "Pen", price: 12 }] }));
+cart.set({ items: [], coupon: "WELCOME" });
+stop();
+cart.set((s) =&gt; ({ ...s, coupon: null })); // no log: unsubscribed
+
+console.log(`store v${VERSION}`, cart.get());
+
+// T is inferred when you don't write it
+const counter = createStore(0); // Store&lt;number&gt;
+counter.set((n) =&gt; n + 1);
+console.log("counter:", counter.get());
+
+// the types now refuse wrong uses
+function mistakes(store: Store&lt;CartState&gt;) {
+  store.set({ items: [] });          // ❌ coupon is missing
+  store.get().coupon = "HACK";       // ❌ read-only (the bonus)
+  counter.set("2");                  // ❌ not a number
+  store.subscribe((s) =&gt; s.total);   // ❌ there is no "total"
+}</code></pre>
+<pre data-file="store.js" data-lang="js"><code data-lang="js">// store.js: unchanged
+export const VERSION = "0.3.1";
+
+export function createStore(initial) {
+  let state = initial;
+  const listeners = new Set();
+  return {
+    get() {
+      return state;
+    },
+    set(update) {
+      const next = typeof update === "function" ? update(state) : update;
+      if (Object.is(next, state)) return;
+      const prev = state;
+      state = next;
+      for (const listener of listeners) listener(state, prev);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () =&gt; { listeners.delete(listener); };
+    },
+  };
+}</code></pre>
+      </div>
+          <p><b>Design notes:</b></p>
+          <ul>
+            <li><b>Two overloads for <code>set</code></b> read better on hover than one union parameter, and give clearer errors. A union (<code>next: T | ((current: T) =&gt; T)</code>) also works.</li>
+            <li><b>A trap:</b> if <code>T</code> is itself a function type, <code>store.js</code> can't tell "new state" from "update function". Real libraries (like React's <code>useState</code>) have the same limit. You could document it in the JSDoc.</li>
+            <li><b><code>Readonly&lt;T&gt;</code></b> is shallow: <code>get().items.push(…)</code> is still allowed. A <code>DeepReadonly</code> type (<a href="14-type-level.html">Chapter 14</a>) would block that too.</li>
+            <li>The unsubscribe function returns <code>void</code>, even though the JavaScript returns <code>undefined</code> from a block body. Describe what callers may <b>rely on</b>, not every detail.</li>
+          </ul>
+          <p><b>What you practised:</b> a <code>.d.ts</code> next to a <code>.js</code> file (sections 6 and 8), <code>declare</code>, generics and overloads in declarations, JSDoc for editor help, and testing a <code>.d.ts</code> through code that uses it.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>That's the end of <b>Part B</b>: you can now type real code and set up real projects. <b>Part C</b> starts with <b>Chapter 8 – Classes in TypeScript</b>: typed properties and constructors, <code>strictPropertyInitialization</code>, parameter properties (and why <code>erasableSyntaxOnly</code> forbids them), and how a class is both a type and a value.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

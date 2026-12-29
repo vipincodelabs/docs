@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3. Prototypes — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch3">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 3 — Prototypes</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 03</span>
+      <h1 style="border:0;margin-top:8px">Prototypes</h1>
+      <p class="lead">Every JavaScript object has a <b>secret link</b> to another object. This link is called its <b>prototype</b>, and it is the engine behind inheritance, <code>new</code>, <code>instanceof</code> and even <code>class</code>. Once you understand it, JavaScript OOP stops being magic.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~1.5 hrs</span>
+        <span class="pill">📊 Intermediate</span>
+        <span class="pill">▶ 30+ runnable examples</span>
+        <span class="pill">🗺️ 12 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What inheritance is, and how JavaScript does it differently</li>
+            <li>How JavaScript finds a property: the <b>prototype chain</b></li>
+            <li>The 4 hidden settings of every property (<b>descriptors</b>)</li>
+            <li><code>Circle.prototype</code> vs an object's prototype (the #1 confusion)</li>
+            <li>Why methods belong on the prototype, and what that costs</li>
+            <li><code>Object.create</code>, null-prototype objects, and safe modern APIs</li>
+            <li>Why you should never change built-in prototypes</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapter 2</h4>
+          <ul>
+            <li>Constructor functions &amp; the 4 steps of <code>new</code></li>
+            <li>The <code>constructor</code> property ("the triangle")</li>
+            <li><code>Object.defineProperty</code>, getters &amp; setters</li>
+            <li><code>Object.hasOwn</code>, <code>in</code>, <code>for...in</code></li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">In Chapter 2 we kept saying "details in Chapter 3". This is that chapter. 🙂</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="An object linked to Object.prototype, which is linked to null">
+          <g class="c-blue"><rect class="d-tint" x="20" y="40" width="200" height="90" rx="12"/></g>
+          <text class="d-strong" x="36" y="68">const user</text>
+          <text class="d-mono" x="36" y="95">name: "Asha"</text>
+          <text class="d-muted d-small" x="36" y="116">its own property</text>
+
+          <g class="c-purple"><rect class="d-tint" x="330" y="40" width="270" height="90" rx="12"/></g>
+          <text class="d-strong" x="346" y="68">Object.prototype</text>
+          <text class="d-mono d-small" x="346" y="95">toString()   hasOwnProperty()</text>
+          <text class="d-mono d-small" x="346" y="116">valueOf()    constructor   …</text>
+
+          <g class="c-red"><rect class="d-tint" x="700" y="60" width="130" height="50" rx="12"/></g>
+          <text class="d-mono d-center" x="765" y="90">null</text>
+
+          <path class="d-line d-arrow" d="M222,85 L326,85"/>
+          <text class="d-mono d-small d-center" x="274" y="76">[[Prototype]]</text>
+          <path class="d-line d-arrow" d="M602,85 L696,85"/>
+          <text class="d-mono d-small d-center" x="649" y="76">[[Prototype]]</text>
+
+          <text class="d-mono" x="20" y="175">user.toString()</text>
+          <text class="d-muted" x="160" y="175">→ not on user → go up one link → found on Object.prototype ✓</text>
+        </svg>
+        <figcaption><b>The big idea of this chapter.</b> <code>user</code> has only <code>name</code>, yet <code>user.toString()</code> works. JavaScript follows the hidden <code>[[Prototype]]</code> link and borrows the method.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. INHERITANCE
+           ====================================================== -->
+      <h2 id="inheritance"><span class="sec-num">01</span> What is Inheritance?</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Inheritance</b> lets one object <b>use the properties and methods of another object</b>, so you write shared code once and reuse it everywhere.</p>
+      </div>
+
+      <p>Imagine a <code>dog</code> and a <code>cat</code>. Both can <code>eat()</code> and <code>sleep()</code>. Only the dog can <code>bark()</code>, and only the cat can <code>meow()</code>. Without inheritance you would copy <code>eat</code> and <code>sleep</code> into both objects. With inheritance you put them in a shared <b>parent</b> object, called <code>animal</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Word</th><th>Other names you'll hear</th><th>Meaning</th></tr>
+          <tr><td><b>Parent</b></td><td>base, super, prototype</td><td>The object that <b>gives</b> shared behavior</td></tr>
+          <tr><td><b>Child</b></td><td>derived, sub</td><td>The object that <b>receives</b> it, and may add its own</td></tr>
+          <tr><td><b>IS-A</b></td><td>"is a kind of"</td><td>The test for inheritance: a dog <b>is an</b> animal ✅. A dog <b>is a</b> leash ❌.</td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="inheritance-first-look.js"><code>// The parent: shared behavior lives here, ONCE
+const animal = {
+  eat()   { return `${this.name} is eating 🍖`; },
+  sleep() { return `${this.name} is sleeping 💤`; },
+};
+
+// Object.create(animal) makes a new empty object whose parent is animal
+const dog = Object.create(animal);
+dog.name = "Rex";
+dog.bark = function () { return "Woof! 🐶"; };
+
+const cat = Object.create(animal);
+cat.name = "Tom";
+cat.meow = function () { return "Meow! 🐱"; };
+
+console.log(dog.eat());    // dog has no eat()... but it works!
+console.log(cat.sleep());
+console.log(dog.bark());
+console.log(cat.bark);     // undefined: cat's parent doesn't have bark</code></pre>
+
+      <h3 id="classical-vs-prototypal">Classical vs prototypal inheritance</h3>
+      <p>Most languages (Java, C#, Python) use <b>classical</b> inheritance: you write a <b>class</b> (a blueprint), and objects are stamped out from it. JavaScript uses <b>prototypal</b> inheritance: there are <b>no blueprints underneath</b>, only objects that are <b>linked</b> to other objects.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" role="img" aria-label="Classical inheritance compared with prototypal inheritance">
+          <text class="d-strong" x="20" y="28">Classical (Java, C#, Python…)</text>
+          <rect class="d-box-plain d-dash" x="60" y="48" width="220" height="62" rx="10"/>
+          <text class="d-mono d-center" x="170" y="76" style="font-weight:700">class Dog</text>
+          <text class="d-muted d-center d-small" x="170" y="96">a blueprint, not an object</text>
+          <path class="d-line d-dash d-arrow" d="M150,112 L92,176"/>
+          <path class="d-line d-dash d-arrow" d="M190,112 L268,176"/>
+          <text class="d-muted d-center d-small" x="172" y="152">stamped from</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="20" y="180" width="140" height="56" rx="10"/>
+            <rect class="d-tint" x="200" y="180" width="140" height="56" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="90" y="204">rex</text>
+          <text class="d-mono d-small d-center" x="90" y="224">name: "Rex"</text>
+          <text class="d-strong d-center" x="270" y="204">fido</text>
+          <text class="d-mono d-small d-center" x="270" y="224">name: "Fido"</text>
+          <text class="d-muted d-center" x="180" y="262">objects are made FROM a class</text>
+
+          <path class="d-line d-dash d-thin" d="M430,15 L430,260"/>
+
+          <text class="d-strong" x="470" y="28">Prototypal (JavaScript)</text>
+          <g class="c-purple"><rect class="d-tint" x="540" y="48" width="220" height="62" rx="10"/></g>
+          <text class="d-mono d-center" x="650" y="76" style="font-weight:700">animal</text>
+          <text class="d-mono d-small d-center" x="650" y="96">{ eat(), sleep() }</text>
+          <path d="M545,178 L600,114" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <path d="M755,178 L700,114" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-center d-small" x="650" y="152">links to (asks for help)</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="470" y="180" width="150" height="56" rx="10"/>
+            <rect class="d-tint" x="680" y="180" width="150" height="56" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="545" y="204">dog</text>
+          <text class="d-mono d-small d-center" x="545" y="224">name, bark()</text>
+          <text class="d-strong d-center" x="755" y="204">cat</text>
+          <text class="d-mono d-small d-center" x="755" y="224">name, meow()</text>
+          <text class="d-muted d-center" x="650" y="262">objects link TO other objects</text>
+        </svg>
+        <figcaption><b>Two styles of inheritance.</b> In JavaScript the parent is a real, living object. You can look at it, change it, and every child sees the change right away.</figcaption>
+      </figure>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: asking your family</span>When a child doesn't know a word, they ask a parent. If the parent doesn't know, the parent asks the grandparent. Nobody <b>copies</b> the whole dictionary into the child's head. They just know <b>whom to ask</b>. That is exactly how prototypes work.</div>
+
+      <div class="callout note"><span class="callout-title">What about <code>class</code>?</span>JavaScript has a <code>class</code> keyword (Chapter 5), but it is <b>syntax sugar</b>: a nicer way to write what you learn in this chapter. Under the hood, a JavaScript class is still prototypes and links.</div>
+
+      <!-- ======================================================
+           2. PROTOTYPES & THE CHAIN
+           ====================================================== -->
+      <h2 id="prototypes"><span class="sec-num">02</span> Prototypes &amp; the Prototype Chain</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>prototype</b> is just a normal object that another object is linked to. Every object has one hidden link, written in the spec as <code>[[Prototype]]</code>. It points to its prototype, or to <code>null</code>.</p>
+      </div>
+
+      <p>The double square brackets mean "internal": you can't type <code>obj.[[Prototype]]</code>. To read the link, use <code>Object.getPrototypeOf(obj)</code>.</p>
+
+<pre data-run data-title="find-the-prototype.js"><code>const person = { name: "Asha" };
+
+console.log(person.toString());                   // it works... but where is toString?
+console.log(Object.hasOwn(person, "toString"));    // false: not on person itself
+
+const proto = Object.getPrototypeOf(person);
+console.log(proto === Object.prototype);           // true: person's parent
+console.log(Object.hasOwn(proto, "toString"));     // true: found it!
+
+console.log(Object.getPrototypeOf(proto));         // null: the end of the chain
+
+// The old way to see the link (works, but avoid it in real code — see Section 09)
+console.log(person.__proto__ === Object.prototype); // true</code></pre>
+
+      <h3 id="lookup-rules">How JavaScript finds a property</h3>
+      <p>When you read <code>obj.key</code>, JavaScript follows a simple loop. These links, one after another, form the <b>prototype chain</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 870 290" role="img" aria-label="Flowchart of the property lookup algorithm">
+          <g class="c-blue"><rect class="d-tint" x="20" y="36" width="150" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="95" y="60">Start</text>
+          <text class="d-mono d-small d-center" x="95" y="80">read obj.key</text>
+
+          <g class="c-orange"><rect class="d-tint" x="230" y="36" width="210" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="335" y="60">Does obj have key</text>
+          <text class="d-strong d-center" x="335" y="80">as its OWN property?</text>
+
+          <g class="c-green"><rect class="d-tint" x="510" y="36" width="190" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="605" y="60">✓ Return it</text>
+          <text class="d-muted d-small d-center" x="605" y="80">stop searching</text>
+
+          <g class="c-purple"><rect class="d-tint" x="230" y="170" width="210" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="335" y="194">Move up one link</text>
+          <text class="d-mono d-small d-center" x="335" y="214">obj = its prototype</text>
+
+          <g class="c-orange"><rect class="d-tint" x="510" y="170" width="170" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="595" y="204">Is obj null?</text>
+
+          <g class="c-red"><rect class="d-tint" x="730" y="170" width="125" height="56" rx="10"/></g>
+          <text class="d-strong d-center" x="792" y="194">Return</text>
+          <text class="d-mono d-small d-center" x="792" y="214">undefined</text>
+
+          <path class="d-line d-arrow" d="M172,56 L226,56"/>
+          <path class="d-line d-arrow" d="M442,64 L506,64"/>
+          <text class="d-mono d-small d-center" x="474" y="56">yes</text>
+          <path class="d-line d-arrow" d="M335,94 L335,166"/>
+          <text class="d-mono d-small" x="343" y="134">no</text>
+          <path class="d-line d-arrow" d="M442,198 L506,198"/>
+          <path class="d-line d-arrow" d="M682,198 L726,198"/>
+          <text class="d-mono d-small d-center" x="704" y="190">yes</text>
+          <path class="d-line d-arrow d-dash" d="M595,228 L595,262 L200,262 L200,80 L226,80"/>
+          <text class="d-mono d-small d-center" x="400" y="280">no → check this object, same question again</text>
+        </svg>
+        <figcaption><b>The lookup loop.</b> Look on the object. Not there? Go to its prototype and look again. Stop at the first match, or give up at <code>null</code>.</figcaption>
+      </figure>
+
+      <p>Let's write that loop ourselves. It's only a few lines, and it shows there is no magic:</p>
+
+<pre data-run data-title="my-lookup.js"><code>function lookup(obj, key) {
+  let current = obj;
+  let steps = 0;
+  while (current !== null) {
+    if (Object.hasOwn(current, key)) {
+      console.log(`"${key}" found after ${steps} step(s) up the chain`);
+      return current[key];
+    }
+    current = Object.getPrototypeOf(current); // move up one link
+    steps++;
+  }
+  console.log(`"${key}" not found anywhere → undefined`);
+  return undefined;
+}
+
+const animal = { legs: 4 };
+const dog = Object.create(animal);
+dog.name = "Rex";
+
+lookup(dog, "name");      // own property: 0 steps
+lookup(dog, "legs");      // on animal: 1 step
+lookup(dog, "toString");  // on Object.prototype: 2 steps
+lookup(dog, "wings");     // nowhere</code></pre>
+
+      <h3 id="reading-vs-writing">Reading goes up, writing stays home</h3>
+      <p>This rule surprises many people. The chain is used for <b>reading</b> only. When you <b>write</b> <code>obj.key = value</code>, JavaScript creates or changes the property <b>on the object itself</b>. The parent is never touched.</p>
+
+<pre data-run data-title="read-vs-write.js"><code>const animal = { legs: 4 };
+const dog = Object.create(animal);
+
+console.log(dog.legs);              // 4: read from animal
+dog.legs = 3;                       // write: creates an OWN property on dog
+console.log(dog.legs, animal.legs); // 3 4: animal is unchanged
+
+delete dog.legs;                    // remove dog's own property...
+console.log(dog.legs);              // 4: ...and the inherited one shows again</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Trap: shared arrays and objects on a prototype</span>"Writing stays home" is about <b>assignment</b> (<code>=</code>). If a prototype holds an array and you <b>change the array</b> (<code>push</code>), you are not assigning: you are reading the shared array and changing it. Every child sees it:
+<pre data-run data-title="shared-array-trap.js"><code>const proto = { tags: [] };
+const a = Object.create(proto);
+const b = Object.create(proto);
+
+a.tags.push("urgent");   // READ a.tags (from proto), then change that one array
+console.log(b.tags);      // [ 'urgent' ] 😱 b sees a's tag
+
+// ✅ Fix: give each object its own data
+const c = Object.create(proto);
+c.tags = [];             // assignment → own property
+c.tags.push("mine");
+console.log(proto.tags, c.tags);</code></pre>
+      <b>Rule:</b> put <b>data</b> on each object, and <b>methods</b> on the prototype.</div>
+
+      <!-- ======================================================
+           3. MULTILEVEL
+           ====================================================== -->
+      <h2 id="multilevel"><span class="sec-num">03</span> Multilevel Inheritance</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Multilevel inheritance</b> means the chain has more than one step: a child has a parent, which has its own parent, and so on, until <code>null</code>.</p>
+      </div>
+
+      <p>You use multilevel inheritance every day without knowing it. Look at a simple array:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 200" role="img" aria-label="Prototype chain of an array">
+          <g class="c-blue"><rect class="d-tint" x="10" y="40" width="170" height="100" rx="12"/></g>
+          <text class="d-strong" x="24" y="66">arr</text>
+          <text class="d-mono d-small" x="24" y="92">0: 1, 1: 2, 2: 3</text>
+          <text class="d-mono d-small" x="24" y="114">length: 3</text>
+
+          <g class="c-green"><rect class="d-tint" x="230" y="40" width="210" height="100" rx="12"/></g>
+          <text class="d-strong" x="244" y="66">Array.prototype</text>
+          <text class="d-mono d-small" x="244" y="92">push()  map()  filter()</text>
+          <text class="d-mono d-small" x="244" y="114">includes()  at()  …</text>
+
+          <g class="c-purple"><rect class="d-tint" x="490" y="40" width="210" height="100" rx="12"/></g>
+          <text class="d-strong" x="504" y="66">Object.prototype</text>
+          <text class="d-mono d-small" x="504" y="92">toString()  valueOf()</text>
+          <text class="d-mono d-small" x="504" y="114">hasOwnProperty()  …</text>
+
+          <g class="c-red"><rect class="d-tint" x="750" y="65" width="110" height="50" rx="12"/></g>
+          <text class="d-mono d-center" x="805" y="95">null</text>
+
+          <path class="d-line d-arrow" d="M182,90 L226,90"/>
+          <path class="d-line d-arrow" d="M442,90 L486,90"/>
+          <path class="d-line d-arrow" d="M702,90 L746,90"/>
+
+          <text class="d-muted d-small d-center" x="95" y="162">level 0: own data</text>
+          <text class="d-muted d-small d-center" x="335" y="162">level 1</text>
+          <text class="d-muted d-small d-center" x="595" y="162">level 2</text>
+          <text class="d-muted d-small d-center" x="805" y="162">end</text>
+          <text class="d-mono d-small d-center" x="335" y="186">arr.map → found here ✓</text>
+          <text class="d-mono d-small d-center" x="595" y="186">arr.toString → found here ✓</text>
+        </svg>
+        <figcaption><b>Every array is a 3-level chain.</b> The array holds only its items and <code>length</code>. All array methods live once, on <code>Array.prototype</code>, shared by every array in your program.</figcaption>
+      </figure>
+
+<pre data-run data-title="built-in-chains.js"><code>// A small helper that prints the chain of any value
+function chainOf(value) {
+  const names = [];
+  let p = Object.getPrototypeOf(value);
+  while (p !== null) {
+    names.push(Object.hasOwn(p, "constructor") ? `${p.constructor.name}.prototype` : "(plain object)");
+    p = Object.getPrototypeOf(p);
+  }
+  return names.concat("null").join(" → ");
+}
+
+console.log("array:    ", chainOf([1, 2, 3]));
+console.log("function: ", chainOf(function () {}));
+console.log("date:     ", chainOf(new Date()));
+console.log("map:      ", chainOf(new Map()));
+console.log("string:   ", chainOf("hi"));  // primitives borrow from a wrapper (Chapter 1)
+console.log("error:    ", chainOf(new TypeError("x")));</code></pre>
+
+      <p>Now let's build our own 3-level chain: <code>dog → mammal → animal</code>.</p>
+
+<pre data-run data-title="own-chain.js"><code>const animal = {
+  eat() { return `${this.name} eats`; },
+};
+
+const mammal = Object.create(animal);           // mammal → animal
+mammal.feedMilk = function () { return `${this.name} feeds milk to babies`; };
+
+const dog = Object.create(mammal);              // dog → mammal → animal
+dog.name = "Rex";
+dog.bark = function () { return `${this.name} says woof`; };
+
+console.log(dog.bark());      // level 0 (own)
+console.log(dog.feedMilk());  // level 1 (mammal)
+console.log(dog.eat());       // level 2 (animal)
+
+console.log(mammal.isPrototypeOf(dog), animal.isPrototypeOf(dog)); // true true</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Important: <code>this</code> does not change when you go up the chain</span><code>eat()</code> lives on <code>animal</code>, but <code>this.name</code> still gives <code>"Rex"</code>. Remember the rule from Chapter 2: <code>this</code> is <b>the object before the dot</b> (<code>dog</code>), not the object where the method was found. That is why one shared method can work for every child.</div>
+
+      <div class="callout warn"><span class="callout-title">Keep chains short</span>Deep chains (5, 6, 7 levels) are hard to read and hard to change. Most good code uses 1 or 2 levels. In Chapter 4 you'll learn <b>composition</b>, which often replaces deep inheritance.</div>
+
+      <!-- ======================================================
+           4. PROPERTY DESCRIPTORS
+           ====================================================== -->
+      <h2 id="property-descriptors"><span class="sec-num">04</span> Property Descriptors</h2>
+
+      <p>Here's a puzzle: <code>user.toString</code> exists, so why doesn't it show up when you loop over <code>user</code> with <code>for...in</code>? The answer is that every property has <b>hidden settings</b>.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>property descriptor</b> is a small object that describes one property: its <b>value</b>, and three on/off switches that control what you are allowed to do with it.</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 255" role="img" aria-label="The four parts of a property descriptor">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="720" height="44" rx="10"/></g>
+          <text class="d-mono" x="40" y="48" style="font-weight:700">user.name = "Asha"</text>
+          <text class="d-muted d-end" x="720" y="48">every property has 4 hidden settings</text>
+
+          <rect class="d-box-plain" x="20" y="80" width="720" height="36" rx="8"/>
+          <rect class="d-box-plain" x="20" y="122" width="720" height="36" rx="8"/>
+          <rect class="d-box-plain" x="20" y="164" width="720" height="36" rx="8"/>
+          <rect class="d-box-plain" x="20" y="206" width="720" height="36" rx="8"/>
+
+          <g class="c-yellow"><circle class="d-solid" cx="38" cy="98" r="5"/></g>
+          <g class="c-green"><circle class="d-solid" cx="38" cy="140" r="5"/></g>
+          <g class="c-purple"><circle class="d-solid" cx="38" cy="182" r="5"/></g>
+          <g class="c-red"><circle class="d-solid" cx="38" cy="224" r="5"/></g>
+
+          <text class="d-mono" x="54" y="103" style="font-weight:700">value</text>
+          <text class="d-mono" x="54" y="145" style="font-weight:700">writable</text>
+          <text class="d-mono" x="54" y="187" style="font-weight:700">enumerable</text>
+          <text class="d-mono" x="54" y="229" style="font-weight:700">configurable</text>
+
+          <text class="d-mono" x="200" y="103">"Asha"</text>
+          <text class="d-mono" x="200" y="145">true</text>
+          <text class="d-mono" x="200" y="187">true</text>
+          <text class="d-mono" x="200" y="229">true</text>
+
+          <text class="d-text" x="290" y="103">The data itself.</text>
+          <text class="d-text" x="290" y="145">Can the value be changed? (false = read-only)</text>
+          <text class="d-text" x="290" y="187">Is it seen by for...in and Object.keys?</text>
+          <text class="d-text" x="290" y="229">Can it be deleted, or these settings changed?</text>
+        </svg>
+        <figcaption><b>Anatomy of a property.</b> When you create a property the normal way (<code>obj.x = 1</code> or <code>{ x: 1 }</code>), all three switches are <b>on</b> (<code>true</code>).</figcaption>
+      </figure>
+
+<pre data-run data-title="read-descriptors.js"><code>const user = { name: "Asha" };
+
+console.log(Object.getOwnPropertyDescriptor(user, "name"));
+// a normal property: everything is true
+
+console.log(Object.getOwnPropertyDescriptor(Object.prototype, "toString"));
+// enumerable: false ← THAT is why toString is hidden from for...in!</code></pre>
+
+      <h3 id="define-property">Creating properties with custom settings</h3>
+      <p>You met <code>Object.defineProperty</code> in Chapter 2 for getters. It can also set the three switches. <b>Watch out:</b> with <code>defineProperty</code>, any switch you don't mention defaults to <b><code>false</code></b>.</p>
+
+<pre data-run data-title="define-property.js"><code>"use strict"; // so that forbidden actions throw errors instead of failing silently
+
+const user = { name: "Asha" };
+Object.defineProperty(user, "id", { value: 42 }); // no switches given → all false!
+
+console.log(Object.getOwnPropertyDescriptor(user, "id"));
+console.log(user.id);           // 42: readable
+console.log(Object.keys(user)); // [ 'name' ]: id is hidden (enumerable: false)
+
+try { user.id = 7; }   catch (e) { console.log("writable: false     →", e.message); }
+try { delete user.id; } catch (e) { console.log("configurable: false →", e.message); }
+
+// Several at once:
+Object.defineProperties(user, {
+  role:    { value: "admin", enumerable: true },             // visible, but read-only
+  _secret: { value: "xyz",   writable: true },               // hidden, but changeable
+});
+console.log(Object.keys(user)); // [ 'name', 'role' ]</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>How the property was made</th><th>writable</th><th>enumerable</th><th>configurable</th></tr>
+          <tr><td><code>obj.x = 1</code> or <code>{ x: 1 }</code></td><td>true</td><td>true</td><td>true</td></tr>
+          <tr><td><code>Object.defineProperty(obj, "x", { value: 1 })</code></td><td>false</td><td>false</td><td>false</td></tr>
+          <tr><td>Built-in methods like <code>toString</code>, <code>map</code></td><td>true</td><td><b>false</b></td><td>true</td></tr>
+          <tr><td>After <code>Object.freeze(obj)</code> (Chapter 2)</td><td>false</td><td>(unchanged)</td><td>false</td></tr>
+        </table>
+      </div>
+
+      <h3 id="accessor-descriptors">Two kinds of descriptors</h3>
+      <div class="grid two">
+        <div class="card accent-top" style="--c:var(--blue)"><h4>📦 Data descriptor</h4>
+          <p>Holds a value directly.</p>
+          <p><code>{ value, writable, enumerable, configurable }</code></p></div>
+        <div class="card accent-top" style="--c:var(--purple)"><h4>⚙️ Accessor descriptor</h4>
+          <p>Runs functions when you read or write (getters &amp; setters).</p>
+          <p><code>{ get, set, enumerable, configurable }</code></p></div>
+      </div>
+      <p>A descriptor is <b>one or the other</b>: you can't mix <code>value</code> with <code>get</code>. JavaScript throws a <code>TypeError</code> if you try.</p>
+
+      <h3 id="copy-with-descriptors">Deep dive: copying an object perfectly</h3>
+      <p>In Chapter 2 you copied objects with spread (<code>{ ...obj }</code>). Spread only copies <b>values</b>: it runs getters once and loses the settings and the prototype. To make a perfect copy, copy the <b>descriptors</b> and the <b>prototype</b>:</p>
+
+<pre data-run data-title="perfect-copy.js"><code>const src = {
+  first: "Asha",
+  last: "Rao",
+  get full() { return `${this.first} ${this.last}`; },
+};
+
+const spreadCopy = { ...src };   // getter is RUN once, its result is stored
+const perfectCopy = Object.create(
+  Object.getPrototypeOf(src),            // same parent
+  Object.getOwnPropertyDescriptors(src)  // same properties, same settings, getter kept
+);
+
+spreadCopy.first = "Mira";
+perfectCopy.first = "Mira";
+console.log(spreadCopy.full);  // "Asha Rao": stale, it's just a frozen string now
+console.log(perfectCopy.full); // "Mira Rao": still a live getter ✓</code></pre>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: inherited read-only properties</span>If a <b>prototype</b> has a property with <code>writable: false</code>, then assigning that property on a <b>child</b> fails too, even though it would only create an own property on the child. (This is sometimes called the "override mistake".) If you really need it, use <code>Object.defineProperty</code> on the child, which is allowed.
+<pre data-run data-title="inherited-readonly.js"><code>"use strict";
+const proto = {};
+Object.defineProperty(proto, "type", { value: "base" }); // writable: false
+
+const child = Object.create(proto);
+try { child.type = "child"; } catch (e) { console.log("assignment fails:", e.message); }
+
+Object.defineProperty(child, "type", { value: "child" }); // allowed
+console.log(child.type, proto.type);</code></pre>
+      A similar rule: if the prototype has a <b>setter</b> for a key, assigning that key on a child <b>calls the setter</b> instead of creating an own property.</div>
+
+      <!-- ======================================================
+           5. CONSTRUCTOR PROTOTYPES
+           ====================================================== -->
+      <h2 id="constructor-prototypes"><span class="sec-num">05</span> Constructor Prototypes</h2>
+
+      <p>So far we linked objects by hand with <code>Object.create</code>. But in Chapter 2, step 2 of <code>new</code> was: <b>"link the new object to <code>Circle.prototype</code>"</b>. Let's finally see what that means.</p>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Every normal function has a property called <code>prototype</code>. It is an object that is <b>waiting to become the parent</b> of every object that the function creates with <code>new</code>.</p>
+      </div>
+
+      <h3 id="two-prototypes">The #1 confusion: two different things called "prototype"</h3>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th><code>Circle.prototype</code></th><th><code>Object.getPrototypeOf(Circle)</code></th></tr>
+          <tr><td><b>What is it?</b></td><td>A normal property on the function</td><td>The function's own hidden <code>[[Prototype]]</code> link</td></tr>
+          <tr><td><b>Who uses it?</b></td><td>Objects made by <code>new Circle()</code>: it becomes <b>their</b> parent</td><td><code>Circle</code> itself: it's <b>Circle's</b> parent</td></tr>
+          <tr><td><b>Value</b></td><td><code>{ constructor: Circle }</code></td><td><code>Function.prototype</code> (where <code>call</code>, <code>bind</code> live)</td></tr>
+          <tr><td><b>Memory trick</b></td><td>"The parent I will <b>give</b> to my children"</td><td>"My <b>own</b> parent"</td></tr>
+        </table>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 300" role="img" aria-label="Constructor, its prototype object, two instances, and Function.prototype">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="30" width="220" height="64" rx="12"/></g>
+          <text class="d-mono d-center" x="140" y="58" style="font-weight:700">function Circle</text>
+          <text class="d-muted d-center" x="140" y="80">the constructor</text>
+
+          <g class="c-purple"><rect class="d-tint" x="500" y="30" width="260" height="80" rx="12"/></g>
+          <text class="d-mono d-center" x="630" y="56" style="font-weight:700">Circle.prototype</text>
+          <text class="d-mono d-small d-center" x="630" y="80">draw()    constructor</text>
+          <text class="d-muted d-small d-center" x="630" y="100">shared by all circles</text>
+
+          <path d="M252,48 L496,48" style="stroke:var(--accent-ink);stroke-width:2;fill:none;marker-end:url(#arrow-accent)"/>
+          <text class="d-mono d-small d-center" x="374" y="40">.prototype</text>
+          <path d="M496,84 L254,84" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-mono d-small d-center" x="374" y="102">.constructor</text>
+
+          <g class="c-blue">
+            <rect class="d-tint" x="420" y="220" width="160" height="60" rx="12"/>
+            <rect class="d-tint" x="640" y="220" width="160" height="60" rx="12"/>
+          </g>
+          <text class="d-strong d-center" x="500" y="244">c1</text>
+          <text class="d-mono d-small d-center" x="500" y="266">{ radius: 1 }</text>
+          <text class="d-strong d-center" x="720" y="244">c2</text>
+          <text class="d-mono d-small d-center" x="720" y="266">{ radius: 5 }</text>
+          <path d="M500,218 L580,114" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <path d="M720,218 L680,114" style="stroke:var(--blue);stroke-width:2;fill:none;marker-end:url(#arrow-blue)"/>
+          <text class="d-mono d-small d-center" x="620" y="172">[[Prototype]]</text>
+
+          <rect class="d-box" x="30" y="220" width="220" height="60" rx="12"/>
+          <text class="d-mono d-center" x="140" y="246" style="font-weight:700">Function.prototype</text>
+          <text class="d-muted d-small d-center" x="140" y="267">call()  apply()  bind()</text>
+          <path class="d-line d-dash d-arrow" d="M140,96 L140,216"/>
+          <text class="d-mono d-small" x="150" y="150">[[Prototype]]</text>
+          <text class="d-muted d-small" x="150" y="168">(Circle's OWN parent)</text>
+        </svg>
+        <figcaption><b>The full picture.</b> <code>new Circle()</code> links each new object to <code>Circle.prototype</code> (blue arrows). <code>Circle</code> itself is a function, so <b>its</b> parent is <code>Function.prototype</code> (dashed arrow). Two different links!</figcaption>
+      </figure>
+
+<pre data-run data-title="constructor-prototype.js"><code>function Circle(radius) {
+  this.radius = radius;
+}
+
+console.log(Circle.prototype);                                 // {} (has a hidden constructor)
+console.log(Circle.prototype.constructor === Circle);          // true: the triangle from Chapter 2
+
+const c = new Circle(1);
+console.log(Object.getPrototypeOf(c) === Circle.prototype);    // true: c's parent
+console.log(Object.getPrototypeOf(Circle) === Function.prototype); // true: Circle's OWN parent
+
+// Built-ins follow the exact same pattern:
+console.log(Object.getPrototypeOf([]) === Array.prototype);    // [] is like new Array()
+console.log(Object.getPrototypeOf({}) === Object.prototype);   // {} is like new Object()
+
+// Arrow functions and method shorthand have NO prototype → can't be constructors
+const Arrow = () => {};
+console.log(Arrow.prototype);  // undefined
+try { new Arrow(); } catch (e) { console.log(e.message); }</code></pre>
+
+      <h3 id="replacing-prototype">Pitfall: replacing the whole prototype object</h3>
+      <p>It's tempting to write all methods at once by assigning a new object. It works, but it causes two quiet bugs:</p>
+
+<pre data-run data-title="replace-prototype-pitfall.js"><code>function Circle(radius) { this.radius = radius; }
+const oldCircle = new Circle(1);       // linked to the ORIGINAL Circle.prototype
+
+Circle.prototype = {                   // ❌ replace the whole object
+  draw() { return `drawing r=${this.radius}`; },
+};
+
+const newCircle = new Circle(2);       // linked to the NEW object
+console.log(newCircle.draw());         // works
+
+console.log(typeof oldCircle.draw);    // 'undefined' — bug 1: old objects keep the old prototype
+console.log(newCircle.constructor === Circle); // false — bug 2: constructor is lost!
+console.log(newCircle.constructor === Object); // true (found further up the chain)</code></pre>
+
+      <div class="callout tip"><span class="callout-title">How to avoid it</span>Add methods <b>one by one</b> (<code>Circle.prototype.draw = …</code>), which keeps the original object and its <code>constructor</code>. If you must replace it, put <code>constructor: Circle</code> back yourself. Chapter 4 calls this <b>"resetting the constructor"</b>.</div>
+
+      <!-- ======================================================
+           6. PROTOTYPE VS INSTANCE MEMBERS
+           ====================================================== -->
+      <h2 id="prototype-vs-instance"><span class="sec-num">06</span> Prototype vs Instance Members</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>instance member</b> lives on each object (own property). A <b>prototype member</b> lives once on the prototype and is <b>shared</b> by all objects made by that constructor.</p>
+      </div>
+
+      <p>Remember the problem from Chapter 2? Every circle carried its own copy of <code>draw()</code>. Now we can fix it:</p>
+
+<pre data-run data-title="instance-vs-prototype.js"><code>function Circle(radius) {
+  this.radius = radius;                       // instance member: different per circle
+  this.move = function () { return "move"; }; // instance member: copied per circle
+}
+
+Circle.prototype.draw = function () {         // prototype member: ONE shared copy
+  return `⚪ drawing radius ${this.radius}`;
+};
+
+const c1 = new Circle(1);
+const c2 = new Circle(5);
+console.log(c1.draw(), "|", c2.draw());
+
+console.log(c1.draw === c2.draw);   // true: the very same function
+console.log(c1.move === c2.move);   // false: two separate copies
+console.log(Object.hasOwn(c1, "draw"), Object.hasOwn(c1, "move")); // false true
+
+// Let's measure it with 10,000 circles:
+const many = Array.from({ length: 10_000 }, (_, i) => new Circle(i));
+console.log("different move functions:", new Set(many.map((c) => c.move)).size);
+console.log("different draw functions:", new Set(many.map((c) => c.draw)).size);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 290" role="img" aria-label="Instance methods duplicated vs one shared prototype method">
+          <text class="d-strong" x="20" y="28" style="fill:var(--red)">❌ Instance methods (Chapter 2)</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="20" y="45" width="250" height="60" rx="10"/>
+            <rect class="d-tint" x="20" y="120" width="250" height="60" rx="10"/>
+            <rect class="d-tint" x="20" y="195" width="250" height="60" rx="10"/>
+          </g>
+          <text class="d-mono" x="34" y="68">c1 { radius: 1 }</text>
+          <text class="d-mono" x="34" y="143">c2 { radius: 5 }</text>
+          <text class="d-mono" x="34" y="218">c3 { radius: 9 }</text>
+          <g class="c-red">
+            <rect class="d-tint" x="34" y="78" width="110" height="20" rx="5"/>
+            <rect class="d-tint" x="34" y="153" width="110" height="20" rx="5"/>
+            <rect class="d-tint" x="34" y="228" width="110" height="20" rx="5"/>
+          </g>
+          <text class="d-mono d-small" x="44" y="92">draw() copy</text>
+          <text class="d-mono d-small" x="44" y="167">draw() copy</text>
+          <text class="d-mono d-small" x="44" y="242">draw() copy</text>
+          <text class="d-muted" x="20" y="280">3 objects → 3 draw functions in memory</text>
+
+          <path class="d-line d-dash d-thin" d="M440,15 L440,280"/>
+
+          <text class="d-strong" x="470" y="28" style="fill:var(--green)">✅ Prototype method (Chapter 3)</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="470" y="50" width="170" height="44" rx="10"/>
+            <rect class="d-tint" x="470" y="120" width="170" height="44" rx="10"/>
+            <rect class="d-tint" x="470" y="190" width="170" height="44" rx="10"/>
+          </g>
+          <text class="d-mono" x="484" y="77">c1 { radius: 1 }</text>
+          <text class="d-mono" x="484" y="147">c2 { radius: 5 }</text>
+          <text class="d-mono" x="484" y="217">c3 { radius: 9 }</text>
+          <g class="c-purple"><rect class="d-tint" x="700" y="95" width="165" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="782" y="124">Circle.prototype</text>
+          <text class="d-mono d-center" x="782" y="150" style="fill:var(--green);font-weight:700">draw()</text>
+          <text class="d-muted d-small d-center" x="782" y="170">ONE copy</text>
+          <path class="d-line d-arrow" d="M642,72 L696,118"/>
+          <path class="d-line d-arrow" d="M642,142 L696,142"/>
+          <path class="d-line d-arrow" d="M642,212 L696,166"/>
+          <text class="d-muted" x="470" y="280">3 objects → 1 shared draw function</text>
+        </svg>
+        <figcaption><b>Why prototypes save memory.</b> With 10,000 circles, the left side makes 10,000 functions. The right side makes one.</figcaption>
+      </figure>
+
+      <h3 id="prototype-is-live">The prototype is live</h3>
+      <p>Because objects only hold a <b>link</b>, anything you add to the prototype is instantly available to <b>every existing object</b> too:</p>
+
+<pre data-run data-title="live-prototype.js"><code>function Circle(radius) { this.radius = radius; }
+const c = new Circle(2);   // created BEFORE area() exists
+
+Circle.prototype.area = function () {
+  return +(Math.PI * this.radius ** 2).toFixed(2);
+};
+console.log(c.area());     // 12.57: c sees the new method right away
+
+// Prototype and instance members can call each other through "this":
+Circle.prototype.describe = function () {
+  return `radius ${this.radius}, area ${this.area()}`;
+};
+console.log(c.describe());
+
+// Overriding a method from further up the chain (Object.prototype.toString):
+Circle.prototype.toString = function () { return `Circle(${this.radius})`; };
+console.log(`${c}`);      // template strings call toString()</code></pre>
+
+      <h3 id="shadowing">Shadowing: the closest one wins</h3>
+      <p>If an object has an <b>own</b> property with the same name as one on its prototype, the own one is found first. The prototype's version is <b>shadowed</b> (hidden), not deleted.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 170" role="img" aria-label="An own method shadowing a prototype method">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="280" height="110" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">c1</text>
+          <text class="d-mono d-small" x="36" y="86">radius: 1</text>
+          <text class="d-mono d-small" x="36" y="112" style="fill:var(--green);font-weight:700">draw()  ← own: found FIRST</text>
+
+          <g class="c-purple"><rect class="d-tint" x="400" y="30" width="260" height="110" rx="12"/></g>
+          <text class="d-strong" x="416" y="58">Circle.prototype</text>
+          <text class="d-mono d-small" x="416" y="86" style="fill:var(--muted)">draw()  ← shadowed for c1</text>
+          <text class="d-mono d-small" x="416" y="112">area()</text>
+
+          <path class="d-line d-arrow" d="M302,85 L396,85"/>
+          <text class="d-mono d-small d-center" x="349" y="76">[[Prototype]]</text>
+
+          <text class="d-muted" x="680" y="66">c1.draw() → own one</text>
+          <text class="d-muted" x="680" y="90">c2.draw() → shared one</text>
+          <text class="d-muted" x="680" y="114">c1.area() → shared one</text>
+        </svg>
+        <figcaption><b>Shadowing.</b> The lookup stops at the first match, so an own property "covers" the inherited one. <code>delete c1.draw</code> would reveal the shared one again.</figcaption>
+      </figure>
+
+      <h3 id="privacy-tradeoff">The price: prototype methods can't see private variables</h3>
+      <p>In Chapter 2 you hid data in <b>closure variables</b> inside the constructor. A prototype method is written <b>outside</b> the constructor, so it can't see them:</p>
+
+<pre data-run data-title="privacy-tradeoff.js"><code>"use strict"; // without it, count = 0 would silently create a GLOBAL variable!
+
+function Counter() {
+  let count = 0;                              // private: only visible inside Counter
+  this.increment = function () {              // instance method → closure can see count
+    return ++count;
+  };
+}
+
+Counter.prototype.reset = function () {
+  try {
+    count = 0;                                // ❌ count doesn't exist out here
+  } catch (e) {
+    console.log("reset() failed:", e.message);
+  }
+};
+
+const counter = new Counter();
+counter.increment();
+console.log(counter.increment()); // 2
+counter.reset();</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Instance member (in the constructor)</th><th>Prototype member</th></tr>
+          <tr><td><b>Copies in memory</b></td><td>One per object</td><td>One in total</td></tr>
+          <tr><td><b>Can see closure (private) variables</b></td><td>✅ yes</td><td>❌ no</td></tr>
+          <tr><td><b>Add to existing objects later</b></td><td>❌ no</td><td>✅ yes (the prototype is live)</td></tr>
+          <tr><td><b>Best for</b></td><td>Data (<code>radius</code>, <code>name</code>), and methods that need privacy</td><td>Methods (behavior)</td></tr>
+        </table>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Look ahead</span>Choosing between "shared methods" and "private data" is annoying. Chapter 5's <code>class</code> with <code>#private</code> fields gives you <b>both</b>: methods on the prototype that can still read private data.</div>
+
+      <!-- ======================================================
+           7. ITERATING
+           ====================================================== -->
+      <h2 id="iterating"><span class="sec-num">07</span> Iterating Instance &amp; Prototype Members</h2>
+
+      <p>Different tools see different parts of an object. Knowing which tool sees what prevents a whole class of bugs.</p>
+
+<pre data-run data-title="iterating.js"><code>function Circle(radius) {
+  this.radius = radius;
+  this.move = function () {};
+}
+Circle.prototype.draw = function () {};  // added by assignment → enumerable
+
+const c = new Circle(1);
+
+console.log("Object.keys:", Object.keys(c));   // own only
+
+const forIn = [];
+for (const key in c) forIn.push(key);
+console.log("for...in:   ", forIn);            // own + inherited (enumerable)
+
+const own = [], inherited = [];
+for (const key in c) {
+  (Object.hasOwn(c, key) ? own : inherited).push(key);
+}
+console.log("own:", own, "| inherited:", inherited);
+
+console.log("draw" in c, Object.hasOwn(c, "draw"));   // true false
+console.log("toString" in c);   // true... but for...in never listed it. Why? (Section 04)
+
+console.log(Object.getOwnPropertyNames(Circle.prototype)); // includes non-enumerable 'constructor'</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Tool</th><th>Own, enumerable</th><th>Own, non-enumerable</th><th>Inherited, enumerable</th><th>Symbol keys</th></tr>
+          <tr><td><code>Object.keys / values / entries</code></td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td><code>for...in</code></td><td>✅</td><td>❌</td><td>✅</td><td>❌</td></tr>
+          <tr><td><code>Object.getOwnPropertyNames</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td></tr>
+          <tr><td><code>Object.getOwnPropertySymbols</code></td><td>❌</td><td>❌</td><td>❌</td><td>✅ (own)</td></tr>
+          <tr><td><code>Reflect.ownKeys</code></td><td>✅</td><td>✅</td><td>❌</td><td>✅ (own)</td></tr>
+          <tr><td><code>"key" in obj</code></td><td>✅</td><td>✅</td><td>✅ (any)</td><td>✅</td></tr>
+          <tr><td><code>Object.hasOwn(obj, "key")</code></td><td>✅</td><td>✅</td><td>❌</td><td>✅</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Modern default</span>Loop with <code>Object.keys</code> / <code>Object.entries</code> (own data only). Use <code>for...in</code> only if you really want inherited keys, and then filter with <code>Object.hasOwn</code>. Fun fact: methods written inside a <code>class</code> (Chapter 5) are automatically <b>non-enumerable</b>, exactly to keep <code>for...in</code> clean.</div>
+
+      <!-- ======================================================
+           8. OBJECT.CREATE
+           ====================================================== -->
+      <h2 id="object-create"><span class="sec-num">08</span> <code>Object.create</code> &amp; Null-Prototype Objects <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>Object.create(proto)</code> makes a <b>new empty object</b> whose parent is <code>proto</code>. You choose the parent directly, with no constructor function needed. It is the purest form of prototypal inheritance.</p>
+      </div>
+
+<pre data-run data-title="object-create.js"><code>const animal = {
+  describe() { return `${this.name} has ${this.legs} legs`; },
+};
+
+// 1) Simple form: choose the parent
+const bird = Object.create(animal);
+bird.name = "Tweety";
+bird.legs = 2;
+console.log(bird.describe());
+
+// 2) With a second argument: property descriptors (Section 04)
+const dog = Object.create(animal, {
+  name: { value: "Rex", enumerable: true, writable: true },
+  legs: { value: 4, enumerable: true },        // read-only
+});
+console.log(dog.describe());
+
+// 3) The object-literal shortcut: __proto__ as a KEY in { } is fine to use
+const cat = { __proto__: animal, name: "Tom", legs: 4 };
+console.log(cat.describe(), Object.getPrototypeOf(cat) === animal);</code></pre>
+
+      <h3 id="my-create">Deep dive: build <code>Object.create</code> yourself</h3>
+      <p>Before <code>Object.create</code> existed (2009), people used this trick. It connects <code>new</code> (Chapter 2) with today's chapter:</p>
+
+<pre data-run data-title="my-create.js"><code>function myCreate(proto) {
+  function Temp() {}           // 1. a throw-away empty constructor
+  Temp.prototype = proto;      // 2. point its .prototype at the parent we want
+  return new Temp();           // 3. new links the object to Temp.prototype = proto
+}
+
+const animal = { speak() { return "..."; } };
+const pet = myCreate(animal);
+console.log(Object.getPrototypeOf(pet) === animal, pet.speak());
+// (The real Object.create can also handle null and descriptors; this simple version can't.)</code></pre>
+
+      <h3 id="null-prototype">Null-prototype objects: a truly empty object</h3>
+      <p>Even <code>{}</code> isn't really empty: it inherits <code>toString</code>, <code>constructor</code>, <code>hasOwnProperty</code> and more. <code>Object.create(null)</code> makes an object with <b>no parent at all</b>.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 225" role="img" aria-label="A normal object versus a null-prototype object">
+          <text class="d-strong" x="20" y="24">const normal = { }</text>
+          <g class="c-blue"><rect class="d-tint" x="20" y="38" width="150" height="58" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="72">normal</text>
+          <path class="d-line d-arrow" d="M172,67 L226,67"/>
+          <g class="c-purple"><rect class="d-tint" x="230" y="34" width="380" height="66" rx="10"/></g>
+          <text class="d-strong" x="246" y="58">Object.prototype</text>
+          <text class="d-mono d-small" x="246" y="84">toString, constructor, hasOwnProperty, __proto__, …</text>
+          <path class="d-line d-arrow" d="M612,67 L666,67"/>
+          <g class="c-red"><rect class="d-tint" x="670" y="42" width="100" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="720" y="72">null</text>
+
+          <text class="d-strong" x="20" y="146">const dict = Object.create(null)</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="160" width="150" height="58" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="194">dict</text>
+          <path class="d-line d-arrow" d="M172,189 L226,189"/>
+          <g class="c-red"><rect class="d-tint" x="230" y="164" width="100" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="280" y="194">null</text>
+          <text class="d-text" x="360" y="186">Nothing inherited: no surprise keys.</text>
+          <text class="d-muted" x="360" y="206">A perfect, clean dictionary 🧼</text>
+        </svg>
+        <figcaption><b>Normal vs null-prototype.</b> A null-prototype object skips <code>Object.prototype</code> completely.</figcaption>
+      </figure>
+
+      <p>Why does that matter? Look at this real bug. We count words in a text, using an object as a dictionary:</p>
+
+<pre data-run data-title="null-prototype-dictionary.js"><code>function countWords(text, store) {
+  for (const word of text.split(" ")) {
+    store[word] = (store[word] || 0) + 1;
+  }
+  return store;
+}
+
+const text = "the constructor calls toString on the object";
+
+console.log(countWords(text, {}));
+// 🐛 "constructor" and "toString" already EXIST (inherited functions),
+//    so (function || 0) + 1 turns into a strange string!
+
+console.log(countWords(text, Object.create(null)));
+// ✅ correct: no inherited keys to collide with
+
+const dict = Object.create(null);
+console.log("toString" in dict);           // false
+try { console.log(`${dict}`); } catch (e) { console.log("no toString:", e.message); }</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Which one should I use?</span>
+        <ul style="margin:6px 0 0">
+          <li><b>Object with a fixed shape</b> (<code>{ name, age }</code>) → a normal object literal.</li>
+          <li><b>Dictionary with unknown keys</b> (from users, files, the network) → <code>new Map()</code> is usually best; <code>Object.create(null)</code> is the lightweight option.</li>
+          <li><b>Object that inherits from a chosen parent</b> → <code>Object.create(parent)</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. MODERN APIS
+           ====================================================== -->
+      <h2 id="modern-apis"><span class="sec-num">09</span> Modern APIs: getPrototypeOf, setPrototypeOf &amp; instanceof <span class="badge new">new</span></h2>
+
+      <p>Here are the official tools for working with the <code>[[Prototype]]</code> link. Use them instead of the old <code>__proto__</code> property.</p>
+
+<pre data-run data-title="prototype-apis.js"><code>const animal = { eat() { return "eating"; } };
+const bird   = { fly() { return "flying"; } };
+const tweety = { name: "Tweety" };
+
+console.log(Object.getPrototypeOf(tweety) === Object.prototype); // read the link
+
+Object.setPrototypeOf(bird, animal);    // bird   → animal
+Object.setPrototypeOf(tweety, bird);    // tweety → bird → animal
+console.log(tweety.fly(), tweety.eat());
+
+console.log(animal.isPrototypeOf(tweety));           // true: anywhere in the chain
+console.log(Object.prototype.isPrototypeOf(tweety)); // true
+console.log(tweety.isPrototypeOf(animal));           // false: wrong direction</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Old way (avoid)</th><th>Modern way</th><th>Why the modern way is better</th></tr>
+          <tr><td><code>obj.__proto__</code></td><td><code>Object.getPrototypeOf(obj)</code></td><td><code>__proto__</code> is an old getter on <code>Object.prototype</code>, so it doesn't exist on null-prototype objects</td></tr>
+          <tr><td><code>obj.__proto__ = p</code></td><td><code>Object.create(p)</code> (best), or <code>Object.setPrototypeOf(obj, p)</code></td><td>Clear, and works on every object</td></tr>
+          <tr><td><code>obj.hasOwnProperty(k)</code></td><td><code>Object.hasOwn(obj, k)</code></td><td>Works on null-prototype objects, and can't be broken by an own property named <code>hasOwnProperty</code></td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn"><span class="callout-title">setPrototypeOf is slow</span>JavaScript engines make objects fast by assuming their shape and chain stay the same. Changing the prototype of an object that <b>already exists</b> breaks those assumptions and can slow down every piece of code that touches it. <b>Choose the parent when you create the object</b>, with <code>Object.create</code> or <code>new</code>.</div>
+
+      <h3 id="instanceof">How <code>instanceof</code> really works</h3>
+      <p><code>c instanceof Circle</code> does <b>not</b> ask "was <code>c</code> made by <code>Circle</code>?". It asks: <b>"is <code>Circle.prototype</code> somewhere in <code>c</code>'s chain?"</b></p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="instanceof walking the prototype chain">
+          <text class="d-mono" x="20" y="28" style="font-weight:700">c instanceof Object</text>
+          <text class="d-muted" x="200" y="28">→ walk c's chain, looking for Object.prototype</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="150" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="95" y="93">c</text>
+          <g class="c-purple"><rect class="d-tint" x="240" y="60" width="200" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="340" y="93">Circle.prototype</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="60" width="200" height="56" rx="10"/></g>
+          <text class="d-mono d-center" x="610" y="93">Object.prototype</text>
+          <g class="c-red"><rect class="d-tint" x="770" y="63" width="80" height="50" rx="10"/></g>
+          <text class="d-mono d-center" x="810" y="93">null</text>
+
+          <path class="d-line d-arrow" d="M172,88 L236,88"/>
+          <path class="d-line d-arrow" d="M442,88 L506,88"/>
+          <path class="d-line d-arrow" d="M712,88 L766,88"/>
+
+          <text class="d-muted d-small d-center" x="340" y="140">step 1: is this Object.prototype?</text>
+          <text class="d-mono d-small d-center" x="340" y="158" style="fill:var(--red)">no → keep walking</text>
+          <text class="d-muted d-small d-center" x="610" y="140">step 2: is this Object.prototype?</text>
+          <text class="d-mono d-small d-center" x="610" y="158" style="fill:var(--green)">yes ✓</text>
+          <text class="d-mono d-center" x="430" y="190" style="font-weight:700">→ true</text>
+        </svg>
+        <figcaption><b><code>instanceof</code> walks the chain.</b> That's why every normal object is <code>instanceof Object</code>: <code>Object.prototype</code> sits near the top of almost every chain.</figcaption>
+      </figure>
+
+<pre data-run data-title="my-instanceof.js"><code>function myInstanceOf(value, Fn) {
+  if (value === null || (typeof value !== "object" &amp;&amp; typeof value !== "function")) return false;
+  let p = Object.getPrototypeOf(value);
+  while (p !== null) {
+    if (p === Fn.prototype) return true;   // found Fn.prototype in the chain
+    p = Object.getPrototypeOf(p);
+  }
+  return false;
+}
+
+function Circle() {}
+const c = new Circle();
+console.log(myInstanceOf(c, Circle), c instanceof Circle);   // true true
+console.log(myInstanceOf(c, Object), c instanceof Object);   // true true
+console.log(myInstanceOf(c, Array),  c instanceof Array);    // false false
+
+// Gotcha: instanceof checks the link, not "who made it"
+Circle.prototype = {};                 // replace the prototype...
+console.log(c instanceof Circle);      // false! c is linked to the OLD prototype
+
+const fake = Object.create(Array.prototype);
+console.log(fake instanceof Array, Array.isArray(fake)); // true false 🤔 — prefer Array.isArray</code></pre>
+
+      <!-- ======================================================
+           10. BUILT-INS
+           ====================================================== -->
+      <h2 id="builtins"><span class="sec-num">10</span> Avoid Extending Built-in Objects</h2>
+
+      <p>The prototype is live and shared. So you <b>can</b> add your own method to <code>Array.prototype</code>, and every array in the program gets it. This is called <b>monkey patching</b>. It feels powerful. Please don't do it.</p>
+
+<pre data-run data-title="monkey-patching.js"><code>// ❌ Don't do this in real code (we clean it up at the end)
+Array.prototype.shuffle = function () {
+  const copy = [...this];
+  for (let i = copy.length - 1; i &gt; 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+try {
+  console.log([1, 2, 3, 4, 5].shuffle()); // it works...
+
+  // ...but now EVERY array in the whole program has changed:
+  const keys = [];
+  for (const k in ["a", "b"]) keys.push(k);
+  console.log(keys);  // [ '0', '1', 'shuffle' ] 😱 breaks other people's for...in loops
+} finally {
+  delete Array.prototype.shuffle;   // undo, so the rest of this page is safe
+}
+
+// ✅ Do this instead: a normal function (or a subclass, Chapter 5)
+const shuffle = (arr) =&gt; [...arr].sort(() =&gt; Math.random() - 0.5); // quick version
+console.log(shuffle([1, 2, 3]));</code></pre>
+
+      <h3 id="smooshgate">A true story: SmooshGate</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="Timeline of the SmooshGate problem">
+          <path class="d-line" d="M40,105 L820,105"/>
+          <g class="c-orange"><circle class="d-solid" cx="140" cy="105" r="9"/></g>
+          <g class="c-red"><circle class="d-solid" cx="430" cy="105" r="9"/></g>
+          <g class="c-green"><circle class="d-solid" cx="720" cy="105" r="9"/></g>
+
+          <text class="d-strong d-center" x="140" y="58">~2007</text>
+          <text class="d-muted d-center" x="140" y="80">library "MooTools" adds its own</text>
+          <text class="d-mono d-small d-center" x="140" y="140">Array.prototype.flatten</text>
+          <text class="d-muted d-center d-small" x="140" y="160">thousands of websites use it</text>
+
+          <text class="d-strong d-center" x="430" y="58" style="fill:var(--red)">2018</text>
+          <text class="d-muted d-center" x="430" y="80">JavaScript wants an official</text>
+          <text class="d-mono d-small d-center" x="430" y="140">Array.prototype.flatten</text>
+          <text class="d-muted d-center d-small" x="430" y="160">it clashes → old sites would break 💥</text>
+
+          <text class="d-strong d-center" x="720" y="58" style="fill:var(--green)">The fix</text>
+          <text class="d-muted d-center" x="720" y="80">the language had to rename it</text>
+          <text class="d-mono d-small d-center" x="720" y="140">Array.prototype.flat()</text>
+          <text class="d-muted d-center d-small" x="720" y="160">(a joke proposal was "smoosh")</text>
+        </svg>
+        <figcaption><b>SmooshGate.</b> One library patched a built-in, and years later the whole language had to pick a different name. The same thing happened earlier with <code>contains</code>, which became <code>includes</code>.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card accent-top" style="--c:var(--red)"><h4>👎 Why it's risky</h4><ul>
+          <li>A future JavaScript version may add the same name with different behavior</li>
+          <li>Two libraries may patch the same name, and the last one silently wins</li>
+          <li>It changes code you don't own (for...in loops, other libraries)</li>
+          <li>Bugs are very hard to trace back to the patch</li>
+        </ul></div>
+        <div class="card accent-top" style="--c:var(--green)"><h4>👍 What to do instead</h4><ul>
+          <li>Write a normal helper function: <code>shuffle(arr)</code></li>
+          <li>Make a subclass: <code>class MyList extends Array</code> (Chapter 5)</li>
+          <li><b>Only exception: polyfills</b>, which add a <b>standard</b> method to old browsers, and only if it is missing</li>
+        </ul></div>
+      </div>
+
+<pre data-title="polyfill-pattern.js"><code>// A polyfill: add the STANDARD method, exactly as the spec describes, only if missing
+if (!Array.prototype.at) {
+  Object.defineProperty(Array.prototype, "at", {
+    value: function (index) {
+      const i = Math.trunc(index) || 0;
+      return this[i &lt; 0 ? this.length + i : i];
+    },
+    writable: true,
+    configurable: true,   // enumerable: false (the default) → for...in stays clean
+  });
+}</code></pre>
+
+      <h3 id="prototype-pollution">Security: prototype pollution <span class="badge new">new</span></h3>
+      <p>Because almost every object shares <code>Object.prototype</code>, an attacker who can write <b>one</b> property there changes <b>every object in your app</b>. This is a real, common security bug called <b>prototype pollution</b>. It usually comes from a "deep merge" function that copies keys from user input:</p>
+
+<pre data-run data-title="prototype-pollution.js"><code>function unsafeMerge(target, source) {
+  for (const key in source) {
+    if (typeof source[key] === "object" &amp;&amp; source[key] !== null) {
+      if (!target[key]) target[key] = {};
+      unsafeMerge(target[key], source[key]);   // target["__proto__"] is Object.prototype!
+    } else {
+      target[key] = source[key];
+    }
+  }
+  return target;
+}
+
+// Data from an attacker (for example, a JSON request body):
+const evil = JSON.parse('{ "__proto__": { "isAdmin": true } }');
+
+try {
+  unsafeMerge({}, evil);
+  const randomUser = {};
+  console.log("randomUser.isAdmin =", randomUser.isAdmin); // true 😱 every object is "admin"
+} finally {
+  delete Object.prototype.isAdmin;  // clean up this page
+}
+
+// ✅ Fix: never copy the dangerous keys
+const BLOCKED = new Set(["__proto__", "constructor", "prototype"]);
+function safeMerge(target, source) {
+  for (const key of Object.keys(source)) {          // own keys only
+    if (BLOCKED.has(key)) continue;
+    const value = source[key];
+    if (typeof value === "object" &amp;&amp; value !== null) {
+      if (!Object.hasOwn(target, key)) target[key] = {};
+      safeMerge(target[key], value);
+    } else {
+      target[key] = value;
+    }
+  }
+  return target;
+}
+safeMerge({}, evil);
+console.log("after safeMerge:", ({}).isAdmin);  // undefined ✓</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Defenses to remember</span>Skip <code>__proto__</code>, <code>constructor</code> and <code>prototype</code> keys; use <code>Map</code> or <code>Object.create(null)</code> for data from users; validate input with a schema; and keep merge libraries updated.</div>
+
+      <!-- ======================================================
+           11. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">11</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🔗 The chain</h4><ul>
+          <li>Every object has a hidden <code>[[Prototype]]</code> link</li>
+          <li>Reading: own → parent → … → <code>null</code></li>
+          <li>Writing (<code>=</code>): always on the object itself</li>
+          <li>First match wins (<b>shadowing</b>)</li>
+          <li><code>this</code> = object before the dot</li>
+        </ul></div>
+        <div class="card"><h4>🧭 Reading &amp; setting the link</h4>
+<pre><code>Object.getPrototypeOf(obj)
+Object.setPrototypeOf(obj, p) // slow, avoid
+Object.create(p)              // best
+const o = { __proto__: p, x: 1 };
+p.isPrototypeOf(obj)
+obj instanceof Fn // Fn.prototype in chain?</code></pre></div>
+        <div class="card"><h4>🏷️ Property descriptors</h4>
+<pre><code>Object.getOwnPropertyDescriptor(o, "k")
+Object.defineProperty(o, "k", {
+  value: 1,
+  writable: false,     // read-only
+  enumerable: false,   // hidden from loops
+  configurable: false, // can't delete
+}); // missing switches default to false!</code></pre></div>
+        <div class="card"><h4>🏗️ Constructor prototypes</h4>
+<pre><code>function Circle(r) { this.r = r; } // data
+Circle.prototype.draw = function () {}; // method
+new Circle(1)  // → linked to Circle.prototype
+Circle.prototype.constructor === Circle
+Object.getPrototypeOf(Circle) // Function.prototype</code></pre></div>
+        <div class="card"><h4>⚖️ Instance vs prototype</h4><ul>
+          <li><b>Instance:</b> data, and methods that need closure privacy</li>
+          <li><b>Prototype:</b> methods, one shared copy</li>
+          <li>Prototype is live: new methods reach old objects</li>
+          <li>Don't put arrays/objects on the prototype</li>
+          <li>Add methods one by one; don't replace <code>.prototype</code></li>
+        </ul></div>
+        <div class="card"><h4>🔁 Who sees what</h4><ul>
+          <li><code>Object.keys</code>: own + enumerable</li>
+          <li><code>for...in</code>: own + inherited, enumerable</li>
+          <li><code>getOwnPropertyNames</code>: own, incl. hidden</li>
+          <li><code>Reflect.ownKeys</code>: all own, incl. symbols</li>
+          <li><code>in</code>: anywhere · <code>Object.hasOwn</code>: own only</li>
+        </ul></div>
+        <div class="card"><h4>📖 Null-prototype dictionary</h4>
+<pre><code>const dict = Object.create(null);
+"toString" in dict  // false: truly empty
+// or, usually better:
+const map = new Map();</code></pre></div>
+        <div class="card"><h4>🚫 Never</h4><ul>
+          <li>Add methods to <code>Array.prototype</code>, <code>Object.prototype</code>, …</li>
+          <li>(except standard polyfills, only if missing)</li>
+          <li>Copy <code>__proto__</code> / <code>constructor</code> keys from user input</li>
+          <li>Use <code>obj.__proto__</code> in new code</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           12. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">12</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">When you read <code>dog.eat</code>, where does JavaScript look <b>first</b>?</p>
+          <div class="opts">
+            <button class="opt">On <code>Object.prototype</code></button>
+            <button class="opt" data-correct>On <code>dog</code> itself</button>
+            <button class="opt">On the constructor function</button>
+            <button class="opt">On the global object</button>
+          </div>
+          <div class="explain">The lookup always starts with the object's <b>own</b> properties. Only if the key isn't there does it go up the chain.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>Object.getPrototypeOf(Object.prototype)</code> return?</p>
+          <div class="opts">
+            <button class="opt"><code>Object.prototype</code> (it links to itself)</button>
+            <button class="opt"><code>Function.prototype</code></button>
+            <button class="opt" data-correct><code>null</code></button>
+            <button class="opt"><code>undefined</code></button>
+          </div>
+          <div class="explain"><code>Object.prototype</code> is the top of most chains. Its parent is <code>null</code>, which marks the end of the chain.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>const animal = { legs: 4 }; const dog = Object.create(animal); dog.legs = 3;</code> What is <code>animal.legs</code> now?</p>
+          <div class="opts">
+            <button class="opt" data-correct><code>4</code></button>
+            <button class="opt"><code>3</code></button>
+            <button class="opt"><code>undefined</code></button>
+            <button class="opt">It throws an error</button>
+          </div>
+          <div class="explain">Reading goes up the chain, but <b>writing stays home</b>. <code>dog.legs = 3</code> creates an own property on <code>dog</code> that shadows the inherited one. <code>animal</code> is not touched.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>Object.defineProperty(o, "id", { value: 1 })</code>, does <code>Object.keys(o)</code> include <code>"id"</code>?</p>
+          <div class="opts">
+            <button class="opt">Yes, every property is listed</button>
+            <button class="opt" data-correct>No, because <code>enumerable</code> defaults to <code>false</code> here</button>
+            <button class="opt">Only in strict mode</button>
+            <button class="opt">No, because <code>defineProperty</code> puts it on the prototype</button>
+          </div>
+          <div class="explain">With <code>defineProperty</code>, every switch you don't mention (<code>writable</code>, <code>enumerable</code>, <code>configurable</code>) defaults to <code>false</code>. The property exists on <code>o</code>, but it's hidden and read-only.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>Circle.prototype</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>Circle</code>'s own parent</button>
+            <button class="opt" data-correct>The object that becomes the parent of objects made with <code>new Circle()</code></button>
+            <button class="opt">A copy of <code>Object.prototype</code></button>
+            <button class="opt">The same thing as <code>Function.prototype</code></button>
+          </div>
+          <div class="explain"><code>Circle.prototype</code> is "the parent I will give to my children". <code>Circle</code>'s <b>own</b> parent is <code>Object.getPrototypeOf(Circle)</code>, which is <code>Function.prototype</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why put methods on the prototype instead of inside the constructor?</p>
+          <div class="opts">
+            <button class="opt">They run faster the first time</button>
+            <button class="opt">They can read the constructor's private variables</button>
+            <button class="opt" data-correct>All objects share one copy, so it uses less memory</button>
+            <button class="opt">It's required for <code>new</code> to work</button>
+          </div>
+          <div class="explain">One shared function for every instance. The trade-off: prototype methods <b>can't</b> see the constructor's closure (private) variables.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>Circle.prototype.draw = function () {}</code>. Which loop lists <code>draw</code> for an instance <code>c</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>Object.keys(c)</code></button>
+            <button class="opt" data-correct><code>for (const k in c)</code></button>
+            <button class="opt"><code>Object.getOwnPropertyNames(c)</code></button>
+            <button class="opt">None of them</button>
+          </div>
+          <div class="explain"><code>for...in</code> includes <b>inherited</b> enumerable keys, and a method added by assignment is enumerable. The other two only look at own properties.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You store word counts from user text. Which object avoids clashes with keys like <code>"constructor"</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>{}</code></button>
+            <button class="opt"><code>new Object()</code></button>
+            <button class="opt" data-correct><code>Object.create(null)</code> (or a <code>Map</code>)</button>
+            <button class="opt"><code>Object.create(Object.prototype)</code></button>
+          </div>
+          <div class="explain">The first, second and fourth all inherit from <code>Object.prototype</code>, which already has <code>constructor</code>, <code>toString</code> and more. A null-prototype object (or a <code>Map</code>) starts truly empty.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>c instanceof Circle</code> actually check?</p>
+          <div class="opts">
+            <button class="opt">Whether <code>c</code> was created by calling <code>Circle</code></button>
+            <button class="opt">Whether <code>c.constructor === Circle</code></button>
+            <button class="opt" data-correct>Whether <code>Circle.prototype</code> appears anywhere in <code>c</code>'s prototype chain</button>
+            <button class="opt">Whether <code>c</code> has a property named <code>Circle</code></button>
+          </div>
+          <div class="explain"><code>instanceof</code> walks the chain looking for <code>Circle.prototype</code>. That's why replacing <code>Circle.prototype</code> later makes old objects fail the check.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the main reason to avoid adding methods to <code>Array.prototype</code>?</p>
+          <div class="opts">
+            <button class="opt">It's a syntax error</button>
+            <button class="opt">Arrays don't have a prototype</button>
+            <button class="opt" data-correct>It changes every array everywhere, and can clash with future JavaScript or other libraries</button>
+            <button class="opt">The method would only work on new arrays</button>
+          </div>
+          <div class="explain">It works technically, which is the danger: every array (also in other people's code) changes. SmooshGate is the famous example.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           13. EXERCISE
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">13</span> Exercise: Prototype Stopwatch</h2>
+
+      <p>In Chapter 2 your <code>Stopwatch</code> gave every object its own copies of <code>start</code>, <code>stop</code> and <code>reset</code>. Now <b>move them to the prototype</b>, and use <b>property descriptors</b> to keep the object's internals out of sight.</p>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><code>start</code>, <code>stop</code>, <code>reset</code> live on <code>Stopwatch.prototype</code> (shared by all stopwatches)</li>
+          <li><code>duration</code> is a <b>read-only getter</b> on the prototype</li>
+          <li>Same rules as before: <code>start()</code> twice throws <code>"Stopwatch has already started."</code>, <code>stop()</code> when not running throws <code>"Stopwatch is not started."</code></li>
+          <li><code>Object.keys(sw)</code> and <code>for...in</code> on a stopwatch both list <b>nothing</b></li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Prototype methods can't see closure variables, so the state must live on <code>this</code>: <code>this._running</code>, <code>this._startTime</code>, <code>this._duration</code></li>
+          <li>Create them with <code>Object.defineProperties</code> and <code>writable: true</code> (leave <code>enumerable</code> out → hidden)</li>
+          <li>Add the methods with <code>defineProperties</code> too, so <code>for...in</code> doesn't see them</li>
+          <li>The getter: <code>duration: { get() { … } }</code></li>
+        </ul></div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="Stopwatch instance with hidden state linked to its prototype with shared methods">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="300" height="150" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">sw  (an instance)</text>
+          <text class="d-mono d-small" x="36" y="88">_startTime   hidden, writable</text>
+          <text class="d-mono d-small" x="36" y="110">_running     hidden, writable</text>
+          <text class="d-mono d-small" x="36" y="132">_duration    hidden, writable</text>
+          <text class="d-muted d-small" x="36" y="162">enumerable: false → Object.keys(sw) is [ ]</text>
+
+          <path class="d-line d-arrow" d="M322,105 L416,105"/>
+          <text class="d-mono d-small d-center" x="369" y="96">[[Prototype]]</text>
+
+          <g class="c-purple"><rect class="d-tint" x="420" y="30" width="280" height="150" rx="12"/></g>
+          <text class="d-strong" x="436" y="58">Stopwatch.prototype</text>
+          <text class="d-mono d-small" x="436" y="88">start()</text>
+          <text class="d-mono d-small" x="436" y="110">stop()</text>
+          <text class="d-mono d-small" x="436" y="132">reset()</text>
+          <text class="d-mono d-small" x="436" y="154">get duration  (no setter)</text>
+
+          <text class="d-muted" x="720" y="90">one copy,</text>
+          <text class="d-muted" x="720" y="110">shared by every</text>
+          <text class="d-muted" x="720" y="130">stopwatch</text>
+        </svg>
+        <figcaption><b>The target design.</b> State on the instance (hidden), behavior on the prototype (shared).</figcaption>
+      </figure>
+
+      <p>Edit the starter below. The tests take less than a second:</p>
+
+<pre data-run data-title="prototype-stopwatch-starter.js"><code>function Stopwatch() {
+  // TODO 1: create hidden (non-enumerable) but writable properties on `this`:
+  //         _startTime = null, _running = false, _duration = 0
+}
+
+// TODO 2: add start(), stop() and reset() to Stopwatch.prototype
+//         (non-enumerable, so for...in stays clean)
+
+// TODO 3: add a read-only "duration" getter to Stopwatch.prototype
+
+// ---------------- tests ----------------
+const sleep = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+(async () =&gt; {
+  try {
+    const a = new Stopwatch();
+    const b = new Stopwatch();
+    console.log("shared start(): ", typeof a.start === "function" &amp;&amp; a.start === b.start, "(expected true)");
+    console.log("own start()?    ", Object.hasOwn(a, "start"), "(expected false)");
+    console.log("Object.keys(a): ", Object.keys(a), "(expected [])");
+    const seen = [];
+    for (const k in a) seen.push(k);
+    console.log("for...in keys:  ", seen, "(expected [])");
+
+    a.start(); await sleep(300); a.stop();
+    console.log("after ~0.3s:", a.duration.toFixed(1), "(expected 0.3)");
+    a.start(); await sleep(200); a.stop();
+    console.log("after ~0.5s:", a.duration.toFixed(1), "(expected 0.5)");
+
+    try { a.stop(); console.error("stop() twice should throw"); }
+    catch (e) { console.log("✅ stop twice: ", e.message); }
+    a.start();
+    try { a.start(); console.error("start() twice should throw"); }
+    catch (e) { console.log("✅ start twice:", e.message); }
+    a.stop();
+
+    a.reset();
+    console.log("after reset:", a.duration, "(expected 0)");
+    a.duration = 100; // no setter → ignored
+    console.log("read-only:  ", a.duration, "(expected 0)");
+  } catch (e) {
+    console.error("Test failed:", e.message);
+  }
+})();</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="prototype-stopwatch-solution.js"><code>// Helper: a hidden (non-enumerable) but changeable property
+const hidden = (value) =&gt; ({ value, writable: true, configurable: true });
+
+function Stopwatch() {
+  // 📦 state lives on the instance (prototype methods can't see closures)
+  Object.defineProperties(this, {
+    _startTime: hidden(null),
+    _running: hidden(false),
+    _duration: hidden(0),
+  });
+}
+
+// 🔁 behavior lives on the prototype: one shared copy
+Object.defineProperties(Stopwatch.prototype, {
+  start: hidden(function () {
+    if (this._running) throw new Error("Stopwatch has already started.");
+    this._running = true;
+    this._startTime = Date.now();
+  }),
+  stop: hidden(function () {
+    if (!this._running) throw new Error("Stopwatch is not started.");
+    this._running = false;
+    this._duration += (Date.now() - this._startTime) / 1000;
+  }),
+  reset: hidden(function () {
+    this._startTime = null;
+    this._running = false;
+    this._duration = 0;
+  }),
+  // 👁️ getter only → read-only
+  duration: {
+    get() { return this._duration; },
+    configurable: true,
+  },
+});
+
+// ---------------- tests ----------------
+const sleep = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+(async () =&gt; {
+  try {
+    const a = new Stopwatch();
+    const b = new Stopwatch();
+    console.log("shared start(): ", typeof a.start === "function" &amp;&amp; a.start === b.start, "(expected true)");
+    console.log("own start()?    ", Object.hasOwn(a, "start"), "(expected false)");
+    console.log("Object.keys(a): ", Object.keys(a), "(expected [])");
+    const seen = [];
+    for (const k in a) seen.push(k);
+    console.log("for...in keys:  ", seen, "(expected [])");
+
+    a.start(); await sleep(300); a.stop();
+    console.log("after ~0.3s:", a.duration.toFixed(1), "(expected 0.3)");
+    a.start(); await sleep(200); a.stop();
+    console.log("after ~0.5s:", a.duration.toFixed(1), "(expected 0.5)");
+
+    try { a.stop(); console.error("stop() twice should throw"); }
+    catch (e) { console.log("✅ stop twice: ", e.message); }
+    a.start();
+    try { a.start(); console.error("start() twice should throw"); }
+    catch (e) { console.log("✅ start twice:", e.message); }
+    a.stop();
+
+    a.reset();
+    console.log("after reset:", a.duration, "(expected 0)");
+    a.duration = 100; // no setter → ignored
+    console.log("read-only:  ", a.duration, "(expected 0)");
+  } catch (e) {
+    console.error("Test failed:", e.message);
+  }
+})();</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Prototype members</b>: <code>start</code>, <code>stop</code>, <code>reset</code> and <code>duration</code> exist once, shared by every stopwatch</li>
+            <li><b>Instance members</b>: each stopwatch keeps its own state</li>
+            <li><b>Property descriptors</b>: <code>enumerable: false</code> hides things from loops; a getter without a setter is read-only</li>
+            <li><b><code>this</code> through the chain</b>: shared methods work on whichever stopwatch is before the dot</li>
+          </ul>
+          <div class="callout warn" style="margin-bottom:0"><span class="callout-title">Notice the trade-off</span>The state is <b>hidden</b>, but not <b>private</b>: anyone can still write <code>a._duration = 999</code>. The underscore is only a polite "please don't touch". In Chapter 2 we had true privacy (closures) but no sharing; here we have sharing but weak privacy. Chapter 5's <code>#private</code> fields finally give you both.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the Prototype Stopwatch?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

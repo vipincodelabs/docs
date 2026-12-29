@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3. Functions — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t3">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 3 — Functions</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 03 · Part A: Foundations</span>
+      <h1 style="border:0;margin-top:8px">Functions</h1>
+      <p class="lead">Functions are where most bugs happen: someone calls them with the wrong value, the wrong number of values, or forgets what they return. In TypeScript, a function's <b>types are its contract</b>: what goes in, and what comes out. In this chapter you'll learn to type every kind of function: normal ones, optional and rest parameters, callbacks, async functions, functions with several "shapes" (overloads), and functions that use <code>this</code>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~2.5 hrs</span>
+        <span class="pill">📊 Beginner</span>
+        <span class="pill">▶ 40+ runnable examples</span>
+        <span class="pill">🗺️ 8 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to type parameters and return values, and when to let TypeScript infer the return</li>
+            <li>Optional <code>?</code>, default and rest parameters</li>
+            <li>Function <b>types</b> like <code>(a: number) =&gt; string</code></li>
+            <li>How to type callbacks, and the strange rule about <code>void</code></li>
+            <li>Typing <code>async</code> functions with <code>Promise&lt;T&gt;</code></li>
+            <li>Overloads: one function, several call shapes</li>
+            <li>Typing <code>this</code>, and arrow functions vs declarations</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li>JavaScript functions, arrow functions, callbacks and <code>this</code> (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+            <li><a href="01-getting-started.html">Chapter 1</a>: running TypeScript and reading errors</li>
+            <li><a href="02-basic-types.html">Chapter 2</a>: basic types, <code>void</code>, <code>never</code>, unions of literals</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Every box runs in the page. Lines marked <code>// ❌</code> are <b>meant</b> to show a type error.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work in this course</span>Click <b>▶ Run</b>. The <b>real TypeScript compiler</b> checks the code right here in the page: type errors show in <span style="color:var(--red)">red</span>, then the code runs. Click <b>⇄ JS</b> to see the plain JavaScript that TypeScript makes. Click <b>✎ Edit</b> to change the code and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run it again. A line marked <code>// ❌</code> is <b>meant</b> to show an error.</div>
+
+      <!-- ======================================================
+           1. TYPING PARAMETERS AND RETURN VALUES
+           ====================================================== -->
+      <h2 id="typing-functions"><span class="sec-num">01</span> Typing Parameters and Return Values</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A function has two sides. The <b>inputs</b> (parameters) and the <b>output</b> (return value). In TypeScript you write a type after each parameter, and optionally a type after the <code>()</code> for the return value. Together they are the function's <b>signature</b>: a short promise that says "give me these, and I give you that".</p>
+      </div>
+
+<pre data-run data-title="signature.ts"><code>//                 parameter types      return type
+//                  ↓            ↓          ↓
+function priceWithTax(price: number, rate: number): number {
+  return price + price * rate;
+}
+
+console.log(priceWithTax(100, 0.18)); // 118
+console.log(priceWithTax("100", 0.18)); // ❌ a string is not a number
+console.log(priceWithTax(100)); // ❌ the second argument is missing
+console.log(priceWithTax(100, 0.18, true)); // ❌ one argument too many</code></pre>
+
+      <p>Three different mistakes, three errors, and none of them needs the code to run. Plain JavaScript would accept all four calls: the second one would even print <code>"10018"</code>, because <code>"100" + 18</code> glues text.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="A function signature is a contract: inputs are checked at the call site, the output is checked inside the body">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="200" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="120" y="92">📥 Inputs</text>
+          <text class="d-mono d-center" x="120" y="118">price: number</text>
+          <text class="d-mono d-center" x="120" y="140">rate: number</text>
+          <path class="d-line d-arrow" d="M225,110 L285,110"/>
+          <g class="c-purple"><rect class="d-tint" x="290" y="40" width="180" height="140" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="80">⚙️ Body</text>
+          <text class="d-muted d-center" x="380" y="106">must return</text>
+          <text class="d-muted d-center" x="380" y="126">a number on</text>
+          <text class="d-muted d-center" x="380" y="146">every path</text>
+          <path class="d-line d-arrow" d="M475,110 L535,110"/>
+          <g class="c-green"><rect class="d-tint" x="540" y="60" width="200" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="640" y="92">📤 Output</text>
+          <text class="d-mono d-center" x="640" y="122">: number</text>
+          <text class="d-text d-center" x="120" y="195">checked at every CALL</text>
+          <text class="d-text d-center" x="380" y="205">checked INSIDE the function</text>
+          <text class="d-text d-center" x="640" y="195">callers can trust it</text>
+        </svg>
+        <figcaption>The signature is checked from both sides: callers must send the right inputs, and the body must return the promised output.</figcaption>
+      </figure>
+
+      <h3>Parameters always need a type</h3>
+      <p>TypeScript cannot guess a parameter's type from the function body. If you leave it out, the parameter becomes <code>any</code> (anything goes, nothing is checked). With <code>strict</code> on, that is an error: <b>TS7006 implicitly has an 'any' type</b>.</p>
+
+<pre data-run data-title="implicit-any.ts"><code>function shout(text) { // ❌ 'text' implicitly has an 'any' type
+  return text.toUpperCase() + "!";
+}
+
+function whisper(text: string) {
+  return text.toLowerCase() + "…";
+}
+
+console.log(whisper("HELLO"));</code></pre>
+
+      <h3>The return type: write it or let TypeScript infer it?</h3>
+      <p>TypeScript <b>infers</b> (works out by itself) the return type from your <code>return</code> statements. Hover over <code>fullName</code> in your editor and you'll see <code>(first: string, last: string) =&gt; string</code>, even though we didn't write <code>: string</code>.</p>
+
+<pre data-run data-title="infer-return.ts"><code>function fullName(first: string, last: string) {
+  return `${first} ${last}`; // TypeScript infers: string
+}
+
+const n = fullName("Asha", "Rao");
+console.log(n.toUpperCase()); // n is a string, so .toUpperCase() is fine
+console.log(n.toFixed(2)); // ❌ strings have no .toFixed</code></pre>
+
+      <p>So why ever write the return type? Because an inferred type follows your code, <b>even when the code is wrong</b>. Look at this function. It is supposed to always return a number:</p>
+
+<pre data-run data-title="return-bug.ts"><code>// No return type: the bug is silently accepted
+function discountA(total: number) {
+  if (total &gt; 1000) return total * 0.1;
+  if (total &gt; 500) return "5%"; // oops, a string sneaks in
+  return 0;
+}
+const a = discountA(700); // inferred type: number | "5%" (the bug spreads to callers)
+console.log(a);
+
+// With a return type: the bug is caught at the exact line
+function discountB(total: number): number {
+  if (total &gt; 1000) return total * 0.1;
+  if (total &gt; 500) return "5%"; // ❌ not a number
+  return 0;
+}
+console.log(discountB(700));</code></pre>
+
+      <p>In <code>discountA</code>, the error doesn't appear in the function. It appears later, somewhere a caller does maths with the result, far from the real bug. With an explicit return type, TypeScript checks the <b>body against your promise</b> and points at the wrong line.</p>
+
+      <h3>Missing returns</h3>
+      <p>If you say a function returns <code>number</code>, <b>every path</b> through it must return a number. Forgetting one path is a classic bug: the function quietly returns <code>undefined</code>.</p>
+
+<pre data-run data-title="missing-return.ts"><code>function grade(score: number): string { // ❌ not every path returns a string
+  if (score &gt;= 90) return "A";
+  if (score &gt;= 75) return "B";
+  if (score &gt;= 50) return "C";
+  // forgot: what about scores below 50?
+}
+
+console.log(grade(30)); // undefined at runtime</code></pre>
+
+      <div class="callout tip"><span class="callout-title">A good rule for return types</span>
+        <ul>
+          <li><b>Write</b> the return type on functions other code uses: exported functions, public methods, anything in a library. It is documentation and a guard.</li>
+          <li><b>Let TypeScript infer</b> it on small local helpers and inline arrow functions (<code>items.map(i =&gt; i.price)</code>).</li>
+          <li>When a function is long or has many <code>return</code>s, write it. That is exactly where a wrong return hides.</li>
+        </ul>
+      </div>
+
+      <h3>Typing destructured parameters</h3>
+      <p>Many functions take one <b>options object</b> and destructure it. The type goes after the whole pattern, not inside it. This is a common beginner mistake:</p>
+
+<pre data-run data-title="destructure.ts"><code>// WRONG idea: this renames "name" to a variable called "string"!
+// function greet({ name: string, age: number }) { … }
+
+// RIGHT: the type describes the whole object
+function greet({ name, age }: { name: string; age: number }): string {
+  return `${name} is ${age}`;
+}
+
+// Better: give the shape a name (a type alias, Chapter 2)
+type Person = { name: string; age: number };
+function greet2({ name, age }: Person): string {
+  return `${name} is ${age}`;
+}
+
+console.log(greet({ name: "Ravi", age: 31 }));
+console.log(greet2({ name: "Meera", age: 27 }));
+console.log(greet2({ name: "Kabir" })); // ❌ 'age' is missing</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: a colon inside destructuring means "rename"</span>In JavaScript, <code>{ name: string }</code> inside a parameter list means "take the property <code>name</code> and put it in a variable called <code>string</code>". It is not a type at all. Always put the type <b>after</b> the closing <code>}</code>.</div>
+
+      <h3>Function expressions and arrow functions</h3>
+      <p>The same rules work for every way of writing a function:</p>
+
+<pre data-run data-title="all-forms.ts"><code>// 1. declaration
+function add(a: number, b: number): number {
+  return a + b;
+}
+
+// 2. function expression
+const sub = function (a: number, b: number): number {
+  return a - b;
+};
+
+// 3. arrow function: the return type goes after the ( )
+const mul = (a: number, b: number): number =&gt; a * b;
+
+// 4. a method in an object
+const calc = {
+  div(a: number, b: number): number {
+    return a / b;
+  },
+};
+
+console.log(add(2, 3), sub(9, 4), mul(3, 4), calc.div(10, 4));</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Write a type on <b>every parameter</b>. Without one it becomes <code>any</code>, which strict mode refuses.</li>
+          <li>The return type is <b>inferred</b>, but writing it turns the body into a checked promise.</li>
+          <li>TypeScript checks the <b>number</b> of arguments too: not too few, not too many.</li>
+          <li>For destructured parameters, the type goes <b>after</b> the whole pattern.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. OPTIONAL AND DEFAULT PARAMETERS
+           ====================================================== -->
+      <h2 id="optional-default"><span class="sec-num">02</span> Optional and Default Parameters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>optional parameter</b> is one the caller may leave out. You mark it with <code>?</code> after its name: <code>title?: string</code>. Inside the function its type becomes <code>string | undefined</code>, because if the caller skipped it, it is <code>undefined</code>. A <b>default parameter</b> (<code>title = "Mr"</code>) is also optional, but gets a value when it is skipped, so it is never <code>undefined</code> inside.</p>
+      </div>
+
+<pre data-run data-title="optional.ts"><code>function greet(name: string, title?: string): string {
+  // here, title is: string | undefined
+  if (title) {
+    return `Hello, ${title} ${name}`;
+  }
+  return `Hello, ${name}`;
+}
+
+console.log(greet("Rao"));
+console.log(greet("Rao", "Dr"));
+
+function badGreet(name: string, title?: string): string {
+  return `Hello, ${title.toUpperCase()} ${name}`; // ❌ title might be undefined
+}</code></pre>
+
+      <p>TypeScript forces you to deal with the "missing" case. That is the whole point: in JavaScript, forgetting the check gives <code>TypeError: Cannot read properties of undefined</code> the first time someone calls <code>badGreet("Rao")</code>.</p>
+
+<pre data-run data-title="default.ts"><code>// the type is inferred from the default value: count is a number
+function repeat(text: string, count = 2, sep: string = " "): string {
+  // count is "number" here, never undefined
+  return Array(count).fill(text).join(sep);
+}
+
+console.log(repeat("ha"));          // ha ha
+console.log(repeat("ha", 3));       // ha ha ha
+console.log(repeat("ha", 3, "-"));  // ha-ha-ha
+console.log(repeat("ha", undefined, "!")); // passing undefined uses the default: ha!ha
+console.log(repeat("ha", "3")); // ❌ count must be a number</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Three kinds of parameters: required, optional and default, and their type inside the function">
+          <text class="d-strong" x="20" y="30">Parameter</text>
+          <text class="d-strong" x="260" y="30">Can the caller skip it?</text>
+          <text class="d-strong" x="520" y="30">Type inside the function</text>
+          <path class="d-line" d="M20,42 L740,42"/>
+          <g class="c-blue"><rect class="d-tint" x="20" y="58" width="220" height="48" rx="8"/></g>
+          <text class="d-mono" x="34" y="88">name: string</text>
+          <text class="d-text" x="260" y="88">❌ no, always required</text>
+          <text class="d-mono" x="520" y="88">string</text>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="120" width="220" height="48" rx="8"/></g>
+          <text class="d-mono" x="34" y="150">title?: string</text>
+          <text class="d-text" x="260" y="150">✅ yes</text>
+          <text class="d-mono" x="520" y="150">string | undefined</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="182" width="220" height="48" rx="8"/></g>
+          <text class="d-mono" x="34" y="212">count = 2</text>
+          <text class="d-text" x="260" y="212">✅ yes (gets 2)</text>
+          <text class="d-mono" x="520" y="212">number</text>
+        </svg>
+        <figcaption>From the <b>caller's</b> side, optional and default look the same. From the <b>inside</b>, only the optional one can be <code>undefined</code>.</figcaption>
+      </figure>
+
+      <h3>Rule: optional parameters come last</h3>
+      <p>A required parameter cannot come after an optional one. Arguments are matched by position, so if the first one could be skipped, TypeScript couldn't tell which value is which.</p>
+
+<pre data-run data-title="order.ts"><code>function makeUrl(path?: string, host: string) { // ❌ required after optional
+  return `${host}/${path ?? ""}`;
+}
+
+// Fix 1: put the optional one last
+function makeUrl2(host: string, path?: string): string {
+  return `${host}/${path ?? ""}`;
+}
+
+// Fix 2: a default value CAN come first (callers pass undefined to skip it)
+function makeUrl3(path = "", host: string): string {
+  return `${host}/${path}`;
+}
+
+console.log(makeUrl2("https://shop.in"), makeUrl3(undefined, "https://shop.in"));</code></pre>
+
+      <h3><code>x?: T</code> is not the same as <code>x: T | undefined</code></h3>
+      <p>They look alike, but there is one difference. With <code>?</code>, the caller may <b>leave the argument out</b>. With <code>| undefined</code>, the caller must still <b>write something</b>, even if it is <code>undefined</code>. Use the second form when you want callers to think about it every time.</p>
+
+<pre data-run data-title="optional-vs-undefined.ts"><code>function a(note?: string) { return note ?? "(none)"; }
+function b(note: string | undefined) { return note ?? "(none)"; }
+
+console.log(a());           // fine: skipped
+console.log(b(undefined));  // fine: written on purpose
+console.log(b()); // ❌ b needs an argument, even if it is undefined</code></pre>
+
+      <h3>Too many optional parameters? Use an options object</h3>
+      <p>A call like <code>createUser("Asha", undefined, undefined, true)</code> is hard to read. When a function has more than two optional parameters, take <b>one object</b> instead, with optional properties and defaults while destructuring:</p>
+
+<pre data-run data-title="options-object.ts"><code>type ToastOptions = {
+  duration?: number;
+  position?: "top" | "bottom";
+  closable?: boolean;
+};
+
+function toast(message: string, { duration = 3000, position = "bottom", closable = true }: ToastOptions = {}): string {
+  return `[${position}] ${message} (${duration}ms${closable ? ", ×" : ""})`;
+}
+
+console.log(toast("Saved"));
+console.log(toast("Error!", { position: "top", closable: false }));
+console.log(toast("Hi", { positon: "top" })); // ❌ typo caught: 'positon'</code></pre>
+
+      <p>Each option has a name at the call site, the order no longer matters, and a typo in an option name is caught. The <code>= {}</code> at the end makes the whole object optional.</p>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: a default of 0 or "" is not the same as ||</span>Defaults only kick in for <code>undefined</code>. Old code often wrote <code>count = count || 2</code>, which <b>also</b> replaces a real <code>0</code> with <code>2</code>. A default parameter (or <code>??</code>) keeps the <code>0</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>x?: T</code>: the caller may skip it; inside it is <code>T | undefined</code>, so check it first.</li>
+          <li><code>x = value</code>: the caller may skip it; inside it is always <code>T</code> (inferred from the value).</li>
+          <li>Optional parameters go <b>last</b>.</li>
+          <li>Many optional parameters → one typed <b>options object</b> with defaults.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. REST PARAMETERS
+           ====================================================== -->
+      <h2 id="rest-parameters"><span class="sec-num">03</span> Rest Parameters</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>rest parameter</b> (<code>...nums</code>) collects "all the remaining arguments" into one array. So its type is always an <b>array type</b>: <code>...nums: number[]</code> means "any number of numbers, zero or more".</p>
+      </div>
+
+<pre data-run data-title="rest.ts"><code>function sum(...nums: number[]): number {
+  let total = 0;
+  for (const n of nums) total += n;
+  return total;
+}
+
+console.log(sum());            // 0
+console.log(sum(5));           // 5
+console.log(sum(1, 2, 3, 4));  // 10
+console.log(sum(1, "2", 3)); // ❌ "2" is not a number</code></pre>
+
+      <p>A rest parameter can come after normal parameters, but it must be the <b>last</b> one:</p>
+
+<pre data-run data-title="rest-after.ts"><code>function log(level: "info" | "warn", ...messages: string[]): void {
+  console.log(`[${level.toUpperCase()}]`, messages.join(" "));
+}
+
+log("info", "Server", "started", "on", "port", "3000");
+log("warn", "Disk", "almost", "full");
+log("debug", "hi"); // ❌ "debug" is not "info" | "warn"</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="Arguments are matched by position; the rest parameter collects everything left into an array">
+          <text class="d-muted" x="20" y="30">the call</text>
+          <text class="d-mono" x="110" y="30">log("info", "Server", "started", "on")</text>
+          <g class="c-blue"><rect class="d-tint" x="110" y="60" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="165" y="87">"info"</text>
+          <g class="c-green"><rect class="d-tint" x="250" y="60" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="305" y="87">"Server"</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="60" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="435" y="87">"started"</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="60" width="110" height="44" rx="8"/></g>
+          <text class="d-mono d-center" x="565" y="87">"on"</text>
+          <path class="d-line d-arrow" d="M165,108 L165,140"/>
+          <path class="d-line d-arrow" d="M435,108 L435,140"/>
+          <g class="c-blue"><rect class="d-tint" x="90" y="145" width="150" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="165" y="170">level</text>
+          <g class="c-green"><rect class="d-tint" x="250" y="145" width="370" height="40" rx="8"/></g>
+          <text class="d-mono d-center" x="435" y="170">messages = ["Server", "started", "on"]</text>
+        </svg>
+        <figcaption>Normal parameters take their place first. The rest parameter collects <b>everything left</b> into an array.</figcaption>
+      </figure>
+
+      <h3>Spreading an array into a function</h3>
+      <p>The opposite of rest is <b>spread</b>: <code>sum(...list)</code> sends each item as an argument. TypeScript checks the item type. For a function with a <b>fixed</b> number of parameters, a normal array is not enough, because TypeScript doesn't know how long it is. A <b>tuple</b> (<a href="02-basic-types.html">Chapter 2</a>) fixes that:</p>
+
+<pre data-run data-title="spread.ts"><code>function sum(...nums: number[]) { return nums.reduce((a, b) =&gt; a + b, 0); }
+const list = [4, 5, 6];
+console.log(sum(...list)); // fine: sum takes any number
+
+function point(x: number, y: number) { return `(${x}, ${y})`; }
+
+const arr = [3, 4];            // type: number[] (length unknown)
+console.log(point(...arr)); // ❌ a number[] could have 0 or 10 items
+
+const pair: [number, number] = [3, 4]; // a tuple: exactly two numbers
+console.log(point(...pair));          // fine
+
+const pair2 = [3, 4] as const;        // as const also makes a tuple: readonly [3, 4]
+console.log(point(...pair2));         // fine</code></pre>
+
+      <h3>Typed rest with tuples</h3>
+      <p>The rest parameter can itself be a tuple. This describes "exactly these arguments, in this order", and is how TypeScript types many library functions. Labels like <code>[name: string, age: number]</code> only help the editor show nice names.</p>
+
+<pre data-run data-title="rest-tuple.ts"><code>function createUser(...args: [name: string, age: number, admin?: boolean]) {
+  const [name, age, admin = false] = args;
+  return { name, age, admin };
+}
+
+console.log(createUser("Asha", 29));
+console.log(createUser("Ravi", 35, true));
+console.log(createUser("Meera")); // ❌ age is missing</code></pre>
+
+      <div class="callout note"><span class="callout-title">Don't confuse rest parameters with the arguments object</span>Old JavaScript used the special <code>arguments</code> object to read all arguments. It is not a real array and has no useful type. In TypeScript, always use a rest parameter instead: it is a real, typed array.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>...items: T[]</code> collects zero or more arguments into a typed array.</li>
+          <li>The rest parameter must be <b>last</b>.</li>
+          <li>Spreading into fixed parameters needs a <b>tuple</b>, not a plain array.</li>
+          <li>A tuple rest type (<code>...args: [string, number]</code>) describes an exact argument list.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. FUNCTION TYPES
+           ====================================================== -->
+      <h2 id="function-types"><span class="sec-num">04</span> Function Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>In JavaScript, a function is a <b>value</b>: you can store it in a variable, put it in an object, or pass it to another function. So a function needs a <b>type</b> too. A <b>function type</b> describes the shape of a function: <code>(a: number, b: number) =&gt; number</code> means "a function that takes two numbers and returns a number".</p>
+      </div>
+
+<pre data-run data-title="function-type.ts"><code>// A type alias for "any function that does maths on two numbers"
+type MathOp = (a: number, b: number) =&gt; number;
+
+const add: MathOp = (a, b) =&gt; a + b;      // a and b are numbers: no need to write it
+const mul: MathOp = (x, y) =&gt; x * y;      // parameter NAMES don't have to match
+const half: MathOp = (a) =&gt; a / 2;        // fewer parameters is fine (see below)
+const bad: MathOp = (a, b) =&gt; `${a}${b}`; // ❌ returns a string, not a number
+
+const ops: Record&lt;string, MathOp&gt; = { add, mul };
+for (const [name, op] of Object.entries(ops)) {
+  console.log(name, op(6, 7));
+}</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 190" role="img" aria-label="Reading a function type: parameter list, arrow, return type">
+          <text class="d-mono" x="60" y="70" style="font-size:24px">(a: number, b: number) =&gt; number</text>
+          <path class="d-line" d="M60,90 L355,90"/>
+          <path class="d-line" d="M415,90 L460,90"/>
+          <path class="d-line" d="M480,90 L575,90"/>
+          <g class="c-blue"><rect class="d-tint" x="90" y="115" width="240" height="56" rx="8"/></g>
+          <text class="d-strong d-center" x="210" y="138">the parameters</text>
+          <text class="d-muted d-center" x="210" y="158">names are only labels</text>
+          <g class="c-purple"><rect class="d-tint" x="370" y="115" width="120" height="56" rx="8"/></g>
+          <text class="d-strong d-center" x="430" y="138">=&gt;</text>
+          <text class="d-muted d-center" x="430" y="158">"returns"</text>
+          <g class="c-green"><rect class="d-tint" x="510" y="115" width="200" height="56" rx="8"/></g>
+          <text class="d-strong d-center" x="610" y="138">the return type</text>
+          <text class="d-muted d-center" x="610" y="158">required in a type</text>
+        </svg>
+        <figcaption>In a function <b>type</b>, the <code>=&gt;</code> means "returns". The return type can't be left out here, unlike in a real arrow function.</figcaption>
+      </figure>
+
+      <div class="callout warn"><span class="callout-title">Gotcha: you must name the parameters</span>In a function type, <code>(number) =&gt; string</code> does <b>not</b> mean "takes a number". It means "takes a parameter <b>called</b> <code>number</code>, of type <code>any</code>". Always write a name: <code>(n: number) =&gt; string</code>.</div>
+
+      <h3>Contextual typing: the type flows into the function</h3>
+      <p>Notice that in <code>const add: MathOp = (a, b) =&gt; a + b</code> we didn't type <code>a</code> and <code>b</code>. TypeScript knows them from the variable's type. This is called <b>contextual typing</b>: the <b>place</b> where a function is written tells TypeScript its parameter types. You'll use this all the time with callbacks.</p>
+
+      <h3>Fewer parameters is fine, more is not</h3>
+      <p>A function that takes <b>fewer</b> parameters can be used where more are offered: it just ignores the extra ones. That's why <code>half</code> above was accepted. A function that <b>needs more</b> than will be given is an error, because it would get <code>undefined</code>:</p>
+
+<pre data-run data-title="param-count.ts"><code>type Handler = (event: string, time: number) =&gt; void;
+
+const h1: Handler = () =&gt; console.log("ignores both");          // fine
+const h2: Handler = (e) =&gt; console.log("only uses event:", e);  // fine
+const h3: Handler = (e, t, extra: string) =&gt; console.log(extra); // ❌ needs a 3rd argument nobody sends
+
+h1("click", 1); h2("click", 2);</code></pre>
+
+      <h3>Three ways to write a function type</h3>
+
+<pre data-run data-title="three-ways.ts"><code>// 1. an arrow-style type alias (most common)
+type Formatter = (value: number) =&gt; string;
+
+// 2. a "call signature" in an object type (lets you add properties too)
+type Formatter2 = {
+  (value: number): string;   // note: ":" not "=&gt;" here
+  label: string;
+};
+
+// 3. an interface with a call signature (same as 2)
+interface Formatter3 {
+  (value: number): string;
+}
+
+const rupees: Formatter = (v) =&gt; `₹${v.toFixed(2)}`;
+
+const percent = ((v: number) =&gt; `${(v * 100).toFixed(1)}%`) as Formatter2;
+percent.label = "Percent";
+
+const plain: Formatter3 = (v) =&gt; String(v);
+
+console.log(rupees(42), percent(0.256), percent.label, plain(7));</code></pre>
+
+      <p>Use style 1 almost always. Styles 2 and 3 are for the rare "function that also has properties", like a function with a <code>.label</code> or a library function with helpers attached.</p>
+
+      <h3>Typing a function from an existing function: <code>typeof</code></h3>
+      <p>If a function already exists, you can reuse its type with <code>typeof</code> (the type-level <code>typeof</code>, more in <a href="14-type-level.html">Chapter 14</a>). Two built-in helpers pick it apart: <code>Parameters&lt;F&gt;</code> and <code>ReturnType&lt;F&gt;</code>.</p>
+
+<pre data-run data-title="typeof-fn.ts"><code>function createOrder(id: number, items: string[], express: boolean) {
+  return { id, items, express, createdAt: new Date() };
+}
+
+type CreateOrder = typeof createOrder;          // (id: number, items: string[], express: boolean) =&gt; {...}
+type OrderArgs = Parameters&lt;typeof createOrder&gt;; // [id: number, items: string[], express: boolean]
+type Order = ReturnType&lt;typeof createOrder&gt;;     // { id: number; items: string[]; ... }
+
+const args: OrderArgs = [7, ["pen"], false];
+const order: Order = createOrder(...args);
+const fn: CreateOrder = createOrder;
+console.log(order.id, order.items, fn === createOrder);</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A function type: <code>(name: Type, …) =&gt; ReturnType</code>. Parameter names are required but only labels.</li>
+          <li><b>Contextual typing</b>: when the type is known from the place, you don't type the parameters again.</li>
+          <li>A function with <b>fewer</b> parameters fits a type with more. Not the other way round.</li>
+          <li><code>typeof fn</code>, <code>Parameters&lt;F&gt;</code> and <code>ReturnType&lt;F&gt;</code> reuse an existing function's types.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. TYPING CALLBACKS
+           ====================================================== -->
+      <h2 id="callbacks"><span class="sec-num">05</span> Typing Callbacks</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>callback</b> is a function you give to another function, so it can "call you back" later: when an item is processed, when a timer ends, when data arrives. To type a callback, you write a <b>function type</b> for the parameter that receives it.</p>
+      </div>
+
+<pre data-run data-title="callback.ts"><code>// "each" calls fn once for every item, with the item and its index
+function each(items: string[], fn: (item: string, index: number) =&gt; void): void {
+  for (let i = 0; i &lt; items.length; i++) {
+    fn(items[i], i);
+  }
+}
+
+each(["tea", "coffee", "juice"], (drink, i) =&gt; {
+  // drink: string and i: number come from the callback type (contextual typing)
+  console.log(`${i + 1}. ${drink.toUpperCase()}`);
+});
+
+each(["tea"], (drink: number) =&gt; console.log(drink)); // ❌ the items are strings</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="The outer function decides the callback's parameter types; your callback receives them">
+          <g class="c-blue"><rect class="d-tint" x="20" y="30" width="330" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">each(items, fn)</text>
+          <text class="d-muted" x="36" y="84">the function that CALLS</text>
+          <text class="d-mono" x="36" y="116">fn(items[i], i)</text>
+          <text class="d-muted" x="36" y="146">it decides what it sends:</text>
+          <text class="d-mono" x="36" y="172">(item: string, index: number)</text>
+          <path class="d-line d-arrow" d="M355,115 L405,115"/>
+          <text class="d-small d-muted" x="356" y="104">calls back</text>
+          <g class="c-green"><rect class="d-tint" x="410" y="30" width="330" height="170" rx="12"/></g>
+          <text class="d-strong" x="426" y="58">your callback</text>
+          <text class="d-muted" x="426" y="84">the function that IS called</text>
+          <text class="d-mono" x="426" y="116">(drink, i) =&gt; { … }</text>
+          <text class="d-muted" x="426" y="146">gets its types for free:</text>
+          <text class="d-mono" x="426" y="172">drink: string, i: number</text>
+        </svg>
+        <figcaption>The function that <b>calls</b> the callback owns its type. Your callback gets the parameter types from it automatically.</figcaption>
+      </figure>
+
+      <h3>Callbacks you already use every day</h3>
+      <p>Array methods, timers and event listeners are all typed this way. You rarely write the parameter types, because contextual typing gives them to you:</p>
+
+<pre data-run data-title="builtin-callbacks.ts"><code>type Product = { name: string; price: number; inStock: boolean };
+
+const products: Product[] = [
+  { name: "Keyboard", price: 1500, inStock: true },
+  { name: "Mouse", price: 600, inStock: false },
+  { name: "Monitor", price: 9000, inStock: true },
+];
+
+const names = products.map((p) =&gt; p.name);                // string[]
+const cheap = products.filter((p) =&gt; p.price &lt; 2000);    // Product[]
+const total = products.reduce((sum, p) =&gt; sum + p.price, 0); // number
+const firstOut = products.find((p) =&gt; !p.inStock);        // Product | undefined
+
+console.log(names, cheap.length, total);
+console.log(firstOut?.name);
+console.log(products.map((p) =&gt; p.prise)); // ❌ typo caught inside the callback</code></pre>
+
+      <h3>Callbacks with results: error-first style</h3>
+      <p>Older Node.js APIs pass an error as the first argument. Typing it makes the "maybe error" explicit:</p>
+
+<pre data-run data-title="error-first.ts"><code>type Callback&lt;T&gt; = (error: Error | null, result?: T) =&gt; void;
+
+function readConfig(name: string, done: Callback&lt;{ port: number }&gt;): void {
+  setTimeout(() =&gt; {
+    if (name !== "app") done(new Error(`no config called ${name}`));
+    else done(null, { port: 3000 });
+  }, 10);
+}
+
+readConfig("app", (err, cfg) =&gt; {
+  if (err) return console.log("Failed:", err.message);
+  console.log("Port:", cfg?.port); // cfg may be undefined in the type, so use ?.
+});
+readConfig("db", (err) =&gt; console.log("Failed:", err?.message));</code></pre>
+
+      <p>The <code>&lt;T&gt;</code> in <code>Callback&lt;T&gt;</code> is a <b>generic</b>: a type with a "hole" that you fill in later (<code>Callback&lt;{ port: number }&gt;</code>). You'll learn generics properly in <a href="06-generics.html">Chapter 6</a>; for now, read it as "a callback whose result is a T".</p>
+
+      <h3>Callbacks that return something</h3>
+      <p>When the outer function <b>uses</b> what the callback returns, the return type matters. Here, a sort function needs a number back:</p>
+
+<pre data-run data-title="compare.ts"><code>type Compare&lt;T&gt; = (a: T, b: T) =&gt; number;
+
+function sortBy(nums: number[], cmp: Compare&lt;number&gt;): number[] {
+  return [...nums].sort(cmp);
+}
+
+console.log(sortBy([5, 1, 4], (a, b) =&gt; a - b));
+console.log(sortBy([5, 1, 4], (a, b) =&gt; b - a));
+console.log(sortBy([5, 1, 4], (a, b) =&gt; a &gt; b)); // ❌ a boolean is not a number</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Make the callback type as small as possible</span>Ask: "what does my function actually <b>send</b> and <b>use</b>?" If it never uses the result, say <code>void</code>. If it only sends the item, don't add an index "just in case". Smaller callback types accept more functions, and are easier to read.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A callback parameter is typed with a <b>function type</b>: <code>fn: (item: T) =&gt; void</code>.</li>
+          <li>Inline callbacks get their parameter types from that type (contextual typing).</li>
+          <li>If the outer function uses the callback's result, give the result a real type, not <code>void</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. VOID IN CALLBACKS
+           ====================================================== -->
+      <h2 id="void-callbacks"><span class="sec-num">06</span> void in Callbacks</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>void</code> as a return type means "this function's result is <b>not used</b>". For a <b>callback type</b>, TypeScript reads it as "return whatever you like, I will ignore it". That's why <code>forEach</code>, whose callback type returns <code>void</code>, happily accepts a callback that returns a number.</p>
+      </div>
+
+      <p>This looks like a bug in TypeScript at first. It isn't. Look:</p>
+
+<pre data-run data-title="void-callback.ts"><code>const saved: number[] = [];
+const incoming = [3, 7, 9];
+
+// Array.push RETURNS a number (the new length).
+// forEach's callback type is (value, index, array) =&gt; void. Still no error:
+incoming.forEach((n) =&gt; saved.push(n));
+
+console.log(saved); // [3, 7, 9]</code></pre>
+
+      <p>If <code>void</code> meant "must return nothing", you'd have to write <code>(n) =&gt; { saved.push(n); }</code> with braces everywhere. Since <code>forEach</code> never uses the result, returning a value can't hurt. So TypeScript allows it.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 220" role="img" aria-label="void in a callback type means the caller ignores the result, so any result is allowed">
+          <g class="c-green"><rect class="d-tint" x="20" y="30" width="340" height="160" rx="12"/></g>
+          <text class="d-strong" x="36" y="58">Function TYPE with void</text>
+          <text class="d-mono" x="36" y="90">type Cb = () =&gt; void;</text>
+          <text class="d-mono" x="36" y="120">const f: Cb = () =&gt; 42;</text>
+          <text class="d-text" x="36" y="152">✅ allowed: "I'll ignore it"</text>
+          <text class="d-muted" x="36" y="175">f() has type void, not number</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="30" width="340" height="160" rx="12"/></g>
+          <text class="d-strong" x="416" y="58">DECLARED function with void</text>
+          <text class="d-mono" x="416" y="90">function g(): void {</text>
+          <text class="d-mono" x="416" y="112">  return 42;</text>
+          <text class="d-mono" x="416" y="134">}</text>
+          <text class="d-text" x="416" y="164">❌ error: you promised nothing</text>
+        </svg>
+        <figcaption>The relaxed rule is only for function <b>types</b> (callbacks). When you write <code>: void</code> on your <b>own</b> function, returning a value is an error.</figcaption>
+      </figure>
+
+<pre data-run data-title="void-two-rules.ts"><code>type Callback = () =&gt; void;
+
+// 1. assigned to a void function TYPE: any return is accepted
+const cb: Callback = () =&gt; 42;
+const result = cb(); // but the type of result is void: you can't use it as a number
+console.log(result); // prints 42 at runtime, yet TypeScript treats it as "nothing useful"
+console.log(result + 1); // ❌ void can't be used in maths
+
+// 2. a function you DECLARE with : void must not return a value
+function logIt(msg: string): void {
+  console.log(msg);
+  return 42; // ❌ this function promised to return nothing
+}
+logIt("hi");</code></pre>
+
+      <h3>When void bites: use undefined if you care</h3>
+      <p>Because <code>() =&gt; void</code> accepts anything, never use <code>void</code> for a callback whose result you <b>do</b> use. If you mean "must return a number", say <code>number</code>. If you really mean "must return nothing", you can use <code>() =&gt; undefined</code>, which is strict:</p>
+
+<pre data-run data-title="void-vs-undefined.ts"><code>type Loose = () =&gt; void;
+type Strict = () =&gt; undefined;
+
+const a: Loose = () =&gt; "anything";  // fine
+const b: Strict = () =&gt; {};          // fine: a function with no return gives undefined
+const c: Strict = () =&gt; "anything"; // ❌ must return undefined
+
+console.log(a(), b());</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Real bug: async callbacks passed as void</span>A callback typed <code>() =&gt; void</code> also accepts an <code>async</code> function, which returns a Promise. The caller ignores that Promise, so if it rejects, nobody catches the error. <code>arr.forEach(async (x) =&gt; await save(x))</code> does <b>not</b> wait for the saves. The lint rule <code>no-misused-promises</code> (typescript-eslint, <a href="07-modules-config.html">Chapter 7</a>) catches this. Use <code>for…of</code> with <code>await</code> instead (section 7).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A <b>callback type</b> returning <code>void</code> means "I ignore your result": any return is allowed.</li>
+          <li>A <b>declared</b> function with <code>: void</code> must not return a value.</li>
+          <li>Need the result? Use a real return type. Need "nothing"? Use <code>undefined</code>.</li>
+          <li>Watch out for <code>async</code> callbacks where <code>void</code> is expected: their errors get lost.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. ASYNC FUNCTIONS
+           ====================================================== -->
+      <h2 id="async-functions"><span class="sec-num">07</span> Async Functions and Promise&lt;T&gt;</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Promise</b> is a box that will hold a value <b>later</b>. Its type is <code>Promise&lt;T&gt;</code>: "a promise that will give you a <code>T</code>". An <code>async</code> function <b>always</b> returns a Promise, so if its body returns a <code>number</code>, its return type is <code>Promise&lt;number&gt;</code>. <code>await</code> opens the box: <code>await</code> on a <code>Promise&lt;number&gt;</code> gives you a <code>number</code>.</p>
+      </div>
+
+<pre data-run data-title="async.ts"><code>type User = { id: number; name: string };
+
+const wait = (ms: number) =&gt; new Promise&lt;void&gt;((resolve) =&gt; setTimeout(resolve, ms));
+
+// The body returns a User, so the function returns Promise&lt;User&gt;
+async function getUser(id: number): Promise&lt;User&gt; {
+  await wait(20); // pretend this is a network call
+  return { id, name: id === 1 ? "Asha" : "Ravi" };
+}
+
+const p = getUser(1);       // p: Promise&lt;User&gt; (the box, not the user!)
+const user = await getUser(1); // user: User (await opens the box)
+
+console.log(user.name);
+console.log(p.name); // ❌ a Promise has no .name: you forgot await</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="An async function wraps its return value in a Promise; await unwraps it">
+          <g class="c-blue"><rect class="d-tint" x="20" y="60" width="200" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="120" y="92">body returns</text>
+          <text class="d-mono d-center" x="120" y="120">User</text>
+          <path class="d-line d-arrow" d="M225,100 L295,100"/>
+          <text class="d-small d-muted d-center" x="260" y="88">async wraps</text>
+          <g class="c-purple"><rect class="d-tint" x="300" y="40" width="200" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="400" y="72">📦 the caller gets</text>
+          <text class="d-mono d-center" x="400" y="108">Promise&lt;User&gt;</text>
+          <text class="d-muted d-center" x="400" y="136">a box, not a user</text>
+          <path class="d-line d-arrow" d="M505,100 L575,100"/>
+          <text class="d-small d-muted d-center" x="540" y="88">await opens</text>
+          <g class="c-green"><rect class="d-tint" x="580" y="60" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="660" y="92">you get</text>
+          <text class="d-mono d-center" x="660" y="120">User</text>
+        </svg>
+        <figcaption><code>async</code> puts the value in a <code>Promise</code> box. <code>await</code> takes it out. Forgetting <code>await</code> means you are holding the box.</figcaption>
+      </figure>
+
+      <h3>The return type must be a Promise</h3>
+      <p>If you write a return type on an <code>async</code> function, it must be <code>Promise&lt;…&gt;</code>. Writing the "inside" type is an error. A function that returns nothing is <code>Promise&lt;void&gt;</code>.</p>
+
+<pre data-run data-title="async-return.ts"><code>async function countItems(): number { // ❌ async functions return Promise&lt;number&gt;
+  return 3;
+}
+
+async function save(data: string): Promise&lt;void&gt; {
+  console.log("saving", data);
+}
+
+async function load(): Promise&lt;string&gt; {
+  return 42; // ❌ the promise must hold a string
+}
+
+await save("hello");</code></pre>
+
+      <h3>Forgotten await: the most common async bug</h3>
+      <p>TypeScript catches most forgotten <code>await</code>s, because a <code>Promise&lt;T&gt;</code> is not a <code>T</code>:</p>
+
+<pre data-run data-title="forgot-await.ts"><code>async function getPrice(): Promise&lt;number&gt; {
+  return 250;
+}
+
+async function checkout() {
+  const price = getPrice();         // oops: no await
+  const total = price * 2; // ❌ can't multiply a Promise
+  if (price) console.log("has a price"); // ❌ a Promise is always truthy: did you mean await?
+  return total;
+}
+
+async function checkoutFixed() {
+  const price = await getPrice();
+  return price * 2;
+}
+console.log(await checkoutFixed());</code></pre>
+
+      <h3>Async callbacks and loops</h3>
+      <p>Typing async callbacks works just like section 5: the callback returns a <code>Promise</code>. Use <code>Promise.all</code> to wait for many at once. Its type keeps each result's type:</p>
+
+<pre data-run data-title="promise-all.ts"><code>const wait = (ms: number) =&gt; new Promise&lt;void&gt;((r) =&gt; setTimeout(r, ms));
+
+async function fetchName(id: number): Promise&lt;string&gt; {
+  await wait(10);
+  return ["Asha", "Ravi", "Meera"][id] ?? "unknown";
+}
+async function fetchAge(id: number): Promise&lt;number&gt; {
+  await wait(10);
+  return 20 + id;
+}
+
+// a list of promises of the same type → string[]
+const names = await Promise.all([0, 1, 2].map((id) =&gt; fetchName(id)));
+console.log(names);
+
+// different types → a tuple [string, number]
+const [name, age] = await Promise.all([fetchName(1), fetchAge(1)]);
+console.log(name.toUpperCase(), age.toFixed(0));
+
+// A callback that takes an async function
+async function retry&lt;T&gt;(task: () =&gt; Promise&lt;T&gt;, times: number): Promise&lt;T&gt; {
+  for (let i = 1; ; i++) {
+    try {
+      return await task();
+    } catch (err) {
+      if (i &gt;= times) throw err;
+      console.log(`attempt ${i} failed, retrying`);
+    }
+  }
+}
+
+let calls = 0;
+const value = await retry(async () =&gt; {
+  calls++;
+  if (calls &lt; 3) throw new Error("flaky");
+  return "ok on call " + calls;
+}, 5);
+console.log(value);</code></pre>
+
+      <h3>Errors in catch are unknown</h3>
+      <p>Anything can be thrown in JavaScript: an <code>Error</code>, a string, a number. So in strict mode the <code>err</code> in <code>catch (err)</code> has the type <code>unknown</code> (<a href="02-basic-types.html">Chapter 2</a>). You must check it before you use it:</p>
+
+<pre data-run data-title="catch-unknown.ts"><code>async function risky(): Promise&lt;number&gt; {
+  throw new Error("server is down");
+}
+
+try {
+  await risky();
+} catch (err) {
+  console.log(err.message); // ❌ err is unknown
+  if (err instanceof Error) {
+    console.log("Caught:", err.message); // fine: narrowed to Error
+  }
+}</code></pre>
+
+      <div class="callout note"><span class="callout-title">Awaited&lt;T&gt;</span>Sometimes you have a promise type and want the value type inside it. <code>Awaited&lt;Promise&lt;number&gt;&gt;</code> is <code>number</code>. Combined with <code>ReturnType</code>: <code>Awaited&lt;ReturnType&lt;typeof getUser&gt;&gt;</code> is <code>User</code>. This is the type-level version of <code>await</code>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An <code>async</code> function always returns <code>Promise&lt;T&gt;</code>; write that, not <code>T</code>.</li>
+          <li><code>await</code> turns <code>Promise&lt;T&gt;</code> into <code>T</code>. A missing <code>await</code> usually shows up as a type error.</li>
+          <li><code>Promise.all</code> keeps the types of each result.</li>
+          <li>The <code>catch</code> variable is <code>unknown</code>: check with <code>instanceof Error</code> first.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. OVERLOADS
+           ====================================================== -->
+      <h2 id="overloads"><span class="sec-num">08</span> Function Overloads</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Sometimes one function works in several different <b>ways</b>: "give me a string, I give you a string; give me a number, I give you a number". <b>Overloads</b> let you write each way as its own signature, one per line, above the real function. Callers see only these signatures. The real function below (the <b>implementation</b>) handles all of them, and is hidden from callers.</p>
+      </div>
+
+      <p>First, the problem. With a simple union, TypeScript loses the link between the input and the output:</p>
+
+<pre data-run data-title="no-overloads.ts"><code>function double(x: string | number): string | number {
+  return typeof x === "string" ? x + x : x * 2;
+}
+
+const a = double(5);    // type: string | number (but we KNOW it's a number)
+const b = double("ab"); // type: string | number (but we KNOW it's a string)
+console.log(a.toFixed(1)); // ❌ toFixed doesn't exist on string
+console.log(b.toUpperCase()); // ❌ toUpperCase doesn't exist on number</code></pre>
+
+      <p>Now with overloads. Each <b>overload signature</b> ends with <code>;</code> and has no body:</p>
+
+<pre data-run data-title="overloads.ts"><code>// overload signatures: what callers see
+function double(x: number): number;
+function double(x: string): string;
+// implementation: handles every case, callers can't see it
+function double(x: number | string): number | string {
+  return typeof x === "string" ? x + x : x * 2;
+}
+
+const a = double(5);    // number
+const b = double("ab"); // string
+console.log(a.toFixed(1), b.toUpperCase());
+double(true); // ❌ no overload accepts a boolean</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Callers see only the overload signatures; the implementation signature is hidden and must be compatible with all of them">
+          <text class="d-muted" x="20" y="28">what CALLERS see (checked top to bottom, first match wins)</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="40" width="400" height="40" rx="8"/></g>
+          <text class="d-mono" x="34" y="66">double(x: number): number;</text>
+          <g class="c-green"><rect class="d-tint" x="20" y="88" width="400" height="40" rx="8"/></g>
+          <text class="d-mono" x="34" y="114">double(x: string): string;</text>
+          <path class="d-line d-dash" d="M20,150 L740,150"/>
+          <text class="d-muted" x="20" y="174">hidden: only the function body uses it</text>
+          <g class="c-purple"><rect class="d-tint" x="20" y="186" width="560" height="56" rx="8"/></g>
+          <text class="d-mono" x="34" y="212">double(x: number | string): number | string {</text>
+          <text class="d-mono" x="34" y="232">  … one body for every case … }</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="48" width="270" height="72" rx="8"/></g>
+          <text class="d-strong d-center" x="605" y="76">double(5) → number</text>
+          <text class="d-strong d-center" x="605" y="102">double("ab") → string</text>
+          <path class="d-line d-arrow" d="M600,180 L600,128"/>
+          <text class="d-small d-muted" x="610" y="160">must fit every overload</text>
+        </svg>
+        <figcaption>Overloads are only <b>types</b>. In the JavaScript output there is one plain function.</figcaption>
+      </figure>
+
+      <h3>The rules</h3>
+      <ol class="steps">
+        <li><strong>The implementation is invisible</strong>Callers can only use the overload signatures. Even if the implementation accepts <code>number | string</code>, a caller with a <code>number | string</code> value gets an error (example below).</li>
+        <li><strong>The implementation must fit every overload</strong>Its parameters must accept everything each overload accepts, and its return type must cover each overload's return.</li>
+        <li><strong>Order matters</strong>TypeScript tries overloads top to bottom and uses the first one that matches. Put the most specific ones first.</li>
+        <li><strong>The body is not checked per overload</strong>Inside, TypeScript only checks against the implementation signature. If your <code>number</code> branch returns a string by mistake, it won't notice. Be careful in the body.</li>
+      </ol>
+
+<pre data-run data-title="overload-rules.ts"><code>function double(x: number): number;
+function double(x: string): string;
+function double(x: number | string): number | string {
+  return typeof x === "string" ? x + x : x * 2;
+}
+
+function pick(): number | string { return 5; } // could be either
+const input = pick();
+double(input); // ❌ no single overload takes number | string
+
+// Fix: add a third overload for the mixed case
+function triple(x: number): number;
+function triple(x: string): string;
+function triple(x: number | string): number | string;
+function triple(x: number | string): number | string {
+  return typeof x === "string" ? x.repeat(3) : x * 3;
+}
+const t = triple(Math.random() &gt; 0.5 ? 2 : "ab"); // number | string
+console.log(t);
+
+// An implementation that does not fit an overload
+function size(x: string): number;
+function size(x: number[]): number; // ❌ the implementation below doesn't accept arrays
+function size(x: string): number {
+  return x.length;
+}</code></pre>
+
+      <h3>A real example: different number of arguments</h3>
+      <p>Overloads shine when the <b>argument list</b> itself changes. A date maker that takes either a timestamp or year/month/day:</p>
+
+<pre data-run data-title="make-date.ts"><code>function makeDate(timestamp: number): Date;
+function makeDate(year: number, month: number, day: number): Date;
+function makeDate(yearOrTime: number, month?: number, day?: number): Date {
+  if (month !== undefined &amp;&amp; day !== undefined) {
+    return new Date(yearOrTime, month - 1, day);
+  }
+  return new Date(yearOrTime);
+}
+
+console.log(makeDate(0).toISOString());
+console.log(makeDate(2026, 12, 17).toDateString());
+makeDate(2026, 12); // ❌ there is no overload with 2 arguments</code></pre>
+
+      <p>The implementation alone would allow <code>makeDate(2026, 12)</code> (with <code>day</code> undefined). The overloads say "1 argument or 3, never 2", and the error message even tells you that.</p>
+
+      <h3>Prefer unions when you can</h3>
+      <p>Overloads are powerful but add code. If the <b>return type doesn't depend</b> on the input, a union parameter is simpler:</p>
+
+<pre data-run data-title="union-instead.ts"><code>// No need for overloads: the result is always a number
+function len(x: string | unknown[]): number {
+  return x.length;
+}
+
+console.log(len("hello"), len([1, 2, 3]));
+
+const maybe: string | number[] = Math.random() &gt; 0.5 ? "abc" : [1];
+console.log(len(maybe)); // works with a union value, unlike overloads</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When to use what</span>
+        <ul>
+          <li>Output type is the <b>same</b> for every input → a <b>union</b> parameter.</li>
+          <li>Output type <b>follows</b> the input type in a simple way → a <b>generic</b> (<code>function first&lt;T&gt;(arr: T[]): T</code>, <a href="06-generics.html">Chapter 6</a>).</li>
+          <li>Different <b>argument lists</b>, or input/output pairs that don't follow one pattern → <b>overloads</b>.</li>
+        </ul>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Overloads = several call signatures above one implementation.</li>
+          <li>Callers see only the overloads; the implementation signature is hidden.</li>
+          <li>Order from most specific to least specific; the first match wins.</li>
+          <li>Try a union or a generic first; use overloads for truly different call shapes.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. TYPING THIS
+           ====================================================== -->
+      <h2 id="this-typing"><span class="sec-num">09</span> Typing this in Functions</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>In a normal <code>function</code>, <code>this</code> is decided by <b>how the function is called</b>, not where it is written. <code>user.greet()</code> sets <code>this</code> to <code>user</code>; a plain <code>greet()</code> sets it to <code>undefined</code>. TypeScript lets you declare what <code>this</code> must be with a fake first parameter called <code>this</code>: <code>function greet(this: User)</code>. It is only a type: it disappears from the JavaScript and callers don't pass it.</p>
+      </div>
+
+<pre data-run data-title="this-param.ts"><code>type User = { name: string; greet: () =&gt; string };
+
+function greet(this: User): string {
+  return `Hi, I'm ${this.name}`;
+}
+
+const asha: User = { name: "Asha", greet };
+console.log(asha.greet()); // fine: called on a User, so this = asha
+
+const loose = asha.greet;
+console.log(typeof loose); // it's just a function now; calling loose() would lose this
+
+greet(); // ❌ called alone, this would be undefined</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="this depends on the call: obj.method() gives obj, a detached call gives undefined">
+          <g class="c-green"><rect class="d-tint" x="20" y="30" width="340" height="80" rx="12"/></g>
+          <text class="d-mono" x="36" y="62">asha.greet()</text>
+          <text class="d-text" x="36" y="92">this = asha (the thing before the dot) ✅</text>
+          <g class="c-red"><rect class="d-tint" x="400" y="30" width="340" height="80" rx="12"/></g>
+          <text class="d-mono" x="416" y="62">const f = asha.greet; f()</text>
+          <text class="d-text" x="416" y="92">nothing before the dot → undefined ❌</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="130" width="340" height="80" rx="12"/></g>
+          <text class="d-mono" x="36" y="162">setTimeout(asha.greet, 100)</text>
+          <text class="d-text" x="36" y="192">passed as a callback → lost ❌</text>
+          <g class="c-green"><rect class="d-tint" x="400" y="130" width="340" height="80" rx="12"/></g>
+          <text class="d-mono" x="416" y="162">() =&gt; asha.greet()</text>
+          <text class="d-text" x="416" y="192">wrapped in an arrow → kept ✅</text>
+        </svg>
+        <figcaption><code>this</code> is set at the <b>moment of the call</b>. A <code>this:</code> parameter lets TypeScript check every call.</figcaption>
+      </figure>
+
+      <h3>Where you actually meet <code>this</code> parameters</h3>
+      <p>You rarely write <code>this</code> parameters in app code, because classes (<a href="08-classes.html">Chapter 8</a>) type <code>this</code> for you. You'll see them in two places: <b>DOM event handlers</b> and <b>functions meant to be attached to objects</b>.</p>
+
+<pre data-run data-title="this-dom.ts"><code>// In a DOM listener written with "function", this is the element
+const button = document.createElement("button");
+button.textContent = "Save";
+
+button.addEventListener("click", function (this: HTMLButtonElement, event: MouseEvent) {
+  this.disabled = true;              // this is the button
+  console.log(`${this.textContent} clicked at x=${event.clientX}`);
+});
+
+button.click(); // fire a click from code
+console.log("disabled now?", button.disabled);</code></pre>
+
+      <h3><code>noImplicitThis</code>: no hidden any</h3>
+      <p>If TypeScript can't tell what <code>this</code> is, strict mode (the <code>noImplicitThis</code> flag) reports an error instead of silently using <code>any</code>:</p>
+
+<pre data-run data-title="implicit-this.ts"><code>function fullName() {
+  return this.first + " " + this.last; // ❌ 'this' implicitly has type 'any'
+}
+
+function fullName2(this: { first: string; last: string }) {
+  return this.first + " " + this.last;
+}
+
+const person = { first: "Meera", last: "Iyer", fullName2 };
+console.log(person.fullName2());</code></pre>
+
+      <h3>Methods inside an object literal</h3>
+      <p>For a method written inside an object literal, TypeScript already knows <code>this</code> is that object. No annotation needed:</p>
+
+<pre data-run data-title="this-object.ts"><code>const counter = {
+  count: 0,
+  increment() {
+    this.count++;          // this: the counter object
+    return this.count;
+  },
+  reset() {
+    this.cont = 0; // ❌ typo caught: 'cont'
+  },
+};
+
+counter.increment();
+console.log(counter.increment()); // 2</code></pre>
+
+      <h3>Losing <code>this</code>: the classic bug</h3>
+      <p>The most common <code>this</code> bug is passing a method as a callback. When both sides say which <code>this</code> they need and give, TypeScript catches it. The callback type says <code>this: void</code> ("I call you with no object"), and the method says <code>this: Timer</code>:</p>
+
+<pre data-run data-title="lost-this.ts"><code>type Timer = { label: string; report(this: Timer): void };
+
+const timer: Timer = {
+  label: "build",
+  report() {
+    console.log(`${this.label} finished`);
+  },
+};
+
+// "this: void" says: I will call it alone, with no object before the dot
+function later(callback: (this: void) =&gt; void) {
+  callback();
+}
+
+later(() =&gt; timer.report()); // fix 1: wrap it in an arrow function
+later(timer.report.bind(timer)); // fix 2: bind this for good
+later(timer.report); // ❌ report needs this: Timer, but a plain call has none</code></pre>
+
+      <div class="callout note"><span class="callout-title">Arrow functions have no this of their own</span>An arrow function uses the <code>this</code> of the place it was <b>written</b>. So an arrow function cannot have a <code>this</code> parameter (it would be an error). The next section shows why that makes arrows great for callbacks, and bad for object methods.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>function f(this: T)</code> says what <code>this</code> must be. It is type-only and is not passed by callers.</li>
+          <li>Strict mode refuses a <code>this</code> whose type is unknown (<code>noImplicitThis</code>).</li>
+          <li>Object-literal methods and class methods already have a typed <code>this</code>.</li>
+          <li>Passing a method as a callback loses <code>this</code>: wrap it in an arrow or <code>.bind()</code> it.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. ARROW VS DECLARATION
+           ====================================================== -->
+      <h2 id="arrow-vs-declaration"><span class="sec-num">10</span> Arrow Functions vs Declarations</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>function declaration</b> starts with the word <code>function</code> and has a name: <code>function add(a, b) {…}</code>. An <b>arrow function</b> is a value stored in a variable: <code>const add = (a, b) =&gt; …</code>. Both work in TypeScript. They differ in <b>hoisting</b>, <b>this</b>, <b>overloads</b>, and in how you put a <b>type</b> on them.</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th><code>function add() {}</code></th><th><code>const add = () =&gt; {}</code></th></tr>
+        <tr><td>Can be called before the line it's written on (hoisting)</td><td>✅ yes</td><td>❌ no (error: used before declaration)</td></tr>
+        <tr><td>Own <code>this</code></td><td>✅ set by the call</td><td>❌ uses the outer <code>this</code></td></tr>
+        <tr><td><code>this:</code> parameter</td><td>✅ allowed</td><td>❌ not allowed</td></tr>
+        <tr><td>Overloads</td><td>✅ easy (several signatures)</td><td>⚠️ only with a call-signature type</td></tr>
+        <tr><td>Typed with a function type alias</td><td>❌ can't write <code>function f: MyType</code></td><td>✅ <code>const f: MyType = …</code></td></tr>
+        <tr><td>Can be used with <code>new</code></td><td>✅ (old-style constructor)</td><td>❌ never</td></tr>
+        <tr><td>Generic syntax</td><td><code>function id&lt;T&gt;(x: T)</code></td><td><code>const id = &lt;T,&gt;(x: T) =&gt; x</code> in .tsx files</td></tr>
+      </table></div>
+
+      <h3>Typing a whole function at once: only arrows (and expressions) can</h3>
+      <p>The biggest TypeScript difference: you can put a <b>function type</b> on a variable, which types all parameters and the return in one go. A declaration can't take a type alias, so you must type each part:</p>
+
+<pre data-run data-title="typed-const.ts"><code>type Validator = (value: string) =&gt; boolean;
+
+// arrow: one type for the whole function
+const isEmail: Validator = (v) =&gt; v.includes("@");
+const isPhone: Validator = (v) =&gt; /^\d{10}$/.test(v);
+
+// declaration: you repeat the types yourself
+function isPin(value: string): boolean {
+  return /^\d{6}$/.test(value);
+}
+
+const rules: Validator[] = [isEmail, isPhone, isPin]; // the declaration still FITS the type
+console.log(rules.map((rule) =&gt; rule("98765 43210")));
+
+const broken: Validator = (v) =&gt; v.length; // ❌ returns number, Validator wants boolean</code></pre>
+
+      <h3>Hoisting</h3>
+
+<pre data-run data-title="hoisting.ts"><code>console.log(square(4)); // fine: declarations are hoisted (moved up)
+
+function square(n: number): number {
+  return n * n;
+}
+
+console.log(cube(2)); // ❌ used before it is defined
+
+const cube = (n: number): number =&gt; n ** 3;</code></pre>
+
+      <h3><code>this</code>: arrows keep the outer one</h3>
+      <p>Because an arrow has no own <code>this</code>, it is the right tool <b>inside</b> methods for callbacks, and the wrong tool <b>as</b> an object method:</p>
+
+<pre data-run data-title="arrow-this.ts"><code>const team = {
+  name: "Core",
+  members: ["Asha", "Ravi"],
+
+  // a normal method: this = team
+  list() {
+    // the arrow inside uses list's this, so this.name works
+    return this.members.map((m) =&gt; `${m} (${this.name})`);
+  },
+
+  // an arrow AS a method: this is NOT team
+  shout: () =&gt; {
+    return "no team here"; // using this.name here would not point at team
+  },
+};
+
+console.log(team.list());
+console.log(team.shout());</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="Which to use: declarations for top-level named functions and overloads, arrows for callbacks and typed function values">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="350" height="170" rx="12"/></g>
+          <text class="d-strong" x="36" y="50">Use a function declaration for…</text>
+          <text class="d-text" x="36" y="82">• top-level, named functions</text>
+          <text class="d-text" x="36" y="108">• overloads</text>
+          <text class="d-text" x="36" y="134">• functions with a this: parameter</text>
+          <text class="d-text" x="36" y="160">• type guards / generic helpers</text>
+          <g class="c-green"><rect class="d-tint" x="390" y="20" width="350" height="170" rx="12"/></g>
+          <text class="d-strong" x="406" y="50">Use an arrow function for…</text>
+          <text class="d-text" x="406" y="82">• callbacks (map, filter, then…)</text>
+          <text class="d-text" x="406" y="108">• functions typed with a type alias</text>
+          <text class="d-text" x="406" y="134">• keeping the outer this</text>
+          <text class="d-text" x="406" y="160">• short one-line helpers</text>
+        </svg>
+        <figcaption>Both are fine TypeScript. Pick one style for top-level functions and stay consistent in your project.</figcaption>
+      </figure>
+
+      <h3>Overloads with an arrow</h3>
+      <p>Arrows can't have overload signatures directly. You need an object type with several call signatures, which is clumsy. That's why overloaded functions are almost always declarations:</p>
+
+<pre data-run data-title="arrow-overloads.ts"><code>type Double = {
+  (x: number): number;
+  (x: string): string;
+};
+
+const double: Double = ((x: number | string) =&gt;
+  typeof x === "string" ? x + x : x * 2) as Double; // needs "as": a cast you must trust
+
+console.log(double(4), double("ab"));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Generic arrows in .tsx files</span>In a React <code>.tsx</code> file, <code>&lt;T&gt;(x: T) =&gt; x</code> looks like a JSX tag. Write <code>&lt;T,&gt;(x: T) =&gt; x</code> (with a comma) or use a <code>function</code> declaration. In normal <code>.ts</code> files, <code>&lt;T&gt;</code> works.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Declarations are hoisted, have their own <code>this</code>, and support overloads easily.</li>
+          <li>Arrows keep the outer <code>this</code> and can be typed with a single function type.</li>
+          <li>Arrows for callbacks; methods (not arrows) for object methods that use <code>this</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">11</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>✍️ Signatures</h4>
+<pre><code>function add(a: number, b: number): number {
+  return a + b;
+}
+const mul = (a: number, b: number): number =&gt; a * b;
+function f({ x, y }: Point) {}</code></pre></div>
+        <div class="card"><h4>❔ Optional / default / rest</h4>
+<pre><code>function f(
+  a: string,          // required
+  b?: number,         // number | undefined
+  c = true,           // boolean, never undefined
+  ...rest: string[]   // zero or more, last
+) {}</code></pre></div>
+        <div class="card"><h4>🧩 Function types</h4>
+<pre><code>type Op = (a: number, b: number) =&gt; number;
+type WithProp = { (x: number): string; label: string };
+type Args = Parameters&lt;typeof fn&gt;;
+type Ret = ReturnType&lt;typeof fn&gt;;</code></pre></div>
+        <div class="card"><h4>📞 Callbacks</h4><ul>
+          <li><code>fn: (item: T, i: number) =&gt; void</code></li>
+          <li>Inline callbacks get types from context</li>
+          <li>Fewer params is OK, more is not</li>
+          <li><code>() =&gt; void</code> type: any return allowed, ignored</li>
+          <li><code>function f(): void</code>: must not return a value</li>
+        </ul></div>
+        <div class="card"><h4>⏳ Async</h4>
+<pre><code>async function get(): Promise&lt;User&gt; { … }
+const u = await get();     // User
+const p = get();           // Promise&lt;User&gt;
+catch (err) { /* err: unknown */ }
+Awaited&lt;Promise&lt;number&gt;&gt;   // number</code></pre></div>
+        <div class="card"><h4>🔀 Overloads</h4>
+<pre><code>function f(x: number): number;
+function f(x: string): string;
+function f(x: number | string) {
+  return x; // implementation: hidden
+}</code></pre></div>
+        <div class="card"><h4>👉 this</h4>
+<pre><code>function greet(this: User) { this.name }
+el.addEventListener("click",
+  function (this: HTMLElement) {});
+later(() =&gt; obj.method());  // keep this
+obj.method.bind(obj);</code></pre></div>
+        <div class="card"><h4>🏹 Arrow vs function</h4><ul>
+          <li><b>function</b>: hoisted, own <code>this</code>, overloads</li>
+          <li><b>arrow</b>: outer <code>this</code>, typed by a type alias</li>
+          <li>Callbacks → arrows · methods → method syntax</li>
+          <li>Errors: 7006 implicit any · 2554 arg count · 2366 missing return · 2769 no overload</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">12</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">You write <code>function shout(text) { … }</code> with <code>strict</code> on. What happens?</p>
+          <div class="opts">
+            <button class="opt">TypeScript infers the type from how the function is called</button>
+            <button class="opt" data-correct>Error: 'text' implicitly has an 'any' type</button>
+            <button class="opt">text becomes a string by default</button>
+            <button class="opt">Nothing, parameters don't need types</button>
+          </div>
+          <div class="explain">TypeScript does not guess parameter types from the body or the calls. Without a type the parameter would be <code>any</code>, and strict mode (<code>noImplicitAny</code>) refuses that with TS7006.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why write a return type when TypeScript can infer it?</p>
+          <div class="opts">
+            <button class="opt">The code runs faster</button>
+            <button class="opt">Inferred return types are always <code>any</code></button>
+            <button class="opt" data-correct>So a wrong <code>return</code> is reported inside the function, not later in some caller</button>
+            <button class="opt">It is required for exported functions</button>
+          </div>
+          <div class="explain">An inferred type follows your code, even a buggy one. An explicit return type is a promise that the body is checked against, so the error appears at the wrong <code>return</code> line.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Inside <code>function f(title?: string)</code>, what is the type of <code>title</code>?</p>
+          <div class="opts">
+            <button class="opt">string</button>
+            <button class="opt" data-correct>string | undefined</button>
+            <button class="opt">string | null</button>
+            <button class="opt">any</button>
+          </div>
+          <div class="explain">If the caller skips an optional parameter, it is <code>undefined</code>. So inside, you must handle that case before using string methods.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which signature is an error?</p>
+          <div class="opts">
+            <button class="opt"><code>function f(a: string, b?: number)</code></button>
+            <button class="opt"><code>function f(a = 1, b: string)</code></button>
+            <button class="opt" data-correct><code>function f(a?: string, b: number)</code></button>
+            <button class="opt"><code>function f(a: string, ...b: number[])</code></button>
+          </div>
+          <div class="explain">A required parameter cannot follow an optional one (TS1016). A <b>default</b> parameter may come first, because callers can pass <code>undefined</code> to skip it.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>point(x: number, y: number)</code>. Why does <code>point(...[3, 4])</code> fail when the array is stored in <code>const arr = [3, 4]</code>?</p>
+          <div class="opts">
+            <button class="opt">Spread doesn't work with functions in TypeScript</button>
+            <button class="opt" data-correct><code>arr</code> is <code>number[]</code>: TypeScript doesn't know it has exactly two items</button>
+            <button class="opt">The numbers are inferred as strings</button>
+            <button class="opt">It works fine</button>
+          </div>
+          <div class="explain">An array type says nothing about length. Make it a tuple (<code>[number, number]</code> or <code>as const</code>) so TypeScript knows there are exactly two values.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does the function type <code>(string) =&gt; void</code> mean?</p>
+          <div class="opts">
+            <button class="opt">A function taking a string</button>
+            <button class="opt" data-correct>A function taking a parameter <b>named</b> <code>string</code>, of type <code>any</code></button>
+            <button class="opt">A syntax error</button>
+            <button class="opt">A function returning a string</button>
+          </div>
+          <div class="explain">In a function type, parameters need names. A lone word is read as a <b>name</b>, and its type defaults to <code>any</code>. Write <code>(s: string) =&gt; void</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title"><code>type Handler = (e: string, t: number) =&gt; void</code>. Which value is NOT assignable to <code>Handler</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>() =&gt; {}</code></button>
+            <button class="opt"><code>(e) =&gt; console.log(e)</code></button>
+            <button class="opt" data-correct><code>(e, t, x: boolean) =&gt; {}</code></button>
+            <button class="opt"><code>(e, t) =&gt; 42</code></button>
+          </div>
+          <div class="explain">Fewer parameters is fine (extras are ignored), and a <code>void</code> callback may return anything. But a function that <b>needs</b> a third argument would get <code>undefined</code>, so it's refused.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>[1, 2].forEach(n =&gt; list.push(n))</code> compile, even though <code>push</code> returns a number and the callback type returns <code>void</code>?</p>
+          <div class="opts">
+            <button class="opt">It's a known TypeScript bug</button>
+            <button class="opt">forEach is typed with <code>any</code></button>
+            <button class="opt" data-correct>A <code>void</code> callback type means "the result is ignored", so any return is allowed</button>
+            <button class="opt">push returns void</button>
+          </div>
+          <div class="explain">For function <b>types</b>, <code>void</code> means the caller won't use the result. (On a function you <b>declare</b> with <code>: void</code>, returning a value is an error.)</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the return type of <code>async function f() { return 5; }</code>?</p>
+          <div class="opts">
+            <button class="opt">number</button>
+            <button class="opt" data-correct>Promise&lt;number&gt;</button>
+            <button class="opt">Promise&lt;void&gt;</button>
+            <button class="opt">Awaited&lt;number&gt;</button>
+          </div>
+          <div class="explain">An <code>async</code> function always wraps its result in a Promise. <code>await f()</code> gives you the <code>number</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With overloads <code>f(x: number): number</code> and <code>f(x: string): string</code>, and an implementation <code>f(x: number | string)</code>, what about <code>f(value)</code> where <code>value: number | string</code>?</p>
+          <div class="opts">
+            <button class="opt">Fine: the implementation accepts number | string</button>
+            <button class="opt" data-correct>Error: callers only see the overloads, and none takes number | string</button>
+            <button class="opt">It picks the first overload</button>
+            <button class="opt">It returns <code>never</code></button>
+          </div>
+          <div class="explain">The implementation signature is hidden from callers. Add a third overload <code>f(x: number | string): number | string</code>, or use a union/generic instead of overloads.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens to <code>this: User</code> in <code>function greet(this: User)</code> when compiled?</p>
+          <div class="opts">
+            <button class="opt">It becomes the first argument callers must pass</button>
+            <button class="opt" data-correct>It is removed: it only tells TypeScript what <code>this</code> must be</button>
+            <button class="opt">It binds the function to a User forever</button>
+            <button class="opt">It turns the function into a class</button>
+          </div>
+          <div class="explain">The <code>this</code> parameter is a fake, type-only parameter. The JavaScript is just <code>function greet()</code>, and callers call <code>user.greet()</code> as usual.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is the best reason to use an arrow function for a callback inside a method?</p>
+          <div class="opts">
+            <button class="opt">Arrows are faster</button>
+            <button class="opt">Arrows can have overloads</button>
+            <button class="opt" data-correct>An arrow keeps the method's <code>this</code></button>
+            <button class="opt">Arrows are hoisted</button>
+          </div>
+          <div class="explain">Arrows have no <code>this</code> of their own; they use the one from where they are written. Inside a method, that is the object. A <code>function</code> callback would get its own (usually <code>undefined</code>) <code>this</code>.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">13</span> Exercise 1: Typed debounce and memoize</h2>
+
+      <p>Two famous helpers from the JavaScript Basics list. Both <b>take a function and return a new function</b>, so they practise function types, callbacks, rest parameters and return types all at once.</p>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>⏱ debounce(fn, ms)</h4>
+          <p>Returns a new function. Each call <b>restarts a timer</b>; <code>fn</code> runs only when no call happened for <code>ms</code> milliseconds. Used for search boxes: search once the user <b>stops</b> typing.</p>
+        </div>
+        <div class="card">
+          <h4>🧠 memoize(fn)</h4>
+          <p>Returns a new function that <b>remembers</b> results. Called again with the same arguments, it returns the saved result instead of computing it again. Used for slow, pure calculations.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><b>Level 1.</b> Fix every <code>// ❌</code> line in the starter: give each parameter and each function a type. <code>debounce</code> only needs to work for a function <code>(query: string) =&gt; void</code>, and <code>memoize</code> for <code>(n: number) =&gt; number</code>.</li>
+          <li>Make sure the last line (the misuse) still shows an error after your changes: <code>search(42)</code> must be refused.</li>
+          <li>Hint: the timer id type is <code>ReturnType&lt;typeof setTimeout&gt;</code> (it is a number in the browser and an object in Node, so don't write <code>number</code>).</li>
+          <li><b>Level 2 (bonus).</b> Make both work for <b>any</b> function, keeping its exact parameter types. You need a small generic: <code>&lt;A extends unknown[]&gt;(fn: (...args: A) =&gt; void)</code>. Read it as "A is the list of argument types". (Generics come fully in <a href="06-generics.html">Chapter 6</a>.)</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="helpers-starter.ts"><code>function debounce(fn, ms) { // ❌ add types
+  let timer: ReturnType&lt;typeof setTimeout&gt; | undefined; // (given: see the hint)
+  return (query) =&gt; { // ❌ add a type
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(query), ms);
+  };
+}
+
+function memoize(fn) { // ❌ add types
+  const cache = new Map();
+  return (n) =&gt; { // ❌ add a type
+    if (cache.has(n)) {
+      console.log(`  (cache hit for ${n})`);
+      return cache.get(n);
+    }
+    const result = fn(n);
+    cache.set(n, result);
+    return result;
+  };
+}
+
+// ---- try it ----
+const search = debounce((q) =&gt; console.log("searching for", q), 50); // ❌ add a type
+search("t");
+search("ty");
+search("typescript"); // only this one should print
+
+const slowSquare = memoize((n) =&gt; { // ❌ add a type
+  for (let i = 0; i &lt; 1e6; i++); // pretend this is slow
+  return n * n;
+});
+console.log(slowSquare(12));
+console.log(slowSquare(12));
+
+search(42); // should be an error once everything is typed</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+          <p><b>Level 1</b>: the types for one specific shape of function.</p>
+<pre data-run data-title="helpers-level1.ts"><code>type SearchFn = (query: string) =&gt; void;
+type NumFn = (n: number) =&gt; number;
+
+function debounce(fn: SearchFn, ms: number): SearchFn {
+  let timer: ReturnType&lt;typeof setTimeout&gt; | undefined;
+  return (query) =&gt; {          // query: string (from the return type SearchFn)
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(query), ms);
+  };
+}
+
+function memoize(fn: NumFn): NumFn {
+  const cache = new Map&lt;number, number&gt;();
+  return (n) =&gt; {
+    const saved = cache.get(n);
+    if (saved !== undefined) {
+      console.log(`  (cache hit for ${n})`);
+      return saved;
+    }
+    const result = fn(n);
+    cache.set(n, result);
+    return result;
+  };
+}
+
+const search = debounce((q) =&gt; console.log("searching for", q), 50);
+search("t");
+search("ty");
+search("typescript");
+
+const slowSquare = memoize((n) =&gt; n * n);
+console.log(slowSquare(12));
+console.log(slowSquare(12));
+
+search(42); // ❌ a number is not a string</code></pre>
+
+          <p><b>Level 2</b>: generic versions that work with any function and keep its parameter types.</p>
+<pre data-run data-title="helpers-level2.ts"><code>// A = the tuple of argument types, e.g. [query: string, page: number]
+function debounce&lt;A extends unknown[]&gt;(fn: (...args: A) =&gt; void, ms: number): (...args: A) =&gt; void {
+  let timer: ReturnType&lt;typeof setTimeout&gt; | undefined;
+  return (...args: A) =&gt; {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn(...args), ms);
+  };
+}
+
+// R = the return type. The cache key is the arguments as JSON text.
+function memoize&lt;A extends unknown[], R&gt;(fn: (...args: A) =&gt; R): (...args: A) =&gt; R {
+  const cache = new Map&lt;string, R&gt;();
+  return (...args: A): R =&gt; {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) {
+      console.log(`  (cache hit for ${key})`);
+      return cache.get(key) as R;
+    }
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  };
+}
+
+const search = debounce((query: string, page: number) =&gt; console.log(`search "${query}" page ${page}`), 50);
+search("type", 1);
+search("typescript", 2); // only this one prints
+
+const price = memoize((base: number, taxRate: number) =&gt; Math.round(base * (1 + taxRate)));
+console.log(price(100, 0.18));
+console.log(price(100, 0.18));
+
+const label = memoize((name: string) =&gt; name.toUpperCase()); // R is inferred as string
+console.log(label("asha").length);
+
+search("type"); // ❌ page is missing: the exact parameter list was kept
+price("100", 0.18); // ❌ base must be a number</code></pre>
+          <p><b>What you practised:</b></p>
+          <ul>
+            <li><b>Function types</b> as parameters and as return types (higher-order functions).</li>
+            <li><b>Contextual typing</b>: in Level 1, <code>(query) =&gt;</code> needed no type, because the return type <code>SearchFn</code> gave it one.</li>
+            <li><b>Rest parameters</b> with a tuple type <code>...args: A</code>, which keeps names, count and order of the arguments.</li>
+            <li><code>ReturnType&lt;typeof setTimeout&gt;</code> for a type that differs between browser and Node.</li>
+          </ul>
+          <p><b>Why <code>cache.get(n)</code> was checked with <code>!== undefined</code> in Level 1:</b> <code>Map.get</code> returns <code>V | undefined</code>, because the key might be missing. Checking <code>has</code> first doesn't narrow the type of a later <code>get</code>, so the clean way is to <code>get</code> once and check the value.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">14</span> Exercise 2: format() with Overloads</h2>
+
+      <p>Write one function <code>format</code> that turns numbers and dates into display text. It practises overloads, optional parameters and literal types.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li><code>format(value: number, decimals?: number): string</code>: a number with thousands separators, e.g. <code>format(1234567.891, 2)</code> → <code>"1,234,567.89"</code>. Default 0 decimals.</li>
+          <li><code>format(value: Date, style?: "short" | "long"): string</code>: <code>"short"</code> → <code>"2026-12-17"</code>, <code>"long"</code> → <code>"17 December 2026"</code>. Default <code>"short"</code>.</li>
+          <li>Callers must <b>not</b> be able to mix them: <code>format(5, "long")</code> and <code>format(new Date(), 2)</code> must be errors.</li>
+          <li>Bonus: add a third overload for an array: <code>format(values: number[], decimals?: number): string</code> → the numbers joined with <code>", "</code>.</li>
+          <li>Think: could you do this with <b>one</b> signature and a union? What would go wrong?</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="format-starter.ts"><code>// TODO: write the overload signatures here
+
+function format(value: number | Date, option?: number | string): string {
+  // TODO: implement both cases
+  return String(value);
+}
+
+console.log(format(1234567.891, 2));  // 1,234,567.89
+console.log(format(42));              // 42
+console.log(format(new Date(2026, 11, 17)));          // 2026-12-17
+console.log(format(new Date(2026, 11, 17), "long"));  // 17 December 2026</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="format-solution.ts"><code>type DateStyle = "short" | "long";
+
+function format(value: number, decimals?: number): string;
+function format(value: Date, style?: DateStyle): string;
+function format(values: number[], decimals?: number): string;
+function format(value: number | Date | number[], option?: number | DateStyle): string {
+  if (Array.isArray(value)) {
+    return value.map((v) =&gt; format(v, option as number | undefined)).join(", ");
+  }
+  if (value instanceof Date) {
+    const style = option ?? "short";
+    if (style === "long") {
+      return value.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    }
+    const pad = (n: number) =&gt; String(n).padStart(2, "0");
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
+  const decimals = typeof option === "number" ? option : 0;
+  return value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+const day = new Date(2026, 11, 17);
+console.log(format(1234567.891, 2));  // 1,234,567.89
+console.log(format(42));              // 42
+console.log(format(day));             // 2026-12-17
+console.log(format(day, "long"));     // 17 December 2026
+console.log(format([1.5, 2.25, 1000], 1)); // 1.5, 2.3, 1,000.0
+
+format(5, "long");    // ❌ no overload: a number takes decimals, not a style
+format(day, 2);       // ❌ no overload: a date takes a style, not decimals
+format(day, "medium"); // ❌ "medium" is not a DateStyle</code></pre>
+          <p><b>Why overloads here?</b> With one union signature, <code>format(value: number | Date, option?: number | DateStyle)</code>, TypeScript would happily accept <code>format(5, "long")</code> and <code>format(day, 2)</code>: each argument is fine <b>on its own</b>, but the <b>pair</b> is wrong. Overloads describe which arguments belong <b>together</b>.</p>
+          <p><b>Notice the body:</b> inside the implementation, TypeScript only knows the wide types (<code>number | DateStyle</code>), so we narrow with <code>Array.isArray</code>, <code>instanceof</code> and <code>typeof</code> (<a href="05-unions-narrowing.html">Chapter 5</a> covers narrowing in depth). In the array branch we used <code>as</code>, because we know an array always comes with decimals, but TypeScript can't link the two parameters inside the body. That's the trade-off of overloads.</p>
+          <p><b>What you practised:</b> overload signatures, a hidden implementation signature, optional parameters, literal union types, and why the implementation must be checked carefully by hand.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 4 – Objects &amp; Interfaces</b> you'll describe the shape of objects in detail: optional and <code>readonly</code> properties, <code>interface</code> vs <code>type</code>, extending, index signatures, <code>Record</code>, and how TypeScript compares objects by their shape.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Sessions and admin permissions · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a aria-current="page" href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a  href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 7</div><p class="eyebrow">CHAPTER 07 OF 16</p><h1>Sessions and admin permissions</h1><p class="lead">Authentication asks who you are. Authorization asks what you may do.</p><article class="lesson"><section><h2>src/lib/auth.ts</h2><p>This is the complete file in <a href="blog-app/src/lib/auth.ts">blog-app/src/lib/auth.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>import 'server-only';
+import { createHash, randomBytes } from 'node:crypto';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { and, eq, gt } from 'drizzle-orm';
+import { db } from '@/db';
+import { sessions, users } from '@/db/schema';
+
+const cookieName = 'blog_session';
+const digest = (token: string) =&gt; createHash('sha256').update(token).digest('hex');
+
+export async function createSession(userId: string) {
+  const jar = await cookies();
+  const oldToken = jar.get(cookieName)?.value;
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await db.transaction(async (tx) =&gt; {
+    if (oldToken) await tx.delete(sessions).where(eq(sessions.tokenHash, digest(oldToken)));
+    await tx.insert(sessions).values({ tokenHash: digest(token), userId, expiresAt });
+  });
+  jar.set(cookieName, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    expires: expiresAt,
+  });
+}
+
+export async function getUser() {
+  const token = (await cookies()).get(cookieName)?.value;
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const [user] = await db.select({ id: users.id, name: users.name, role: users.role })
+    .from(sessions).innerJoin(users, eq(sessions.userId, users.id))
+    .where(and(eq(sessions.tokenHash, digest(token)), gt(sessions.expiresAt, new Date())))
+    .limit(1);
+  return user ?? null;
+}
+
+export async function requireUser() {
+  const user = await getUser();
+  if (!user) redirect('/login');
+  return user;
+}
+
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (user.role !== 'admin') redirect('/?error=Admin+access+required');
+  return user;
+}
+
+export async function destroySession() {
+  const jar = await cookies();
+  const token = jar.get(cookieName)?.value;
+  if (token) await db.delete(sessions).where(eq(sessions.tokenHash, digest(token)));
+  jar.delete(cookieName);
+}</code></pre></section><section><h2>A session is a temporary pass</h2><ol class="steps"><li>createSession makes 32 random bytes and sends the hex token in a cookie. That is an unpredictable bearer token: anyone who steals it could use it.</li><li>The database stores only the SHA-256 digest of that token, the user ID, and an expiry date. This token is random, so a fast digest is appropriate here; it is not a human password.</li><li>The cookie is HttpOnly so browser JavaScript cannot read it. SameSite=Lax reduces cross-site cookie sending. Secure is enabled in production, where the app must use HTTPS.</li><li>getUser hashes the received token and joins sessions to users. It rejects expired sessions. Only id, name, and role are returned; the password hash stays out of UI data.</li><li>requireUser redirects visitors without a valid session. requireAdmin then checks the user’s current database role.</li><li>destroySession revokes the row and deletes the cookie. The create-session transaction also replaces the old session for that browser. Other device sessions remain valid.</li></ol></section><section><h2>Give yourself admin access</h2><section><h2>scripts/make-admin.ts</h2><p>This is the complete file in <a href="blog-app/scripts/make-admin.ts">blog-app/scripts/make-admin.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>import 'dotenv/config';
+import { Pool } from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { eq } from 'drizzle-orm';
+import { users } from '../src/db/schema';
+
+const email = process.argv[2]?.trim().toLowerCase();
+if (!email || !process.env.DATABASE_URL) throw new Error('Usage: npm run admin -- your@email.com; add .env first');
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+try {
+  const db = drizzle({ client: pool });
+  const rows = await db.update(users).set({ role: 'admin' }).where(eq(users.email, email))
+    .returning({ email: users.email });
+  if (rows.length === 0) throw new Error('Register this account in the app first');
+  console.log('Admin account:', rows[0].email);
+} finally {
+  await pool.end();
+}</code></pre></section><p>Run this trusted script from your local terminal after registering. It updates exactly the normalized email you pass and reports a missing account. The script closes its pool in finally so the process can exit. A visitor cannot promote themselves through a public form.</p></section><aside class="note"><strong>Keep this in mind</strong><p>A hidden button is not an authorization check. A visitor can still send a request to a Server Action. Every mutation must check the server session again. Reading a fresh role from the database also means a role change takes effect without waiting for a role cookie to expire.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Why not store role=admin in a plain browser cookie?</p><details><summary>Check your answer</summary><p>The visitor could change it. This app trusts the database role reached through a valid random session.</p></details></div><div class="exercise"><p>How would you revoke every session for one user?</p><details><summary>Check your answer</summary><div class="code-label">typescript</div><pre><code>await db.delete(sessions).where(eq(sessions.userId, userId));</code></pre><p>Run only from a trusted, authorized server operation.</p></details></div></section><section><h2>Reference</h2><a href="https://nextjs.org/docs/app/guides/authentication">Next.js authentication guide</a></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/07-sessions-and-roles" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="06-passwords-and-register.html"><small>← Previous</small>Register and verify passwords</a><a href="08-server-actions-and-forms.html"><small>Next →</small>Forms and Server Actions</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

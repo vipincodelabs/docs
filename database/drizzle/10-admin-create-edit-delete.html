@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn SQL and Drizzle in simple English, with explained examples and practice questions.">
+<title>Admin: create, edit, update, delete · Database Notebook</title><link rel="stylesheet" href="../assets/docs.css">
+<script src="../assets/docs.js" defer></script></head>
+<body data-course="drizzle"><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">db.</span> Database Notebook</a>
+<nav aria-label="Courses"><a href="../sql/index.html">SQL</a><a href="../drizzle/index.html">Drizzle + Next.js</a></nav></header>
+<div class="layout "><aside class="sidebar"><details open><summary>Drizzle + Next.js · chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li><a  href="01-the-blog-plan.html"><span>01</span>The blog we will build</a></li><li><a  href="02-project-setup.html"><span>02</span>Set up the project</a></li><li><a  href="03-schema.html"><span>03</span>Design the tables with Drizzle</a></li><li><a  href="04-connection-and-migrations.html"><span>04</span>Connect and change the schema</a></li><li><a  href="05-query-basics.html"><span>05</span>Translate SQL into Drizzle</a></li><li><a  href="06-passwords-and-register.html"><span>06</span>Register and verify passwords</a></li><li><a  href="07-sessions-and-roles.html"><span>07</span>Sessions and admin permissions</a></li><li><a  href="08-server-actions-and-forms.html"><span>08</span>Forms and Server Actions</a></li><li><a  href="09-read-and-search-posts.html"><span>09</span>Read, search, and paginate posts</a></li><li><a aria-current="page" href="10-admin-create-edit-delete.html"><span>10</span>Admin: create, edit, update, delete</a></li><li><a  href="11-likes-and-comments.html"><span>11</span>Likes and comments</a></li><li><a  href="12-post-detail-and-joins.html"><span>12</span>The post detail page</a></li><li><a  href="13-reports-and-advanced-queries.html"><span>13</span>Grouping, aggregation, and subqueries in Drizzle</a></li><li><a  href="14-debug-and-check.html"><span>14</span>Run it, inspect it, fix it</a></li><li><a  href="15-practice-and-solutions.html"><span>15</span>Practice: extend the blog</a></li><li><a  href="16-review-and-next-steps.html"><span>16</span>Finish the project with confidence</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Drizzle + Next.js</a> / Chapter 10</div><p class="eyebrow">CHAPTER 10 OF 16</p><h1>Admin: create, edit, update, delete</h1><p class="lead">Let’s follow one post from an empty form to a published page.</p><article class="lesson"><section><h2>src/app/actions/posts.ts</h2><p>This is the complete file in <a href="blog-app/src/app/actions/posts.ts">blog-app/src/app/actions/posts.ts</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">typescript</div><pre><code>'use server';
+
+import { eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db } from '@/db';
+import { posts } from '@/db/schema';
+import { requireAdmin } from '@/lib/auth';
+import { field, postId } from '@/lib/validation';
+
+function values(form: FormData) {
+  return {
+    title: field(form, 'title', 3, 120),
+    body: field(form, 'body', 10, 20000),
+    published: form.get('published') === 'on',
+  };
+}
+
+export async function createPost(form: FormData): Promise&lt;void&gt; {
+  const admin = await requireAdmin();
+  await db.insert(posts).values({ ...values(form), authorId: admin.id });
+  revalidatePath('/');
+  revalidatePath('/admin');
+  redirect('/admin');
+}
+
+export async function updatePost(form: FormData): Promise&lt;void&gt; {
+  await requireAdmin();
+  const id = postId(form);
+  const [updated] = await db.update(posts).set({ ...values(form), updatedAt: new Date() })
+    .where(eq(posts.id, id)).returning({ id: posts.id });
+  if (!updated) throw new Error('Post not found');
+  revalidatePath('/');
+  revalidatePath(`/posts/${id}`);
+  revalidatePath('/admin');
+  redirect('/admin');
+}
+
+export async function deletePost(form: FormData): Promise&lt;void&gt; {
+  await requireAdmin();
+  const id = postId(form);
+  if (form.get('confirm') !== 'on') throw new Error('Confirm the deletion first');
+  await db.delete(posts).where(eq(posts.id, id));
+  // Foreign keys remove likes and comments belonging to this post.
+  revalidatePath('/');
+  revalidatePath(`/posts/${id}`);
+  revalidatePath('/admin');
+  redirect('/admin');
+}</code></pre></section><section><h2>Create</h2><p>requireAdmin runs before any database write. values validates title and body, then translates the checkbox into a boolean. An unchecked checkbox is absent, so it becomes false. authorId comes from the current session, not a hidden browser input. After insert, refresh the home and admin paths and redirect to the dashboard.</p></section><section><h2>Edit and update</h2><p>The edit page loads a post into defaultValue fields. The update action validates its ID and input again, then updates only that row. updatedAt is set explicitly. RETURNING confirms a row existed. A regular user cannot skip the edit page and call the action successfully because the action also checks the role.</p></section><section><h2>Delete</h2><p>The delete action requires both an admin and a confirmation checkbox. The WHERE targets one ID. Foreign keys remove its likes and comments. The action refreshes the affected routes and returns to the dashboard. The app’s rule is that any admin may manage any post. For an author-owned app, include authorId = currentUser.id in the mutation WHERE too.</p></section><section><h2>src/app/admin/page.tsx</h2><p>This is the complete file in <a href="blog-app/src/app/admin/page.tsx">blog-app/src/app/admin/page.tsx</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">tsx</div><pre><code>import Link from 'next/link';
+import { desc } from 'drizzle-orm';
+import { db } from '@/db';
+import { posts } from '@/db/schema';
+import { requireAdmin } from '@/lib/auth';
+import { createPost } from '../actions/posts';
+
+export default async function Admin() {
+  await requireAdmin();
+  const rows = await db.select({ id: posts.id, title: posts.title, published: posts.published })
+    .from(posts).orderBy(desc(posts.createdAt), desc(posts.id)).limit(100);
+  return &lt;&gt;&lt;h1&gt;Your writing desk.&lt;/h1&gt;&lt;p&gt;Admins can manage every post. Readers only see published posts.&lt;/p&gt;
+    &lt;h2&gt;Create a post&lt;/h2&gt;&lt;form action={createPost}&gt;
+      &lt;label&gt;Title&lt;input name=&quot;title&quot; required minLength={3} maxLength={120} /&gt;&lt;/label&gt;
+      &lt;label&gt;Body&lt;textarea name=&quot;body&quot; required minLength={10} maxLength={20000} rows={8} /&gt;&lt;/label&gt;
+      &lt;label className=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot; name=&quot;published&quot; /&gt; Publish now&lt;/label&gt;
+      &lt;button&gt;Create post&lt;/button&gt;
+    &lt;/form&gt;&lt;h2&gt;Latest 100 posts&lt;/h2&gt;
+    {rows.map(post =&gt; &lt;article key={post.id}&gt;&lt;Link href={`/admin/posts/${post.id}/edit`}&gt;{post.title}&lt;/Link&gt;
+      &lt;p className=&quot;muted&quot;&gt;{post.published ? 'Published' : 'Draft'}&lt;/p&gt;&lt;/article&gt;)}
+    {rows.length === 0 &amp;&amp; &lt;p&gt;Your first post starts here.&lt;/p&gt;}
+  &lt;/&gt;;
+}</code></pre></section><p>The dashboard has a create form and a list of the latest 100 posts, including drafts. This cap keeps the example small. A larger admin area needs its own pagination.</p><section><h2>src/app/admin/posts/[id]/edit/page.tsx</h2><p>This is the complete file in <a href="blog-app/src/app/admin/posts/[id]/edit/page.tsx">blog-app/src/app/admin/posts/[id]/edit/page.tsx</a>. Read the explanation below, then trace it in the source.</p><div class="code-label">tsx</div><pre><code>import { notFound } from 'next/navigation';
+import { eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { posts } from '@/db/schema';
+import { requireAdmin } from '@/lib/auth';
+import { isUuid } from '@/lib/validation';
+import { updatePost, deletePost } from '@/app/actions/posts';
+
+export default async function Edit({ params }: { params: Promise&lt;{ id: string }&gt; }) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const [post] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
+  if (!post) notFound();
+  return &lt;&gt;&lt;h1&gt;Edit your post.&lt;/h1&gt;&lt;form action={updatePost}&gt;
+    &lt;input type=&quot;hidden&quot; name=&quot;postId&quot; value={id} /&gt;
+    &lt;label&gt;Title&lt;input name=&quot;title&quot; defaultValue={post.title} required minLength={3} maxLength={120} /&gt;&lt;/label&gt;
+    &lt;label&gt;Body&lt;textarea name=&quot;body&quot; defaultValue={post.body} required minLength={10} maxLength={20000} rows={10} /&gt;&lt;/label&gt;
+    &lt;label className=&quot;check&quot;&gt;&lt;input name=&quot;published&quot; type=&quot;checkbox&quot; defaultChecked={post.published} /&gt; Published&lt;/label&gt;
+    &lt;button&gt;Save changes&lt;/button&gt;
+  &lt;/form&gt;&lt;hr /&gt;&lt;h2&gt;Delete post&lt;/h2&gt;&lt;form action={deletePost}&gt;
+    &lt;input type=&quot;hidden&quot; name=&quot;postId&quot; value={id} /&gt;
+    &lt;label className=&quot;check&quot;&gt;&lt;input name=&quot;confirm&quot; type=&quot;checkbox&quot; required /&gt; Delete this post and all its likes and comments&lt;/label&gt;
+    &lt;button className=&quot;danger&quot;&gt;Delete permanently&lt;/button&gt;
+  &lt;/form&gt;&lt;/&gt;;
+}</code></pre></section><aside class="note"><strong>Keep this in mind</strong><p>The dynamic id param is a Promise in this project’s Next.js version, so await params. A malformed or missing post becomes a 404. The page checks admin access before loading private draft content.</p></aside><section><h2>Your turn</h2><div class="exercise"><p>Why check requireAdmin in both the page and action?</p><details><summary>Check your answer</summary><p>The page protects the screen and private read. The action protects the write request even if the caller never opened the page.</p></details></div><div class="exercise"><p>How does an admin unpublish a post?</p><details><summary>Check your answer</summary><p>Open Edit, uncheck Published, and save. Public queries will no longer return it.</p></details></div></section></article><div class="lesson-end"><button type="button" class="mark-done" data-lesson="drizzle/10-admin-create-edit-delete" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser when available.</span><span class="progress-status" role="status"></span></div><nav class="pager" aria-label="Lesson pages"><a href="09-read-and-search-posts.html"><small>← Previous</small>Read, search, and paginate posts</a><a href="11-likes-and-comments.html"><small>Next →</small>Likes and comments</a></nav></main></div>
+<footer class="site-footer">Learn a little. Run the code. Explain it in your own words.<br><a href="../index.html">Back to the learning home</a></footer>
+</body></html>

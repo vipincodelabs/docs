@@ -1,0 +1,2907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8. SOLID &amp; Design Patterns — Object-Oriented JavaScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../assets/css/docs.css">
+</head>
+<body data-root=".." data-chapter="ch8">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--purple)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+      <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--orange)"/></marker>
+      <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-ink)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo">JS</span> OOP Deep Dive</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">OOP</a> / Chapter 8 — SOLID &amp; Design Patterns</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 08</span>
+      <h1 style="border:0;margin-top:8px">SOLID &amp; Design Patterns</h1>
+      <p class="lead">You now know every tool: objects, prototypes, classes, modules, Symbols, generators and proxies. But knowing the tools is not the same as knowing <b>how to arrange them</b>. Small programs work no matter how you write them. Big programs only stay alive if they are <b>easy to change</b>. This chapter teaches the five <b>SOLID</b> rules that keep code easy to change, and the classic <b>design patterns</b>: proven, named answers to problems that every developer meets again and again.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Intermediate → Advanced</span>
+        <span class="pill">▶ 45+ runnable examples</span>
+        <span class="pill">🗺️ 16 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>What makes code "good": <b>coupling</b> and <b>cohesion</b></li>
+            <li>The five <b>SOLID</b> principles, each with a "before" and "after" you can run</li>
+            <li>What a <b>design pattern</b> is, and the three families of patterns</li>
+            <li>Creational patterns: <b>Singleton</b>, <b>Factory</b>, <b>Builder</b></li>
+            <li>Structural and behavioral patterns: <b>Observer</b>, <b>Strategy</b>, <b>Decorator</b>, <b>Adapter</b>, <b>Facade</b>, <b>Composite</b></li>
+            <li><b>Dependency Injection</b>, testing with fakes, and when <b>not</b> to use a pattern</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>🔗 Builds on Chapters 2–7</h4>
+          <ul>
+            <li>Factory functions and closures (Ch 2)</li>
+            <li>Polymorphism, composition and mixins (Ch 4)</li>
+            <li>Classes, <code>#private</code> fields, <code>static</code>, abstract classes (Ch 5)</li>
+            <li>Modules: one file, one job (Ch 6)</li>
+            <li>Iterators, generators and <code>Proxy</code> (Ch 7)</li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Chapter 5 and Chapter 6 promised <b>dependency injection</b>. Chapter 7 promised <b>Observer</b>, <b>Composite</b>, <b>Iterator</b> and <b>Decorator</b>. They are all here. 🙂</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 330" role="img" aria-label="Map of the chapter. On the left, SOLID: five rules for writing classes. On the right, design patterns in three families: creational, structural and behavioral. At the bottom, dependency injection ties them together.">
+          <g class="c-yellow"><rect class="d-tint" x="20" y="20" width="300" height="230" rx="12"/></g>
+          <text class="d-strong" x="40" y="50">🧱 SOLID: 5 rules</text>
+          <text class="d-mono d-small" x="40" y="84">S  Single Responsibility</text>
+          <text class="d-mono d-small" x="40" y="112">O  Open / Closed</text>
+          <text class="d-mono d-small" x="40" y="140">L  Liskov Substitution</text>
+          <text class="d-mono d-small" x="40" y="168">I  Interface Segregation</text>
+          <text class="d-mono d-small" x="40" y="196">D  Dependency Inversion</text>
+          <text class="d-muted d-small" x="40" y="232">how to shape ONE class</text>
+
+          <g class="c-blue"><rect class="d-tint" x="380" y="20" width="480" height="66" rx="12"/></g>
+          <text class="d-strong" x="398" y="46">🏭 Creational: how objects are made</text>
+          <text class="d-mono d-small" x="398" y="70">Singleton · Factory · Builder</text>
+          <g class="c-purple"><rect class="d-tint" x="380" y="102" width="480" height="66" rx="12"/></g>
+          <text class="d-strong" x="398" y="128">🧩 Structural: how objects fit together</text>
+          <text class="d-mono d-small" x="398" y="152">Decorator · Adapter · Facade · Composite · Proxy</text>
+          <g class="c-green"><rect class="d-tint" x="380" y="184" width="480" height="66" rx="12"/></g>
+          <text class="d-strong" x="398" y="210">📣 Behavioral: how objects talk</text>
+          <text class="d-mono d-small" x="398" y="234">Observer · Strategy · Iterator</text>
+
+          <g class="c-orange"><rect class="d-tint" x="220" y="272" width="440" height="46" rx="12"/></g>
+          <text class="d-strong d-center" x="440" y="301">💉 Dependency Injection: wires it all together</text>
+          <path class="d-line d-arrow" d="M322,135 L376,135"/>
+          <text class="d-muted d-small d-center" x="349" y="126">guide</text>
+          <path class="d-line d-dash" d="M170,252 L250,272"/>
+          <path class="d-line d-dash" d="M620,252 L600,272"/>
+        </svg>
+        <figcaption><b>The map of this chapter.</b> SOLID tells you what a good class looks like. Patterns are ready-made shapes for common problems. Dependency Injection is how you connect the pieces.</figcaption>
+      </figure>
+
+      <!-- ======================================================
+           1. GOOD DESIGN
+           ====================================================== -->
+      <h2 id="good-design"><span class="sec-num">01</span> What Makes Code "Good"? Coupling &amp; Cohesion <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Design</b> is how you <b>split</b> a program into pieces, and how those pieces <b>connect</b>. Good design is not about clever code. Good design means: <b>when something changes, you only have to touch a few places</b>, and you are not scared to touch them.</p>
+      </div>
+
+      <p>Two words describe almost every design problem:</p>
+      <div class="grid two">
+        <div class="card"><h4>🔗 Coupling (keep it LOW)</h4><p><b>How much one piece knows about the inside of another piece.</b> If <code>A</code> reads <code>B</code>'s private details, creates <code>B</code> itself, and breaks when <code>B</code> changes, they are <b>tightly coupled</b>. Change one, and the other breaks.</p></div>
+        <div class="card"><h4>🧲 Cohesion (keep it HIGH)</h4><p><b>How well the things inside one piece belong together.</b> A <code>Cart</code> class with <code>add</code>, <code>remove</code> and <code>total</code> is cohesive. A <code>Utils</code> class with <code>formatDate</code>, <code>sendEmail</code> and <code>resizeImage</code> is not: those have nothing to do with each other.</p></div>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: LEGO vs a glued model</span>A glued plastic model looks great, but if you want to change the wing, you break the plane. A LEGO plane has <b>standard bumps</b> (small, simple connections) between bricks. You can pull off the wing and put on a new one. <b>Low coupling</b> = standard bumps. <b>High cohesion</b> = each brick is one clear part (a wing, a wheel), not a random mix.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 270" role="img" aria-label="Left: five pieces with lines going from every piece to every other piece, labelled tight coupling. Right: three pieces, each with its own grouped parts, connected by only two lines, labelled loose coupling and high cohesion.">
+          <text class="d-strong" x="20" y="28">❌ Tight coupling, low cohesion</text>
+          <g class="c-red">
+            <rect class="d-tint" x="40" y="50" width="90" height="40" rx="8"/>
+            <rect class="d-tint" x="240" y="50" width="90" height="40" rx="8"/>
+            <rect class="d-tint" x="140" y="125" width="90" height="40" rx="8"/>
+            <rect class="d-tint" x="40" y="200" width="90" height="40" rx="8"/>
+            <rect class="d-tint" x="240" y="200" width="90" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="85" y="75">Cart</text>
+          <text class="d-mono d-small d-center" x="285" y="75">Utils</text>
+          <text class="d-mono d-small d-center" x="185" y="150">App</text>
+          <text class="d-mono d-small d-center" x="85" y="225">Email</text>
+          <text class="d-mono d-small d-center" x="285" y="225">DB</text>
+          <path class="d-line d-thin" d="M130,70 L240,70 M85,90 L85,200 M285,90 L285,200 M130,220 L240,220 M130,80 L150,125 M240,80 L220,125 M130,210 L150,165 M240,210 L220,165"/>
+          <text class="d-muted d-small" x="20" y="262">change one box → many boxes break</text>
+
+          <text class="d-strong" x="470" y="28">✅ Loose coupling, high cohesion</text>
+          <g class="c-green">
+            <rect class="d-tint" x="470" y="50" width="160" height="80" rx="10"/>
+            <rect class="d-tint" x="680" y="50" width="160" height="80" rx="10"/>
+            <rect class="d-tint" x="575" y="170" width="160" height="70" rx="10"/>
+          </g>
+          <text class="d-strong d-center" x="550" y="74">Cart</text>
+          <text class="d-mono d-small d-center" x="550" y="98">add · remove</text>
+          <text class="d-mono d-small d-center" x="550" y="118">total</text>
+          <text class="d-strong d-center" x="760" y="74">Mailer</text>
+          <text class="d-mono d-small d-center" x="760" y="98">send(to, text)</text>
+          <text class="d-strong d-center" x="655" y="196">Checkout</text>
+          <text class="d-mono d-small d-center" x="655" y="220">uses both</text>
+          <path class="d-line d-arrow" d="M630,170 L580,134"/>
+          <path class="d-line d-arrow" d="M680,170 L730,134"/>
+          <text class="d-muted d-small" x="470" y="262">few, simple connections → safe to change</text>
+        </svg>
+        <figcaption><b>The goal of all of this chapter.</b> Few connections between pieces (low coupling), and each piece does one clear job (high cohesion).</figcaption>
+      </figure>
+
+      <h3 id="smells">How bad design feels</h3>
+      <p>You don't need theory to notice bad design. You feel it. These feelings have names, and they are called <b>code smells</b>:</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Smell</th><th>What it feels like</th><th>Usual cause</th></tr>
+          <tr><td><b>Rigid</b></td><td>A small change forces changes in many files.</td><td>Tight coupling</td></tr>
+          <tr><td><b>Fragile</b></td><td>You fix one thing and something far away breaks.</td><td>Hidden coupling, shared global state</td></tr>
+          <tr><td><b>Hard to test</b></td><td>To test one function you need a real database, real email and the real clock.</td><td>The code creates its own helpers (no injection)</td></tr>
+          <tr><td><b>Hard to reuse</b></td><td>You want one feature, but it drags ten other things with it.</td><td>Low cohesion</td></tr>
+        </table>
+      </div>
+
+      <p>Here is a small function that has all four smells. Read it, then run it:</p>
+
+<pre data-run data-title="smelly.js"><code>// One function does EVERYTHING, and creates everything it needs itself.
+const DB = [];                                   // global state
+
+function registerUser(name, email) {
+  if (!email.includes("@")) throw new Error("bad email");   // validation
+  const user = { name, email, joined: new Date().getFullYear() }; // real clock
+  DB.push(user);                                 // storage
+  const html = `&lt;h1&gt;Welcome ${name}!&lt;/h1&gt;`;           // formatting
+  console.log(`SMTP → ${email}: ${html}`);       // sending (pretend)
+  return user;
+}
+
+registerUser("Ann", "ann@mail.com");
+console.log(DB.length);
+// Questions to ask:
+//  - How do I test this without "sending" an email?
+//  - How do I store users in a real database later?
+//  - How do I check what happens in the year 2030?</code></pre>
+
+      <p>Every section of this chapter gives you one tool to fix one of those questions. By the end of the <b>SOLID</b> sections, this function will be split into small pieces that you can test, swap and reuse.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Good design = <b>easy to change</b>, not clever.</li>
+          <li><b>Coupling</b>: how much pieces depend on each other. Keep it <b>low</b>.</li>
+          <li><b>Cohesion</b>: how well things inside one piece belong together. Keep it <b>high</b>.</li>
+          <li>Rigid, fragile, hard to test, hard to reuse: these "smells" tell you the design needs work.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. SRP
+           ====================================================== -->
+      <h2 id="srp"><span class="sec-num">02</span> S: Single Responsibility Principle</h2>
+
+      <div class="callout note"><span class="callout-title">What is SOLID?</span><b>SOLID</b> is a set of five rules for designing classes, collected by Robert C. Martin ("Uncle Bob") around the year 2000. Each letter is one rule. They were written for languages like Java, but they fit JavaScript classes and modules just as well. They are <b>guidelines</b>, not laws: use them to <b>notice</b> problems.</div>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A class (or module, or function) should have <b>one job</b>. A better way to say it: <b>a class should have only one reason to change</b>. A "reason to change" is usually <b>one group of people</b> who might ask you to change it.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a restaurant</span>In a restaurant, the <b>cook</b> cooks, the <b>waiter</b> serves and the <b>cashier</b> takes money. If the menu changes, only the cook must learn something new. If one person did all three jobs, every change (new menu, new tables, new card machine) would land on that one tired person, and mistakes in one job would spill into the others.</div>
+
+      <p>Look at this <code>Invoice</code> class. It works. But count how many different people could ask you to change it:</p>
+
+<pre data-run data-title="srp-bad.js"><code>class Invoice {
+  constructor(customer, items) {
+    this.customer = customer;
+    this.items = items;           // [{ name, price, qty }]
+  }
+  total() {                       // 💰 the accountant cares about this
+    return this.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  }
+  toText() {                      // 🎨 the designer cares about this
+    const lines = this.items.map((i) => `${i.name} x${i.qty}`);
+    return `Invoice for ${this.customer}\n${lines.join("\n")}\nTotal: ${this.total()}`;
+  }
+  save(db) {                      // 🗄️ the database admin cares about this
+    db.push({ customer: this.customer, total: this.total() });
+  }
+  email() {                       // 📧 the marketing team cares about this
+    console.log(`Emailing ${this.customer}:\n${this.toText()}`);
+  }
+}
+
+const inv = new Invoice("Ann", [{ name: "Pen", price: 2, qty: 3 }, { name: "Book", price: 10, qty: 1 }]);
+inv.email();</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="Left: one Invoice class with four arrows coming in from accountant, designer, database admin and marketing. Right: four small classes, each with one arrow from one person.">
+          <text class="d-strong" x="20" y="26">❌ Four reasons to change</text>
+          <g class="c-red"><rect class="d-tint" x="150" y="85" width="140" height="70" rx="10"/></g>
+          <text class="d-strong d-center" x="220" y="116">Invoice</text>
+          <text class="d-mono d-small d-center" x="220" y="138">does 4 jobs</text>
+          <text class="d-text d-small" x="20" y="62">💰 accountant</text>
+          <text class="d-text d-small" x="20" y="200">🎨 designer</text>
+          <text class="d-text d-small" x="320" y="62">🗄️ DB admin</text>
+          <text class="d-text d-small" x="320" y="200">📧 marketing</text>
+          <path class="d-line d-arrow" d="M80,70 L150,95"/>
+          <path class="d-line d-arrow" d="M80,190 L150,145"/>
+          <path class="d-line d-arrow" d="M350,70 L292,95"/>
+          <path class="d-line d-arrow" d="M350,190 L292,145"/>
+
+          <text class="d-strong" x="470" y="26">✅ One reason each</text>
+          <g class="c-green">
+            <rect class="d-tint" x="470" y="44" width="170" height="40" rx="8"/>
+            <rect class="d-tint" x="470" y="94" width="170" height="40" rx="8"/>
+            <rect class="d-tint" x="470" y="144" width="170" height="40" rx="8"/>
+            <rect class="d-tint" x="470" y="194" width="170" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="555" y="69">Invoice (total)</text>
+          <text class="d-mono d-small d-center" x="555" y="119">InvoicePrinter</text>
+          <text class="d-mono d-small d-center" x="555" y="169">InvoiceRepository</text>
+          <text class="d-mono d-small d-center" x="555" y="219">InvoiceMailer</text>
+          <text class="d-text d-small" x="720" y="69">💰 accountant</text>
+          <text class="d-text d-small" x="720" y="119">🎨 designer</text>
+          <text class="d-text d-small" x="720" y="169">🗄️ DB admin</text>
+          <text class="d-text d-small" x="720" y="219">📧 marketing</text>
+          <path class="d-line d-arrow" d="M714,64 L644,64"/>
+          <path class="d-line d-arrow" d="M714,114 L644,114"/>
+          <path class="d-line d-arrow" d="M714,164 L644,164"/>
+          <path class="d-line d-arrow" d="M714,214 L644,214"/>
+        </svg>
+        <figcaption><b>Count the people, not the methods.</b> Each arrow is someone who may ask for a change. One class should answer to one of them.</figcaption>
+      </figure>
+
+      <p>Split it so each class has one job. <code>Invoice</code> keeps only the data and the maths. The other jobs move into small helpers:</p>
+
+<pre data-run data-title="srp-good.js"><code>class Invoice {                          // data + business maths only
+  constructor(customer, items) {
+    this.customer = customer;
+    this.items = items;
+  }
+  total() {
+    return this.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  }
+}
+
+class InvoicePrinter {                   // only formatting
+  toText(inv) {
+    const lines = inv.items.map((i) => `${i.name} x${i.qty}`);
+    return `Invoice for ${inv.customer}\n${lines.join("\n")}\nTotal: ${inv.total()}`;
+  }
+}
+
+class InvoiceRepository {                // only storage
+  #rows = [];
+  save(inv) { this.#rows.push({ customer: inv.customer, total: inv.total() }); }
+  count() { return this.#rows.length; }
+}
+
+class InvoiceMailer {                    // only sending
+  constructor(printer) { this.printer = printer; }
+  send(inv) { console.log(`Emailing ${inv.customer}:\n${this.printer.toText(inv)}`); }
+}
+
+const inv = new Invoice("Ann", [{ name: "Pen", price: 2, qty: 3 }, { name: "Book", price: 10, qty: 1 }]);
+const repo = new InvoiceRepository();
+repo.save(inv);
+new InvoiceMailer(new InvoicePrinter()).send(inv);
+console.log("saved:", repo.count());</code></pre>
+
+      <p>Now a new HTML design only touches <code>InvoicePrinter</code>. A new database only touches <code>InvoiceRepository</code>. And you can test <code>total()</code> without printing or emailing anything.</p>
+
+      <div class="callout warn"><span class="callout-title">Don't over-split</span>SRP does <b>not</b> mean "one method per class". A <code>Cart</code> with <code>add</code>, <code>remove</code> and <code>total</code> has one job (managing a cart). Splitting it into <code>CartAdder</code> and <code>CartRemover</code> makes the code <b>worse</b>. Ask: "Would different people ask for changes to these parts?" If not, keep them together.</div>
+
+      <div class="callout tip"><span class="callout-title">SRP works for functions and modules too</span>A function named <code>validateAndSaveAndEmail()</code> is telling you it has three jobs. In Chapter 6 you split files by job: that's SRP at the module level.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>One class = one job = <b>one reason to change</b>.</li>
+          <li>Find the "reasons" by asking <b>who</b> could request a change.</li>
+          <li>Keep data + business rules together; move formatting, storage and sending out.</li>
+          <li>Don't go too far: cohesive methods belong together.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. OCP
+           ====================================================== -->
+      <h2 id="ocp"><span class="sec-num">03</span> O: Open/Closed Principle</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Code should be <b>open for extension</b> but <b>closed for modification</b>. That means: you should be able to <b>add</b> a new feature by <b>writing new code</b>, without <b>editing</b> old code that already works and is already tested.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a power strip</span>When you buy a new lamp, you don't open the wall and rewire your house. You <b>plug it in</b>. The wall socket is "closed" (nobody touches it) but "open" (anything with the right plug can use it). OCP asks you to build sockets into your code.</div>
+
+      <p>Here is the classic problem: a function with a <code>switch</code> on a "type" field. Every new shape means <b>editing</b> this function, and every edit risks breaking the shapes that already worked:</p>
+
+<pre data-run data-title="ocp-bad.js"><code>function area(shape) {
+  switch (shape.type) {
+    case "circle": return Math.PI * shape.r ** 2;
+    case "square": return shape.side ** 2;
+    // Want a triangle? You must EDIT this function. And every other
+    // function that switches on shape.type (perimeter, draw, toJSON...)
+    default: throw new Error(`Unknown shape: ${shape.type}`);
+  }
+}
+
+console.log(area({ type: "circle", r: 1 }).toFixed(2));
+console.log(area({ type: "square", side: 3 }));
+try { area({ type: "triangle", base: 4, height: 3 }); }
+catch (e) { console.log(e.message); }</code></pre>
+
+      <p>The fix is <b>polymorphism</b> (Chapter 4): let each shape know its own area. The caller just calls <code>shape.area()</code> and doesn't care which shape it is. A new shape is a <b>new class</b>; nothing old is edited:</p>
+
+<pre data-run data-title="ocp-good.js"><code>class Circle {
+  constructor(r) { this.r = r; }
+  area() { return Math.PI * this.r ** 2; }
+}
+class Square {
+  constructor(side) { this.side = side; }
+  area() { return this.side ** 2; }
+}
+
+// This function is now CLOSED: it never needs to change again.
+function totalArea(shapes) {
+  return shapes.reduce((sum, s) => sum + s.area(), 0);
+}
+
+// ...but the system is OPEN: add a triangle by adding code, not editing it.
+class Triangle {
+  constructor(base, height) { this.base = base; this.height = height; }
+  area() { return (this.base * this.height) / 2; }
+}
+
+console.log(totalArea([new Circle(1), new Square(3), new Triangle(4, 3)]).toFixed(2));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Left: a switch statement in the middle that must be opened and edited for every new case. Right: a closed socket, totalArea, with shape plugs; a new Triangle plug is added without touching the socket.">
+          <text class="d-strong" x="20" y="26">❌ Edit the middle for every new case</text>
+          <g class="c-red"><rect class="d-tint" x="60" y="50" width="260" height="140" rx="12"/></g>
+          <text class="d-mono d-small" x="80" y="80">switch (shape.type) {</text>
+          <text class="d-mono d-small" x="100" y="104">case "circle": …</text>
+          <text class="d-mono d-small" x="100" y="128">case "square": …</text>
+          <text class="d-mono d-small" x="100" y="152" style="fill:var(--red)">case "triangle": ✎ EDIT</text>
+          <text class="d-mono d-small" x="80" y="176">}</text>
+          <text class="d-muted d-small" x="60" y="215">old, tested code gets touched again</text>
+
+          <text class="d-strong" x="470" y="26">✅ Plug new cases in</text>
+          <g class="c-blue"><rect class="d-tint" x="470" y="80" width="150" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="545" y="110">totalArea()</text>
+          <text class="d-mono d-small d-center" x="545" y="132">calls s.area()</text>
+          <g class="c-green">
+            <rect class="d-tint" x="690" y="44" width="150" height="36" rx="8"/>
+            <rect class="d-tint" x="690" y="98" width="150" height="36" rx="8"/>
+          </g>
+          <g class="c-purple"><rect class="d-tint" x="690" y="152" width="150" height="36" rx="8"/></g>
+          <text class="d-mono d-small d-center" x="765" y="67">Circle.area()</text>
+          <text class="d-mono d-small d-center" x="765" y="121">Square.area()</text>
+          <text class="d-mono d-small d-center" x="765" y="175">Triangle.area() ✚</text>
+          <path class="d-line d-arrow" d="M622,100 L686,62"/>
+          <path class="d-line d-arrow" d="M622,115 L686,116"/>
+          <path d="M622,130 L686,170" style="stroke:var(--purple);stroke-width:2;fill:none;marker-end:url(#arrow-purple)"/>
+          <text class="d-muted d-small" x="470" y="215">new class added; totalArea never changes</text>
+        </svg>
+        <figcaption><b>Closed middle, open edges.</b> The caller only knows the "plug shape" (an <code>area()</code> method). New plugs can be added forever.</figcaption>
+      </figure>
+
+      <h3 id="ocp-registry">OCP without classes: a registry of functions</h3>
+      <p>In JavaScript you don't always need classes. A <b>registry</b> (a <code>Map</code> from name to function) gives you the same "plug in" power. This is very common for things like discount rules, file exporters and command handlers:</p>
+
+<pre data-run data-title="ocp-registry.js"><code>const discountRules = new Map();
+const addRule = (name, fn) => discountRules.set(name, fn);   // the "socket"
+
+function discount(code, subtotal) {        // closed: never edited again
+  const rule = discountRules.get(code);
+  return rule ? rule(subtotal) : 0;
+}
+
+// Extensions: new rules are NEW lines, often in other files.
+addRule("TEN", (sub) => sub * 0.1);
+addRule("FLAT5", (sub) => (sub >= 20 ? 5 : 0));
+addRule("HALF", (sub) => sub / 2);         // added later, nothing else touched
+
+console.log(discount("TEN", 50));    // 5
+console.log(discount("FLAT5", 15));  // 0
+console.log(discount("HALF", 50));   // 25
+console.log(discount("NOPE", 50));   // 0</code></pre>
+
+      <div class="callout tip"><span class="callout-title">You can't close everything</span>Some code will always need to change. OCP is about closing the code that changes <b>often in the same way</b> (adding a new type, a new rule, a new format). A good hint: if you've added the third <code>case</code> to the same <code>switch</code>, it's time for a registry or polymorphism.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Add</b> features by writing new code, not by <b>editing</b> working code.</li>
+          <li>A growing <code>switch</code> on a type is the classic sign that OCP is broken.</li>
+          <li>Fix it with <b>polymorphism</b> (each class has the method) or a <b>registry</b> of functions.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. LSP
+           ====================================================== -->
+      <h2 id="lsp"><span class="sec-num">04</span> L: Liskov Substitution Principle</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>If code works with a <b>parent</b> class, it must still work when you give it <b>any child</b> class instead. A child must <b>keep every promise</b> the parent made. (Named after Barbara Liskov, who described it in 1987.)</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a rental car</span>You booked "a car". The company gives you any model: a Toyota, a Ford, an electric car. You can drive all of them with the same pedals and wheel. That's substitution working. But if they gave you a "car" that has <b>no brakes</b> because "brakes are optional for this model", that car breaks the promise of "car", even if it looks like one.</div>
+
+      <h3 id="lsp-square">The famous broken example: Square extends Rectangle</h3>
+      <p>In maths, a square <b>is a</b> rectangle. So it feels right to write <code>class Square extends Rectangle</code>. Watch what happens to code that was written for rectangles:</p>
+
+<pre data-run data-title="lsp-bad.js"><code>class Rectangle {
+  constructor(w, h) { this.w = w; this.h = h; }
+  setWidth(w) { this.w = w; }
+  setHeight(h) { this.h = h; }
+  area() { return this.w * this.h; }
+}
+
+class Square extends Rectangle {
+  constructor(side) { super(side, side); }
+  // A square must keep both sides equal, so it changes BOTH:
+  setWidth(w) { this.w = w; this.h = w; }
+  setHeight(h) { this.w = h; this.h = h; }
+}
+
+// Code written for Rectangle. Its promise: setWidth doesn't touch height.
+function stretch(rect) {
+  rect.setWidth(5);
+  rect.setHeight(4);
+  return rect.area();     // expected: 5 × 4 = 20
+}
+
+console.log(stretch(new Rectangle(1, 1)));  // 20 ✅
+console.log(stretch(new Square(1)));        // 16 ❌ surprise!</code></pre>
+
+      <p>The <code>Square</code> is a fine square. The problem is that it <b>breaks a promise</b> of <code>Rectangle</code>: "changing the width leaves the height alone". Any code that relied on that promise now has a hidden bug.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="Code that uses a Rectangle relies on its promises. A Rectangle object keeps them. A Square object breaks the promise that setWidth leaves the height alone, so the code gets a wrong answer.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="70" width="220" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="100">stretch(rect)</text>
+          <text class="d-mono d-small d-center" x="130" y="124">expects w=5, h=4</text>
+
+          <g class="c-yellow"><rect class="d-tint" x="300" y="20" width="250" height="180" rx="12"/></g>
+          <text class="d-strong d-center" x="425" y="48">Rectangle's promises</text>
+          <text class="d-text d-small" x="318" y="84">① setWidth changes only width</text>
+          <text class="d-text d-small" x="318" y="112">② setHeight changes only height</text>
+          <text class="d-text d-small" x="318" y="140">③ area() = width × height</text>
+          <text class="d-muted d-small" x="318" y="176">every child must keep these</text>
+
+          <g class="c-green"><rect class="d-tint" x="620" y="30" width="220" height="60" rx="10"/></g>
+          <text class="d-strong" x="636" y="56">new Rectangle()</text>
+          <text class="d-mono d-small" x="636" y="78">keeps 1, 2, 3 → 20 ✅</text>
+          <g class="c-red"><rect class="d-tint" x="620" y="130" width="220" height="60" rx="10"/></g>
+          <text class="d-strong" x="636" y="156">new Square()</text>
+          <text class="d-mono d-small" x="636" y="178">breaks 1, 2 → 16 ❌</text>
+          <path class="d-line d-arrow" d="M242,110 L296,110"/>
+          <path class="d-line d-dash" d="M552,80 L616,60"/>
+          <path class="d-line d-dash" d="M552,140 L616,160"/>
+        </svg>
+        <figcaption><b>"Is a" in real life is not enough.</b> In code, a child must <b>behave</b> like its parent, not only look like it.</figcaption>
+      </figure>
+
+      <p><b>The fix:</b> don't make one inherit from the other. Make both shapes simple, separate classes that share only what's truly common (an <code>area()</code> method). Making them <b>immutable</b> (no setters) removes the trap completely:</p>
+
+<pre data-run data-title="lsp-good.js"><code>class Shape {
+  area() { throw new Error("area() not implemented"); }
+}
+class Rectangle extends Shape {
+  constructor(w, h) { super(); this.w = w; this.h = h; }
+  area() { return this.w * this.h; }
+  withWidth(w) { return new Rectangle(w, this.h); }   // new object, no surprise
+}
+class Square extends Shape {
+  constructor(side) { super(); this.side = side; }
+  area() { return this.side ** 2; }
+}
+
+// Any Shape can be used here, and every one keeps the promise of area().
+const shapes = [new Rectangle(5, 4), new Square(4)];
+for (const s of shapes) console.log(s.constructor.name, s.area());
+console.log(new Rectangle(1, 4).withWidth(5).area());   // 20</code></pre>
+
+      <h3 id="lsp-bird">Another smell: a child that throws "not supported"</h3>
+
+<pre data-run data-title="lsp-bird.js"><code>class Bird {
+  fly() { return `${this.constructor.name} flies`; }
+}
+class Penguin extends Bird {
+  fly() { throw new Error("Penguins can't fly!"); }   // 🚩 breaks the promise
+}
+
+const birds = [new Bird(), new Penguin()];
+for (const b of birds) {
+  try { console.log(b.fly()); }
+  catch (e) { console.log("💥", e.message); }
+}
+// Fix: not every bird flies, so "fly" doesn't belong on Bird.
+// Give flying only to birds that can (a mixin or a FlyingBird class, Chapter 4).</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>A child class must…</th><th>Example of breaking it</th></tr>
+          <tr><td>accept at least what the parent accepts</td><td>Parent takes any number; child throws for negative numbers</td></tr>
+          <tr><td>give back at least what the parent promised</td><td>Parent returns an array; child returns <code>null</code></td></tr>
+          <tr><td>not throw new kinds of errors</td><td><code>Penguin.fly()</code> throws "not supported"</td></tr>
+          <tr><td>keep the parent's rules (invariants)</td><td><code>Square.setWidth</code> also changes the height</td></tr>
+        </table>
+      </div>
+
+      <div class="callout interview"><span class="callout-title">Interview gem: how do you spot an LSP problem?</span>Look for <code>if (x instanceof SomeChild)</code> in code that should work with the parent, or child methods that throw "not supported" or do nothing. Both mean a child can't really stand in for its parent.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A child must work <b>everywhere</b> the parent works, with no surprises.</li>
+          <li>"X is a Y in real life" is not enough reason to use <code>extends</code>.</li>
+          <li>Warning signs: "not supported" errors, empty overrides, <code>instanceof</code> checks.</li>
+          <li>Fixes: separate classes, immutable objects, or composition and mixins instead of inheritance.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. ISP
+           ====================================================== -->
+      <h2 id="isp"><span class="sec-num">05</span> I: Interface Segregation Principle</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Don't force a class to have methods it doesn't need. Many <b>small</b>, focused interfaces are better than one <b>big</b> one. ("Segregation" just means "separating".)</p>
+      </div>
+
+      <div class="callout note"><span class="callout-title">Wait, JavaScript has no interfaces!</span>True: there is no <code>interface</code> keyword (TypeScript has one). In JavaScript, an <b>interface</b> is simply <b>the set of methods that some code expects</b>. If a function calls <code>x.print()</code>, then "has a <code>print()</code> method" is the interface it needs. This is called <b>duck typing</b>: "if it walks like a duck and quacks like a duck, it's a duck."</div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a TV remote</span>A remote with 60 buttons, when you only ever use 5, is hard to use. And if you build a cheap remote, you'd be forced to add 55 fake buttons that do nothing. A small remote with only the buttons you need is easier to use and easier to build.</div>
+
+<pre data-run data-title="isp-bad.js"><code>// One BIG "interface": every machine must have all three methods.
+class Machine {
+  print(doc) { throw new Error("not implemented"); }
+  scan(doc)  { throw new Error("not implemented"); }
+  fax(doc)   { throw new Error("not implemented"); }
+}
+
+class OldPrinter extends Machine {
+  print(doc) { return `🖨️ printing ${doc}`; }
+  // Forced to "have" scan and fax, but they just throw. (Also breaks LSP!)
+}
+
+const p = new OldPrinter();
+console.log(p.print("report.pdf"));
+try { p.fax("report.pdf"); } catch (e) { console.log("💥", e.message); }</code></pre>
+
+      <p>The fix: split the big interface into small <b>abilities</b>. A class picks only the abilities it really has. Functions ask only for the ability they really use:</p>
+
+<pre data-run data-title="isp-good.js"><code>// Small abilities as mixins (Chapter 4 / Chapter 5 style)
+const CanPrint = (Base) => class extends Base { print(doc) { return `🖨️ printing ${doc}`; } };
+const CanScan  = (Base) => class extends Base { scan(doc)  { return `📠 scanning ${doc}`; } };
+const CanFax   = (Base) => class extends Base { fax(doc)   { return `📞 faxing ${doc}`; } };
+
+class OldPrinter extends CanPrint(Object) {}
+class OfficeMachine extends CanFax(CanScan(CanPrint(Object))) {}
+
+// This function only needs "something with print()". That's its whole interface.
+function printAll(printer, docs) {
+  return docs.map((d) => printer.print(d));
+}
+
+console.log(printAll(new OldPrinter(), ["a.pdf"]));
+console.log(printAll(new OfficeMachine(), ["b.pdf"]));
+console.log("scan" in new OldPrinter());        // false: no fake methods
+console.log(new OfficeMachine().fax("c.pdf"));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 220" role="img" aria-label="Left: one fat interface with print, scan and fax; an old printer is forced to implement all three, two of them fake. Right: three small interfaces; the old printer takes only print, the office machine takes all three.">
+          <text class="d-strong" x="20" y="26">❌ One fat interface</text>
+          <g class="c-red"><rect class="d-tint" x="20" y="44" width="180" height="120" rx="10"/></g>
+          <text class="d-strong d-center" x="110" y="70">Machine</text>
+          <text class="d-mono d-small d-center" x="110" y="96">print()</text>
+          <text class="d-mono d-small d-center" x="110" y="120">scan()</text>
+          <text class="d-mono d-small d-center" x="110" y="144">fax()</text>
+          <g class="c-yellow"><rect class="d-tint" x="240" y="44" width="170" height="120" rx="10"/></g>
+          <text class="d-strong d-center" x="325" y="70">OldPrinter</text>
+          <text class="d-mono d-small d-center" x="325" y="96">print() ✅</text>
+          <text class="d-mono d-small d-center" x="325" y="120" style="fill:var(--red)">scan() 💥 fake</text>
+          <text class="d-mono d-small d-center" x="325" y="144" style="fill:var(--red)">fax() 💥 fake</text>
+          <path class="d-line d-arrow" d="M238,104 L204,104"/>
+          <text class="d-muted d-small" x="20" y="200">forced to promise things it can't do</text>
+
+          <text class="d-strong" x="470" y="26">✅ Small interfaces</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="470" y="44" width="110" height="36" rx="8"/>
+            <rect class="d-tint" x="600" y="44" width="110" height="36" rx="8"/>
+            <rect class="d-tint" x="730" y="44" width="110" height="36" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="525" y="67">CanPrint</text>
+          <text class="d-mono d-small d-center" x="655" y="67">CanScan</text>
+          <text class="d-mono d-small d-center" x="785" y="67">CanFax</text>
+          <g class="c-green">
+            <rect class="d-tint" x="470" y="140" width="150" height="40" rx="8"/>
+            <rect class="d-tint" x="660" y="140" width="180" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="545" y="165">OldPrinter</text>
+          <text class="d-mono d-small d-center" x="750" y="165">OfficeMachine</text>
+          <path class="d-line d-arrow" d="M535,138 L525,84"/>
+          <path class="d-line d-arrow" d="M700,138 L540,84"/>
+          <path class="d-line d-arrow" d="M740,138 L660,84"/>
+          <path class="d-line d-arrow" d="M790,138 L785,84"/>
+          <text class="d-muted d-small" x="470" y="210">each class takes only what it can really do</text>
+        </svg>
+        <figcaption><b>Pick only what you need.</b> Small abilities can be combined; a big interface can only be faked.</figcaption>
+      </figure>
+
+      <h3 id="isp-functions">ISP for function arguments</h3>
+      <p>The same idea helps with plain functions. If a function receives a whole <code>user</code> object but only needs the email, it is <b>coupled</b> to the whole user shape. Ask for only what you use:</p>
+
+<pre data-run data-title="isp-args.js"><code>// Needs a full user object, even for testing. Breaks if the user shape changes.
+const greetBad = (user) => `Hi ${user.profile.name.first}, mail: ${user.contact.email}`;
+
+// Asks only for what it needs. Easy to call, easy to test.
+const greet = ({ name, email }) => `Hi ${name}, mail: ${email}`;
+
+const user = { profile: { name: { first: "Ann" } }, contact: { email: "ann@mail.com" } };
+console.log(greetBad(user));
+console.log(greet({ name: user.profile.name.first, email: user.contact.email }));
+console.log(greet({ name: "Test", email: "t@t.t" }));   // testing is trivial</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>In JS an <b>interface</b> = the methods some code expects (duck typing).</li>
+          <li>Don't make classes promise methods they can't do. Split big interfaces into small <b>abilities</b>.</li>
+          <li>Functions should ask for the <b>smallest</b> thing they need.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. DIP
+           ====================================================== -->
+      <h2 id="dip"><span class="sec-num">06</span> D: Dependency Inversion Principle</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Important code should not depend on small details.</b> Both should depend on an <b>agreement</b> (an interface) in between.</p>
+        <p style="margin-bottom:0"><b>High-level</b> code = your business rules ("place an order", "register a user"). <b>Low-level</b> code = details ("talk to MySQL", "send through Gmail"). A <b>dependency</b> is anything your code needs in order to do its job.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: the wall socket (again)</span>Your lamp doesn't care if the power comes from coal, wind or the sun. The lamp depends on the <b>socket shape</b> (the agreement). The power company also follows the socket shape. Because both sides depend on the agreement, you can change your power company without changing your lamp.</div>
+
+      <p>Here the important class <b>creates its own detail</b> with <code>new</code>. It's glued to that detail forever:</p>
+
+<pre data-run data-title="dip-bad.js"><code>class MySqlDatabase {                 // low-level detail
+  insert(table, row) { console.log(`MySQL INSERT INTO ${table}`, row); }
+}
+
+class OrderService {                  // high-level business rule
+  constructor() {
+    this.db = new MySqlDatabase();    // 🚩 glued to MySQL, chosen inside
+  }
+  place(item, qty) {
+    if (qty &lt; 1) throw new Error("qty must be at least 1");
+    this.db.insert("orders", { item, qty });
+    return "ok";
+  }
+}
+
+new OrderService().place("Pen", 2);
+// To test place() you need MySQL. To move to MongoDB you must edit OrderService.</code></pre>
+
+      <p>Invert it: <code>OrderService</code> only says "I need <b>something</b> with a <code>save(order)</code> method". Whoever creates the service <b>hands it in</b>:</p>
+
+<pre data-run data-title="dip-good.js"><code>// The agreement (interface): "an orders store has save(order)".
+
+class OrderService {
+  constructor(store) { this.store = store; }       // depends on the agreement only
+  place(item, qty) {
+    if (qty &lt; 1) throw new Error("qty must be at least 1");
+    this.store.save({ item, qty });
+    return "ok";
+  }
+}
+
+// Details that follow the agreement:
+class MySqlOrders { save(o) { console.log("MySQL ←", o); } }
+class MemoryOrders {
+  rows = [];
+  save(o) { this.rows.push(o); }
+}
+
+new OrderService(new MySqlOrders()).place("Pen", 2);   // in production
+
+const fake = new MemoryOrders();                        // in a test
+new OrderService(fake).place("Book", 1);
+console.log("test sees:", fake.rows);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="Before: OrderService points down to MySqlDatabase. After: OrderService points down to an interface 'has save(order)', and MySqlOrders and MemoryOrders point UP to the same interface. The arrow from the details is inverted.">
+          <text class="d-strong" x="20" y="26">❌ Before</text>
+          <g class="c-blue"><rect class="d-tint" x="40" y="50" width="200" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="140" y="80">OrderService</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="170" width="200" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="140" y="200">MySqlDatabase</text>
+          <path class="d-line d-arrow" d="M140,102 L140,166"/>
+          <text class="d-muted d-small" x="150" y="140">news it up</text>
+
+          <text class="d-strong" x="340" y="26">✅ After: both depend on the agreement</text>
+          <g class="c-blue"><rect class="d-tint" x="480" y="40" width="200" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="580" y="68">OrderService</text>
+          <g class="c-yellow"><rect class="d-tint" x="450" y="112" width="260" height="46" rx="10"/></g>
+          <text class="d-mono d-center" x="580" y="140">«has save(order)»</text>
+          <g class="c-green">
+            <rect class="d-tint" x="380" y="190" width="180" height="44" rx="10"/>
+            <rect class="d-tint" x="600" y="190" width="180" height="44" rx="10"/>
+          </g>
+          <text class="d-mono d-small d-center" x="470" y="217">MySqlOrders</text>
+          <text class="d-mono d-small d-center" x="690" y="217">MemoryOrders</text>
+          <path class="d-line d-arrow" d="M580,88 L580,108"/>
+          <path d="M470,188 L540,162" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M690,188 L620,162" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-text d-small" x="720" y="160" style="fill:var(--green)">arrows now</text>
+          <text class="d-text d-small" x="720" y="176" style="fill:var(--green)">point UP ↑</text>
+        </svg>
+        <figcaption><b>Why it's called "inversion".</b> Before, the arrow went from the important code <b>down</b> to the detail. After, the details point <b>up</b> to an agreement that the important code owns.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Term</th><th>What it is</th><th>Kind</th></tr>
+          <tr><td><b>DIP</b>: Dependency Inversion Principle</td><td>The rule: depend on agreements, not details.</td><td>A <b>principle</b> (the "why")</td></tr>
+          <tr><td><b>DI</b>: Dependency Injection</td><td>Passing dependencies in from outside (constructor arguments).</td><td>A <b>technique</b> (the "how"), Section 16</td></tr>
+          <tr><td><b>IoC</b>: Inversion of Control</td><td>The general idea: "don't call us, we'll call you". Someone else controls creation or flow.</td><td>A broad <b>idea</b></td></tr>
+        </table>
+      </div>
+
+      <h3 id="solid-together">SOLID together: fixing the smelly function</h3>
+      <p>Remember <code>registerUser</code> from Section 01? Here it is again, rebuilt with all five rules. Each piece has one job (S), new senders can be added (O), any store or mailer that follows the agreement works (L, I), and every detail is handed in (D):</p>
+
+<pre data-run data-title="solid-together.js"><code>// Small pieces, each with ONE job (SRP)
+const validateEmail = (email) => {
+  if (!email.includes("@")) throw new Error("bad email");
+};
+const welcomeHtml = (name) => `&lt;h1&gt;Welcome ${name}!&lt;/h1&gt;`;
+
+// High-level rule: depends only on agreements (DIP)
+class UserRegistration {
+  constructor({ users, mailer, clock }) {
+    Object.assign(this, { users, mailer, clock });
+  }
+  register(name, email) {
+    validateEmail(email);
+    const user = { name, email, joined: this.clock.year() };
+    this.users.save(user);
+    this.mailer.send(email, welcomeHtml(name));
+    return user;
+  }
+}
+
+// --- In a TEST: everything is fake, nothing real is touched ---
+const saved = [], sent = [];
+const reg = new UserRegistration({
+  users:  { save: (u) => saved.push(u) },
+  mailer: { send: (to, html) => sent.push(to) },
+  clock:  { year: () => 2030 },          // test the future 🙂
+});
+console.log(reg.register("Ann", "ann@mail.com"));
+console.log("saved:", saved.length, "| sent to:", sent);
+try { reg.register("Bob", "nope"); } catch (e) { console.log("rejected:", e.message); }</code></pre>
+
+      <p>All three questions from Section 01 now have easy answers: no real email is sent in the test, the store can be any object with <code>save()</code>, and the clock can say any year.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Business rules should not <code>new</code> their own databases, mailers or clocks.</li>
+          <li>Depend on an <b>agreement</b> ("has <code>save()</code>"), and let details follow it.</li>
+          <li>DIP is the rule; <b>Dependency Injection</b> is the usual way to follow it.</li>
+          <li>The biggest everyday win: you can <b>test</b> with simple fakes.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. WHAT IS A PATTERN
+           ====================================================== -->
+      <h2 id="patterns-intro"><span class="sec-num">07</span> What Is a Design Pattern?</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>design pattern</b> is a <b>named, proven solution</b> to a problem that keeps coming back in software design. It is not a library you install, and it is not code you copy. It is a <b>shape</b> for your code, like a recipe that you adapt to your own kitchen.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: chess openings</span>Chess players don't invent every move from zero. They know openings with names ("the Sicilian"). A name lets two players say a lot with one word. Patterns do the same for developers: "let's use an <b>Observer</b> here" explains a whole design in one word.</div>
+
+      <p>The famous list comes from the 1994 book <i>Design Patterns</i> by four authors, nicknamed the <b>"Gang of Four"</b> (GoF). It describes 23 patterns in three families:</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 260" role="img" aria-label="Three families of patterns. Creational answers how objects are made. Structural answers how objects fit together. Behavioral answers how objects talk and share work. Each lists the patterns covered in this chapter and the ones you already used.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="20" width="260" height="220" rx="12"/></g>
+          <text class="d-strong" x="40" y="50">🏭 Creational</text>
+          <text class="d-muted d-small" x="40" y="72">"How is it made?"</text>
+          <text class="d-mono d-small" x="40" y="108">Singleton      §08</text>
+          <text class="d-mono d-small" x="40" y="134">Factory        §09</text>
+          <text class="d-mono d-small" x="40" y="160">Builder        §10</text>
+          <text class="d-muted d-small" x="40" y="214">also: Prototype (Ch 3!)</text>
+
+          <g class="c-purple"><rect class="d-tint" x="300" y="20" width="260" height="220" rx="12"/></g>
+          <text class="d-strong" x="320" y="50">🧩 Structural</text>
+          <text class="d-muted d-small" x="320" y="72">"How do pieces fit?"</text>
+          <text class="d-mono d-small" x="320" y="108">Decorator      §13</text>
+          <text class="d-mono d-small" x="320" y="134">Adapter        §14</text>
+          <text class="d-mono d-small" x="320" y="160">Facade         §14</text>
+          <text class="d-mono d-small" x="320" y="186">Composite      §15</text>
+          <text class="d-muted d-small" x="320" y="214">also: Proxy (Ch 7!)</text>
+
+          <g class="c-green"><rect class="d-tint" x="580" y="20" width="260" height="220" rx="12"/></g>
+          <text class="d-strong" x="600" y="50">📣 Behavioral</text>
+          <text class="d-muted d-small" x="600" y="72">"How do they talk?"</text>
+          <text class="d-mono d-small" x="600" y="108">Observer       §11</text>
+          <text class="d-mono d-small" x="600" y="134">Strategy       §12</text>
+          <text class="d-mono d-small" x="600" y="160">Iterator       §15</text>
+          <text class="d-muted d-small" x="600" y="214">also: State, Command</text>
+        </svg>
+        <figcaption><b>Three families.</b> You will learn the most useful pattern or two from each family. Some of them you have already used without knowing their names.</figcaption>
+      </figure>
+
+      <h3 id="pattern-parts">Every pattern has four parts</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Part</th><th>Meaning</th><th>Example (Observer)</th></tr>
+          <tr><td><b>Name</b></td><td>A short word everyone understands</td><td>"Observer"</td></tr>
+          <tr><td><b>Problem</b></td><td>When to use it</td><td>Many parts need to know when something changes</td></tr>
+          <tr><td><b>Solution</b></td><td>The shape of the code</td><td>A subject keeps a list of listeners and calls them</td></tr>
+          <tr><td><b>Trade-offs</b></td><td>What it costs</td><td>Harder to follow the flow; you must remember to unsubscribe</td></tr>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="callout-title">Patterns are smaller in JavaScript</span>The GoF book used C++ and Smalltalk, where you need a class for everything. In JavaScript, <b>functions are values</b> (Chapter 2), objects can be created without classes, and modules exist. So many patterns shrink to a few lines: a Strategy is often <b>just a function</b>, a Singleton is often <b>just a module</b>. You'll see both the classic class version and the short JavaScript version.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A pattern = a <b>name</b> + a <b>problem</b> + a <b>solution shape</b> + <b>trade-offs</b>.</li>
+          <li>Three families: <b>Creational</b> (making), <b>Structural</b> (fitting), <b>Behavioral</b> (talking).</li>
+          <li>In JavaScript, patterns are often just functions, closures or modules.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. SINGLETON
+           ====================================================== -->
+      <h2 id="singleton"><span class="sec-num">08</span> Singleton &amp; the Module Pattern</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Singleton</b> is a class that can only ever have <b>one</b> object, and gives everybody a way to reach that one object. Typical uses: app settings, a logger, a connection pool, a cache.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: the country's president</span>A country has one president at a time. Everyone who needs "the president" reaches the same person. You can't just create a second one with <code>new President()</code>.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 190" role="img" aria-label="Three callers in different files all ask for the config, and all arrows point to the same single Config object.">
+          <g class="c-blue">
+            <rect class="d-tint" x="20" y="20" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="20" y="75" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="20" y="130" width="200" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="120" y="45">cart.js</text>
+          <text class="d-mono d-small d-center" x="120" y="100">checkout.js</text>
+          <text class="d-mono d-small d-center" x="120" y="155">header.js</text>
+          <g class="c-yellow"><rect class="d-tint" x="440" y="55" width="220" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="550" y="86">one Config object</text>
+          <text class="d-mono d-small d-center" x="550" y="110">{ currency: "EUR" }</text>
+          <path class="d-line d-arrow" d="M222,40 L436,80"/>
+          <path class="d-line d-arrow" d="M222,95 L436,95"/>
+          <path class="d-line d-arrow" d="M222,150 L436,110"/>
+          <text class="d-muted d-small" x="690" y="90">same object,</text>
+          <text class="d-muted d-small" x="690" y="108">same data</text>
+        </svg>
+        <figcaption><b>Many callers, one object.</b> A change made by one caller is seen by all of them.</figcaption>
+      </figure>
+
+      <h3 id="singleton-class">The classic class version</h3>
+      <p>The class keeps its one object in a <b>private static field</b> (Chapter 5). Everybody uses <code>getInstance()</code>. A guard stops people from calling <code>new</code> directly:</p>
+
+<pre data-run data-title="singleton-class.js"><code>class Config {
+  static #instance = null;
+  static #creating = false;
+
+  static getInstance() {
+    if (!Config.#instance) {
+      Config.#creating = true;
+      Config.#instance = new Config();
+      Config.#creating = false;
+    }
+    return Config.#instance;
+  }
+
+  constructor() {
+    if (!Config.#creating) throw new Error("Use Config.getInstance()");
+    this.settings = { currency: "EUR" };
+  }
+  get(key) { return this.settings[key]; }
+  set(key, value) { this.settings[key] = value; }
+}
+
+const a = Config.getInstance();
+const b = Config.getInstance();
+console.log(a === b);              // true: the same object
+a.set("currency", "USD");
+console.log(b.get("currency"));    // USD: b sees a's change
+try { new Config(); } catch (e) { console.log(e.message); }</code></pre>
+
+      <h3 id="singleton-module">The JavaScript way: just export an object</h3>
+      <p>Remember Chapter 6: <b>a module runs only once</b>, the first time it is imported. Every later import gets the <b>same</b> exports. So an exported object already <b>is</b> a singleton, with no special code at all:</p>
+
+      <div class="files" data-run-files="esm" data-entry="main.js" data-title="singleton via module">
+<pre data-file="config.js"><code>// This file runs ONCE, no matter how many files import it.
+console.log("config.js is running");
+
+const settings = { currency: "EUR" };
+
+export const config = {
+  get: (key) => settings[key],
+  set: (key, value) => { settings[key] = value; },
+};</code></pre>
+<pre data-file="cart.js"><code>import { config } from "./config.js";
+
+export function setUSD() {
+  config.set("currency", "USD");
+}</code></pre>
+<pre data-file="main.js"><code>import { config } from "./config.js";
+import { setUSD } from "./cart.js";
+
+console.log(config.get("currency"));   // EUR
+setUSD();                              // changed inside another module...
+console.log(config.get("currency"));   // USD: ...and we see it here
+// "config.js is running" was printed only once.</code></pre>
+</div>
+
+      <h3 id="module-pattern">Before ES modules: the Module Pattern (IIFE)</h3>
+      <p>Older code (and Chapter 6's history section) used an <b>IIFE</b>, an "immediately invoked function expression", to make a private scope that runs once. The function returns only the public parts. This is called the <b>Module Pattern</b>, and when the returned object just points at inner functions it's the <b>Revealing Module Pattern</b>:</p>
+
+<pre data-run data-title="module-pattern.js"><code>const counter = (function () {
+  let count = 0;                       // private: lives in the closure
+  function increment() { count++; return count; }
+  function reset() { count = 0; }
+  return { increment, reset };         // "reveal" only these
+})();                                   // ← runs immediately, once
+
+console.log(counter.increment());   // 1
+console.log(counter.increment());   // 2
+console.log(counter.count);         // undefined: truly private
+counter.reset();
+console.log(counter.increment());   // 1</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Singletons are global state in disguise</span>A singleton is easy to reach from <b>anywhere</b>, and that's exactly the problem. Any file can change it, so bugs become <b>fragile</b> and hard to trace. Tests affect each other, because they all share the same object. <b>Better:</b> create <b>one</b> object at app start and <b>pass it in</b> (Dependency Injection, Section 16). You still have only one, but nobody reaches for it in secret.</div>
+
+<pre data-run data-title="singleton-test-problem.js"><code>// Two "tests" that share a singleton cart
+const cart = { items: [] };   // module-level singleton
+
+function testAddOne() {
+  cart.items.push("pen");
+  console.log(cart.items.length === 1 ? "✅ add one" : `❌ add one (found ${cart.items.length})`);
+}
+function testEmptyCart() {
+  console.log(cart.items.length === 0 ? "✅ empty cart" : `❌ empty cart (found ${cart.items.length})`);
+}
+
+testAddOne();
+testEmptyCart();   // ❌ fails only because the first test ran before it</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Singleton = exactly one object + one way to reach it.</li>
+          <li>In modern JS, an <b>exported object</b> from a module is already a singleton.</li>
+          <li>The IIFE <b>Module Pattern</b> gives private state in older code.</li>
+          <li>Use singletons rarely. Prefer "create one, pass it in".</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. FACTORY
+           ====================================================== -->
+      <h2 id="factory"><span class="sec-num">09</span> Factory Pattern</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>factory</b> is a function (or method) whose job is to <b>create objects for you</b>. The caller says <b>what</b> it wants ("a PDF exporter"). The factory decides <b>which class</b> to use and <b>how</b> to set it up. The caller never writes <code>new SomeClass()</code> itself.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: ordering at a café</span>You say "a latte, please". You don't walk behind the counter, choose the beans, set the machine and steam the milk. The barista (the factory) knows how to make each drink. If the café buys a new machine, your order doesn't change.</div>
+
+      <p>You met <b>factory functions</b> in Chapter 2: a function that returns a new object. The <b>Factory pattern</b> takes it one step further: the factory <b>chooses</b> between several kinds of objects.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 200" role="img" aria-label="The caller asks createExporter for 'pdf'. The factory looks up the type and creates a PdfExporter. It could also create CsvExporter or JsonExporter. The caller only sees an object with an export method.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="70" width="190" height="60" rx="10"/></g>
+          <text class="d-mono d-small d-center" x="115" y="96">createExporter</text>
+          <text class="d-mono d-small d-center" x="115" y="116">("pdf")</text>
+          <g class="c-yellow"><rect class="d-tint" x="280" y="50" width="200" height="100" rx="12"/></g>
+          <text class="d-strong d-center" x="380" y="84">🏭 factory</text>
+          <text class="d-text d-small d-center" x="380" y="110">picks the class,</text>
+          <text class="d-text d-small d-center" x="380" y="130">sets it up</text>
+          <g class="c-green"><rect class="d-tint" x="560" y="20" width="200" height="40" rx="8"/></g>
+          <g class="c-blue">
+            <rect class="d-tint" x="560" y="80" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="560" y="140" width="200" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="660" y="45">PdfExporter ✅</text>
+          <text class="d-mono d-small d-center" x="660" y="105">CsvExporter</text>
+          <text class="d-mono d-small d-center" x="660" y="165">JsonExporter</text>
+          <path class="d-line d-arrow" d="M212,100 L276,100"/>
+          <path d="M482,80 L556,42" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path class="d-line d-dash" d="M482,100 L556,100"/>
+          <path class="d-line d-dash" d="M482,120 L556,158"/>
+          <text class="d-muted d-small" x="20" y="190">the caller only knows: "I get something with .export()"</text>
+        </svg>
+        <figcaption><b>One door, many products.</b> The caller depends on the factory and the shared interface, never on the concrete classes.</figcaption>
+      </figure>
+
+<pre data-run data-title="factory-registry.js"><code>class PdfExporter  { export(data) { return `%PDF ${data.length} rows`; } }
+class CsvExporter  {
+  constructor({ separator = "," } = {}) { this.sep = separator; }
+  export(data) { return data.map((row) => row.join(this.sep)).join("\n"); }
+}
+class JsonExporter { export(data) { return JSON.stringify(data); } }
+
+// The factory: a registry (OCP!) + one create function
+const exporters = new Map([
+  ["pdf",  () => new PdfExporter()],
+  ["csv",  (opts) => new CsvExporter(opts)],
+  ["json", () => new JsonExporter()],
+]);
+
+function createExporter(type, options) {
+  const make = exporters.get(type);
+  if (!make) throw new Error(`Unknown exporter: ${type}`);
+  return make(options);
+}
+
+const rows = [["Ann", 31], ["Bob", 25]];
+console.log(createExporter("pdf").export(rows));
+console.log(createExporter("csv", { separator: ";" }).export(rows));
+console.log(createExporter("json").export(rows));
+try { createExporter("xml"); } catch (e) { console.log(e.message); }
+
+// A new format later = one new line, no edits:
+exporters.set("md", () => ({ export: (d) => d.map((r) => `| ${r.join(" | ")} |`).join("\n") }));
+console.log(createExporter("md").export(rows));</code></pre>
+
+      <h3 id="static-factory">Static factory methods: named constructors</h3>
+      <p>A class can only have <b>one</b> <code>constructor</code>. When there are several ways to create the same kind of object, add <b>static factory methods</b> with clear names. You already use some: <code>Array.from()</code>, <code>Array.of()</code>, <code>Object.fromEntries()</code>, <code>Promise.resolve()</code>.</p>
+
+<pre data-run data-title="static-factory.js"><code>class Temperature {
+  #celsius;
+  constructor(celsius) { this.#celsius = celsius; }
+
+  static fromCelsius(c)    { return new Temperature(c); }
+  static fromFahrenheit(f) { return new Temperature(((f - 32) * 5) / 9); }
+  static fromKelvin(k)     { return new Temperature(k - 273.15); }
+
+  toString() { return `${this.#celsius.toFixed(1)}°C`; }
+}
+
+// Much clearer than new Temperature(212, "F")
+console.log(`${Temperature.fromFahrenheit(212)}`);   // 100.0°C
+console.log(`${Temperature.fromKelvin(0)}`);         // -273.1°C
+console.log(`${Temperature.fromCelsius(21)}`);       // 21.0°C</code></pre>
+
+      <h3 id="abstract-factory">A family of objects: the Abstract Factory</h3>
+      <p>Sometimes objects must <b>match</b>: a dark button needs a dark input. An <b>Abstract Factory</b> is a factory that makes a whole <b>family</b> of matching objects. Swap the factory, and every product changes together:</p>
+
+<pre data-run data-title="abstract-factory.js"><code>const lightTheme = {
+  button: (text) => `[ ${text} ] (white)`,
+  input:  (hint) => `|${hint}____| (white)`,
+};
+const darkTheme = {
+  button: (text) => `[ ${text} ] (black)`,
+  input:  (hint) => `|${hint}____| (black)`,
+};
+
+// The form doesn't know which theme it gets. It just uses the factory.
+function loginForm(ui) {
+  return [ui.input("email"), ui.input("password"), ui.button("Log in")].join("\n");
+}
+
+console.log(loginForm(lightTheme));
+console.log("---");
+console.log(loginForm(darkTheme));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">When to use a factory</span>Use one when (1) the caller shouldn't know which class it gets, (2) creating the object needs several steps or rules, or (3) you want to add new types later without editing the callers. If you only ever have one class and <code>new Thing(x)</code> is clear, you don't need a factory.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A factory <b>creates</b> objects so callers don't use <code>new</code> on concrete classes.</li>
+          <li>A <b>registry</b> of creators makes the factory open for new types (OCP).</li>
+          <li><b>Static factory methods</b> are named constructors: <code>fromFahrenheit()</code>, <code>Array.from()</code>.</li>
+          <li>An <b>Abstract Factory</b> makes a family of matching objects.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. BUILDER
+           ====================================================== -->
+      <h2 id="builder"><span class="sec-num">10</span> Builder Pattern <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Builder</b> creates a complicated object <b>step by step</b>. Each step is a method that returns the builder itself (<code>return this</code>), so you can <b>chain</b> the steps. A final <code>build()</code> checks everything and gives you the finished object.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: ordering a sandwich</span>"Bread: brown. Add cheese. Add tomato. No onion. Toast it." You choose the parts one by one, in any order, and skip what you don't want. At the end the staff checks that you chose a bread, and hands you the sandwich.</div>
+
+      <p>The problem it solves: a constructor with many optional arguments is hard to read. What do <code>true</code> and <code>null</code> mean here?</p>
+<pre data-title="telescoping.js"><code>new Request("GET", "/users", null, true, 3000, null, { page: 2 });   // 🤔 ???</code></pre>
+
+<pre data-run data-title="builder.js"><code>class QueryBuilder {
+  #table = null;
+  #fields = ["*"];
+  #wheres = [];
+  #limit = null;
+
+  from(table)        { this.#table = table; return this; }
+  select(...fields)  { this.#fields = fields; return this; }
+  where(field, value) {
+    this.#wheres.push(`${field} = ${JSON.stringify(value)}`);
+    return this;
+  }
+  limit(n)           { this.#limit = n; return this; }
+
+  build() {
+    if (!this.#table) throw new Error("from() is required");
+    let sql = `SELECT ${this.#fields.join(", ")} FROM ${this.#table}`;
+    if (this.#wheres.length) sql += ` WHERE ${this.#wheres.join(" AND ")}`;
+    if (this.#limit !== null) sql += ` LIMIT ${this.#limit}`;
+    return sql;
+  }
+}
+
+const sql = new QueryBuilder()
+  .select("name", "email")
+  .from("users")
+  .where("country", "NL")
+  .where("active", true)
+  .limit(10)
+  .build();
+console.log(sql);
+
+try { new QueryBuilder().select("id").build(); }
+catch (e) { console.log("build() failed:", e.message); }</code></pre>
+
+      <div class="callout note"><span class="callout-title">Often an options object is enough</span>In JavaScript you can pass one object with named keys: <code>fetch(url, { method: "POST", headers, body })</code>. That already fixes the "what does <code>true</code> mean?" problem. Reach for a Builder when building has <b>many steps</b>, steps can be <b>repeated</b> (like <code>where()</code> above), or you need to <b>check</b> the result at the end. You see builders in test data tools, query builders (Knex), and validation libraries (<code>z.string().min(3).email()</code> in Zod).</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Builder = step-by-step creation with chained methods (<code>return this</code>).</li>
+          <li><code>build()</code> checks the parts and returns the finished result.</li>
+          <li>For simple cases, an options object is the lighter JavaScript answer.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. OBSERVER
+           ====================================================== -->
+      <h2 id="observer"><span class="sec-num">11</span> Observer / Event Emitter</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>One object (the <b>subject</b>) keeps a <b>list of functions</b> (the <b>observers</b>, also called <b>listeners</b> or <b>subscribers</b>). When something happens, the subject <b>calls every function on the list</b>. The subject doesn't know or care what the listeners do.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a YouTube channel</span>You press <b>subscribe</b> and the bell. When the channel uploads a video, every subscriber gets a notification. The channel doesn't call each person by hand, and it doesn't know what you'll do (watch now, later, or never). You can <b>unsubscribe</b> any time.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Step one: three listeners subscribe to the subject with on. Step two: the subject emits an event and calls every listener in its list with the data.">
+          <g class="c-yellow"><rect class="d-tint" x="300" y="40" width="260" height="150" rx="12"/></g>
+          <text class="d-strong d-center" x="430" y="70">📣 subject (cart)</text>
+          <text class="d-mono d-small d-center" x="430" y="98">listeners = [</text>
+          <text class="d-mono d-small d-center" x="430" y="120">updateBadge,</text>
+          <text class="d-mono d-small d-center" x="430" y="142">saveToStorage,</text>
+          <text class="d-mono d-small d-center" x="430" y="164">trackAnalytics ]</text>
+
+          <g class="c-blue"><rect class="d-tint" x="20" y="95" width="200" height="50" rx="10"/></g>
+          <text class="d-mono d-small d-center" x="120" y="117">cart.add("pen")</text>
+          <text class="d-muted d-small d-center" x="120" y="135">→ emit("change")</text>
+          <path class="d-line d-arrow" d="M222,120 L296,120"/>
+
+          <g class="c-green">
+            <rect class="d-tint" x="640" y="30" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="640" y="95" width="200" height="40" rx="8"/>
+            <rect class="d-tint" x="640" y="160" width="200" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="740" y="55">🔴 badge shows 1</text>
+          <text class="d-mono d-small d-center" x="740" y="120">💾 saved</text>
+          <text class="d-mono d-small d-center" x="740" y="185">📊 tracked</text>
+          <path d="M562,80 L636,50" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M562,115 L636,115" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M562,150 L636,180" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="300" y="218">the cart doesn't know what the listeners do</text>
+        </svg>
+        <figcaption><b>One event, many reactions.</b> Adding a fourth reaction means adding a listener, not editing the cart (OCP again).</figcaption>
+      </figure>
+
+      <h3 id="build-emitter">Build your own EventEmitter</h3>
+      <p>Here's a complete, small event emitter. It keeps a <code>Map</code> from <b>event name</b> to a <code>Set</code> of listeners. <code>on()</code> returns an <b>unsubscribe</b> function, the modern, tidy style:</p>
+
+<pre data-run data-title="event-emitter.js"><code>class EventEmitter {
+  #listeners = new Map();          // "change" → Set { fn1, fn2 }
+
+  on(event, fn) {
+    if (!this.#listeners.has(event)) this.#listeners.set(event, new Set());
+    this.#listeners.get(event).add(fn);
+    return () => this.off(event, fn);        // unsubscribe function
+  }
+  off(event, fn) {
+    this.#listeners.get(event)?.delete(fn);
+  }
+  once(event, fn) {
+    const off = this.on(event, (...args) => { off(); fn(...args); });
+    return off;
+  }
+  emit(event, ...args) {
+    // copy first, so listeners that unsubscribe while running don't break the loop
+    for (const fn of [...(this.#listeners.get(event) ?? [])]) fn(...args);
+  }
+}
+
+// A cart that IS an emitter
+class Cart extends EventEmitter {
+  #items = [];
+  add(item) {
+    this.#items.push(item);
+    this.emit("change", { count: this.#items.length, item });
+  }
+}
+
+const cart = new Cart();
+const stopBadge = cart.on("change", ({ count }) => console.log(`🔴 badge: ${count}`));
+cart.on("change", ({ item }) => console.log(`📊 track: added ${item}`));
+cart.once("change", () => console.log("🎉 first item ever!"));
+
+cart.add("pen");
+cart.add("book");
+stopBadge();                 // unsubscribe the badge
+cart.add("lamp");            // only tracking runs now</code></pre>
+
+      <h3 id="event-target">The built-in version: EventTarget</h3>
+      <p>Browsers (and Node.js) already include an observer: <code>EventTarget</code>. Every DOM element is one; that's what <code>addEventListener</code> is. Your own classes can extend it too. Extra data goes into a <code>CustomEvent</code>'s <code>detail</code>:</p>
+
+<pre data-run data-title="event-target.js"><code>class Timer extends EventTarget {
+  tick(n) {
+    this.dispatchEvent(new CustomEvent("tick", { detail: { n } }));
+  }
+}
+
+const t = new Timer();
+const onTick = (e) => console.log("tick", e.detail.n);
+t.addEventListener("tick", onTick);
+t.addEventListener("tick", () => console.log("  (once)"), { once: true });
+
+t.tick(1);
+t.tick(2);
+t.removeEventListener("tick", onTick);
+t.tick(3);        // nothing printed</code></pre>
+
+      <div class="callout note"><span class="callout-title">In Node.js</span>Node has its own famous <code>EventEmitter</code> (<code>import { EventEmitter } from "node:events"</code>) with <code>on</code>, <code>once</code>, <code>off</code> and <code>emit</code>, almost exactly like the one you just built. Streams, HTTP servers and sockets are all emitters.</div>
+
+      <h3 id="observer-pitfalls">Observer pitfalls</h3>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Problem</th><th>What happens</th><th>Fix</th></tr>
+          <tr><td><b>Forgetting to unsubscribe</b></td><td>The subject keeps the listener (and everything it uses) alive forever: a memory leak (Chapter 7)</td><td>Always keep the unsubscribe function and call it when done</td></tr>
+          <tr><td><b>One listener throws</b></td><td>In a simple loop, later listeners never run</td><td>Wrap each call in <code>try/catch</code> if listeners are independent</td></tr>
+          <tr><td><b>Hard to follow</b></td><td>"Who reacts to this event?" needs a search through the code</td><td>Clear event names (<code>"order:paid"</code>), few events, write them down</td></tr>
+          <tr><td><b>Endless loops</b></td><td>Listener A changes the subject, which emits again, which calls A…</td><td>Only emit when a value <b>really changed</b></td></tr>
+        </table>
+      </div>
+
+<pre data-run data-title="safe-emit.js"><code>function safeEmit(listeners, data) {
+  for (const fn of listeners) {
+    try { fn(data); }
+    catch (e) { console.log(`⚠️ listener failed: ${e.message}`); }
+  }
+}
+
+safeEmit([
+  (d) => console.log("A got", d),
+  () => { throw new Error("B is broken"); },
+  (d) => console.log("C still got", d),     // runs even though B threw
+], 42);</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Event bus = Observer for the whole app</span>An <b>event bus</b> is one shared emitter that many parts of an app use to talk without knowing each other: the cart emits <code>"order:paid"</code>, and the email module, the stock module and the analytics module all listen. This is also called <b>publish/subscribe (pub/sub)</b>. You'll use one in both exercises.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Observer: a subject keeps a list of listeners and calls them when something happens.</li>
+          <li>Listeners can be added without changing the subject: low coupling, open for extension.</li>
+          <li>Return an <b>unsubscribe</b> function from <code>on()</code>, and use it to avoid leaks.</li>
+          <li>Built-in: <code>EventTarget</code> + <code>CustomEvent</code> (browser and Node), and Node's <code>EventEmitter</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. STRATEGY
+           ====================================================== -->
+      <h2 id="strategy"><span class="sec-num">12</span> Strategy Pattern</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Strategy</b> is one way of doing a job, packed into its own object or function, so you can <b>swap</b> it for another way. The code that uses it (the <b>context</b>) has a "slot" for a strategy and just calls it.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: Google Maps travel modes</span>The trip is the same: from home to work. But you pick a <b>strategy</b>: 🚗 car, 🚲 bike, 🚶 walk or 🚌 bus. Each gives a different route and time. The map app doesn't change; only the chosen strategy does.</div>
+
+      <p>Without the pattern, every new option grows an <code>if/else</code> chain (and breaks OCP):</p>
+
+<pre data-run data-title="strategy-bad.js"><code>function shippingCost(method, weightKg) {
+  if (method === "standard") return 5;
+  else if (method === "express") return 10 + weightKg * 2;
+  else if (method === "pickup") return 0;
+  // a new method = edit this function again, and again...
+  throw new Error(`Unknown method: ${method}`);
+}
+console.log(shippingCost("express", 3));   // 16</code></pre>
+
+      <p>With strategies, each way is a small, separate, testable function. In JavaScript a strategy is often <b>just a function</b>:</p>
+
+<pre data-run data-title="strategy.js"><code>// The strategies: same "shape", (order) => cost
+const shipping = {
+  standard: () => 5,
+  express:  (order) => 10 + order.weightKg * 2,
+  pickup:   () => 0,
+  freeOver50: (order) => (order.subtotal >= 50 ? 0 : 5),
+};
+
+// The context: holds a strategy in a slot, and can switch it at runtime
+class Checkout {
+  constructor(shippingStrategy) { this.shipping = shippingStrategy; }
+  setShipping(strategy) { this.shipping = strategy; }
+  total(order) { return order.subtotal + this.shipping(order); }
+}
+
+const order = { subtotal: 40, weightKg: 3 };
+const checkout = new Checkout(shipping.standard);
+console.log("standard:", checkout.total(order));   // 45
+
+checkout.setShipping(shipping.express);            // user clicked "Express"
+console.log("express:", checkout.total(order));    // 56
+
+checkout.setShipping(shipping.freeOver50);
+console.log("freeOver50:", checkout.total(order)); // 45
+console.log("freeOver50:", checkout.total({ subtotal: 60, weightKg: 1 }));  // 60</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 210" role="img" aria-label="The Checkout context has a slot called shipping. Four strategies, standard, express, pickup and freeOver50, all have the same shape and can be plugged into the slot one at a time.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="280" height="120" rx="12"/></g>
+          <text class="d-strong" x="40" y="80">Checkout (context)</text>
+          <text class="d-mono d-small" x="40" y="108">total(order) =</text>
+          <text class="d-mono d-small" x="40" y="130">  subtotal + shipping(order)</text>
+          <g class="c-yellow"><rect class="d-tint" x="200" y="140" width="90" height="24" rx="6"/></g>
+          <text class="d-mono d-small d-center" x="245" y="157">slot 🔌</text>
+
+          <g class="c-green"><rect class="d-tint" x="420" y="20" width="200" height="36" rx="8"/></g>
+          <g class="c-purple">
+            <rect class="d-tint" x="420" y="66" width="200" height="36" rx="8"/>
+            <rect class="d-tint" x="420" y="112" width="200" height="36" rx="8"/>
+            <rect class="d-tint" x="420" y="158" width="200" height="36" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="520" y="43">standard → 5</text>
+          <text class="d-mono d-small d-center" x="520" y="89">express → 10 + 2·kg</text>
+          <text class="d-mono d-small d-center" x="520" y="135">pickup → 0</text>
+          <text class="d-mono d-small d-center" x="520" y="181">freeOver50 → 0 / 5</text>
+          <path d="M418,38 L292,148" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="650" y="90">same shape:</text>
+          <text class="d-mono d-small" x="650" y="110">(order) => cost</text>
+          <text class="d-muted d-small" x="650" y="140">swap any time</text>
+        </svg>
+        <figcaption><b>One slot, many plugs.</b> The context never changes. Each strategy can be tested alone with one line.</figcaption>
+      </figure>
+
+      <h3 id="strategy-classes">Strategies as classes</h3>
+      <p>When a strategy needs its <b>own settings or state</b>, or has more than one method, use small classes with the same method names. The context doesn't care which one it gets (that's polymorphism, and LSP keeps it safe):</p>
+
+<pre data-run data-title="strategy-classes.js"><code>class PercentOff {
+  constructor(pct) { this.pct = pct; }
+  apply(price) { return price * (1 - this.pct / 100); }
+  describe() { return `${this.pct}% off`; }
+}
+class AmountOff {
+  constructor(amount) { this.amount = amount; }
+  apply(price) { return Math.max(0, price - this.amount); }
+  describe() { return `${this.amount} off`; }
+}
+class NoDiscount {
+  apply(price) { return price; }
+  describe() { return "full price"; }
+}
+
+const price = 80;
+for (const d of [new PercentOff(25), new AmountOff(30), new NoDiscount()]) {
+  console.log(`${d.describe().padEnd(10)} → ${d.apply(price)}`);
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">You already use strategies every day</span><code>array.sort((a, b) => a - b)</code>: the compare function is a strategy for sorting. <code>array.filter(fn)</code>, <code>JSON.stringify(obj, replacer)</code> and <code>addEventListener("click", fn)</code> all take a strategy as an argument. Any time you pass a function to "decide how", that's this pattern.</div>
+
+      <div class="callout note"><span class="callout-title">Strategy vs State</span>The <b>State</b> pattern looks the same in code (an object in a slot), but the <b>object switches the strategy itself</b> when its state changes (a traffic light goes green → yellow → red). In Strategy, the <b>outside</b> chooses.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Strategy = swappable "ways of doing a job" with the same shape.</li>
+          <li>It replaces long <code>if/else</code> or <code>switch</code> chains, and follows OCP.</li>
+          <li>In JS a strategy is often just a <b>function</b>; use classes when it needs settings or several methods.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. DECORATOR
+           ====================================================== -->
+      <h2 id="decorator"><span class="sec-num">13</span> Decorator Pattern</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Decorator</b> <b>wraps</b> an object to add new behavior, <b>without changing</b> the object's class. The wrapper has the <b>same methods</b> as the thing inside, so the rest of the code can't tell the difference. You can stack wrappers on top of each other.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: ordering coffee</span>Start with a plain coffee. Add milk. Add caramel. Add whipped cream. Each extra <b>wraps</b> the drink and adds to the price and the name, but it's still "a coffee" that you can drink. The coffee shop doesn't need a separate recipe called <code>CoffeeWithMilkAndCaramelAndCream</code>.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 230" role="img" aria-label="Nested boxes: plain Coffee in the middle, wrapped by Milk, wrapped by Caramel. A call to cost goes from the outside wrapper inward, and each layer adds its price on the way back out: 2, then 2.5, then 3.25.">
+          <g class="c-orange"><rect class="d-tint" x="20" y="20" width="520" height="190" rx="16"/></g>
+          <text class="d-strong" x="38" y="46">Caramel (+0.75)</text>
+          <g class="c-purple"><rect class="d-tint" x="60" y="60" width="440" height="130" rx="14"/></g>
+          <text class="d-strong" x="78" y="86">Milk (+0.50)</text>
+          <g class="c-yellow"><rect class="d-tint" x="100" y="100" width="360" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="280" y="130">☕ Coffee</text>
+          <text class="d-mono d-small d-center" x="280" y="154">cost() → 2.00</text>
+
+          <text class="d-strong" x="580" y="50">drink.cost()</text>
+          <text class="d-mono d-small" x="580" y="82">Caramel asks Milk</text>
+          <text class="d-mono d-small" x="580" y="104">  Milk asks Coffee → 2.00</text>
+          <text class="d-mono d-small" x="580" y="126">  Milk adds 0.50 → 2.50</text>
+          <text class="d-mono d-small" x="580" y="148">Caramel adds 0.75 → 3.25</text>
+          <text class="d-muted d-small" x="580" y="190">every layer has cost()</text>
+        </svg>
+        <figcaption><b>Wrappers all the way down.</b> Each layer calls the layer inside it, then adds its own part. Every layer has the same interface.</figcaption>
+      </figure>
+
+<pre data-run data-title="decorator-objects.js"><code>class Coffee {
+  cost() { return 2; }
+  name() { return "coffee"; }
+}
+
+// A base decorator: by default, pass every call to the wrapped object
+class DrinkDecorator {
+  constructor(drink) { this.drink = drink; }
+  cost() { return this.drink.cost(); }
+  name() { return this.drink.name(); }
+}
+
+class Milk extends DrinkDecorator {
+  cost() { return this.drink.cost() + 0.5; }
+  name() { return `${this.drink.name()} + milk`; }
+}
+class Caramel extends DrinkDecorator {
+  cost() { return this.drink.cost() + 0.75; }
+  name() { return `${this.drink.name()} + caramel`; }
+}
+
+const order = new Caramel(new Milk(new Coffee()));
+console.log(order.name(), "=", order.cost().toFixed(2));
+
+const double = new Milk(new Milk(new Coffee()));   // stack the same one twice!
+console.log(double.name(), "=", double.cost().toFixed(2));</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Why not inheritance?</span>With inheritance you'd need a class for every <b>combination</b>: <code>MilkCoffee</code>, <code>CaramelCoffee</code>, <code>MilkCaramelCoffee</code>, <code>DoubleMilkCoffee</code>… With 5 extras that's 32 classes. With decorators it's 5 small wrappers you combine <b>at runtime</b>. This is "composition over inheritance" from Chapter 4 in action.</div>
+
+      <h3 id="function-decorators">Function decorators (the everyday JavaScript version)</h3>
+      <p>Because functions are values, the most common decorator in JavaScript is a <b>function that takes a function and returns a new function</b> with extra behavior. This is also called a <b>higher-order function</b>:</p>
+
+<pre data-run data-title="function-decorators.js"><code>// Decorator 1: log every call
+const withLogging = (fn, label = fn.name) => (...args) => {
+  const result = fn(...args);
+  console.log(`${label}(${args.join(", ")}) → ${result}`);
+  return result;
+};
+
+// Decorator 2: remember results (memoize)
+const memoize = (fn) => {
+  const cache = new Map();
+  return (n) => {
+    if (!cache.has(n)) cache.set(n, fn(n));
+    return cache.get(n);
+  };
+};
+
+function slowSquare(n) {
+  console.log("  (working hard...)");
+  for (let i = 0; i &lt; 1e6; i++);   // pretend this is slow
+  return n * n;
+}
+
+const square = withLogging(memoize(slowSquare), "square");   // stacked, like the coffee
+square(4);
+square(4);        // no "working hard" this time: it came from the cache
+
+// Decorator 3: retry a function that sometimes fails
+const withRetry = (fn, times) => (...args) => {
+  for (let attempt = 1; ; attempt++) {
+    try { return fn(...args); }
+    catch (e) {
+      console.log(`  attempt ${attempt} failed: ${e.message}`);
+      if (attempt >= times) throw e;
+    }
+  }
+};
+
+let calls = 0;
+const flaky = () => { if (++calls &lt; 3) throw new Error("network"); return "data!"; };
+console.log(withRetry(flaky, 5)());</code></pre>
+
+      <h3 id="proxy-decorator">A Proxy is a decorator for any object</h3>
+      <p>In Chapter 7 you used <code>Proxy</code> to catch every read. That makes a <b>generic</b> decorator: it can wrap <b>any</b> object without knowing its methods in advance:</p>
+
+<pre data-run data-title="proxy-decorator.js"><code>function timed(obj) {
+  return new Proxy(obj, {
+    get(target, key, receiver) {
+      const value = Reflect.get(target, key, receiver);
+      if (typeof value !== "function") return value;
+      return (...args) => {
+        const start = performance.now();
+        const result = value.apply(target, args);
+        console.log(`⏱ ${String(key)} took ${(performance.now() - start).toFixed(1)}ms`);
+        return result;
+      };
+    },
+  });
+}
+
+const math = {
+  sum(n) { let s = 0; for (let i = 0; i &lt;= n; i++) s += i; return s; },
+  double(x) { return x * 2; },
+};
+const t = timed(math);
+console.log(t.sum(1e6));
+console.log(t.double(21));</code></pre>
+
+      <h3 id="decorator-syntax">The <code>@decorator</code> syntax</h3>
+      <p>You may see this syntax in TypeScript, Angular, NestJS and MobX code. It is a <b>new JavaScript feature</b> (a TC39 proposal at stage 3). TypeScript 5+ and Babel support it today; browsers are still adding it, so it is <b>not runnable here</b>. It's just a nicer way to write <code>method = withLogging(method)</code>:</p>
+
+<pre data-title="decorator-syntax.js"><code>function logged(method, context) {
+  return function (...args) {
+    console.log(`calling ${context.name}`);
+    return method.apply(this, args);
+  };
+}
+
+class Calculator {
+  @logged
+  add(a, b) { return a + b; }
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Decorator = a wrapper with the <b>same interface</b> that adds behavior.</li>
+          <li>Wrappers can be <b>stacked</b> and combined at runtime: no class explosion.</li>
+          <li>In JS the most common form is a <b>function that wraps a function</b> (logging, caching, retry).</li>
+          <li>A <code>Proxy</code> can decorate any object. The <code>@decorator</code> syntax is coming, via TypeScript/Babel today.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. ADAPTER & FACADE
+           ====================================================== -->
+      <h2 id="adapter"><span class="sec-num">14</span> Adapter &amp; Facade <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>Adapter</b> is a small object that <b>translates</b> one interface into another. Your code expects <code>logger.log(level, msg)</code>, but the library you bought offers <code>client.write({ severity, text })</code>. The adapter sits in between and translates.</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a travel plug adapter</span>Your laptop has a European plug. The hotel in London has British sockets. You don't rebuild the laptop or the hotel's walls. You put a small <b>adapter</b> in between. Both sides stay exactly as they are.</div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 170" role="img" aria-label="Your app calls logger.log with level and message. The adapter translates the call into vendor.write with severity and text, which the third-party library understands.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="50" width="220" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="78">your app</text>
+          <text class="d-mono d-small d-center" x="130" y="100">log("warn", "disk")</text>
+          <g class="c-yellow"><rect class="d-tint" x="320" y="40" width="220" height="90" rx="12"/></g>
+          <text class="d-strong d-center" x="430" y="68">🔌 adapter</text>
+          <text class="d-mono d-small d-center" x="430" y="92">"warn" → 2</text>
+          <text class="d-mono d-small d-center" x="430" y="112">msg → text</text>
+          <g class="c-purple"><rect class="d-tint" x="620" y="50" width="220" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="730" y="78">vendor library</text>
+          <text class="d-mono d-small d-center" x="730" y="100">write({severity, text})</text>
+          <path class="d-line d-arrow" d="M242,85 L316,85"/>
+          <path class="d-line d-arrow" d="M542,85 L616,85"/>
+          <text class="d-muted d-small" x="20" y="158">neither side changes; only the adapter knows both shapes</text>
+        </svg>
+        <figcaption><b>A translator in the middle.</b> If you switch vendors next year, you write a new adapter. The app doesn't change.</figcaption>
+      </figure>
+
+<pre data-run data-title="adapter.js"><code>// A third-party logger we can't change (different shape!)
+class VendorLogger {
+  write({ severity, text, ts }) {
+    console.log(`[sev ${severity}] ${text} @${ts}`);
+  }
+}
+
+// What OUR app expects everywhere: logger.log(level, message)
+class VendorLoggerAdapter {
+  static #levels = { info: 1, warn: 2, error: 3 };
+  constructor(vendor, clock = () => "12:00") {
+    this.vendor = vendor;
+    this.clock = clock;
+  }
+  log(level, message) {
+    this.vendor.write({
+      severity: VendorLoggerAdapter.#levels[level] ?? 1,
+      text: message,
+      ts: this.clock(),
+    });
+  }
+}
+
+// App code: knows nothing about VendorLogger
+function startApp(logger) {
+  logger.log("info", "app started");
+  logger.log("warn", "disk almost full");
+}
+
+startApp(new VendorLoggerAdapter(new VendorLogger()));
+startApp({ log: (lvl, msg) => console.log(`${lvl.toUpperCase()}: ${msg}`) });  // any logger works</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Adapters protect you from libraries</span>Wrapping a library (a payment API, an HTTP client, a date library) in your own small adapter means only <b>one file</b> knows the library's shape. When the library changes its API or you switch to another, you fix one file. This is DIP in practice: your app depends on <b>your</b> agreement, and the adapter makes the library follow it.</div>
+
+      <h3 id="facade">Facade: one simple front door</h3>
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>Facade</b> gives a <b>simple</b> interface to a <b>complicated</b> group of objects. The caller makes one easy call; the facade does the many steps behind it. ("Facade" means the front of a building.)</p>
+      </div>
+
+<pre data-run data-title="facade.js"><code>// A complicated subsystem: many small parts
+const stock    = { reserve: (item) => console.log(`📦 reserved ${item}`) };
+const payments = { charge: (amount) => { console.log(`💳 charged ${amount}`); return "pay-1"; } };
+const shipping = { book: (item, address) => console.log(`🚚 ${item} → ${address}`) };
+const email    = { send: (to, text) => console.log(`📧 ${to}: ${text}`) };
+
+// The facade: one simple call that runs all the steps in the right order
+const shop = {
+  buy(item, price, customer) {
+    stock.reserve(item);
+    const paymentId = payments.charge(price);
+    shipping.book(item, customer.address);
+    email.send(customer.email, `Thanks for buying ${item}!`);
+    return paymentId;
+  },
+};
+
+shop.buy("lamp", 30, { email: "ann@mail.com", address: "Main St 1" });</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th></th><th>Adapter</th><th>Facade</th><th>Decorator</th></tr>
+          <tr><td>Wraps</td><td>one object</td><td>many objects</td><td>one object</td></tr>
+          <tr><td>Interface</td><td><b>changes</b> it to the one you expect</td><td><b>simplifies</b> it</td><td><b>keeps</b> it the same</td></tr>
+          <tr><td>Purpose</td><td>make two shapes fit</td><td>hide complexity</td><td>add behavior</td></tr>
+        </table>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Adapter</b>: translate an interface you have into the one you need.</li>
+          <li>Wrap third-party libraries in adapters so only one file depends on them.</li>
+          <li><b>Facade</b>: one simple method in front of many steps.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           15. COMPOSITE & ITERATOR
+           ====================================================== -->
+      <h2 id="composite"><span class="sec-num">15</span> Composite &amp; Iterator: Patterns You Already Know</h2>
+
+      <p>Chapter 7 secretly taught you two more patterns. Now they get their names.</p>
+
+      <div class="define">
+        <span class="term">Composite, in simple words</span>
+        <p>A <b>Composite</b> lets you treat <b>one thing</b> and <b>a group of things</b> the <b>same way</b>. A folder and a file both have a <code>size()</code>; the folder's size is the sum of what's inside. Your code calls <code>size()</code> without asking "is this one or many?". It's perfect for <b>trees</b>: menus, file systems, org charts, UI components.</p>
+      </div>
+
+      <div class="define">
+        <span class="term">Iterator, in simple words</span>
+        <p>An <b>Iterator</b> lets you walk through a collection <b>one item at a time</b> without knowing how it's stored inside (array, tree, linked list…). In JavaScript the Iterator pattern is <b>built into the language</b>: <code>Symbol.iterator</code>, <code>next()</code> and <code>for...of</code> (Chapter 7).</p>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="An org chart tree. The Company team contains Ann and a Tech team. The Tech team contains Bob and Cy. Every node, person or team, answers cost(). The team's cost is the sum of its children's costs.">
+          <g class="c-blue"><rect class="d-tint" x="300" y="20" width="220" height="50" rx="10"/></g>
+          <text class="d-strong d-center" x="410" y="42">Team "Company"</text>
+          <text class="d-mono d-small d-center" x="410" y="62">cost() = sum of children</text>
+          <g class="c-green"><rect class="d-tint" x="120" y="110" width="180" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="210" y="132">Person Ann</text>
+          <text class="d-mono d-small d-center" x="210" y="150">cost() = 5000</text>
+          <g class="c-blue"><rect class="d-tint" x="500" y="110" width="200" height="46" rx="10"/></g>
+          <text class="d-strong d-center" x="600" y="132">Team "Tech"</text>
+          <text class="d-mono d-small d-center" x="600" y="150">cost() = sum</text>
+          <g class="c-green">
+            <rect class="d-tint" x="420" y="190" width="150" height="40" rx="8"/>
+            <rect class="d-tint" x="630" y="190" width="150" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="495" y="215">Bob · 4000</text>
+          <text class="d-mono d-small d-center" x="705" y="215">Cy · 3000</text>
+          <path class="d-line" d="M380,72 L230,108"/>
+          <path class="d-line" d="M440,72 L590,108"/>
+          <path class="d-line" d="M570,158 L505,188"/>
+          <path class="d-line" d="M630,158 L695,188"/>
+          <text class="d-muted d-small" x="20" y="40">🟦 group (composite)</text>
+          <text class="d-muted d-small" x="20" y="62">🟩 single (leaf)</text>
+          <text class="d-muted d-small" x="20" y="84">both have cost()</text>
+        </svg>
+        <figcaption><b>One interface for one and many.</b> Asking the top team for <code>cost()</code> walks the whole tree for you: 5000 + 4000 + 3000.</figcaption>
+      </figure>
+
+<pre data-run data-title="composite-iterator.js"><code>class Person {                        // a leaf
+  constructor(name, salary) { this.name = name; this.salary = salary; }
+  cost() { return this.salary; }
+  *[Symbol.iterator]() { yield this; }          // Iterator: a leaf yields itself
+}
+
+class Team {                          // a composite
+  #members = [];
+  constructor(name) { this.name = name; }
+  add(...members) { this.#members.push(...members); return this; }
+  cost() { return this.#members.reduce((sum, m) => sum + m.cost(), 0); }
+  *[Symbol.iterator]() {                         // walk the whole tree
+    for (const m of this.#members) yield* m;     // yield* works for leaf AND team
+  }
+}
+
+const tech = new Team("Tech").add(new Person("Bob", 4000), new Person("Cy", 3000));
+const company = new Team("Company").add(new Person("Ann", 5000), tech);
+
+// Composite: the same call on one person or on a whole tree
+console.log(tech.cost());        // 7000
+console.log(company.cost());     // 12000
+
+// Iterator: walk every person, without knowing the tree's shape
+for (const p of company) console.log(`${p.name}: ${p.salary}`);
+console.log([...company].map((p) => p.name).join(", "));</code></pre>
+
+      <div class="callout note"><span class="callout-title">Spot them in the wild</span><b>Composite:</b> the DOM (an element contains elements), React components, nested menus, JSON. <b>Iterator:</b> every <code>for...of</code> loop, <code>Map.entries()</code>, generators, database cursors. <b>Proxy</b> (from Chapter 7) is a pattern too: a stand-in object that controls access to another object.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><b>Composite</b>: one item and a group of items share one interface; great for trees.</li>
+          <li><b>Iterator</b>: walk any collection item by item; built into JS via <code>Symbol.iterator</code>.</li>
+          <li>Generators with <code>yield*</code> make tree iteration tiny.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           16. DEPENDENCY INJECTION
+           ====================================================== -->
+      <h2 id="dependency-injection"><span class="sec-num">16</span> Dependency Injection</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Dependency Injection (DI)</b> means: a class does <b>not create</b> the helpers it needs. Instead, the helpers are <b>given to it</b> ("injected") from outside, usually as <b>constructor arguments</b>. That's all. It's a fancy name for "pass it in".</p>
+      </div>
+
+      <div class="callout analogy"><span class="callout-title">Analogy: a restaurant kitchen</span>A chef doesn't grow wheat, raise cows and build an oven before cooking. Ingredients and tools are <b>delivered</b> to the kitchen. The chef only cooks. If the supplier changes, the chef cooks the same way. And for a cooking test, you can deliver practice ingredients.</div>
+
+      <p>You have already seen DI in this chapter (Sections 06 and 14) and in Chapter 5's stopwatch (the injected clock). Here are its three common forms:</p>
+
+<pre data-run data-title="di-forms.js"><code>// 1) Constructor injection: the most common. Needs are visible in one place.
+class ReportService {
+  constructor(db, logger) {
+    this.db = db;
+    this.logger = logger;
+  }
+  run() {
+    const rows = this.db.all();
+    this.logger.log(`report with ${rows.length} rows`);
+    return rows.length;
+  }
+}
+
+// 2) Parameter injection: pass the helper into the one method that needs it
+function formatPrice(amount, formatter = (n) => `€${n.toFixed(2)}`) {
+  return formatter(amount);
+}
+
+// 3) Defaults: real helpers by default, fakes in tests (great for small apps)
+class Greeter {
+  constructor({ clock = () => new Date().getHours() } = {}) { this.clock = clock; }
+  greet() { return this.clock() &lt; 12 ? "Good morning" : "Good afternoon"; }
+}
+
+const fakeDb = { all: () => [1, 2, 3] };
+console.log(new ReportService(fakeDb, console).run());
+console.log(formatPrice(9.5), "|", formatPrice(9.5, (n) => `$${n}`));
+console.log(new Greeter({ clock: () => 9 }).greet());    // test the morning
+console.log(new Greeter({ clock: () => 15 }).greet());   // test the afternoon</code></pre>
+
+      <h3 id="testing-fakes">The big win: testing with fakes</h3>
+      <p>A <b>fake</b> (also called a <b>test double</b>, <b>stub</b> or <b>mock</b>) is a tiny object that follows the same agreement as the real helper, but does something simple and predictable. With DI, you can test business rules without a database, a network or a real clock:</p>
+
+<pre data-run data-title="di-testing.js"><code>class SubscriptionService {
+  constructor({ payments, users, clock }) {
+    Object.assign(this, { payments, users, clock });
+  }
+  renew(userId) {
+    const user = this.users.find(userId);
+    if (user.expires > this.clock.now()) return "not due yet";
+    const ok = this.payments.charge(user.card, 999);
+    if (!ok) return "payment failed";
+    user.expires = this.clock.now() + 30;
+    return "renewed";
+  }
+}
+
+// --- tiny fakes ---
+const fakeUsers = (user) => ({ find: () => user });
+const fakeClock = (now) => ({ now: () => now });
+const fakePayments = (ok) => {
+  const charges = [];
+  return { charges, charge: (card, amount) => { charges.push(amount); return ok; } };
+};
+
+const test = (label, actual, expected) =>
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+
+const pay = fakePayments(true);
+const svc = new SubscriptionService({ payments: pay, users: fakeUsers({ expires: 10, card: "x" }), clock: fakeClock(20) });
+test("renews when expired", svc.renew(1), "renewed");
+test("charged once", pay.charges.length, 1);
+
+test("not due yet", new SubscriptionService({
+  payments: fakePayments(true), users: fakeUsers({ expires: 50 }), clock: fakeClock(20),
+}).renew(1), "not due yet");
+
+test("payment fails", new SubscriptionService({
+  payments: fakePayments(false), users: fakeUsers({ expires: 10 }), clock: fakeClock(20),
+}).renew(1), "payment failed");</code></pre>
+
+      <h3 id="composition-root">The composition root: one place that wires everything</h3>
+      <p>If nobody creates their own helpers, <b>who</b> creates them? Answer: <b>one place</b> at the start of the app, called the <b>composition root</b> (usually <code>main.js</code>). It creates every real object and passes them in. Every other file just receives what it needs.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 240" role="img" aria-label="main.js is the composition root. It creates the logger, the database and the mailer, then creates UserService and passes the database, mailer and logger into it. UserService never uses new on its helpers.">
+          <g class="c-orange"><rect class="d-tint" x="20" y="20" width="820" height="56" rx="12"/></g>
+          <text class="d-strong" x="40" y="46">main.js (composition root)</text>
+          <text class="d-mono d-small" x="40" y="66">the ONLY place that calls new on real helpers</text>
+          <g class="c-green">
+            <rect class="d-tint" x="40" y="110" width="160" height="40" rx="8"/>
+            <rect class="d-tint" x="230" y="110" width="160" height="40" rx="8"/>
+            <rect class="d-tint" x="420" y="110" width="160" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="120" y="135">logger</text>
+          <text class="d-mono d-small d-center" x="310" y="135">db</text>
+          <text class="d-mono d-small d-center" x="500" y="135">mailer</text>
+          <g class="c-blue"><rect class="d-tint" x="230" y="180" width="350" height="46" rx="10"/></g>
+          <text class="d-mono d-small d-center" x="405" y="208">new UserService({ db, mailer, logger })</text>
+          <path class="d-line d-arrow" d="M120,78 L120,106"/>
+          <path class="d-line d-arrow" d="M310,78 L310,106"/>
+          <path class="d-line d-arrow" d="M500,78 L500,106"/>
+          <path d="M140,152 L280,178" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M310,152 L340,178" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <path d="M500,152 L470,178" style="stroke:var(--green);stroke-width:2;fill:none;marker-end:url(#arrow-green)"/>
+          <text class="d-muted d-small" x="620" y="135">created first,</text>
+          <text class="d-muted d-small" x="620" y="155">then handed in ↓</text>
+        </svg>
+        <figcaption><b>Wire once, at the top.</b> Swapping the real database for a fake one means changing one line in <code>main.js</code>.</figcaption>
+      </figure>
+
+      <div class="files" data-run-files="esm" data-entry="main.js" data-title="composition root (multi-file)">
+<pre data-file="user-service.js"><code>// Business rules only. No imports of real helpers, no "new" on them.
+export class UserService {
+  constructor({ db, mailer, logger }) {
+    this.db = db;
+    this.mailer = mailer;
+    this.logger = logger;
+  }
+  signUp(email) {
+    if (this.db.has(email)) throw new Error(`${email} already exists`);
+    this.db.add(email);
+    this.mailer.send(email, "Welcome!");
+    this.logger.log(`signed up ${email}`);
+  }
+}</code></pre>
+<pre data-file="adapters.js"><code>// Real-ish helpers (in a real app: a database client, an email API...)
+export class MemoryDb {
+  #emails = new Set();
+  has(email) { return this.#emails.has(email); }
+  add(email) { this.#emails.add(email); }
+}
+
+export class ConsoleMailer {
+  send(to, text) { console.log(`📧 to ${to}: ${text}`); }
+}
+
+export const prefixLogger = (prefix) => ({
+  log: (msg) => console.log(`${prefix} ${msg}`),
+});</code></pre>
+<pre data-file="main.js"><code>// The composition root: create the real things, wire them, start.
+import { UserService } from "./user-service.js";
+import { MemoryDb, ConsoleMailer, prefixLogger } from "./adapters.js";
+
+const users = new UserService({
+  db: new MemoryDb(),
+  mailer: new ConsoleMailer(),
+  logger: prefixLogger("[app]"),
+});
+
+users.signUp("ann@mail.com");
+users.signUp("bob@mail.com");
+try { users.signUp("ann@mail.com"); }
+catch (e) { console.log("❌", e.message); }</code></pre>
+</div>
+
+      <h3 id="di-container">A tiny DI container</h3>
+      <p>In big apps, the composition root can grow long. A <b>DI container</b> is a helper that remembers <b>how</b> to build each thing and builds it when asked, including the things it depends on. Frameworks like Angular and NestJS have one built in. Here's the core idea in 20 lines:</p>
+
+<pre data-run data-title="di-container.js"><code>class Container {
+  #recipes = new Map();     // name → { make, singleton }
+  #made = new Map();        // name → already-built singleton
+
+  register(name, make, { singleton = true } = {}) {
+    this.#recipes.set(name, { make, singleton });
+    return this;
+  }
+  resolve(name) {
+    const recipe = this.#recipes.get(name);
+    if (!recipe) throw new Error(`Nothing registered as "${name}"`);
+    if (recipe.singleton &amp;&amp; this.#made.has(name)) return this.#made.get(name);
+    const thing = recipe.make(this);          // the recipe can resolve its own needs
+    if (recipe.singleton) this.#made.set(name, thing);
+    return thing;
+  }
+}
+
+class UserService {
+  constructor(db, logger) { this.db = db; this.logger = logger; }
+  count() { this.logger.log("counting"); return this.db.length; }
+}
+
+const c = new Container()
+  .register("logger", () => ({ log: (m) => console.log("LOG:", m) }))
+  .register("db", () => ["ann", "bob"])
+  .register("users", (c) => new UserService(c.resolve("db"), c.resolve("logger")));
+
+const users = c.resolve("users");
+console.log(users.count());
+console.log(c.resolve("users") === users);   // true: singleton
+try { c.resolve("mailer"); } catch (e) { console.log(e.message); }</code></pre>
+
+      <div class="callout warn"><span class="callout-title">You probably don't need a container</span>In most JavaScript apps, passing objects into constructors by hand in <code>main.js</code> is clear and enough. Containers add "magic": it gets harder to see where something comes from. Use one when your framework gives it to you, or when the wiring truly becomes painful.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>DI = <b>pass helpers in</b> instead of creating them inside.</li>
+          <li>Constructor injection is the main form; default parameters keep small apps simple.</li>
+          <li>The big win is <b>testing with fakes</b>: no database, network or real clock.</li>
+          <li>Create real objects in one <b>composition root</b>. Containers are optional.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           17. WHEN NOT TO
+           ====================================================== -->
+      <h2 id="when-not"><span class="sec-num">17</span> When NOT to Use Patterns: KISS, YAGNI, DRY <span class="badge new">new</span></h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>Patterns solve problems. If you don't <b>have</b> the problem, a pattern only adds <b>extra code</b> and <b>extra places to look</b>. Using patterns everywhere "just in case" is called <b>over-engineering</b>.</p>
+      </div>
+
+      <p>Here is what over-engineering looks like. Both programs print the same thing:</p>
+
+      <div class="compare">
+        <div class="bad"><span class="label">Over-engineered</span>
+<pre data-run data-title="over-engineered.js"><code>class GreetingStrategy { greet() {} }
+class EnglishGreeting extends GreetingStrategy {
+  greet(name) { return `Hello, ${name}`; }
+}
+class GreetingFactory {
+  static create(lang) {
+    if (lang === "en") return new EnglishGreeting();
+    throw new Error("unsupported");
+  }
+}
+class GreeterService {
+  constructor(strategy) { this.strategy = strategy; }
+  run(name) { return this.strategy.greet(name); }
+}
+const svc = new GreeterService(GreetingFactory.create("en"));
+console.log(svc.run("Ann"));</code></pre>
+        </div>
+        <div class="good"><span class="label">Just right</span>
+<pre data-run data-title="simple.js"><code>const greet = (name) => `Hello, ${name}`;
+console.log(greet("Ann"));
+
+// Need a second language one day?
+// THEN make it a strategy. Not before.</code></pre>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card"><h4>💋 KISS: Keep It Simple</h4><p>The simplest code that works is usually the best. Simple code has fewer bugs and is easier for the next person (often future you) to read.</p></div>
+        <div class="card"><h4>🙅 YAGNI: You Aren't Gonna Need It</h4><p>Don't build for features you <b>imagine</b> might come. Most of them never do. Build for what you need <b>today</b>, in a way that's easy to change tomorrow.</p></div>
+        <div class="card"><h4>🔁 DRY: Don't Repeat Yourself</h4><p>One piece of knowledge should live in one place. But be careful: two pieces of code that <b>look</b> the same are not always the same <b>knowledge</b>. Wait until you see it a third time (the <b>rule of three</b>).</p></div>
+        <div class="card"><h4>🩹 Refactor toward patterns</h4><p>Start simple. When it starts to hurt (a third <code>case</code>, a test that needs a real database), <b>then</b> refactor to the pattern that removes that pain.</p></div>
+      </div>
+
+      <h3 id="smell-to-pattern">From pain to pattern</h3>
+      <p>Use this table the other way around: start from the <b>pain</b> you feel, then pick the pattern.</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>The pain you feel</th><th>Pattern that helps</th></tr>
+          <tr><td>A growing <code>switch</code>/<code>if</code> on a type or option</td><td><b>Strategy</b>, polymorphism, or a registry <b>Factory</b></td></tr>
+          <tr><td>Callers use <code>new</code> on many different classes</td><td><b>Factory</b></td></tr>
+          <tr><td>A constructor with many optional arguments</td><td>Options object, or <b>Builder</b></td></tr>
+          <tr><td>Many parts must react when something changes</td><td><b>Observer</b> / event bus</td></tr>
+          <tr><td>You need extra behavior (logging, caching, retry) on existing code</td><td><b>Decorator</b></td></tr>
+          <tr><td>A library's interface doesn't match yours</td><td><b>Adapter</b></td></tr>
+          <tr><td>Using a feature needs ten calls in the right order</td><td><b>Facade</b></td></tr>
+          <tr><td>Tree data where groups and items should act alike</td><td><b>Composite</b> + <b>Iterator</b></td></tr>
+          <tr><td>Tests need a real database, network or clock</td><td><b>Dependency Injection</b></td></tr>
+        </table>
+      </div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A pattern without a problem is just extra code.</li>
+          <li><b>KISS</b>, <b>YAGNI</b>, and <b>DRY</b> (with the rule of three) keep you honest.</li>
+          <li>Start simple; refactor to a pattern when you feel the pain it removes.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           18. CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">18</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>🧱 SOLID</h4><ul>
+          <li><b>S</b>: one class, one reason to change</li>
+          <li><b>O</b>: add code, don't edit working code</li>
+          <li><b>L</b>: a child works wherever its parent works</li>
+          <li><b>I</b>: small interfaces; ask for only what you use</li>
+          <li><b>D</b>: depend on agreements, not details</li>
+          <li>Goal: <b>low coupling</b>, <b>high cohesion</b></li>
+        </ul></div>
+        <div class="card"><h4>1️⃣ Singleton &amp; Module</h4>
+<pre><code>// a module export IS a singleton
+export const config = { ... };
+
+// classic
+class Config {
+  static #instance;
+  static getInstance() {
+    return (Config.#instance ??= new Config());
+  }
+}
+// ⚠️ global state: prefer passing it in</code></pre></div>
+        <div class="card"><h4>🏭 Factory &amp; Builder</h4>
+<pre><code>const makers = new Map([["pdf", () => new Pdf()]]);
+const create = (type) => {
+  const make = makers.get(type);
+  if (!make) throw new Error(type);
+  return make();
+};
+Temp.fromFahrenheit(212); // static factory
+
+new Query().from("users")
+  .where("a", 1).limit(5).build();</code></pre></div>
+        <div class="card"><h4>📣 Observer</h4>
+<pre><code>on(event, fn) {
+  set(event).add(fn);
+  return () => this.off(event, fn);
+}
+emit(event, data) {
+  for (const fn of [...set(event)]) fn(data);
+}
+// built-in:
+target.addEventListener("x", fn);
+target.dispatchEvent(new CustomEvent("x", { detail }));
+// ⚠️ always unsubscribe</code></pre></div>
+        <div class="card"><h4>🎯 Strategy</h4>
+<pre><code>const shipping = {
+  standard: () => 5,
+  express: (o) => 10 + o.kg * 2,
+};
+class Checkout {
+  constructor(strategy) { this.s = strategy; }
+  total(o) { return o.sub + this.s(o); }
+}
+arr.sort((a, b) => a - b); // a strategy!</code></pre></div>
+        <div class="card"><h4>🎁 Decorator</h4>
+<pre><code>// object: same interface, wraps inner
+class Milk {
+  constructor(d) { this.d = d; }
+  cost() { return this.d.cost() + 0.5; }
+}
+new Milk(new Milk(new Coffee()));
+
+// function: wraps a function
+const withLog = (fn) => (...a) => {
+  console.log(a); return fn(...a);
+};</code></pre></div>
+        <div class="card"><h4>🔌 Structural</h4><ul>
+          <li><b>Adapter</b>: change interface A into interface B</li>
+          <li><b>Facade</b>: one easy call in front of many steps</li>
+          <li><b>Decorator</b>: same interface, extra behavior</li>
+          <li><b>Composite</b>: one item and a group share one interface (trees)</li>
+          <li><b>Proxy</b>: a stand-in that controls access</li>
+          <li><b>Iterator</b>: <code>[Symbol.iterator]()</code> + <code>for...of</code></li>
+        </ul></div>
+        <div class="card"><h4>💉 Dependency Injection</h4>
+<pre><code>class Service {
+  constructor({ db, mailer, clock }) {
+    Object.assign(this, { db, mailer, clock });
+  }
+}
+// main.js = composition root
+new Service({ db: new Db(), ... });
+// test
+new Service({ db: { save() {} }, ... });
+// KISS · YAGNI · DRY (rule of 3)</code></pre></div>
+      </div>
+
+      <!-- ======================================================
+           19. QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">19</span> Quiz</h2>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">The Single Responsibility Principle says a class should have "one reason to change". What is a "reason to change"?</p>
+          <div class="opts">
+            <button class="opt">One method</button>
+            <button class="opt" data-correct>One group of people (an actor) who may ask for changes</button>
+            <button class="opt">One property</button>
+            <button class="opt">One file of at most 100 lines</button>
+          </div>
+          <div class="explain">Count the people, not the methods. A <code>Cart</code> with <code>add</code>, <code>remove</code> and <code>total</code> still has one job.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Every time you add a new payment type, you must add another <code>case</code> to the same <code>switch</code>. Which principle is broken?</p>
+          <div class="opts">
+            <button class="opt">Liskov Substitution</button>
+            <button class="opt">Interface Segregation</button>
+            <button class="opt" data-correct>Open/Closed</button>
+            <button class="opt">None: this is the best way</button>
+          </div>
+          <div class="explain">New features should be <b>added</b> as new code (a strategy, a class, a registry entry), not by <b>editing</b> old code.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why is <code>class Square extends Rectangle</code> (with setters) a famous LSP problem?</p>
+          <div class="opts">
+            <button class="opt">Squares are not rectangles in maths</button>
+            <button class="opt" data-correct>A square must change both sides in <code>setWidth</code>, which breaks a promise Rectangle users rely on</button>
+            <button class="opt">JavaScript doesn't allow overriding setters</button>
+            <button class="opt">The constructor has fewer arguments</button>
+          </div>
+          <div class="explain">Code written for rectangles expects <code>setWidth</code> to leave the height alone. A square can't keep that promise, so it can't stand in for a rectangle.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">JavaScript has no <code>interface</code> keyword. What is an "interface" in JavaScript?</p>
+          <div class="opts">
+            <button class="opt">A class with only static methods</button>
+            <button class="opt">An abstract class that throws in its constructor</button>
+            <button class="opt" data-correct>The set of methods and properties that some code expects an object to have (duck typing)</button>
+            <button class="opt">A JSON schema</button>
+          </div>
+          <div class="explain">If a function calls <code>x.print()</code>, "has <code>print()</code>" is the interface it needs. ISP says: keep these small.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">According to the Dependency Inversion Principle, what should <code>OrderService</code> depend on?</p>
+          <div class="opts">
+            <button class="opt">The <code>MySqlDatabase</code> class, created in its constructor</button>
+            <button class="opt" data-correct>An agreement like "has <code>save(order)</code>", with the real object passed in</button>
+            <button class="opt">A global <code>DB</code> variable</button>
+            <button class="opt">Nothing: it should save orders itself</button>
+          </div>
+          <div class="explain">High-level rules and low-level details both depend on an agreement. Then you can swap MySQL for a fake in tests.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does importing the same ES module from five files give you one shared object?</p>
+          <div class="opts">
+            <button class="opt">Because of <code>Object.freeze</code></button>
+            <button class="opt" data-correct>A module runs only once; every import gets the same exports</button>
+            <button class="opt">Because exports are copied by value</button>
+            <button class="opt">It doesn't: each import gets a new copy</button>
+          </div>
+          <div class="explain">That's why an exported object is already a singleton (Chapter 6: modules are cached).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the biggest danger of the Singleton pattern?</p>
+          <div class="opts">
+            <button class="opt">It uses too much memory</button>
+            <button class="opt">It can't have methods</button>
+            <button class="opt" data-correct>It is hidden global state: any code can change it, and tests affect each other</button>
+            <button class="opt">It only works with classes</button>
+          </div>
+          <div class="explain">Prefer creating one object at startup and passing it in. You still have one object, but the dependency is visible.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In the Observer pattern, what should <code>on(event, fn)</code> ideally return, and why?</p>
+          <div class="opts">
+            <button class="opt"><code>true</code>, to confirm it worked</button>
+            <button class="opt">The number of listeners</button>
+            <button class="opt" data-correct>An unsubscribe function, so the listener can be removed and doesn't leak memory</button>
+            <button class="opt">The event name</button>
+          </div>
+          <div class="explain">A subject keeps its listeners alive. Forgetting to unsubscribe is the classic Observer memory leak.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>(a, b) =&gt; a - b</code> in <code>numbers.sort((a, b) =&gt; a - b)</code>?</p>
+          <div class="opts">
+            <button class="opt">A decorator</button>
+            <button class="opt" data-correct>A strategy: a swappable way of doing part of the job</button>
+            <button class="opt">A factory</button>
+            <button class="opt">An observer</button>
+          </div>
+          <div class="explain"><code>sort</code> is the context; the compare function is the strategy. In JS, strategies are often just functions.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Coffee can have any mix of 5 extras. Why use decorators instead of subclasses?</p>
+          <div class="opts">
+            <button class="opt">Decorators run faster</button>
+            <button class="opt">Subclasses can't override methods</button>
+            <button class="opt" data-correct>Subclasses would need a class for every combination; decorators are combined at runtime</button>
+            <button class="opt">Decorators change the interface</button>
+          </div>
+          <div class="explain">5 extras = 32 combinations as classes, but only 5 small wrappers. And decorators <b>keep</b> the interface the same.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Your app expects <code>logger.log(level, msg)</code>; a library has <code>write({ severity, text })</code>. Which pattern fits?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Adapter</button>
+            <button class="opt">Facade</button>
+            <button class="opt">Composite</button>
+            <button class="opt">Builder</button>
+          </div>
+          <div class="explain">An adapter translates one interface into another. A facade simplifies many objects behind one easy call.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the main everyday benefit of Dependency Injection?</p>
+          <div class="opts">
+            <button class="opt">Code runs faster</button>
+            <button class="opt">You never need the <code>new</code> keyword</button>
+            <button class="opt" data-correct>You can swap real helpers for simple fakes, so tests need no database, network or real clock</button>
+            <button class="opt">It makes all objects singletons</button>
+          </div>
+          <div class="explain"><code>new</code> still happens, but in one place: the composition root. Everything else just receives what it needs.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">You're writing a greeting for one language, and someone says "use a Strategy + Factory in case we add languages". What does YAGNI suggest?</p>
+          <div class="opts">
+            <button class="opt">Add both patterns now, to be safe</button>
+            <button class="opt" data-correct>Write the simple function now; refactor to a strategy when a second language really arrives</button>
+            <button class="opt">Use a Singleton instead</button>
+            <button class="opt">Write all languages now</button>
+          </div>
+          <div class="explain">"You Aren't Gonna Need It". Patterns are for pain you <b>have</b>, not pain you imagine.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           20. EXERCISE 1: NOTIFICATION CENTER
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">20</span> Exercise 1: Notification Center</h2>
+
+      <p>Build the notification part of an app, like the one that sends you "your order has shipped". You'll use five ideas from this chapter in one small system: <b>Observer</b> (an event bus), <b>Factory</b> + <b>Strategy</b> (channels), <b>Decorator</b> (retry), and <b>Dependency Injection</b> (the notifier receives everything it needs).</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 860 250" role="img" aria-label="notifier.notify(user, message) loops over the user's channels. Channels are made by the createChannel factory and may be wrapped with withRetry. Each send result is reported on the event bus as sent or failed, and listeners react.">
+          <g class="c-blue"><rect class="d-tint" x="20" y="90" width="210" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="125" y="118">Notifier</text>
+          <text class="d-mono d-small d-center" x="125" y="142">notify(user, msg)</text>
+          <g class="c-yellow"><rect class="d-tint" x="20" y="200" width="210" height="40" rx="8"/></g>
+          <text class="d-mono d-small d-center" x="125" y="225">injected: bus, channels, clock</text>
+          <path class="d-line d-dash" d="M125,198 L125,164"/>
+
+          <g class="c-purple"><rect class="d-tint" x="300" y="20" width="250" height="50" rx="10"/></g>
+          <text class="d-mono d-small d-center" x="425" y="50">createChannel("email") 🏭</text>
+          <g class="c-green">
+            <rect class="d-tint" x="300" y="100" width="120" height="40" rx="8"/>
+            <rect class="d-tint" x="430" y="100" width="120" height="40" rx="8"/>
+          </g>
+          <text class="d-mono d-small d-center" x="360" y="125">email</text>
+          <text class="d-mono d-small d-center" x="490" y="125">sms 🔁</text>
+          <text class="d-muted d-small" x="300" y="168">strategies; 🔁 = withRetry()</text>
+          <path class="d-line d-arrow" d="M360,72 L360,96"/>
+          <path class="d-line d-arrow" d="M232,120 L296,120"/>
+
+          <g class="c-orange"><rect class="d-tint" x="620" y="60" width="220" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="730" y="88">📣 EventBus</text>
+          <text class="d-mono d-small d-center" x="730" y="116">"sent"   { to, channel, at }</text>
+          <text class="d-mono d-small d-center" x="730" y="140">"failed" { to, channel, error }</text>
+          <text class="d-muted d-small d-center" x="730" y="164">→ listeners react</text>
+          <path class="d-line d-arrow" d="M552,120 L616,120"/>
+        </svg>
+        <figcaption><b>The pieces.</b> The notifier never creates channels or the bus itself: they are handed in. That's what makes every test below possible.</figcaption>
+      </figure>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><b>EventBus</b>: <code>on(event, fn)</code> returns an unsubscribe function; <code>emit(event, data)</code> calls the listeners in order.</li>
+          <li><b>createChannel(type)</b>: a factory that uses a registry. <code>"email"</code> sends <code>"email to ann@mail.com: Hi"</code>; <code>"sms"</code> sends <code>"sms to 555-0101: Hi"</code>. Each channel object has <code>type</code> and <code>send(user, message)</code>.</li>
+          <li>Email throws <code>Error("Ann has no email")</code> if <code>user.email</code> is missing; SMS throws <code>"Ann has no phone"</code>.</li>
+          <li>Unknown type throws <code>Error("Unknown channel: fax")</code>. <code>registerChannel(type, make)</code> adds a new type <b>without editing</b> <code>createChannel</code>.</li>
+          <li><b>withRetry(channel, times)</b>: returns a channel with the same <code>type</code> whose <code>send</code> tries up to <code>times</code> times, then throws the last error.</li>
+          <li><b>Notifier</b> (<code>{ bus, channels, clock }</code>): <code>notify(user, message)</code> sends through each type in <code>user.channels</code>, returns the list of sent texts, emits <code>"sent"</code> with <code>{ to, channel, at: clock.now() }</code>, or <code>"failed"</code> with <code>{ to, channel, error }</code> and <b>continues</b> with the next channel.</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>Copy the <code>EventEmitter</code> from Section 11 and simplify it.</li>
+          <li>The registry is a <code>Map</code> from type to a function that returns a channel object.</li>
+          <li>For <code>withRetry</code>, reuse the loop from Section 13's function decorator, but return <code>{ type: channel.type, send(...) {...} }</code>.</li>
+          <li>In <code>notify</code>, wrap each <code>send</code> in its own <code>try/catch</code>, so one failure doesn't stop the rest.</li>
+          <li>The notifier reads channels from <code>this.channels[type]</code>; it never calls <code>createChannel</code> itself (DI!).</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="exercise-1-starter.js"><code>"use strict";
+// 1) Observer
+class EventBus {
+  // TODO: on(event, fn) → unsubscribe, emit(event, data)
+}
+
+// 2) Factory + Strategy
+const channelMakers = new Map();
+function registerChannel(type, make) {
+  // TODO
+}
+function createChannel(type) {
+  // TODO: look up the maker, or throw "Unknown channel: ..."
+}
+// TODO: registerChannel("email", ...) and registerChannel("sms", ...)
+
+// 3) Decorator
+function withRetry(channel, times) {
+  // TODO
+}
+
+// 4) Dependency Injection
+class Notifier {
+  constructor({ bus, channels, clock }) {
+    // TODO
+  }
+  notify(user, message) {
+    // TODO
+    return [];
+  }
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const ann = { name: "Ann", email: "ann@mail.com", phone: "555-0101", channels: ["email", "sms"] };
+const bob = { name: "Bob", email: "bob@mail.com", channels: ["sms", "email"] };   // no phone!
+
+check("bus on/emit/off", () => {
+  const bus = new EventBus(), log = [];
+  const off = bus.on("x", (d) => log.push(`a${d}`));
+  bus.on("x", (d) => log.push(`b${d}`));
+  bus.emit("x", 1);
+  off();
+  bus.emit("x", 2);
+  return log.join(",");
+}, "a1,b1,b2");
+check("email channel", () => createChannel("email").send(ann, "Hi"), "email to ann@mail.com: Hi");
+check("sms channel", () => createChannel("sms").send(ann, "Hi"), "sms to 555-0101: Hi");
+check("channel type", () => createChannel("sms").type, "sms");
+check("no phone", () => createChannel("sms").send(bob, "Hi"), "Error: Bob has no phone");
+check("unknown channel", () => createChannel("fax"), "Error: Unknown channel: fax");
+check("register new type", () => {
+  registerChannel("push", () => ({ type: "push", send: (u, m) => `push to ${u.name}: ${m}` }));
+  return createChannel("push").send(ann, "Yo");
+}, "push to Ann: Yo");
+check("retry succeeds", () => {
+  let tries = 0;
+  const flaky = { type: "flaky", send: () => { if (++tries &lt; 3) throw new Error("down"); return `ok after ${tries}`; } };
+  return withRetry(flaky, 5).send(ann, "x");
+}, "ok after 3");
+check("retry gives up", () => {
+  let tries = 0;
+  const broken = { type: "broken", send: () => { tries++; throw new Error(`fail ${tries}`); } };
+  try { withRetry(broken, 2).send(ann, "x"); } catch (e) { return `${e.message} (tries: ${tries})`; }
+}, "fail 2 (tries: 2)");
+check("retry keeps type", () => withRetry(createChannel("email"), 2).type, "email");
+
+const setup = () => {
+  const bus = new EventBus(), events = [];
+  bus.on("sent", (e) => events.push(`sent:${e.channel}@${e.at}`));
+  bus.on("failed", (e) => events.push(`failed:${e.channel}:${e.error}`));
+  const notifier = new Notifier({
+    bus,
+    clock: { now: () => 100 },
+    channels: { email: createChannel("email"), sms: withRetry(createChannel("sms"), 2) },
+  });
+  return { notifier, events };
+};
+check("notify returns texts", () => setup().notifier.notify(ann, "Shipped!").join(" | "),
+  "email to ann@mail.com: Shipped! | sms to 555-0101: Shipped!");
+check("sent events", () => { const s = setup(); s.notifier.notify(ann, "x"); return s.events.join(","); },
+  "sent:email@100,sent:sms@100");
+check("failure doesn't stop", () => {
+  const s = setup();
+  const texts = s.notifier.notify(bob, "x");
+  return `${texts.length} | ${s.events.join(",")}`;
+}, "1 | failed:sms:Bob has no phone,sent:email@100");</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-1-solution.js"><code>"use strict";
+// 1) Observer
+class EventBus {
+  #listeners = new Map();
+  on(event, fn) {
+    if (!this.#listeners.has(event)) this.#listeners.set(event, new Set());
+    this.#listeners.get(event).add(fn);
+    return () => this.#listeners.get(event).delete(fn);
+  }
+  emit(event, data) {
+    for (const fn of [...(this.#listeners.get(event) ?? [])]) fn(data);
+  }
+}
+
+// 2) Factory + Strategy
+const channelMakers = new Map();
+function registerChannel(type, make) {
+  channelMakers.set(type, make);
+}
+function createChannel(type) {
+  const make = channelMakers.get(type);
+  if (!make) throw new Error(`Unknown channel: ${type}`);
+  return make();
+}
+
+registerChannel("email", () => ({
+  type: "email",
+  send(user, message) {
+    if (!user.email) throw new Error(`${user.name} has no email`);
+    return `email to ${user.email}: ${message}`;
+  },
+}));
+registerChannel("sms", () => ({
+  type: "sms",
+  send(user, message) {
+    if (!user.phone) throw new Error(`${user.name} has no phone`);
+    return `sms to ${user.phone}: ${message}`;
+  },
+}));
+
+// 3) Decorator: same interface (type + send), extra behavior
+function withRetry(channel, times) {
+  return {
+    type: channel.type,
+    send(user, message) {
+      let lastError;
+      for (let attempt = 1; attempt &lt;= times; attempt++) {
+        try { return channel.send(user, message); }
+        catch (e) { lastError = e; }
+      }
+      throw lastError;
+    },
+  };
+}
+
+// 4) Dependency Injection: everything arrives from outside
+class Notifier {
+  constructor({ bus, channels, clock }) {
+    this.bus = bus;
+    this.channels = channels;
+    this.clock = clock;
+  }
+  notify(user, message) {
+    const sent = [];
+    for (const type of user.channels) {
+      try {
+        const channel = this.channels[type];
+        if (!channel) throw new Error(`Unknown channel: ${type}`);
+        sent.push(channel.send(user, message));
+        this.bus.emit("sent", { to: user.name, channel: type, at: this.clock.now() });
+      } catch (e) {
+        this.bus.emit("failed", { to: user.name, channel: type, error: e.message });
+      }
+    }
+    return sent;
+  }
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const ann = { name: "Ann", email: "ann@mail.com", phone: "555-0101", channels: ["email", "sms"] };
+const bob = { name: "Bob", email: "bob@mail.com", channels: ["sms", "email"] };   // no phone!
+
+check("bus on/emit/off", () => {
+  const bus = new EventBus(), log = [];
+  const off = bus.on("x", (d) => log.push(`a${d}`));
+  bus.on("x", (d) => log.push(`b${d}`));
+  bus.emit("x", 1);
+  off();
+  bus.emit("x", 2);
+  return log.join(",");
+}, "a1,b1,b2");
+check("email channel", () => createChannel("email").send(ann, "Hi"), "email to ann@mail.com: Hi");
+check("sms channel", () => createChannel("sms").send(ann, "Hi"), "sms to 555-0101: Hi");
+check("channel type", () => createChannel("sms").type, "sms");
+check("no phone", () => createChannel("sms").send(bob, "Hi"), "Error: Bob has no phone");
+check("unknown channel", () => createChannel("fax"), "Error: Unknown channel: fax");
+check("register new type", () => {
+  registerChannel("push", () => ({ type: "push", send: (u, m) => `push to ${u.name}: ${m}` }));
+  return createChannel("push").send(ann, "Yo");
+}, "push to Ann: Yo");
+check("retry succeeds", () => {
+  let tries = 0;
+  const flaky = { type: "flaky", send: () => { if (++tries &lt; 3) throw new Error("down"); return `ok after ${tries}`; } };
+  return withRetry(flaky, 5).send(ann, "x");
+}, "ok after 3");
+check("retry gives up", () => {
+  let tries = 0;
+  const broken = { type: "broken", send: () => { tries++; throw new Error(`fail ${tries}`); } };
+  try { withRetry(broken, 2).send(ann, "x"); } catch (e) { return `${e.message} (tries: ${tries})`; }
+}, "fail 2 (tries: 2)");
+check("retry keeps type", () => withRetry(createChannel("email"), 2).type, "email");
+
+const setup = () => {
+  const bus = new EventBus(), events = [];
+  bus.on("sent", (e) => events.push(`sent:${e.channel}@${e.at}`));
+  bus.on("failed", (e) => events.push(`failed:${e.channel}:${e.error}`));
+  const notifier = new Notifier({
+    bus,
+    clock: { now: () => 100 },
+    channels: { email: createChannel("email"), sms: withRetry(createChannel("sms"), 2) },
+  });
+  return { notifier, events };
+};
+check("notify returns texts", () => setup().notifier.notify(ann, "Shipped!").join(" | "),
+  "email to ann@mail.com: Shipped! | sms to 555-0101: Shipped!");
+check("sent events", () => { const s = setup(); s.notifier.notify(ann, "x"); return s.events.join(","); },
+  "sent:email@100,sent:sms@100");
+check("failure doesn't stop", () => {
+  const s = setup();
+  const texts = s.notifier.notify(bob, "x");
+  return `${texts.length} | ${s.events.join(",")}`;
+}, "1 | failed:sms:Bob has no phone,sent:email@100");</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Observer</b>: the bus lets anyone react to <code>"sent"</code>/<code>"failed"</code> without the notifier knowing who</li>
+            <li><b>Factory + registry</b>: <code>"push"</code> was added with zero edits to <code>createChannel</code> (OCP)</li>
+            <li><b>Strategy</b>: every channel has the same shape (<code>type</code> + <code>send</code>), so the notifier treats them all alike (LSP)</li>
+            <li><b>Decorator</b>: <code>withRetry</code> keeps the interface and adds behavior; the notifier can't tell it's wrapped</li>
+            <li><b>Dependency Injection</b>: a fake clock (<code>100</code>) made the times predictable in tests</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           21. EXERCISE 2: REFACTOR THE CHECKOUT
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">21</span> Exercise 2: Refactor the Checkout</h2>
+
+      <p>Real work is often <b>refactoring</b>: changing the <b>shape</b> of code that already works, without changing <b>what</b> it does. Below is a checkout that works, but breaks almost every SOLID rule. Run it, find the problems, then rebuild it.</p>
+
+<pre data-run data-title="checkout-before.js"><code>const ORDERS = [];                                    // global state
+
+class Checkout {
+  pay(cart, coupon, card) {
+    let subtotal = 0;                                 // prices are in cents
+    for (const item of cart) subtotal += item.price * item.qty;
+
+    let discount = 0;                                 // a growing if/else chain
+    if (coupon === "TEN") discount = subtotal * 0.1;
+    else if (coupon === "FIVEOFF" &amp;&amp; subtotal >= 2000) discount = 500;
+    if (new Date().getHours() === 17) discount += subtotal * 0.05;   // real clock!
+
+    const total = Math.round(subtotal - discount);
+    if (!card.startsWith("4")) throw new Error("declined");          // fake "bank"
+    console.log(`💳 charged ${total} to ${card}`);
+
+    const order = { id: ORDERS.length + 1, total };
+    ORDERS.push(order);
+    console.log(`📧 receipt for order ${order.id}`);                  // hard-wired email
+    return order;
+  }
+}
+
+console.log(new Checkout().pay([{ price: 1000, qty: 2 }, { price: 500, qty: 1 }], "TEN", "4111"));</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>Problem in the old code</th><th>Rule</th><th>Your fix</th></tr>
+          <tr><td>One method does pricing, payment, storage and email</td><td>S</td><td>Split into <code>PriceCalculator</code>, <code>Checkout</code>, <code>MemoryOrders</code>, listeners</td></tr>
+          <tr><td>Every new coupon edits the <code>if/else</code></td><td>O</td><td>Discount rules as <b>strategies</b> in an array</td></tr>
+          <tr><td>Real clock, real "bank", global <code>ORDERS</code></td><td>D</td><td>Inject <code>clock</code>, <code>payments</code>, <code>orders</code>, <code>bus</code></td></tr>
+          <tr><td>Email is hard-wired inside <code>pay</code></td><td>O / S</td><td>Emit <code>"order:paid"</code> on a bus (<b>Observer</b>)</td></tr>
+          <tr><td>A plain <code>Error("declined")</code></td><td>–</td><td>A custom <code>PaymentError</code> class (Chapter 5)</td></tr>
+        </table>
+      </div>
+
+      <div class="grid two">
+        <div class="card"><h4>📋 Requirements</h4><ul>
+          <li><b>Discount rules</b> are functions <code>(subtotal) =&gt; discount</code>. Make three rule <b>factories</b>: <code>percentOff(pct)</code>, <code>amountOff(amount, minSubtotal)</code> and <code>happyHour(clock, hour, pct)</code> (uses <code>clock.hour()</code>).</li>
+          <li><b>PriceCalculator(rules)</b>: <code>subtotal(cart)</code> and <code>total(cart)</code>. Total = subtotal minus all discounts, rounded, and <b>never below 0</b>.</li>
+          <li><b>PaymentError</b> extends <code>Error</code>, with <code>name</code> <code>"PaymentError"</code>.</li>
+          <li><b>MemoryOrders</b>: <code>save(data)</code> returns <code>{ id, ...data }</code> with ids 1, 2, 3…; <code>all()</code> returns the saved orders.</li>
+          <li><b>Checkout({ calculator, payments, orders, bus })</b>: <code>pay(cart, card)</code> works out the total, calls <code>payments.charge(card, total)</code> (returns <code>true</code>/<code>false</code>). If false: throw <code>PaymentError("Payment declined")</code> and save nothing. If true: save <code>{ total }</code>, emit <code>"order:paid"</code> with the order, and return it.</li>
+        </ul></div>
+        <div class="card"><h4>💡 Hints</h4><ul>
+          <li>A rule factory is a function that returns a function: <code>const percentOff = (pct) =&gt; (sub) =&gt; ...</code></li>
+          <li><code>rules.reduce((sum, rule) =&gt; sum + rule(sub), 0)</code> adds up all discounts.</li>
+          <li><code>Math.max(0, Math.round(...))</code> handles rounding and the floor.</li>
+          <li>Set <code>this.name = "PaymentError"</code> in the error's constructor.</li>
+          <li>Check the payment <b>before</b> saving the order.</li>
+        </ul></div>
+      </div>
+
+<pre data-run data-title="exercise-2-starter.js"><code>"use strict";
+class EventBus {                                // given (from Exercise 1)
+  #l = new Map();
+  on(e, fn) { (this.#l.get(e) ?? this.#l.set(e, new Set()).get(e)).add(fn); return () => this.#l.get(e).delete(fn); }
+  emit(e, data) { for (const fn of [...(this.#l.get(e) ?? [])]) fn(data); }
+}
+
+// TODO: discount rule factories (strategies)
+const percentOff = (pct) => (subtotal) => 0;
+const amountOff = (amount, minSubtotal = 0) => (subtotal) => 0;
+const happyHour = (clock, hour, pct) => (subtotal) => 0;
+
+class PriceCalculator {
+  // TODO: constructor(rules = []), subtotal(cart), total(cart)
+}
+
+class PaymentError extends Error {
+  // TODO
+}
+
+class MemoryOrders {
+  // TODO: save(data), all()
+}
+
+class Checkout {
+  // TODO: constructor({ calculator, payments, orders, bus }), pay(cart, card)
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const cart = [{ price: 1000, qty: 2 }, { price: 500, qty: 1 }];   // 2500 cents
+const small = [{ price: 1500, qty: 1 }];
+const clockAt = (h) => ({ hour: () => h });
+const fakePayments = (ok) => {
+  const charges = [];
+  return { charges, charge: (card, amount) => { charges.push(`${card}:${amount}`); return ok; } };
+};
+const setup = (ok = true, rules = [percentOff(10)]) => {
+  const payments = fakePayments(ok), orders = new MemoryOrders(), bus = new EventBus(), events = [];
+  bus.on("order:paid", (o) => events.push(o.id));
+  const checkout = new Checkout({ calculator: new PriceCalculator(rules), payments, orders, bus });
+  return { checkout, payments, orders, events };
+};
+
+check("subtotal", () => new PriceCalculator().subtotal(cart), 2500);
+check("no rules", () => new PriceCalculator().total(cart), 2500);
+check("percentOff", () => new PriceCalculator([percentOff(10)]).total(cart), 2250);
+check("amountOff (enough)", () => new PriceCalculator([amountOff(500, 2000)]).total(cart), 2000);
+check("amountOff (too small)", () => new PriceCalculator([amountOff(500, 2000)]).total(small), 1500);
+check("rules add up", () => new PriceCalculator([percentOff(10), amountOff(500, 2000)]).total(cart), 1750);
+check("happy hour at 17", () => new PriceCalculator([happyHour(clockAt(17), 17, 5)]).total(cart), 2375);
+check("no happy hour at 12", () => new PriceCalculator([happyHour(clockAt(12), 17, 5)]).total(cart), 2500);
+check("never below 0", () => new PriceCalculator([amountOff(9999)]).total(cart), 0);
+check("pay returns order", () => JSON.stringify(setup().checkout.pay(cart, "4111")), '{"id":1,"total":2250}');
+check("card charged", () => { const s = setup(); s.checkout.pay(cart, "4111"); return s.payments.charges.join(); }, "4111:2250");
+check("event emitted", () => { const s = setup(); s.checkout.pay(cart, "4111"); s.checkout.pay(small, "4111"); return s.events.join(); }, "1,2");
+check("declined", () => setup(false).checkout.pay(cart, "5555"), "PaymentError: Payment declined");
+check("declined saves nothing", () => {
+  const s = setup(false);
+  try { s.checkout.pay(cart, "5555"); } catch {}
+  return `${s.orders.all().length} orders, ${s.events.length} events`;
+}, "0 orders, 0 events");
+check("instanceof", () => { try { setup(false).checkout.pay(cart, "x"); } catch (e) { return e instanceof PaymentError &amp;&amp; e instanceof Error; } }, true);</code></pre>
+
+      <details class="solution">
+        <summary>Show the solution</summary>
+        <div class="inner">
+<pre data-run data-title="exercise-2-solution.js"><code>"use strict";
+class EventBus {                                // given (from Exercise 1)
+  #l = new Map();
+  on(e, fn) { (this.#l.get(e) ?? this.#l.set(e, new Set()).get(e)).add(fn); return () => this.#l.get(e).delete(fn); }
+  emit(e, data) { for (const fn of [...(this.#l.get(e) ?? [])]) fn(data); }
+}
+
+// Strategies, made by small factories. A new coupon = a new rule, no edits.
+const percentOff = (pct) => (subtotal) => (subtotal * pct) / 100;
+const amountOff = (amount, minSubtotal = 0) => (subtotal) =>
+  subtotal >= minSubtotal ? amount : 0;
+const happyHour = (clock, hour, pct) => (subtotal) =>
+  clock.hour() === hour ? (subtotal * pct) / 100 : 0;
+
+// S: only pricing. O: rules are plugged in.
+class PriceCalculator {
+  constructor(rules = []) { this.rules = rules; }
+  subtotal(cart) {
+    return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  }
+  total(cart) {
+    const sub = this.subtotal(cart);
+    const discount = this.rules.reduce((sum, rule) => sum + rule(sub), 0);
+    return Math.max(0, Math.round(sub - discount));
+  }
+}
+
+class PaymentError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "PaymentError";
+  }
+}
+
+// S: only storage. Could be swapped for a real database adapter.
+class MemoryOrders {
+  #orders = [];
+  save(data) {
+    const order = { id: this.#orders.length + 1, ...data };
+    this.#orders.push(order);
+    return order;
+  }
+  all() { return [...this.#orders]; }
+}
+
+// D: everything injected. The flow reads like the business rule.
+class Checkout {
+  constructor({ calculator, payments, orders, bus }) {
+    Object.assign(this, { calculator, payments, orders, bus });
+  }
+  pay(cart, card) {
+    const total = this.calculator.total(cart);
+    if (!this.payments.charge(card, total)) throw new PaymentError("Payment declined");
+    const order = this.orders.save({ total });
+    this.bus.emit("order:paid", order);          // email, stock, analytics listen here
+    return order;
+  }
+}
+
+// ---------------- tests (don't change) ----------------
+const check = (label, fn, expected) => {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = `${e.name}: ${e.message}`; }
+  console.log(actual === expected ? "✅" : "❌", label, "→", actual);
+};
+const cart = [{ price: 1000, qty: 2 }, { price: 500, qty: 1 }];   // 2500 cents
+const small = [{ price: 1500, qty: 1 }];
+const clockAt = (h) => ({ hour: () => h });
+const fakePayments = (ok) => {
+  const charges = [];
+  return { charges, charge: (card, amount) => { charges.push(`${card}:${amount}`); return ok; } };
+};
+const setup = (ok = true, rules = [percentOff(10)]) => {
+  const payments = fakePayments(ok), orders = new MemoryOrders(), bus = new EventBus(), events = [];
+  bus.on("order:paid", (o) => events.push(o.id));
+  const checkout = new Checkout({ calculator: new PriceCalculator(rules), payments, orders, bus });
+  return { checkout, payments, orders, events };
+};
+
+check("subtotal", () => new PriceCalculator().subtotal(cart), 2500);
+check("no rules", () => new PriceCalculator().total(cart), 2500);
+check("percentOff", () => new PriceCalculator([percentOff(10)]).total(cart), 2250);
+check("amountOff (enough)", () => new PriceCalculator([amountOff(500, 2000)]).total(cart), 2000);
+check("amountOff (too small)", () => new PriceCalculator([amountOff(500, 2000)]).total(small), 1500);
+check("rules add up", () => new PriceCalculator([percentOff(10), amountOff(500, 2000)]).total(cart), 1750);
+check("happy hour at 17", () => new PriceCalculator([happyHour(clockAt(17), 17, 5)]).total(cart), 2375);
+check("no happy hour at 12", () => new PriceCalculator([happyHour(clockAt(12), 17, 5)]).total(cart), 2500);
+check("never below 0", () => new PriceCalculator([amountOff(9999)]).total(cart), 0);
+check("pay returns order", () => JSON.stringify(setup().checkout.pay(cart, "4111")), '{"id":1,"total":2250}');
+check("card charged", () => { const s = setup(); s.checkout.pay(cart, "4111"); return s.payments.charges.join(); }, "4111:2250");
+check("event emitted", () => { const s = setup(); s.checkout.pay(cart, "4111"); s.checkout.pay(small, "4111"); return s.events.join(); }, "1,2");
+check("declined", () => setup(false).checkout.pay(cart, "5555"), "PaymentError: Payment declined");
+check("declined saves nothing", () => {
+  const s = setup(false);
+  try { s.checkout.pay(cart, "5555"); } catch {}
+  return `${s.orders.all().length} orders, ${s.events.length} events`;
+}, "0 orders, 0 events");
+check("instanceof", () => { try { setup(false).checkout.pay(cart, "x"); } catch (e) { return e instanceof PaymentError &amp;&amp; e instanceof Error; } }, true);
+
+// The same pieces, wired for "production" (a composition root):
+const bus = new EventBus();
+bus.on("order:paid", (o) => console.log(`📧 receipt for order ${o.id} (${o.total} cents)`));
+const shop = new Checkout({
+  calculator: new PriceCalculator([percentOff(10)]),
+  payments: { charge: (card) => card.startsWith("4") },
+  orders: new MemoryOrders(),
+  bus,
+});
+shop.pay(cart, "4111");</code></pre>
+          <p><b>What you practiced:</b></p>
+          <ul>
+            <li><b>Refactoring</b>: same behavior, better shape, proven by tests</li>
+            <li><b>SRP</b>: pricing, payment, storage and notifications now live in separate places</li>
+            <li><b>OCP + Strategy</b>: a new coupon is a new rule in the array; <code>PriceCalculator</code> never changes</li>
+            <li><b>DIP + DI</b>: the clock, the bank and the storage are all injected, so tests are fast and certain</li>
+            <li><b>Observer</b>: the receipt email moved out of <code>pay()</code> into a listener</li>
+          </ul>
+          <div class="callout note" style="margin-bottom:0"><span class="callout-title">What's next</span>You have the tools (Chapters 1–7) and now the design skills (Chapter 8). In Chapter 9, the <b>Capstone Project</b>, you'll plan a small app with a UML class diagram, then build it step by step, using SOLID and these patterns where they truly help, and no more than that.</div>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and both exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+    <aside class="toc" id="toc"></aside>
+  </div>
+  <script src="../assets/js/docs.js"></script>
+</body>
+</html>

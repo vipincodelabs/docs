@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>12 · TanStack Query inside TanStack Router — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="12">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 12 · Part 3 — Loading data</p>
+      <h1>TanStack Query inside TanStack Router</h1>
+      <p class="lead">In chapter 11 our loaders called the API directly and the router kept a small cache. That works for small apps. For a real app, TanStack recommends a team of two: <strong>the router decides <em>when</em> to load, TanStack Query owns the <em>cache</em></strong>. This chapter moves TaskBoard to that setup, step by step.</p>
+      <div class="meta">
+        <span class="chip">⏱ 40 min</span>
+        <span class="chip">TaskBoard: data layer</span>
+        <span class="chip">@tanstack/react-query v5</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Why use two libraries?</h2>
+    <p>Fair question. The router already has loaders and a cache. Why add another library?</p>
+    <p>Because they solve <strong>different problems</strong>:</p>
+    <div class="grid">
+      <div class="card">
+        <h4>🧭 Router: <em>when</em></h4>
+        <p>It knows the user is <em>about</em> to open <code>/projects/42</code> (hover, click, redirect). It can start loading before the page renders, and in parallel for every nested route.</p>
+      </div>
+      <div class="card">
+        <h4>🗄️ Query: <em>what is in the cache</em></h4>
+        <p>It keeps server data in one shared cache, knows when data is stale, refetches in the background, dedupes requests, retries, and lets mutations update or invalidate data anywhere in the app.</p>
+      </div>
+    </div>
+    <p>The router's built-in cache is <em>per route match</em>: data belongs to the route that loaded it. Query's cache is <em>per key</em>: data belongs to the data. If the project list page and the sidebar both need "project 42", Query fetches it once and both see the same object. When you edit the project, one invalidation updates both.</p>
+
+    <div class="table-wrap"><table>
+      <tr><th>Need</th><th>Router's built-in loader cache</th><th>TanStack Query</th></tr>
+      <tr><td>Load before render</td><td>✅ yes</td><td>✅ yes (through the loader)</td></tr>
+      <tr><td>Share data between unrelated routes/components</td><td>❌ data is tied to one route</td><td>✅ by query key</td></tr>
+      <tr><td>Dedupe two requests for the same thing</td><td>Per route only</td><td>✅ everywhere</td></tr>
+      <tr><td>Background refetch, refetch on reconnect</td><td>❌</td><td>✅</td></tr>
+      <tr><td>Mutations, optimistic updates, rollback</td><td>❌ (only <code>router.invalidate()</code>)</td><td>✅ <code>useMutation</code></td></tr>
+      <tr><td>Fine-grained invalidation ("all project lists")</td><td>❌ all or one route</td><td>✅ by key prefix</td></tr>
+      <tr><td>Retries, polling, infinite lists</td><td>❌</td><td>✅</td></tr>
+      <tr><td>Extra library</td><td>none</td><td>~13 KB gzip</td></tr>
+    </table></div>
+
+    <div class="callout info">
+      <span class="callout-title">TanStack's recommendation, in one sentence</span>
+      <p>For any app with real server data, use <strong>TanStack Query for fetching and caching</strong>, and call it from <strong>route loaders</strong> so the router can start loading early. Turn the router's own caching off for those routes (<code>defaultPreloadStaleTime: 0</code>) so there is only one cache: Query's.</p>
+    </div>
+
+    <h2>Setup: one QueryClient, shared with the router</h2>
+    <p>The <code>QueryClient</code> is the cache. There must be exactly <strong>one</strong> per app, and both React components and route loaders must use the same one. Loaders are not React components, so they can't call hooks like <code>useQueryClient()</code>. That's why we put the client into the <strong>router context</strong> (chapter 10).</p>
+
+    <h3>Step 1: create the client</h3>
+    <script type="text/code" data-lang="ts" data-file="src/lib/query-client.ts">
+      import { QueryClient } from '@tanstack/react-query';
+      import { NotFoundError } from './fake-api';
+
+      export const queryClient = new QueryClient({
+        defaultOptions: {
+          queries: {
+            // Data is "fresh" for 30 s: navigating back within 30 s shows the cache, no refetch.
+            staleTime: 30_000,
+            // Don't retry "not found": it won't fix itself. Retry other failures twice.
+            retry: (failureCount, error) => !(error instanceof NotFoundError) && failureCount < 2,
+            refetchOnWindowFocus: false,
+          },
+        },
+      });
+    </script>
+    <p><code>staleTime</code> is the most important number here. With the default of <code>0</code>, every new component that uses a query starts a background refetch. For most apps 30 s – 5 min is a good default; tune it per query.</p>
+
+    <h3>Step 2: give it to React <em>and</em> to the router</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      import { createRouter } from '@tanstack/react-router';
+      import type { QueryClient } from '@tanstack/react-query';
+      import { routeTree } from './routeTree.gen';
+      import { queryClient } from './lib/query-client';
+      import { auth, type Auth } from './lib/auth';
+
+      export type RouterContext = { queryClient: QueryClient; auth: Auth };
+
+      export const router = createRouter({
+        routeTree,
+        context: { queryClient, auth },
+        defaultPreload: 'intent',
+        // Every preload / navigation calls the loader again. The loader asks Query,
+        // and Query decides (by staleTime) whether to really fetch. One cache, not two.
+        defaultPreloadStaleTime: 0,
+        scrollRestoration: true,
+      });
+
+      declare module '@tanstack/react-router' {
+        interface Register {
+          router: typeof router;
+        }
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/main.tsx">
+      import { StrictMode } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { RouterProvider } from '@tanstack/react-router';
+      import { QueryClientProvider } from '@tanstack/react-query';
+      import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+      import { router } from './router';
+      import { queryClient } from './lib/query-client';
+
+      createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+            <ReactQueryDevtools buttonPosition="bottom-left" />
+          </QueryClientProvider>
+        </StrictMode>,
+      );
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx">
+      import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
+      import type { RouterContext } from '../router';
+
+      // "WithContext" tells TypeScript what every loader/beforeLoad receives as `context`.
+      export const Route = createRootRouteWithContext<RouterContext>()({
+        component: () => <Outlet />,
+      });
+    </script>
+    <div class="callout warn">
+      <span class="callout-title">Why defaultPreloadStaleTime: 0?</span>
+      <p>The router has its own <code>preloadStaleTime</code> (30 s by default): after a hover-preload, it won't call the loader again for 30 s. That's fine when the loader <em>is</em> the cache. But with Query, we want the loader to run every time and let Query decide. Otherwise you get two caches with two different ideas of "fresh", and confusing bugs ("I invalidated the query but the page shows old data").</p>
+    </div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>apps/web/src/router.ts</code> does exactly this: <code>RouterContext = { queryClient: QueryClient }</code>, <code>defaultPreload: 'intent'</code> and <code>defaultPreloadStaleTime: 0</code> with the comment <em>"TanStack Query owns caching"</em>. The client lives in <code>providers/query/query.client.ts</code> and the provider in <code>providers/query/query.provider.tsx</code>, wrapped around <code>&lt;RouterProvider&gt;</code> in <code>app.tsx</code>.</p>
+    </div>
+
+    <h2>queryOptions and query key factories</h2>
+    <p>A query is two things: a <strong>key</strong> (its name in the cache) and a <strong>function</strong> (how to get it). We need the <em>same</em> key and function in the loader and in the component. If they drift apart, the loader fills one cache entry and the component reads another, empty one.</p>
+    <p>The fix: define each query <strong>once</strong>, with <code>queryOptions()</code>, and import it in both places.</p>
+
+    <h3>Key factories: names you can't misspell</h3>
+    <p>Keys are arrays, and Query matches them by <strong>prefix</strong>. Invalidating <code>['projects']</code> invalidates every key that starts with <code>'projects'</code>. So we build keys from a small tree:</p>
+    <div class="tree">['projects']                                   <span class="c">all       → everything about projects</span>
+['projects', 'list']                          <span class="c">lists()   → every list, any filter</span>
+['projects', 'list', { status, q, page }]     <span class="c">list(s)   → one specific list</span>
+['projects', 'detail']                        <span class="c">details() → every single project</span>
+['projects', 'detail', 42]                    <span class="c">detail(42)</span>
+['projects', 'detail', 42, 'tasks']           <span class="c">tasks of project 42</span></div>
+
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/api/projects.queries.ts">
+      // Every query about projects, defined ONCE. Loaders call ensureQueryData(x), pages call useSuspenseQuery(x).
+      import { queryOptions, keepPreviousData } from '@tanstack/react-query';
+      import { api, type ProjectStatus } from '@/lib/fake-api';
+
+      export type ProjectListSearch = { status?: ProjectStatus; q?: string; page: number };
+
+      export const projectKeys = {
+        all: ['projects'] as const,
+        lists: () => [...projectKeys.all, 'list'] as const,
+        list: (search: ProjectListSearch) => [...projectKeys.lists(), search] as const,
+        details: () => [...projectKeys.all, 'detail'] as const,
+        detail: (id: number) => [...projectKeys.details(), id] as const,
+        tasks: (id: number) => [...projectKeys.detail(id), 'tasks'] as const,
+      };
+
+      export const projectsListQuery = (search: ProjectListSearch) =>
+        queryOptions({
+          queryKey: projectKeys.list(search),
+          queryFn: () => api.listProjects(search),
+          placeholderData: keepPreviousData, // keep page 1 on screen while page 2 loads
+        });
+
+      export const projectQuery = (id: number) =>
+        queryOptions({
+          queryKey: projectKeys.detail(id),
+          queryFn: () => api.getProject(id),
+          staleTime: 60_000, // a project's name rarely changes
+        });
+
+      export const tasksQuery = (projectId: number) =>
+        queryOptions({
+          queryKey: projectKeys.tasks(projectId),
+          queryFn: () => api.listTasks(projectId),
+        });
+    </script>
+    <p><code>queryOptions()</code> does nothing at runtime: it returns the same object. Its value is <strong>types</strong>. Everything that uses it (<code>ensureQueryData</code>, <code>useSuspenseQuery</code>, <code>getQueryData</code>) knows the data type and the exact key.</p>
+    <div class="callout tip">
+      <span class="callout-title">Put objects in keys, not strings</span>
+      <p><code>['projects', 'list', { status: 'active', page: 2 }]</code> is better than <code>['projects', 'list', 'active-2']</code>. Query hashes the object, the order of properties doesn't matter, and you can't forget a field.</p>
+    </div>
+
+    <h2>The core pattern: the loader ensures, the component suspends</h2>
+    <p>This is the pattern you will write a hundred times. Memorise its shape:</p>
+    <div class="flow">
+      <div class="step"><b>1 · Loader</b><code>await queryClient.ensureQueryData(q)</code></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2 · Router</b>waits, shows pending UI if slow</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3 · Component</b><code>useSuspenseQuery(q)</code> — data is already there</div>
+    </div>
+
+    <h3>The project detail route</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx">
+      import { createFileRoute, Outlet, Link } from '@tanstack/react-router';
+      import { useSuspenseQuery } from '@tanstack/react-query';
+      import { z } from 'zod';
+      import { projectQuery } from '@/modules/projects/api/projects.queries';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        params: {
+          parse: (raw) => ({ projectId: z.coerce.number().int().positive().parse(raw.projectId) }),
+          stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+        },
+        // Loader: make sure the data is in the cache. Returns cached data instantly if fresh.
+        loader: ({ context: { queryClient }, params: { projectId } }) =>
+          queryClient.ensureQueryData(projectQuery(projectId)),
+        component: ProjectLayout,
+      });
+
+      function ProjectLayout() {
+        const { projectId } = Route.useParams();
+        // Never undefined: the loader already filled the cache.
+        const { data: project } = useSuspenseQuery(projectQuery(projectId));
+
+        return (
+          <section>
+            <h1>{project.name}</h1>
+            <nav>
+              <Link to="/projects/$projectId" params={{ projectId }} activeOptions={{ exact: true }}>Overview</Link>
+              <Link to="/projects/$projectId/tasks" params={{ projectId }}>Tasks</Link>
+            </nav>
+            <Outlet />
+          </section>
+        );
+      }
+    </script>
+
+    <h3>Why not just use <code>Route.useLoaderData()</code>?</h3>
+    <p>You could, and it would show the data. But <code>useLoaderData</code> gives you a <em>snapshot</em>: what the loader returned at navigation time. <code>useSuspenseQuery</code> <strong>subscribes</strong> to the cache. When a mutation elsewhere invalidates the project, or a background refetch brings a new name, the component re-renders by itself. With loader data you would have to call <code>router.invalidate()</code>.</p>
+    <div class="table-wrap"><table>
+      <tr><th></th><th><code>Route.useLoaderData()</code></th><th><code>useSuspenseQuery(q)</code></th></tr>
+      <tr><td>Data source</td><td>Router match (snapshot)</td><td>Query cache (live)</td></tr>
+      <tr><td>Updates after mutation</td><td>Only after <code>router.invalidate()</code></td><td>Automatically after <code>invalidateQueries</code></td></tr>
+      <tr><td>Usable outside the route's tree</td><td>No</td><td>Yes, any component</td></tr>
+      <tr><td>Use it for</td><td>Non-query data the loader computed</td><td>Server data (almost always)</td></tr>
+    </table></div>
+
+    <h3>ensureQueryData vs fetchQuery vs prefetchQuery</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Method</th><th>If fresh data is cached</th><th>If not</th><th>Returns</th><th>Throws?</th></tr>
+      <tr><td><code>ensureQueryData</code></td><td>returns it, no fetch</td><td>fetches</td><td>the data</td><td>yes</td></tr>
+      <tr><td><code>fetchQuery</code></td><td>returns it (respects <code>staleTime</code>)</td><td>fetches</td><td>the data</td><td>yes</td></tr>
+      <tr><td><code>prefetchQuery</code></td><td>does nothing</td><td>fetches</td><td><code>Promise&lt;void&gt;</code></td><td><strong>no</strong> (errors swallowed)</td></tr>
+    </table></div>
+    <p>Rule of thumb: <code>ensureQueryData</code> when the page needs it to render (and should show the error page if it fails). <code>prefetchQuery</code> when it's a "nice to have" you want started early.</p>
+    <div class="callout tip">
+      <span class="callout-title">ensureQueryData and stale data</span>
+      <p><code>ensureQueryData</code> returns cached data even if it is <em>stale</em>, without waiting. Pass <code>{ ...projectQuery(id), revalidateIfStale: true }</code> to also start a background refetch. Since <code>useSuspenseQuery</code> in the component refetches stale data on mount anyway, you usually don't need it.</p>
+    </div>
+
+    <h3>The tasks route: a child that loads in parallel</h3>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/tasks.tsx">
+      import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
+      import { useSuspenseQuery } from '@tanstack/react-query';
+      import { tasksQuery } from '@/modules/projects/api/projects.queries';
+      import { useToggleTask } from '@/modules/projects/api/projects.mutations';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/tasks')({
+        loader: ({ context: { queryClient }, params: { projectId } }) =>
+          queryClient.ensureQueryData(tasksQuery(projectId)),
+        component: TasksPage,
+      });
+
+      function TasksPage() {
+        const { projectId } = Route.useParams();
+        const { data: tasks } = useSuspenseQuery(tasksQuery(projectId));
+        const toggle = useToggleTask(projectId);
+
+        return (
+          <ul>
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <input type="checkbox" checked={task.done} onChange={() => toggle.mutate(task.id)} />
+                <Link to="/projects/$projectId/tasks/$taskId" params={{ projectId, taskId: task.id }}>
+                  {task.title}
+                </Link>
+              </li>
+            ))}
+            <Outlet />
+          </ul>
+        );
+      }
+    </script>
+    <p>Notice <code>projectId</code> is already a <code>number</code> here: the parent's <code>params.parse</code> runs for every child too.</p>
+
+    <h2>Nested routes load in parallel (no waterfall)</h2>
+    <p>Open <code>/projects/42/tasks</code> directly. Three routes match: <code>_app</code>, <code>$projectId</code>, <code>tasks</code>. The router runs <code>beforeLoad</code> top-down one after another (because a child may need the parent's context), and then runs <strong>all loaders at the same time</strong>:</p>
+    <div class="tree">time →
+beforeLoad  _app ▓ → $projectId ▓ → tasks ▓        <span class="c">serial (fast, no fetching!)</span>
+loader      $projectId ▓▓▓▓▓▓▓▓▓                    <span class="c">getProject   300 ms</span>
+loader      tasks      ▓▓▓▓▓▓▓▓▓▓▓                  <span class="c">listTasks    350 ms  ← in parallel</span>
+render                             ▓                <span class="c">after ~350 ms, not 650 ms</span></div>
+    <p>Compare with "fetch in <code>useEffect</code>": the parent renders, then fetches, then renders the child, which then fetches. 650 ms plus two spinners. The loader pattern removes that waterfall for free.</p>
+    <div class="callout warn">
+      <span class="callout-title">Common mistake: fetching in beforeLoad</span>
+      <p><code>beforeLoad</code> runs <em>serially</em>. If you <code>await</code> a fetch there, every child waits. Use <code>beforeLoad</code> only for quick checks (auth, redirects) and put data loading in <code>loader</code>.</p>
+    </div>
+    <p>Inside one loader that needs several queries, start them together:</p>
+    <script type="text/code" data-lang="ts" data-file="src/routes/_app/dashboard.tsx (loader)">
+      loader: async ({ context: { queryClient } }) => {
+        // ✅ both start now, we wait for the slower one
+        await Promise.all([
+          queryClient.ensureQueryData(projectsListQuery({ page: 1, status: 'active' })),
+          queryClient.ensureQueryData(usersQuery),
+        ]);
+        // ❌ await a; await b;  ← b starts only after a finished
+      },
+    </script>
+
+    <h2>Lists driven by search params</h2>
+    <p>The project list depends on <code>?status=&amp;q=&amp;page=</code>. Here is the trap: a loader <strong>does not receive <code>search</code></strong>. The router only re-runs a loader when its <em>dependencies</em> change, so you must declare which search params the loader depends on with <code>loaderDeps</code> (chapter 11):</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx">
+      import { createFileRoute, Link } from '@tanstack/react-router';
+      import { useQuery } from '@tanstack/react-query';
+      import { z } from 'zod';
+      import { projectsListQuery } from '@/modules/projects/api/projects.queries';
+
+      const searchSchema = z.object({
+        status: z.enum(['active', 'archived']).optional().catch(undefined),
+        q: z.string().max(100).optional().catch(undefined),
+        page: z.number().int().min(1).default(1).catch(1),
+      });
+
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: searchSchema,
+        // The loader re-runs whenever these values change.
+        loaderDeps: ({ search: { status, q, page } }) => ({ status, q, page }),
+        loader: ({ context: { queryClient }, deps }) => queryClient.ensureQueryData(projectsListQuery(deps)),
+        component: ProjectsPage,
+      });
+
+      function ProjectsPage() {
+        const search = Route.useSearch();
+        const navigate = Route.useNavigate();
+        // useQuery (not suspense) + keepPreviousData: the old page stays while the next loads.
+        const { data, isPlaceholderData } = useQuery(projectsListQuery(search));
+        if (!data) return null; // only on the very first render, the loader already filled it
+
+        const lastPage = Math.ceil(data.total / 10);
+        return (
+          <div style={{ opacity: isPlaceholderData ? 0.6 : 1 }}>
+            <ul>
+              {data.items.map((p) => (
+                <li key={p.id}>
+                  <Link to="/projects/$projectId" params={{ projectId: p.id }}>{p.name}</Link>
+                </li>
+              ))}
+            </ul>
+            <button disabled={search.page <= 1} onClick={() => navigate({ search: (s) => ({ ...s, page: s.page - 1 }) })}>
+              Previous
+            </button>
+            <button disabled={search.page >= lastPage} onClick={() => navigate({ search: (s) => ({ ...s, page: s.page + 1 }) })}>
+              Next
+            </button>
+          </div>
+        );
+      }
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Suspense or keepPreviousData?</span>
+      <p>With <code>useSuspenseQuery</code>, changing page means a <em>new key</em> with no data, so the page suspends and the router shows the pending UI (the list disappears). For pagination and filters it feels nicer to keep the old list dimmed while the new one loads: use <code>useQuery</code> with <code>placeholderData: keepPreviousData</code>. Use suspense for detail pages, placeholder data for lists you page through.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Only put what the loader uses in loaderDeps</span>
+      <p>If you return the whole <code>search</code> object, then <em>any</em> search change (even <code>?tab=</code> that only the UI uses) re-runs the loader. Pick exactly the fields the query key needs.</p>
+    </div>
+
+    <h2>Critical vs non-critical data</h2>
+    <p>Not all data is equal. The project's name is <strong>critical</strong>: the page makes no sense without it. The "recent activity" box at the bottom is <strong>non-critical</strong>: it can arrive a moment later.</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/index.tsx">
+      import { createFileRoute } from '@tanstack/react-router';
+      import { useSuspenseQuery } from '@tanstack/react-query';
+      import { Suspense } from 'react';
+      import { projectQuery, tasksQuery } from '@/modules/projects/api/projects.queries';
+
+      export const Route = createFileRoute('/_app/projects/$projectId/')({
+        loader: async ({ context: { queryClient }, params: { projectId } }) => {
+          // Non-critical: start it, DON'T await. The page renders without waiting for it.
+          queryClient.prefetchQuery(tasksQuery(projectId));
+          // Critical: await. The page waits (and errors) on this one.
+          await queryClient.ensureQueryData(projectQuery(projectId));
+        },
+        component: ProjectOverview,
+      });
+
+      function ProjectOverview() {
+        const { projectId } = Route.useParams();
+        const { data: project } = useSuspenseQuery(projectQuery(projectId));
+        return (
+          <>
+            <p>Status: {project.status}</p>
+            {/* Only this box waits for the tasks. The rest of the page is already visible. */}
+            <Suspense fallback={<p>Loading task summary…</p>}>
+              <TaskSummary projectId={projectId} />
+            </Suspense>
+          </>
+        );
+      }
+
+      function TaskSummary({ projectId }: { projectId: number }) {
+        // Already in flight thanks to prefetchQuery: no waterfall, no second request.
+        const { data: tasks } = useSuspenseQuery(tasksQuery(projectId));
+        const open = tasks.filter((t) => !t.done).length;
+        return <p>{open} of {tasks.length} tasks open</p>;
+      }
+    </script>
+    <p>This is the Query version of the router's "deferred data" from chapter 11. You get the speed of streaming, and the data still lives in the shared cache.</p>
+
+    <h2>Mutations: changing data</h2>
+    <p>Reading is half the job. When the user creates a project or ticks a task, we must (1) send it to the server and (2) make every screen that shows that data up to date. With Query, step 2 is <strong>invalidation</strong>: mark matching keys as stale, and Query refetches the ones on screen.</p>
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/api/projects.mutations.ts">
+      import { useMutation, useQueryClient } from '@tanstack/react-query';
+      import { api, type Task } from '@/lib/fake-api';
+      import { projectKeys } from './projects.queries';
+
+      export function useCreateProject() {
+        const queryClient = useQueryClient();
+        return useMutation({
+          mutationFn: (input: { name: string }) => api.createProject(input),
+          onSuccess: (project) => {
+            // Put the new project straight into its detail cache (no refetch when we open it)…
+            queryClient.setQueryData(projectKeys.detail(project.id), project);
+            // …and mark EVERY project list stale (any filter, any page).
+            return queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+          },
+        });
+      }
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/new.tsx">
+      import { createFileRoute, useNavigate } from '@tanstack/react-router';
+      import { useState } from 'react';
+      import { useCreateProject } from '@/modules/projects/api/projects.mutations';
+
+      export const Route = createFileRoute('/_app/projects/new')({
+        component: NewProjectPage,
+      });
+
+      function NewProjectPage() {
+        const [name, setName] = useState('');
+        const navigate = useNavigate();
+        const create = useCreateProject();
+
+        return (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate(
+                { name },
+                { onSuccess: (project) => navigate({ to: '/projects/$projectId', params: { projectId: project.id } }) },
+              );
+            }}
+          >
+            <input value={name} onChange={(e) => setName(e.target.value)} required />
+            <button disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create'}</button>
+            {create.isError && <p role="alert">Could not create the project. Try again.</p>}
+          </form>
+        );
+      }
+    </script>
+    <div class="callout tip">
+      <span class="callout-title">Return the invalidate promise</span>
+      <p>Returning <code>invalidateQueries(...)</code> from <code>onSuccess</code> keeps the mutation in <code>isPending</code> until the lists have refetched. The button stays "Creating…" until the new data is really there.</p>
+    </div>
+
+    <h3>When do I still need router.invalidate()?</h3>
+    <p>Only when route state depends on something that is <strong>not</strong> a query:</p>
+    <ul>
+      <li>a <code>beforeLoad</code> guard read the auth state, and the user just logged in or out (chapter 13);</li>
+      <li>a loader returned data that does not come from Query;</li>
+      <li>you want to retry a route after an error (chapter 14).</li>
+    </ul>
+    <p><code>router.invalidate()</code> re-runs <code>beforeLoad</code> and loaders of the current matches. With the Query pattern the loaders just call <code>ensureQueryData</code> again, which is cheap. For normal data changes, <code>queryClient.invalidateQueries</code> is enough.</p>
+
+    <h2>Optimistic updates: tick a task instantly</h2>
+    <p>Ticking a checkbox and waiting 200 ms for the server feels slow. An <strong>optimistic update</strong> changes the cache first, then sends the request, and rolls back if it fails.</p>
+    <script type="text/code" data-lang="ts" data-file="src/modules/projects/api/projects.mutations.ts (continued)">
+      export function useToggleTask(projectId: number) {
+        const queryClient = useQueryClient();
+        const key = projectKeys.tasks(projectId);
+
+        return useMutation({
+          mutationFn: (taskId: number) => api.toggleTask(taskId),
+
+          // 1. Before the request: update the cache by hand, remember the old value.
+          onMutate: async (taskId) => {
+            await queryClient.cancelQueries({ queryKey: key }); // stop a refetch from overwriting us
+            const previous = queryClient.getQueryData<Task[]>(key);
+            queryClient.setQueryData<Task[]>(key, (old) =>
+              old?.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+            );
+            return { previous };
+          },
+
+          // 2. On failure: put the old value back.
+          onError: (_error, _taskId, context) => {
+            if (context?.previous) queryClient.setQueryData(key, context.previous);
+          },
+
+          // 3. Either way: refetch, so the cache matches the server.
+          onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+        });
+      }
+    </script>
+    <div class="callout info">
+      <span class="callout-title">Simpler alternative</span>
+      <p>If only one component shows the change, you can skip cache surgery and use the mutation's own state: render <code>toggle.variables</code> as "done" while <code>toggle.isPending</code>. Use the cache version when the change must show in several places.</p>
+    </div>
+
+    <h2>Errors with Query</h2>
+    <p>When <code>ensureQueryData</code> throws inside a loader, the router catches it and shows the route's <code>errorComponent</code> (chapter 14). Two things to know:</p>
+    <ol>
+      <li><strong>Turn "not found" into <code>notFound()</code></strong> in the loader, so the user sees a "this project doesn't exist" page instead of a generic error.</li>
+      <li><strong>Retry needs to reset Query too.</strong> The failed query stays in an error state. In your error component, reset the query error boundary and invalidate the router.</li>
+    </ol>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/$projectId/route.tsx (error handling)">
+      import { createFileRoute, notFound, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+      import { useQueryErrorResetBoundary } from '@tanstack/react-query';
+      import { useEffect } from 'react';
+      import { NotFoundError } from '@/lib/fake-api';
+
+      export const Route = createFileRoute('/_app/projects/$projectId')({
+        loader: async ({ context: { queryClient }, params: { projectId } }) => {
+          try {
+            return await queryClient.ensureQueryData(projectQuery(projectId));
+          } catch (error) {
+            if (error instanceof NotFoundError) throw notFound();
+            throw error;
+          }
+        },
+        notFoundComponent: () => <p>This project does not exist (or was deleted).</p>,
+        errorComponent: ProjectError,
+        component: ProjectLayout,
+      });
+
+      function ProjectError({ error }: ErrorComponentProps) {
+        const router = useRouter();
+        const queryErrorResetBoundary = useQueryErrorResetBoundary();
+
+        useEffect(() => {
+          queryErrorResetBoundary.reset(); // let failed queries try again on next render
+        }, [queryErrorResetBoundary]);
+
+        return (
+          <div role="alert">
+            <p>Could not load the project.</p>
+            <button onClick={() => router.invalidate()}>Try again</button>
+          </div>
+        );
+      }
+    </script>
+
+    <h3>Global rules in one place</h3>
+    <p>Some reactions are the same for every request: "a 401 means the session ended, go to login". Put them on the <code>QueryCache</code> and <code>MutationCache</code> instead of in every component:</p>
+    <script type="text/code" data-lang="ts" data-file="src/lib/query-client.ts (global error handling)">
+      import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+
+      class HttpError extends Error {
+        constructor(public status: number) { super(`HTTP ${status}`); }
+      }
+
+      const onError = (error: Error) => {
+        if (error instanceof HttpError && error.status === 401) {
+          window.location.assign('/login'); // or auth.signIn() with a real identity provider
+        }
+      };
+
+      export const queryClient = new QueryClient({
+        queryCache: new QueryCache({ onError }),
+        mutationCache: new MutationCache({ onError }),
+        defaultOptions: {
+          queries: { staleTime: 30_000, refetchOnWindowFocus: false },
+        },
+      });
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>providers/query/query.client.ts</code> uses this exact shape: <code>QueryCache</code>/<code>MutationCache</code> <code>onError</code> sends a 401 to <code>auth.signIn()</code>; <code>retry</code> only retries a <code>NetworkError</code> (a request that never reached the API), at most 3 times, because a refusal like 400 or 422 is final; <code>staleTime: 30_000</code> and <code>refetchOnWindowFocus: false</code>. Writes carry an Idempotency-Key made once per user action, so a retried write is applied once.</p>
+    </div>
+
+    <h2>Where the files go</h2>
+    <p>In a large app, queries belong to the <strong>feature</strong>, not to the route. Routes stay thin: they wire a URL to a loader and a page.</p>
+    <div class="tree">src/
+├── lib/
+│   ├── fake-api.ts
+│   └── query-client.ts                 <span class="c">the ONE QueryClient</span>
+├── modules/
+│   └── projects/
+│       ├── api/
+│       │   ├── projects.queries.ts     <span class="c">projectKeys + queryOptions</span>
+│       │   └── projects.mutations.ts   <span class="c">useCreateProject, useToggleTask</span>
+│       ├── pages/                      <span class="c">(chapter 18) the screens</span>
+│       └── components/
+└── routes/
+    └── _app/projects/
+        ├── index.tsx                   <span class="c">validateSearch + loaderDeps + loader → page</span>
+        └── $projectId/route.tsx        <span class="c">params + loader → layout</span></div>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>modules/dashboard/api/dashboard.queries.ts</code> has a <code>dashboardKeys</code> factory and one <code>queryOptions</code> per screen (<code>staleTime: 60_000</code>, "a minute is fresh enough for an overview"). The route <code>routes/_app/admin/index.tsx</code> does <code>loader: ({ context }) =&gt; context.queryClient.ensureQueryData(companyOverviewQuery)</code> and the page <code>admin-overview.page.tsx</code> reads it with <code>useSuspenseQuery(companyOverviewQuery)</code>. For token links, <code>provider-jobs.queries.ts</code> builds <code>providerJobQuery(token)</code>: the token is a secret, so it only lives in the in-memory key and is never logged.</p>
+    </div>
+
+    <h2>Summary</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Do</th><th>Don't</th></tr>
+      <tr><td>One <code>QueryClient</code>, in router context and <code>QueryClientProvider</code></td><td>Create a client inside a component</td></tr>
+      <tr><td><code>defaultPreloadStaleTime: 0</code></td><td>Keep two caches with different "fresh" rules</td></tr>
+      <tr><td>Define each query once with <code>queryOptions</code> and a key factory</td><td>Re-type keys and fetchers in loader and component</td></tr>
+      <tr><td><code>await ensureQueryData</code> for critical data</td><td>Fetch in <code>useEffect</code></td></tr>
+      <tr><td><code>prefetchQuery</code> (no await) + <code>&lt;Suspense&gt;</code> for extras</td><td>Make the whole page wait for a sidebar widget</td></tr>
+      <tr><td><code>loaderDeps</code> with only the fields the key uses</td><td>Read search in the loader without deps (it can't)</td></tr>
+      <tr><td><code>invalidateQueries</code> by key prefix after a mutation</td><td>Call <code>router.invalidate()</code> for every data change</td></tr>
+      <tr><td>Load data in <code>loader</code>, check auth in <code>beforeLoad</code></td><td>Await fetches in <code>beforeLoad</code></td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Add <code>usersQuery</code> to a new <code>modules/users/api/users.queries.ts</code> and load it in <code>_app/admin/users.tsx</code> with the loader-ensures/component-suspends pattern.</li>
+        <li>Open the Query devtools. Hover a project link (preload with <code>'intent'</code>) and watch the key appear <em>before</em> you click.</li>
+        <li>Tick a task, then set <code>toggleTask</code> in the fake API to throw. Watch the optimistic update roll back.</li>
+        <li>Change <code>loaderDeps</code> to return the whole <code>search</code>, add a <code>?view=grid</code> param that only the UI uses, and see the loader re-run needlessly. Then fix it.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

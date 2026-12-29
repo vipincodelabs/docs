@@ -1,0 +1,40 @@
+name: docker-lab
+
+x-app-defaults: &app-defaults
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  backend:
+    <<: *app-defaults
+    build: ./backend
+    image: ${IMAGE_NAMESPACE:-docker-lab}/backend:${APP_TAG:-v1}
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      APP_VERSION: ${APP_TAG:-v1}
+    expose:
+      - "4000"
+    mem_limit: 256m
+
+  frontend:
+    <<: *app-defaults
+    build: ./frontend
+    image: ${IMAGE_NAMESPACE:-docker-lab}/frontend:${APP_TAG:-v1}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      API_URL: http://backend:4000
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 512m

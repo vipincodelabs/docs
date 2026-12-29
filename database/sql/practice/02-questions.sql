@@ -1,0 +1,17 @@
+SET search_path TO sql_course;
+-- Use the original sample data. Write your own queries below each question.
+-- Q1: Show the titles of published posts, newest first. Break date ties with id.
+-- Q2: Show posts with at least 100 views in category sql.
+-- Q3: Show the two most-viewed published posts, with id ascending for ties.
+-- Q4: Show each published category with its post count and total views.
+-- Q5: Keep only published categories with at least two posts.
+-- Q6: Show every user and their post count, including users with no posts.
+-- Q7: Show posts with more views than the average across ALL posts.
+-- Q8: Show users who have never commented. Use NOT EXISTS.
+-- Q9: Show each post with correct like AND comment counts (avoid multiplied rows).
+-- Q10: Find the most-viewed post in each category. Break ties with id ascending.
+-- Q11: In a transaction, increase post 1 views by 1. Inspect it, then undo it.
+-- Q12: Label posts as popular (views >= 150) or growing, using CASE.
+-- Q13: Show city names, replacing NULL with 'Unknown'.
+-- Q14: Show distinct user IDs who either liked OR commented, using UNION.
+-- Q15: Find published posts with no likes, without losing unliked posts in a join.

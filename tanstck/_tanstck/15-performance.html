@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>15 · Code splitting, preloading and performance — TanStack Router Course</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-chapter="15">
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="content">
+    <header class="chapter-head">
+      <p class="eyebrow">Chapter 15 · Part 4 — Real-world app</p>
+      <h1>Code splitting, preloading and performance</h1>
+      <p class="lead">A large app has hundreds of screens. A user opening the dashboard should not download the code for the admin settings. And when they click a link, the next page should already be on its way. This chapter shows how TanStack Router makes an app feel instant: split code per route, preload before the click, avoid waterfalls, and re-render only what changed.</p>
+      <div class="meta">
+        <span class="chip">⏱ 35 min</span>
+        <span class="chip">TaskBoard: tuning</span>
+      </div>
+    </header>
+
+    <nav id="toc"></nav>
+
+    <h2>Where time goes when you click a link</h2>
+    <p>When a user moves to a new page, three things may need to happen. Each one costs time:</p>
+    <div class="flow">
+      <div class="step"><b>1 · Code</b>Download the page's JS chunk (if not loaded yet)</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2 · Data</b>Run loaders, fetch from the API</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3 · Render</b>React draws the new matches</div>
+    </div>
+    <p>Performance work is about making each step <strong>smaller</strong> (less code, less data), <strong>earlier</strong> (preload before the click), and <strong>parallel</strong> (no step waiting for another without reason). The router helps with all three.</p>
+
+    <h2>Code splitting: one chunk per route</h2>
+    <p>Without code splitting, Vite bundles every route into one big JS file. The first visit downloads the whole app, even pages the user will never open. Code splitting cuts the app into <strong>chunks</strong>, loaded on demand.</p>
+
+    <h3>autoCodeSplitting: the recommended way</h3>
+    <script type="text/code" data-lang="ts" data-file="vite.config.ts">
+      tanstackRouter({
+        target: 'react',
+        autoCodeSplitting: true,
+      }),
+    </script>
+    <p>With this on, you write your route file normally, all in one place, and the plugin splits it at build time. But it does <em>not</em> split everything. It splits a route's options into two groups:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Critical (stays in the main route tree, loaded early)</th><th>Non-critical (moved to a lazy chunk)</th></tr>
+      <tr><td>
+        <code>path</code>, <code>params</code> (parse/stringify)<br>
+        <code>validateSearch</code>, <code>search</code> middlewares<br>
+        <code>beforeLoad</code><br>
+        <code>loader</code>, <code>loaderDeps</code><br>
+        <code>context</code>, <code>staticData</code>
+      </td><td>
+        <code>component</code><br>
+        <code>pendingComponent</code><br>
+        <code>errorComponent</code><br>
+        <code>notFoundComponent</code>
+      </td></tr>
+    </table></div>
+    <p><strong>Why this split?</strong> To <em>match</em> a URL and start <em>loading data</em>, the router needs the critical parts right away: it must validate params and search, run guards, and start the loader. The component is only needed once the data is ready. So the router can start the loader and download the component chunk <strong>at the same time</strong>.</p>
+    <div class="tree">click "Project 42"
+├─ loader: getProject(42)     ▓▓▓▓▓▓▓▓▓  <span class="c">critical code already here → starts at once</span>
+└─ chunk:  $projectId.js      ▓▓▓▓▓      <span class="c">downloads in parallel</span>
+render                                 ▓</div>
+
+    <h3>Seeing the chunks</h3>
+    <p>Build the app and look at the output:</p>
+    <script type="text/code" data-lang="bash">
+      npm run build
+      # dist/assets/index-B3k9.js              142 kB  ← React, router, root, critical route options
+      # dist/assets/dashboard-Cx1a.js            3 kB  ← component of _app/dashboard.tsx
+      # dist/assets/route-Dk2f.js                4 kB  ← component of _app/projects/$projectId/route.tsx
+      # dist/assets/tasks-Ab7q.js                2 kB
+      # dist/assets/users-Pq0w.js                2 kB
+    </script>
+    <p>Each route component became its own small file. Open the Network tab, navigate, and watch each chunk arrive only when needed. To see <em>what is inside</em> each chunk, add a bundle visualizer such as <code>rollup-plugin-visualizer</code> to <code>vite.config.ts</code> and open the generated report.</p>
+
+    <div class="callout warn">
+      <span class="callout-title">Don't export the component</span>
+      <p>The splitter moves the <code>component</code> function into a separate chunk. If you also <code>export function ProjectsPage()</code> from the route file and import it elsewhere, it can't be split away cleanly. Keep route files thin: import the page from a module (chapter 18) and don't export anything but <code>Route</code>.</p>
+    </div>
+    <div class="callout warn">
+      <span class="callout-title">Heavy imports in the loader stay critical</span>
+      <p>The loader is critical code. If your loader file imports a big library (a chart lib, a date lib, a markdown parser), that library lands in the main bundle. Import heavy libraries from the <em>page component</em>, not from the code the loader uses.</p>
+    </div>
+
+    <h3>Grouping (optional)</h3>
+    <p>By default each non-critical part could be its own chunk. With <code>codeSplitGroupings</code> you can bundle some together, e.g. keep <code>loader</code> in the split chunk too, or put <code>component</code> and <code>errorComponent</code> in one file. The default is good; reach for this only after measuring.</p>
+    <script type="text/code" data-lang="ts" data-file="vite.config.ts (advanced)">
+      tanstackRouter({
+        target: 'react',
+        autoCodeSplitting: true,
+        codeSplittingOptions: {
+          // each inner array becomes one chunk
+          defaultBehavior: [['component'], ['errorComponent'], ['notFoundComponent'], ['pendingComponent']],
+        },
+      }),
+    </script>
+    <p>A single route can override it with <code>codeSplitGroupings</code> in its own options, for example to keep a tiny component in the main bundle.</p>
+
+    <h3>The older way: .lazy.tsx files</h3>
+    <p>Before automatic splitting, you split by hand: put the critical part in <code>posts.tsx</code> and the component in <code>posts.lazy.tsx</code> with <code>createLazyFileRoute</code>. You will see this in older code and tutorials:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.tsx (critical part)">
+      export const Route = createFileRoute('/_app/projects/')({
+        validateSearch: searchSchema,
+        loaderDeps: ({ search }) => ({ page: search.page }),
+        loader: ({ context, deps }) => context.queryClient.ensureQueryData(projectsListQuery(deps)),
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/_app/projects/index.lazy.tsx (lazy part)">
+      import { createLazyFileRoute } from '@tanstack/react-router';
+      import { ProjectsPage } from '@/modules/projects/pages/projects.page';
+
+      export const Route = createLazyFileRoute('/_app/projects/')({
+        component: ProjectsPage,
+        pendingComponent: () => <p>Loading projects…</p>,
+      });
+    </script>
+    <p>It works the same, but you maintain two files per route. With <code>autoCodeSplitting: true</code>, prefer one file. Don't mix both styles for the same route.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>tsr.config.json</code> has <code>"autoCodeSplitting": true</code>, and <code>vite.config.ts</code> notes "one chunk per route". Route files are thin: they import the page from <code>src/modules/&lt;name&gt;/pages/</code>. Because of the split, the test helper <code>renderRoute()</code> in <code>src/test/helpers/render.tsx</code> waits for the page's heading: <em>"Route components are code-split: wait until the page's heading is on screen."</em></p>
+    </div>
+
+    <h2>Preloading: start before the click</h2>
+    <p>Humans are slow. Between moving the mouse over a link and clicking it, 100–300 ms usually pass. If the router starts loading on <strong>hover</strong>, the page is often ready by the time the click happens.</p>
+    <div class="table-wrap"><table>
+      <tr><th><code>preload</code> value</th><th>Starts loading when…</th><th>Cost</th><th>Good for</th></tr>
+      <tr><td><code>false</code></td><td>never (only on click)</td><td>none</td><td>Links to very heavy pages, logout links</td></tr>
+      <tr><td><code>'intent'</code></td><td>hover or keyboard focus (after <code>preloadDelay</code>)</td><td>low: only what the user is about to choose</td><td><strong>Default for most apps</strong></td></tr>
+      <tr><td><code>'viewport'</code></td><td>the link scrolls into view</td><td>medium: everything visible</td><td>Small lists of likely next pages, mobile (no hover)</td></tr>
+      <tr><td><code>'render'</code></td><td>the link is rendered</td><td>high</td><td>One or two "next step" links you're sure about</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="tsx" data-file="src/router.tsx">
+      export const router = createRouter({
+        routeTree,
+        context: { queryClient, auth },
+        defaultPreload: 'intent', // every <Link> preloads on hover/focus
+        defaultPreloadDelay: 50,  // ms of hover before it starts (default 50) — ignores a mouse just passing by
+        defaultPreloadStaleTime: 0, // with Query: let Query decide freshness (chapter 12)
+      });
+    </script>
+    <script type="text/code" data-lang="tsx" data-file="per link">
+      {/* Override per link */}
+      <Link to="/projects/$projectId" params={{ projectId: p.id }} preload="viewport">{p.name}</Link>
+      <Link to="/reports" preload={false}>Reports (heavy)</Link>
+    </script>
+
+    <h3>What a preload does</h3>
+    <p>A preload runs the same steps as a navigation, but without rendering:</p>
+    <ol>
+      <li>matches the target URL, validates params and search;</li>
+      <li>runs <code>beforeLoad</code> (with <code>preload: true</code> in its arguments);</li>
+      <li>downloads the route chunks;</li>
+      <li>runs the loaders (with <code>preload: true</code>).</li>
+    </ol>
+    <p>If a <code>beforeLoad</code> throws a redirect during a preload, the router just discards the preload; nothing happens on screen.</p>
+    <div class="callout tip">
+      <span class="callout-title">Skip expensive work during preload</span>
+      <p>Loaders and <code>beforeLoad</code> receive <code>preload</code> (a boolean). If a loader does something that should only happen on a real visit (marking notifications as read, analytics), check <code>if (!preload)</code>. Better still: never do side effects in loaders.</p>
+    </div>
+
+    <h3>Preload by hand</h3>
+    <p>Sometimes you know the next page before any link exists, e.g. after the user types in a search box, or on a wizard's step 2 you can preload step 3:</p>
+    <script type="text/code" data-lang="tsx" data-file="preloading in code">
+      import { useRouter } from '@tanstack/react-router';
+
+      function NextStepHint({ projectId }: { projectId: number }) {
+        const router = useRouter();
+        useEffect(() => {
+          // Chunks + loaders for that route, in the background.
+          router.preloadRoute({ to: '/projects/$projectId/tasks', params: { projectId } }).catch(() => {});
+        }, [projectId, router]);
+        return null;
+      }
+    </script>
+    <p>To load only the <em>code</em> (no loader), use <code>router.loadRouteChunk(router.routesByPath['/admin/users'])</code>, for example right after login for the pages the user will almost certainly open.</p>
+
+    <h2>Preloading and the Query cache</h2>
+    <p>With the chapter 12 setup, a hover preload runs the loader, which calls <code>ensureQueryData</code>, which fills the <strong>Query cache</strong>. On click, the loader runs again, finds fresh data, and returns instantly. The component's <code>useSuspenseQuery</code> reads the same entry. One fetch, no spinner.</p>
+    <div class="tree">hover   → loader → ensureQueryData(projectQuery(42)) → fetch ▓▓▓▓ → cache['projects','detail',42]
+click   → loader → ensureQueryData(projectQuery(42)) → cache hit (fresh) → render at once</div>
+    <p>How long is preloaded data "fresh"? That's Query's <code>staleTime</code> (and <code>gcTime</code>: how long unused data stays in memory, 5 min by default). Unused preloaded data is garbage-collected after <code>gcTime</code>.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Owner</th><th>Meaning</th><th>With Query</th></tr>
+      <tr><td><code>staleTime</code> (route)</td><td>Router</td><td>How long loader data is fresh for navigations (default 0)</td><td>leave it</td></tr>
+      <tr><td><code>preloadStaleTime</code></td><td>Router</td><td>How long preloaded loader data is fresh (default 30 s)</td><td><code>0</code> (via <code>defaultPreloadStaleTime</code>)</td></tr>
+      <tr><td><code>gcTime</code> (route)</td><td>Router</td><td>How long unused loader data is kept (default 30 min)</td><td>irrelevant, Query holds data</td></tr>
+      <tr><td><code>staleTime</code> (query)</td><td>Query</td><td>How long query data is fresh</td><td><strong>the number that matters</strong></td></tr>
+      <tr><td><code>gcTime</code> (query)</td><td>Query</td><td>How long unused query data is kept (default 5 min)</td><td>tune for memory</td></tr>
+    </table></div>
+
+    <h2>Avoiding waterfalls</h2>
+    <p>A <strong>waterfall</strong> is when request B waits for request A even though it doesn't need A's answer. It's the most common reason a page feels slow. Here are the usual causes and fixes:</p>
+
+    <h3>1. Fetching in components (useEffect)</h3>
+    <script type="text/code" data-lang="tsx" data-file="❌ waterfall">
+      function ProjectLayout() {
+        const [project, setProject] = useState(null);
+        useEffect(() => { api.getProject(id).then(setProject); }, [id]); // starts after render
+        if (!project) return <Spinner />;
+        return <Outlet />; // child renders only now, THEN starts its own fetch
+      }
+    </script>
+    <p>Fix: loaders. The router knows every matched route up front and starts all loaders together (chapter 12).</p>
+
+    <h3>2. Awaiting data in beforeLoad</h3>
+    <p><code>beforeLoad</code> runs serially, parent first. An awaited fetch there blocks every child's <code>beforeLoad</code> and every loader. Keep <code>beforeLoad</code> to quick checks. If you must fetch there (e.g. the user's permissions, needed by every guard below), make it cached so it's only slow once:</p>
+    <script type="text/code" data-lang="ts" data-file="src/routes/_app/route.tsx">
+      beforeLoad: async ({ context, location }) => {
+        // ensureQueryData: slow the first time, instant afterwards (cached for the session).
+        const me = await context.queryClient.ensureQueryData({
+          queryKey: ['me'],
+          queryFn: fetchMe,
+          staleTime: Infinity,
+        });
+        if (!me) throw redirect({ to: '/login', search: { redirect: location.href } });
+        return { user: me };
+      },
+    </script>
+
+    <h3>3. Sequential awaits in one loader</h3>
+    <script type="text/code" data-lang="ts" data-file="loader">
+      // ❌ 300 ms + 350 ms
+      const project = await queryClient.ensureQueryData(projectQuery(id));
+      const tasks = await queryClient.ensureQueryData(tasksQuery(id));
+
+      // ✅ max(300, 350) ms
+      const [project, tasks] = await Promise.all([
+        queryClient.ensureQueryData(projectQuery(id)),
+        queryClient.ensureQueryData(tasksQuery(id)),
+      ]);
+    </script>
+    <p>Only chain when B truly needs A's result (e.g. you need <code>project.ownerId</code> to fetch the owner).</p>
+
+    <h3>4. Waiting for data the page doesn't need yet</h3>
+    <p>Don't <code>await</code> non-critical data. Start it with <code>prefetchQuery</code>, render the page, and let a <code>&lt;Suspense&gt;</code> box fill in later (chapter 12).</p>
+
+    <h2>Pending UI: no flashes, no jumps</h2>
+    <p>Loading indicators can make an app feel <em>slower</em> if they flash for 50 ms. The router has two knobs:</p>
+    <div class="table-wrap"><table>
+      <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td><code>pendingMs</code> / <code>defaultPendingMs</code></td><td>1000 ms</td><td>Wait this long before showing the <code>pendingComponent</code>. Faster loads show no spinner at all; the old page simply stays until the new one is ready.</td></tr>
+      <tr><td><code>pendingMinMs</code> / <code>defaultPendingMinMs</code></td><td>500 ms</td><td>Once shown, keep the spinner at least this long, so it doesn't flash on and off.</td></tr>
+    </table></div>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      export const router = createRouter({
+        routeTree,
+        defaultPendingComponent: PendingState, // a skeleton, not a full-page spinner
+        defaultPendingMs: 150,                 // show it quickly on slow pages…
+        defaultPendingMinMs: 300,              // …but never for a blink
+      });
+    </script>
+    <p>For "the old page stays while the new one loads", show a slim progress bar at the top so the user knows the click worked:</p>
+    <script type="text/code" data-lang="tsx" data-file="src/components/layout/nav-progress.tsx">
+      import { useRouterState } from '@tanstack/react-router';
+
+      export function NavProgress() {
+        // Re-renders only when this boolean changes, not on every router update.
+        const loading = useRouterState({ select: (s) => s.status === 'pending' });
+        return <div className="nav-progress" data-active={loading} aria-hidden />;
+      }
+    </script>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>router.ts</code> uses <code>defaultPendingComponent: PendingState</code> and <code>defaultPendingMs: 150</code>: a quick skeleton for slow loads, nothing at all for fast ones.</p>
+    </div>
+
+    <h2>Re-render only what changed: select and structural sharing</h2>
+    <p>Router hooks like <code>useRouterState</code>, <code>useSearch</code> and <code>useMatches</code> subscribe to router state. Router state changes <em>a lot</em> during a navigation (pending, loading, resolved…). If a component subscribes to the whole state, it re-renders every time.</p>
+    <h3>Use select</h3>
+    <script type="text/code" data-lang="tsx" data-file="fine-grained subscriptions">
+      // ❌ re-renders on every router change (status, matches, location…)
+      const state = useRouterState();
+      const pathname = state.location.pathname;
+
+      // ✅ re-renders only when the pathname changes
+      const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+      // ✅ only the one search field this component uses
+      const page = Route.useSearch({ select: (s) => s.page });
+
+      // ✅ deepest route's title, not the whole match list
+      const title = useMatches({
+        select: (matches) => [...matches].reverse().find((m) => m.staticData.title)?.staticData.title,
+      });
+    </script>
+    <p>The component re-renders only when the <em>selected value</em> changes (compared by value for primitives).</p>
+
+    <h3>Structural sharing</h3>
+    <p>When your <code>select</code> returns a new object or array each time, a plain comparison always says "changed". <strong>Structural sharing</strong> fixes that: the router compares the new result with the old one deeply and keeps the <em>same reference</em> where nothing changed.</p>
+    <script type="text/code" data-lang="ts" data-file="src/router.tsx">
+      export const router = createRouter({
+        routeTree,
+        defaultStructuralSharing: true, // for every hook with a select
+      });
+
+      // or per hook:
+      const filters = Route.useSearch({
+        select: (s) => ({ status: s.status, q: s.q }), // new object each time…
+        structuralSharing: true,                         // …but same reference if values are equal
+      });
+    </script>
+    <p>TanStack Query does the same for query data by default, which is why a refetch that returns identical data doesn't re-render your list.</p>
+    <div class="callout project">
+      <span class="callout-title">In your project (norevia)</span>
+      <p><code>components/layout/use-current-area.ts</code> reads <code>useRouterState({ select: (state) =&gt; state.location.pathname })</code>, and <code>document-title.tsx</code> uses <code>useMatches({ select: … })</code> to pick only the deepest <code>staticData.titleKey</code>. Both re-render only when that one value changes.</p>
+    </div>
+
+    <h2>Keep the bundle small</h2>
+    <ul>
+      <li><strong>Thin route files.</strong> A route file is wiring: params, search, guard, loader, page import. The page and its heavy imports live in <code>modules/</code> and land in the lazy chunk.</li>
+      <li><strong>A light root.</strong> <code>__root.tsx</code> and the <code>_app</code> layout are in every visit's critical path. Don't import a rich-text editor, chart lib or big icon set there. Load the devtools only in development (<code>import.meta.env.DEV</code>, or <code>React.lazy</code>).</li>
+      <li><strong>Lazy big widgets inside a page.</strong> If one tab of a page uses a 300 KB chart lib, wrap it in <code>React.lazy</code> so it loads only when that tab opens.</li>
+      <li><strong>Search schemas stay small.</strong> <code>validateSearch</code> is critical code. zod is fine (you load it once); don't pull in a heavy validation helper per route.</li>
+      <li><strong>Measure.</strong> Check build output sizes in CI, look at a visualizer report before and after adding a dependency.</li>
+    </ul>
+    <script type="text/code" data-lang="tsx" data-file="src/routes/__root.tsx (devtools only in dev)">
+      import { lazy, Suspense } from 'react';
+
+      const RouterDevtools = import.meta.env.DEV
+        ? lazy(() => import('@tanstack/react-router-devtools').then((m) => ({ default: m.TanStackRouterDevtools })))
+        : () => null;
+
+      function Root() {
+        return (
+          <>
+            <Outlet />
+            <Suspense>
+              <RouterDevtools />
+            </Suspense>
+          </>
+        );
+      }
+    </script>
+
+    <h2>Free wins already built in</h2>
+    <div class="grid">
+      <div class="card"><h4>Scroll restoration</h4><p><code>scrollRestoration: true</code> remembers scroll position per history entry. Back to a long list = same place. No cost.</p></div>
+      <div class="card"><h4>Shared layouts don't re-mount</h4><p>Moving between <code>/projects/42</code> and <code>/projects/42/tasks</code> keeps the layout mounted: no repeated fetch, no lost state.</p></div>
+      <div class="card"><h4>Loader dedupe</h4><p>A preload and a navigation to the same match share the same in-flight loader.</p></div>
+      <div class="card"><h4>Cancelled navigations</h4><p>Click A then quickly B: A's loaders get an <code>abortController</code> signal; pass it to <code>fetch</code> to stop wasted work.</p></div>
+    </div>
+    <script type="text/code" data-lang="ts" data-file="using the abort signal">
+      loader: ({ abortController, params }) =>
+        fetch(`/api/projects/${params.projectId}`, { signal: abortController.signal }).then((r) => r.json()),
+      // With Query, use the signal Query gives your queryFn instead: queryFn: ({ signal }) => fetch(url, { signal })
+    </script>
+
+    <h2>Performance checklist</h2>
+    <div class="table-wrap"><table>
+      <tr><th>✔</th><th>Check</th></tr>
+      <tr><td>☐</td><td><code>autoCodeSplitting: true</code>; build output shows one small chunk per route.</td></tr>
+      <tr><td>☐</td><td>Route files only export <code>Route</code>; pages are imported from modules.</td></tr>
+      <tr><td>☐</td><td>No heavy library imported by loaders, <code>__root</code> or <code>_app</code>.</td></tr>
+      <tr><td>☐</td><td><code>defaultPreload: 'intent'</code>; heavy links use <code>preload={false}</code>.</td></tr>
+      <tr><td>☐</td><td>With Query: <code>defaultPreloadStaleTime: 0</code> and a sensible query <code>staleTime</code>.</td></tr>
+      <tr><td>☐</td><td>No fetch in <code>useEffect</code>; no awaited fetch in <code>beforeLoad</code> unless cached.</td></tr>
+      <tr><td>☐</td><td>Independent fetches in a loader use <code>Promise.all</code>; non-critical data is prefetched, not awaited.</td></tr>
+      <tr><td>☐</td><td><code>defaultPendingMs</code> / <code>defaultPendingMinMs</code> tuned; a progress bar for in-place loading.</td></tr>
+      <tr><td>☐</td><td>Hooks use <code>select</code>; <code>defaultStructuralSharing: true</code> if selects return objects.</td></tr>
+      <tr><td>☐</td><td>Devtools only in development.</td></tr>
+    </table></div>
+
+    <div class="callout exercise">
+      <span class="callout-title">Try it</span>
+      <ol>
+        <li>Run <code>npm run build</code> with <code>autoCodeSplitting</code> on and off. Compare the main chunk size.</li>
+        <li>In the Network tab (throttled to "Fast 3G"), hover a project link and wait before clicking. Then set <code>preload={false}</code> and compare how the click feels.</li>
+        <li>Add <code>await</code> on a 1-second fake fetch in <code>_app</code>'s <code>beforeLoad</code> and watch every page slow down. Then cache it with <code>ensureQueryData</code> and <code>staleTime: Infinity</code>.</li>
+        <li>Add a <code>console.log('render')</code> to a component using <code>useRouterState()</code> without <code>select</code>. Navigate and count renders. Add <code>select</code> and count again.</li>
+        <li>Set <code>defaultPendingMs: 0</code> and click around: notice the flashing. Then try 150 / 300.</li>
+      </ol>
+    </div>
+
+    <nav id="pager"></nav>
+  </main>
+</div>
+<script src="assets/chapters.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

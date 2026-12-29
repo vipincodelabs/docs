@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2. Basic Types — TypeScript</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("js-oop-theme") || "dark";</script>
+  <link rel="stylesheet" href="../../02-oops/assets/css/docs.css">
+  <link rel="stylesheet" href="../assets/css/ts.css">
+</head>
+<body data-root=".." data-chapter="t2">
+  <!-- shared arrow heads for all diagrams on this page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--green)"/></marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+    </defs>
+  </svg>
+
+  <div id="read-progress"></div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" title="Menu">☰</button>
+    <a class="brand" href="../index.html"><span class="brand-logo ts">TS</span> TypeScript</a>
+    <span class="crumbs">/ <a href="../../../index.html">All topics</a> / <a href="../index.html">TypeScript</a> / Chapter 2 — Basic Types</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="theme-btn" title="Switch light / dark theme">☀️</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="content">
+      <!-- ======================================================
+           CHAPTER INTRO
+           ====================================================== -->
+      <span class="eyebrow">Chapter 02 · Part A: Foundations</span>
+      <h1 style="border:0;margin-top:8px">Basic Types</h1>
+      <p class="lead">Every value in your program has a <b>type</b>: a number, a piece of text, a list, "nothing"… In this chapter you'll learn all the <b>basic types</b> of TypeScript, how to write them, and, just as important, <b>when not to write them</b> because TypeScript can work them out for you. You'll also meet the three "special" types that confuse everyone at first: <code>any</code>, <code>unknown</code> and <code>never</code>.</p>
+      <div class="chapter-meta">
+        <span class="pill">⏱ ~3 hrs</span>
+        <span class="pill">📊 Beginner</span>
+        <span class="pill">▶ 45+ runnable examples</span>
+        <span class="pill">🗺️ 9 diagrams</span>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>🎯 What you will learn</h4>
+          <ul>
+            <li>How to write a <b>type annotation</b>, and when <b>inference</b> does it for you</li>
+            <li>The primitive types: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>bigint</code>, <code>symbol</code></li>
+            <li><code>null</code>, <code>undefined</code> and why <code>strictNullChecks</code> matters</li>
+            <li>Arrays and tuples (fixed-length lists)</li>
+            <li><code>any</code> vs <code>unknown</code> vs <code>never</code>, and <code>void</code></li>
+            <li>Literal types, <code>as const</code>, type aliases</li>
+            <li>Enums vs unions of literals</li>
+            <li>Type assertions (<code>as</code>, <code>!</code>) and why they are dangerous</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>📋 What you should already know</h4>
+          <ul>
+            <li><a href="01-getting-started.html">Chapter 1</a>: what TypeScript is, running code, reading errors</li>
+            <li>JavaScript values: strings, numbers, arrays, objects, <code>null</code>, <code>undefined</code> (<a href="../../01-basics/index.html">Basics docs</a>)</li>
+            <li><code>let</code> and <code>const</code>, functions, <code>JSON.parse</code></li>
+          </ul>
+          <p style="color:var(--muted);font-size:14px">Every code box runs with <code>"strict": true</code>, like a real modern project.</p>
+        </div>
+      </div>
+
+      <div class="callout note"><span class="callout-title">How the code boxes work</span>Click <b>▶ Run</b>. The real TypeScript compiler checks the code in the page: type errors show in <span style="color:var(--red)">red</span>, then the JavaScript runs. A line marked <code>// ❌</code> is <b>meant</b> to show an error. Click <b>✎ Edit</b> to change the code, then <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run again. Try to break things: that's the fastest way to learn.</div>
+
+      <!-- ======================================================
+           1. ANNOTATIONS
+           ====================================================== -->
+      <h2 id="annotations"><span class="sec-num">01</span> Type Annotations</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>type annotation</b> is a label you put after a name, with a colon: <code>let age: number</code>. It tells TypeScript "this name may only hold this kind of value". From then on, TypeScript checks every line that uses that name.</p>
+      </div>
+
+      <p>The pattern is always the same: <b>name, colon, type</b>. You can annotate variables, function parameters and function return values:</p>
+
+<pre data-run data-title="annotations.ts"><code>let age: number = 25;
+let city: string = "Pune";
+let isMember: boolean = true;
+
+//             parameter types        return type
+function price(amount: number, tax: number): number {
+  return amount + amount * tax;
+}
+
+console.log(age, city, isMember);
+console.log("Price:", price(100, 0.18));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="The parts of an annotation: name, colon, type, value">
+          <text class="d-mono" x="60" y="70" style="font-size:26px">let age : number = 25;</text>
+          <path class="d-line d-arrow" d="M150,100 L150,135"/>
+          <path class="d-line d-arrow" d="M205,100 L205,135"/>
+          <path class="d-line d-arrow" d="M285,100 L285,135"/>
+          <path class="d-line d-arrow" d="M400,100 L400,135"/>
+          <g class="c-blue"><rect class="d-tint" x="100" y="140" width="100" height="44" rx="8"/></g>
+          <text class="d-strong d-center" x="150" y="167">name</text>
+          <text class="d-muted d-center" x="205" y="195">":" means "is a"</text>
+          <g class="c-green"><rect class="d-tint" x="230" y="140" width="110" height="44" rx="8"/></g>
+          <text class="d-strong d-center" x="285" y="167">type</text>
+          <g class="c-yellow"><rect class="d-tint" x="360" y="140" width="90" height="44" rx="8"/></g>
+          <text class="d-strong d-center" x="405" y="167">value</text>
+          <text class="d-text" x="490" y="60">Read it as:</text>
+          <text class="d-text" x="490" y="88">"age is a number,</text>
+          <text class="d-text" x="490" y="114">and it starts as 25"</text>
+        </svg>
+        <figcaption>An annotation is only for the checker. When the code runs, <code>: number</code> is gone (type erasure, <a href="01-getting-started.html#type-erasure">Chapter 1</a>).</figcaption>
+      </figure>
+
+      <h3>What the annotation protects</h3>
+      <p>Once a variable has a type, TypeScript refuses wrong values <b>everywhere</b>, not only on the first line:</p>
+
+<pre data-run data-title="annotation-checks.ts"><code>let score: number = 10;
+
+score = 20;            // fine: still a number
+score = "thirty";      // ❌ a string is not a number
+score = score + 5;     // fine
+
+let title: string = "Dune";
+title.toUpperCase();   // fine: strings have toUpperCase
+score.toUpperCase();   // ❌ numbers don't have toUpperCase
+
+console.log(score, title);</code></pre>
+
+      <h3>Annotating with no starting value</h3>
+      <p>Sometimes you declare a variable now and give it a value later (for example inside an <code>if</code>). Then an annotation is useful, because there is no value yet to learn the type from. TypeScript also checks that you don't <b>read</b> it before it has a value:</p>
+
+<pre data-run data-title="later.ts"><code>let message: string;
+
+const hour = new Date().getHours();
+if (hour &lt; 12) {
+  message = "Good morning";
+} else {
+  message = "Good afternoon";
+}
+console.log(message); // fine: every path gave it a value
+
+let total: number;
+console.log(total); // ❌ used before being assigned</code></pre>
+
+      <div class="callout warn"><span class="callout-title">Types are lowercase</span>Write <code>string</code>, <code>number</code>, <code>boolean</code>, all lowercase. <code>String</code>, <code>Number</code> and <code>Boolean</code> (capital letter) are the JavaScript <b>wrapper objects</b>, which you almost never want. Linters warn about them.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An annotation is <code>name: type</code>. It works on variables, parameters and return values.</li>
+          <li>After that, every assignment and every use is checked.</li>
+          <li>Annotations are removed when the code runs. They cost nothing.</li>
+          <li>Use lowercase type names: <code>string</code>, not <code>String</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           2. INFERENCE
+           ====================================================== -->
+      <h2 id="inference"><span class="sec-num">02</span> Type Inference: When Not to Write Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><b>Type inference</b> means TypeScript <b>works out the type by itself</b> from the value. If you write <code>let age = 25</code>, TypeScript sees the <code>25</code> and decides "age is a number". You didn't write a type, but the variable is still fully checked.</p>
+      </div>
+
+<pre data-run data-title="inference.ts"><code>let age = 25;          // TypeScript infers: number
+let city = "Pune";     // string
+let tags = ["a", "b"]; // string[]
+
+age = "old";           // ❌ still checked: age is a number
+tags.push(42);         // ❌ tags only holds strings
+
+// the return type is inferred too: number
+function double(n: number) {
+  return n * 2;
+}
+const d = double(4);   // d: number
+console.log(age, city, tags, d);</code></pre>
+
+      <p>In your editor, <b>hover</b> over <code>age</code>, <code>tags</code> or <code>d</code> to see the inferred type. That's how you learn what TypeScript "thinks".</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Inference: TypeScript looks at the value and gives the variable that type">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="70" width="200" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="102">the value</text>
+          <text class="d-mono d-center" x="130" y="128">25</text>
+          <path class="d-line d-arrow" d="M232,110 L300,110"/>
+          <g class="c-blue"><rect class="d-tint" x="305" y="50" width="200" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="405" y="90">TypeScript</text>
+          <text class="d-muted d-center" x="405" y="115">"25 is a number,</text>
+          <text class="d-muted d-center" x="405" y="135">so age is a number"</text>
+          <path class="d-line d-arrow" d="M507,110 L575,110"/>
+          <g class="c-green"><rect class="d-tint" x="580" y="70" width="160" height="80" rx="12"/></g>
+          <text class="d-strong d-center" x="660" y="102">age: number</text>
+          <text class="d-muted d-center" x="660" y="128">(you wrote nothing)</text>
+          <text class="d-text d-center" x="380" y="210">let age = 25;   →   exactly the same checks as   let age: number = 25;</text>
+        </svg>
+        <figcaption>Inference gives you the safety of types without the typing.</figcaption>
+      </figure>
+
+      <h3>So when SHOULD you write a type?</h3>
+      <p>The rule most teams use: <b>let TypeScript infer what it can; write types at the "edges"</b>. An edge is a place where TypeScript cannot see the value, or where you want to state a promise:</p>
+
+      <div class="table-wrap"><table>
+        <tr><th>Situation</th><th>Write the type?</th><th>Why</th></tr>
+        <tr><td><code>let count = 0</code></td><td>❌ No</td><td>The value already says "number".</td></tr>
+        <tr><td>Function <b>parameters</b></td><td>✅ Yes</td><td>TypeScript can't guess what callers will pass. Without a type, strict mode reports <code>TS7006 implicitly has an 'any' type</code>.</td></tr>
+        <tr><td>Function <b>return</b> types</td><td>🟡 Often</td><td>Inferred, but writing it on exported functions catches mistakes <b>inside</b> the function and documents the API.</td></tr>
+        <tr><td>Variable declared with no value</td><td>✅ Yes</td><td>Nothing to infer from (<code>let message: string;</code>).</td></tr>
+        <tr><td>Empty array <code>[]</code></td><td>✅ Yes</td><td><code>const ids: number[] = []</code>, so the array knows what it will hold.</td></tr>
+        <tr><td>Data from outside (<code>JSON.parse</code>, <code>fetch</code>)</td><td>✅ Yes</td><td>TypeScript can't know what the server sends. Use <code>unknown</code> (section 8).</td></tr>
+      </table></div>
+
+<pre data-run data-title="edges.ts"><code>// parameters: always write them
+function greet(name: string) {
+  return `Hello, ${name}!`; // return type inferred: string
+}
+
+// a return type on purpose: catches a forgotten case
+function grade(score: number): string {
+  if (score &gt;= 90) return "A";
+  if (score &gt;= 75) return "B";
+  return "C";
+}
+
+// an empty array needs a type
+const ids: number[] = [];
+ids.push(7);
+
+console.log(greet("Asha"), grade(80), ids);
+
+function oops(x) { // ❌ parameter has no type (implicit any)
+  return x;
+}</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Too many types is a smell</span><code>const name: string = "Asha";</code> is not wrong, but it's noise: the reader learns nothing new. Code full of obvious annotations is harder to read and to change. Hover to check, and only write what adds information.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>TypeScript infers a type from the value. Inferred types are checked just as strictly.</li>
+          <li>Always type <b>parameters</b>. Often type <b>return values</b> of exported functions.</li>
+          <li>Type empty arrays, variables with no value, and outside data.</li>
+          <li>Don't repeat what the value already says.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           3. PRIMITIVES
+           ====================================================== -->
+      <h2 id="primitives"><span class="sec-num">03</span> Primitive Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>primitive</b> is a simple, single value, not an object: a piece of text, a number, true/false. JavaScript has seven: <code>string</code>, <code>number</code>, <code>boolean</code>, <code>bigint</code>, <code>symbol</code>, <code>null</code> and <code>undefined</code>. TypeScript has a type for each, with the same name (all lowercase).</p>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>Type</th><th>Values</th><th>Example</th></tr>
+        <tr><td><code>string</code></td><td>Any text</td><td><code>"hi"</code>, <code>'hi'</code>, <code>`hi ${name}`</code></td></tr>
+        <tr><td><code>number</code></td><td>Every number: whole, decimal, negative, <code>NaN</code>, <code>Infinity</code></td><td><code>42</code>, <code>3.14</code>, <code>-1</code>, <code>0xff</code></td></tr>
+        <tr><td><code>boolean</code></td><td>Only <code>true</code> or <code>false</code></td><td><code>true</code></td></tr>
+        <tr><td><code>bigint</code></td><td>Whole numbers of any size</td><td><code>9007199254740993n</code></td></tr>
+        <tr><td><code>symbol</code></td><td>A unique, one-of-a-kind key</td><td><code>Symbol("id")</code></td></tr>
+        <tr><td><code>null</code></td><td>Only <code>null</code>: "no value, on purpose"</td><td><code>null</code></td></tr>
+        <tr><td><code>undefined</code></td><td>Only <code>undefined</code>: "not set yet"</td><td><code>undefined</code></td></tr>
+      </table></div>
+
+<pre data-run data-title="primitives.ts"><code>const product: string = "Notebook";
+const price: number = 49.5;
+const qty: number = 3;
+const inStock: boolean = qty &gt; 0;
+
+// there is no separate "int" or "float": all are number
+console.log(typeof price, typeof qty);
+console.log(`${product}: ${price * qty}`);
+
+// number has some surprising values, and they are all "number"
+const weird: number[] = [NaN, Infinity, -0, 0.1 + 0.2];
+console.log(weird);
+
+const ok: boolean = "yes"; // ❌ only true or false
+console.log(inStock, ok);</code></pre>
+
+      <h3>bigint: when numbers are too big</h3>
+      <p>A <code>number</code> can only store whole numbers exactly up to about 9 million billion (<code>Number.MAX_SAFE_INTEGER</code>). After that, numbers start to "round". A <code>bigint</code> (write an <code>n</code> after the number) has no limit. You can't mix the two without converting:</p>
+
+<pre data-run data-title="bigint.ts"><code>const max = Number.MAX_SAFE_INTEGER;
+console.log(max + 1 === max + 2); // true!  number lost precision
+
+const big: bigint = 9007199254740991n;
+console.log(big + 1n === big + 2n); // false: bigint is exact
+console.log((big * 1000n).toString());
+
+const fixed = big + BigInt(1); // convert first
+console.log(fixed);
+const mixed = big + 1; // ❌ can't add a bigint and a number</code></pre>
+
+      <div class="callout note"><span class="callout-title">bigint needs a modern target</span><code>bigint</code> literals like <code>10n</code> need <code>"target": "es2020"</code> or newer in tsconfig. Modern configs (<code>esnext</code>) are fine. Use <code>bigint</code> for IDs from databases, money in very small units, or cryptography, not for everyday counting.</div>
+
+      <h3>symbol: a key nobody else can make</h3>
+      <p>Every call to <code>Symbol()</code> makes a brand-new value that is equal to nothing else. Libraries use symbols as hidden object keys that can't clash with your keys. You'll meet them again with <code>Symbol.dispose</code> in <a href="10-advanced-classes.html">Chapter 10</a>.</p>
+
+<pre data-run data-title="symbol.ts"><code>const id: symbol = Symbol("id");
+const other = Symbol("id");
+console.log(id === other); // false: same label, different symbols
+
+// a "unique symbol" type: only this exact symbol
+const secret: unique symbol = Symbol("secret");
+const user = { name: "Asha", [secret]: "hidden key" };
+console.log(user[secret], Object.keys(user)); // symbol keys are not in Object.keys</code></pre>
+
+      <div class="callout warn"><span class="callout-title">string vs String, number vs Number</span>The capital-letter names are <b>object types</b> for the wrapper objects (<code>new String("x")</code>). A primitive <code>"x"</code> fits <code>String</code>, but a <code>String</code> object does <b>not</b> fit <code>string</code>. Always use the lowercase types.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>Seven primitive types, all lowercase: <code>string number boolean bigint symbol null undefined</code>.</li>
+          <li><code>number</code> covers every kind of number (no <code>int</code>/<code>float</code>).</li>
+          <li><code>bigint</code> is exact for huge whole numbers; don't mix it with <code>number</code>.</li>
+          <li><code>symbol</code> makes unique keys.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           4. NULL / UNDEFINED
+           ====================================================== -->
+      <h2 id="null-undefined"><span class="sec-num">04</span> null, undefined and strictNullChecks</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>undefined</code> means "this has no value <b>yet</b>" (a missing property, a variable that was never set). <code>null</code> means "there is <b>no value, on purpose</b>" (a user with no middle name). <b><code>strictNullChecks</code></b> is a compiler setting (part of <code>strict</code>) that makes TypeScript treat <code>null</code> and <code>undefined</code> as their <b>own types</b>, so they can't sneak into a <code>string</code> or a <code>number</code>.</p>
+      </div>
+
+      <p>The inventor of <code>null</code>, Tony Hoare, called it his "billion-dollar mistake": "Cannot read properties of null" is maybe the most common JavaScript crash. With <code>strictNullChecks</code> on, TypeScript makes you <b>handle</b> the empty case:</p>
+
+<pre data-run data-title="strict-null.ts"><code>let name: string = "Asha";
+name = null;      // ❌ null is not a string (strictNullChecks)
+
+// if "no value" is allowed, SAY so with a union: string | null
+let middleName: string | null = null;
+middleName = "Kumar"; // also fine
+
+// Array.find returns the item OR undefined
+const users = ["asha", "ravi"];
+const found = users.find((u) =&gt; u.startsWith("z")); // string | undefined
+
+if (found !== undefined) {
+  console.log(found.toUpperCase()); // fine: checked first
+}
+console.log(found?.toUpperCase() ?? "nobody"); // or use ?. and ??
+
+console.log(found.toUpperCase()); // ❌ found might be undefined (crashes)</code></pre>
+
+      <p>The <code>|</code> means "or". <code>string | null</code> is a <b>union type</b>: "a string or null". Chapter 5 is all about unions; for now just read it as "or".</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Without strictNullChecks null hides inside every type; with it null is a separate type">
+          <text class="d-title d-center" x="190" y="28">strictNullChecks: OFF</text>
+          <g class="c-red"><rect class="d-tint" x="40" y="45" width="300" height="190" rx="14"/></g>
+          <text class="d-strong d-center" x="190" y="80">string</text>
+          <text class="d-mono d-center" x="190" y="110">"a"  "hello"  ""</text>
+          <g class="c-red"><rect class="d-box" x="105" y="140" width="170" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="190" y="170">null  undefined</text>
+          <text class="d-muted d-center" x="190" y="195">hidden inside!</text>
+          <text class="d-title d-center" x="570" y="28">strictNullChecks: ON</text>
+          <g class="c-green"><rect class="d-tint" x="420" y="45" width="190" height="190" rx="14"/></g>
+          <text class="d-strong d-center" x="515" y="80">string</text>
+          <text class="d-mono d-center" x="515" y="110">"a"  "hello"</text>
+          <text class="d-mono d-center" x="515" y="135">""</text>
+          <g class="c-yellow"><rect class="d-tint" x="630" y="60" width="110" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="685" y="100">null</text>
+          <g class="c-yellow"><rect class="d-tint" x="630" y="150" width="110" height="70" rx="10"/></g>
+          <text class="d-mono d-center" x="685" y="190">undefined</text>
+        </svg>
+        <figcaption>With the check OFF, every type secretly allows <code>null</code>, so the checker can't warn you. With it ON (the default in strict mode), <code>null</code> only goes where you allow it: <code>string | null</code>.</figcaption>
+      </figure>
+
+      <h3>Optional chaining and nullish coalescing</h3>
+      <p>Two JavaScript operators make the "maybe empty" case short. TypeScript understands both:</p>
+      <ul>
+        <li><code>a?.b</code>: "if <code>a</code> is null/undefined, stop and give <code>undefined</code>; else read <code>b</code>".</li>
+        <li><code>a ?? b</code>: "use <code>a</code>, but if it is null/undefined, use <code>b</code>".</li>
+      </ul>
+
+<pre data-run data-title="optional-chaining.ts"><code>type Address = { city: string };
+type User = { name: string; address: Address | null };
+
+const asha: User = { name: "Asha", address: { city: "Pune" } };
+const ravi: User = { name: "Ravi", address: null };
+
+function cityOf(user: User): string {
+  return user.address?.city ?? "unknown city";
+}
+
+console.log(cityOf(asha)); // Pune
+console.log(cityOf(ravi)); // unknown city
+
+// ?? only replaces null/undefined, || replaces every falsy value
+const stock = 0;
+console.log(stock || 10); // 10  (0 is falsy: probably a bug)
+console.log(stock ?? 10); // 0   (0 is a real value)</code></pre>
+
+      <div class="callout danger"><span class="callout-title">Never turn strictNullChecks off</span>It's part of <code>"strict": true</code> and on by default since TypeScript 6. If you turn it off, <code>found.toUpperCase()</code> above compiles fine and crashes at runtime. Most of TypeScript's value comes from this one check.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>undefined</code> = not set yet; <code>null</code> = empty on purpose.</li>
+          <li>With <code>strictNullChecks</code>, they are separate types. Allow them with <code>T | null</code> or <code>T | undefined</code>.</li>
+          <li>Handle the empty case with an <code>if</code>, <code>?.</code> or <code>??</code>.</li>
+          <li>Many built-ins return "maybe nothing": <code>find</code>, <code>getElementById</code>, <code>Map.get</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           5. ARRAYS
+           ====================================================== -->
+      <h2 id="arrays"><span class="sec-num">05</span> Arrays: number[] and Array&lt;number&gt;</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>array type</b> says "a list where <b>every</b> item has this type". You write it as the item type plus <code>[]</code>: <code>number[]</code> means "a list of numbers". There is a second spelling, <code>Array&lt;number&gt;</code>, which means exactly the same thing.</p>
+      </div>
+
+<pre data-run data-title="arrays.ts"><code>const scores: number[] = [90, 72, 85];
+const names: Array&lt;string&gt; = ["Asha", "Ravi"]; // same as string[]
+
+scores.push(100);       // fine
+scores.push("ninety");  // ❌ only numbers allowed
+
+// methods know the item type
+const best = Math.max(...scores);
+const upper = names.map((n) =&gt; n.toUpperCase()); // string[]
+const lengths = names.map((n) =&gt; n.length);      // number[]
+
+console.log(best, upper, lengths);
+
+// inferred from the values
+const mixed = [1, "two", 3]; // (string | number)[]
+console.log(mixed);</code></pre>
+
+      <p><code>Array&lt;number&gt;</code> uses <b>angle brackets</b>, which is the syntax for <b>generics</b> (a type that takes another type, like a function takes an argument). You'll learn generics properly in <a href="06-generics.html">Chapter 6</a>. Most teams write <code>number[]</code> for simple items, and use the long form when the item type is long.</p>
+
+      <div class="callout warn"><span class="callout-title">Mind the brackets with unions</span><code>string | number[]</code> means "a string, <b>or</b> an array of numbers". If you want "an array of strings-or-numbers", add parentheses: <code>(string | number)[]</code>, or write <code>Array&lt;string | number&gt;</code>.</div>
+
+      <h3>Reading an index can give undefined</h3>
+      <p>Here is a hole in the default checks: <code>scores[10]</code> has type <code>number</code>, but at runtime it is <code>undefined</code>. The flag <code>noUncheckedIndexedAccess</code> fixes this: then every index read is <code>number | undefined</code> and you must check it. Many strict teams turn it on. This box has it on:</p>
+
+<pre data-run data-title="unchecked-index.ts" data-ts='{"noUncheckedIndexedAccess": true}'><code>const scores: number[] = [90, 72, 85];
+
+const tenth = scores[10]; // number | undefined (with the flag)
+if (tenth !== undefined) {
+  console.log(tenth.toFixed(1));
+}
+
+// for...of never gives undefined, so no check is needed there
+for (const s of scores) console.log(s.toFixed(1));
+
+console.log(tenth.toFixed(1)); // ❌ might be undefined (crashes)</code></pre>
+
+      <h3>Read-only arrays</h3>
+      <p>If a function should <b>not change</b> the list you give it, take a <code>readonly number[]</code> (or <code>ReadonlyArray&lt;number&gt;</code>). TypeScript then removes <code>push</code>, <code>pop</code>, <code>sort</code> and every other method that changes the array:</p>
+
+<pre data-run data-title="readonly-array.ts"><code>function average(values: readonly number[]): number {
+  values.push(0); // ❌ push does not exist on a readonly array
+  let sum = 0;
+  for (const v of values) sum += v;
+  return sum / values.length;
+}
+
+const marks = [70, 80, 90];
+console.log(average(marks)); // a normal array can be passed in
+
+// toSorted() makes a NEW array, so it is allowed
+const sorted = ([3, 1, 2] as readonly number[]).toSorted();
+console.log(sorted);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="An array type: every box holds the same type">
+          <text class="d-strong" x="30" y="40">number[]</text>
+          <g class="c-blue">
+            <rect class="d-tint" x="30" y="60" width="90" height="60" rx="8"/>
+            <rect class="d-tint" x="130" y="60" width="90" height="60" rx="8"/>
+            <rect class="d-tint" x="230" y="60" width="90" height="60" rx="8"/>
+            <rect class="d-tint" x="330" y="60" width="90" height="60" rx="8"/>
+          </g>
+          <text class="d-mono d-center" x="75" y="96">90</text>
+          <text class="d-mono d-center" x="175" y="96">72</text>
+          <text class="d-mono d-center" x="275" y="96">85</text>
+          <text class="d-mono d-center" x="375" y="96">…</text>
+          <text class="d-muted" x="30" y="150">any length · every item: number</text>
+          <text class="d-strong" x="470" y="40">[string, number]  (tuple)</text>
+          <g class="c-green"><rect class="d-tint" x="470" y="60" width="140" height="60" rx="8"/></g>
+          <g class="c-yellow"><rect class="d-tint" x="620" y="60" width="110" height="60" rx="8"/></g>
+          <text class="d-mono d-center" x="540" y="96">"Asha"</text>
+          <text class="d-mono d-center" x="675" y="96">31</text>
+          <text class="d-muted d-center" x="540" y="140">[0]: string</text>
+          <text class="d-muted d-center" x="675" y="140">[1]: number</text>
+          <text class="d-muted" x="470" y="175">exact length · each position its own type</text>
+        </svg>
+        <figcaption>An array is a row of same-type boxes of any length. A tuple (next section) has a fixed number of boxes, and each box has its own type.</figcaption>
+      </figure>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>T[]</code> and <code>Array&lt;T&gt;</code> are the same: a list of <code>T</code>.</li>
+          <li>Use parentheses for unions: <code>(string | number)[]</code>.</li>
+          <li><code>arr[i]</code> may be <code>undefined</code>: turn on <code>noUncheckedIndexedAccess</code> to be reminded.</li>
+          <li>Take <code>readonly T[]</code> when a function must not change the list.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           6. TUPLES
+           ====================================================== -->
+      <h2 id="tuples"><span class="sec-num">06</span> Tuples</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>tuple</b> is an array with a <b>fixed length</b> where <b>each position has its own type</b>. <code>[string, number]</code> means "exactly two items: first a string, then a number". It's like a tiny record without property names.</p>
+      </div>
+
+<pre data-run data-title="tuples.ts"><code>let person: [string, number] = ["Asha", 31];
+
+const name = person[0]; // string
+const age = person[1];  // number
+console.log(name.toUpperCase(), age + 1);
+
+person = [31, "Asha"];        // ❌ wrong order
+person = ["Asha", 31, true];  // ❌ too many items
+console.log(person[2]);       // ❌ there is no position 2
+
+// destructuring keeps each type
+const [n, a] = person;
+console.log(n, a);</code></pre>
+
+      <h3>Where tuples are used: returning two things</h3>
+      <p>The classic use is a function that returns a <b>pair</b>. React's <code>useState</code> returns <code>[value, setter]</code>; <code>Object.entries</code> returns <code>[key, value]</code> pairs:</p>
+
+<pre data-run data-title="tuple-return.ts"><code>// returns [smallest, largest]
+function minMax(values: number[]): [number, number] {
+  return [Math.min(...values), Math.max(...values)];
+}
+const [low, high] = minMax([4, 9, 1, 7]);
+console.log(`range: ${low} to ${high}`);
+
+// a tiny useState-like function
+function counter(start: number): [() =&gt; number, () =&gt; void] {
+  let value = start;
+  return [() =&gt; value, () =&gt; { value++; }];
+}
+const [get, inc] = counter(10);
+inc(); inc();
+console.log(get()); // 12
+
+for (const [key, value] of Object.entries({ a: 1, b: 2 })) {
+  console.log(key, value); // [string, number] pairs
+}</code></pre>
+
+      <h3>Named, optional and rest items</h3>
+
+<pre data-run data-title="tuple-options.ts"><code>// names are only documentation (they show up in your editor)
+type Point = [x: number, y: number];
+const p: Point = [3, 4];
+
+// "?" = optional item
+type Range = [start: number, end?: number];
+const r1: Range = [5];
+const r2: Range = [5, 10];
+
+// "..." = any number of the rest
+type Row = [label: string, ...values: number[]];
+const row: Row = ["scores", 90, 80, 70];
+
+console.log(p, r1, r2, row);
+const bad: Point = [1]; // ❌ y is missing</code></pre>
+
+      <h3>readonly tuples</h3>
+      <p>A normal tuple still has <code>push</code> (it is an array underneath), and TypeScript does not stop <code>push</code> from breaking the length. A <b>readonly tuple</b> really is fixed:</p>
+
+<pre data-run data-title="readonly-tuple.ts"><code>const pair: [string, number] = ["a", 1];
+pair.push(99); // allowed (!) — now it has 3 items at runtime
+console.log(pair);
+
+const safe: readonly [string, number] = ["a", 1];
+safe.push(99); // ❌ no push on a readonly tuple
+safe[0] = "b"; // ❌ can't change an item</code></pre>
+
+      <div class="callout tip"><span class="callout-title">Tuple or object?</span>Use a tuple for short, obvious pairs (<code>[x, y]</code>, <code>[key, value]</code>, <code>[value, setter]</code>). If you have three or more items, or the meaning isn't obvious, use an <b>object</b> with names: <code>{ name: "Asha", age: 31 }</code> can't be read in the wrong order.</div>
+
+      <div class="callout warn"><span class="callout-title">A tuple must be annotated</span><code>const p = ["Asha", 31]</code> is inferred as <code>(string | number)[]</code>, an array, not a tuple. Write the tuple type, or use <code>as const</code> (section 11), to get a tuple.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>[string, number]</code>: fixed length, a type per position.</li>
+          <li>Great for returning pairs; destructuring keeps each type.</li>
+          <li>Items can be named, optional (<code>?</code>) or a rest (<code>...T[]</code>).</li>
+          <li>Use <code>readonly [A, B]</code> to make it really fixed. Use an object when names help.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           7. ANY
+           ====================================================== -->
+      <h2 id="any"><span class="sec-num">07</span> any, and Why to Avoid It</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>any</code> means "<b>turn the checker off</b> for this value". You can put anything in it, and do anything with it: call it, read any property, pass it anywhere. TypeScript stops helping. It's an escape hatch from the type system.</p>
+      </div>
+
+<pre data-run data-title="any.ts"><code>let data: any = "hello";
+
+// TypeScript allows ALL of these, with no error:
+data = 42;
+data = { name: "Asha" };
+console.log(data.name.first.letter); // crashes at runtime!</code></pre>
+
+      <p>That last line compiles with no warning, then crashes: <i>Cannot read properties of undefined</i>. This is exactly the kind of bug TypeScript exists to catch, and <code>any</code> lets it through.</p>
+
+      <h3>any spreads</h3>
+      <p>The worst thing about <code>any</code> is that it is <b>contagious</b>. Anything you get from an <code>any</code> is also <code>any</code>, and it flows into the rest of your program, quietly switching off checks far away from where it started:</p>
+
+<pre data-run data-title="any-spreads.ts"><code>function loadUser(): any {
+  return JSON.parse('{"name":"Asha","age":"31"}'); // age is a string!
+}
+
+const user = loadUser();      // any
+const age = user.age;         // any
+const nextYear = age + 1;     // any  ("311", not 32!)
+const label: string = nextYear; // any fits everything: no error
+
+console.log(nextYear, label);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="any spreads from one value to everything that touches it">
+          <g class="c-red"><rect class="d-tint" x="20" y="70" width="140" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="90" y="100">loadUser()</text>
+          <text class="d-mono d-center" x="90" y="124">any</text>
+          <path class="d-line d-arrow" d="M162,105 L205,105"/>
+          <g class="c-red"><rect class="d-tint" x="210" y="70" width="120" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="270" y="100">user</text>
+          <text class="d-mono d-center" x="270" y="124">any</text>
+          <path class="d-line d-arrow" d="M332,105 L375,105"/>
+          <g class="c-red"><rect class="d-tint" x="380" y="70" width="120" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="440" y="100">user.age</text>
+          <text class="d-mono d-center" x="440" y="124">any</text>
+          <path class="d-line d-arrow" d="M502,105 L545,105"/>
+          <g class="c-red"><rect class="d-tint" x="550" y="70" width="190" height="70" rx="12"/></g>
+          <text class="d-strong d-center" x="645" y="100">age + 1</text>
+          <text class="d-mono d-center" x="645" y="124">any → "311"</text>
+          <text class="d-muted d-center" x="380" y="185">no checks anywhere on this path: one any switched them all off</text>
+        </svg>
+        <figcaption>One <code>any</code> at the start of a chain makes every value after it unchecked.</figcaption>
+      </figure>
+
+      <h3>Explicit vs implicit any</h3>
+      <ul>
+        <li><b>Explicit</b> any: you wrote <code>: any</code>. At least it's visible.</li>
+        <li><b>Implicit</b> any: TypeScript couldn't figure out a type and silently used <code>any</code>, for example a parameter with no type. With <code>strict</code> (which includes <code>noImplicitAny</code>), this is an <b>error</b>: <code>TS7006</code>.</li>
+      </ul>
+
+      <div class="table-wrap"><table>
+        <tr><th>When <code>any</code> is (almost) OK</th><th>Better choice most of the time</th></tr>
+        <tr><td>Migrating a big JavaScript project step by step (<a href="15-real-world.html">Chapter 15</a>)</td><td>Leave a <code>// TODO</code> and remove it soon</td></tr>
+        <tr><td>Data whose shape you don't know</td><td><code>unknown</code> (next section)</td></tr>
+        <tr><td>A function that accepts "anything"</td><td><code>unknown</code> or a generic (<a href="06-generics.html">Chapter 6</a>)</td></tr>
+        <tr><td>A library with no types</td><td>A small <code>.d.ts</code> file (<a href="07-modules-config.html">Chapter 7</a>)</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">Let a linter watch for any</span>The typescript-eslint rules <code>no-explicit-any</code> and <code>no-unsafe-*</code> warn every time an <code>any</code> appears or spreads. Chapter 7 sets them up.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>any</code> switches the checker off for that value.</li>
+          <li>It spreads: everything that comes out of an <code>any</code> is <code>any</code>.</li>
+          <li><code>strict</code> forbids <b>implicit</b> any. Avoid <b>explicit</b> any too.</li>
+          <li>When you don't know a type, use <code>unknown</code>.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           8. UNKNOWN
+           ====================================================== -->
+      <h2 id="unknown"><span class="sec-num">08</span> unknown: the Safe any</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>unknown</code> also accepts <b>any value</b>, like <code>any</code>. The difference: you <b>can't use</b> an <code>unknown</code> value until you <b>check</b> what it is. It's a sealed box: anything can go in, but you must look inside before you take something out.</p>
+      </div>
+
+<pre data-run data-title="unknown.ts"><code>let value: unknown;
+value = 42;           // anything can go in…
+value = "hello";
+value = { name: "Asha" };
+
+// check first ("narrowing"), then use it
+if (typeof value === "string") {
+  console.log(value.toUpperCase()); // here value is a string
+}
+
+console.log(value.name);      // ❌ …but you can't use it unchecked
+console.log(value.toUpperCase()); // ❌</code></pre>
+
+      <p>The <code>if (typeof value === "string")</code> check is called <b>narrowing</b>: inside the <code>if</code>, TypeScript knows the type is narrower (more exact) than <code>unknown</code>. Chapter 5 covers every way to narrow. Here are the common ones:</p>
+
+<pre data-run data-title="narrow-unknown.ts"><code>function describe(x: unknown): string {
+  if (typeof x === "string") return `text of length ${x.length}`;
+  if (typeof x === "number") return `number ${x.toFixed(2)}`;
+  if (typeof x === "boolean") return x ? "yes" : "no";
+  if (Array.isArray(x)) return `list of ${x.length} items`;
+  if (x instanceof Date) return `date ${x.toISOString().slice(0, 10)}`;
+  if (x === null) return "null";
+  return "something else";
+}
+
+console.log(describe("hi"));
+console.log(describe(3.14159));
+console.log(describe([1, 2, 3]));
+console.log(describe(new Date(2026, 0, 1)));
+console.log(describe(null));
+console.log(describe({}));</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 250" role="img" aria-label="any lets you use the value directly; unknown forces a check first">
+          <text class="d-title d-center" x="190" y="28">any</text>
+          <g class="c-red"><rect class="d-tint" x="70" y="50" width="240" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="190" y="86">value.name.toUpperCase()</text>
+          <path class="d-line d-arrow" d="M190,112 L190,160"/>
+          <g class="c-red"><rect class="d-tint" x="70" y="165" width="240" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="190" y="200">💥 maybe crashes at runtime</text>
+          <text class="d-title d-center" x="570" y="28">unknown</text>
+          <g class="c-yellow"><rect class="d-tint" x="450" y="50" width="240" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="570" y="86">typeof value === "string" ?</text>
+          <path class="d-line d-arrow" d="M570,112 L570,160"/>
+          <text class="d-muted" x="580" y="142">checked</text>
+          <g class="c-green"><rect class="d-tint" x="450" y="165" width="240" height="60" rx="12"/></g>
+          <text class="d-strong d-center" x="570" y="200">✅ safe to use</text>
+        </svg>
+        <figcaption>Both accept anything. <code>any</code> trusts you blindly; <code>unknown</code> makes you prove it.</figcaption>
+      </figure>
+
+      <h3>The big use: data from outside</h3>
+      <p><code>JSON.parse</code>, <code>fetch(...).json()</code>, <code>localStorage</code>, messages from another window… TypeScript can't see what they contain. Treat that data as <code>unknown</code> and check it. Sadly <code>JSON.parse</code> returns <code>any</code> (for historic reasons), so <b>you</b> must annotate it as <code>unknown</code>:</p>
+
+<pre data-run data-title="safe-json.ts"><code>type User = { name: string; age: number };
+
+function isUser(x: unknown): x is User {
+  return (
+    typeof x === "object" &amp;&amp; x !== null &amp;&amp;
+    "name" in x &amp;&amp; typeof x.name === "string" &amp;&amp;
+    "age" in x &amp;&amp; typeof x.age === "number"
+  );
+}
+
+function parseUser(json: string): User | null {
+  const data: unknown = JSON.parse(json); // don't trust it
+  return isUser(data) ? data : null;
+}
+
+console.log(parseUser('{"name":"Asha","age":31}')); // a User
+console.log(parseUser('{"name":"Ravi","age":"31"}')); // null: age is a string</code></pre>
+
+      <p><code>x is User</code> is a <b>type guard</b>: a function that answers "is this a User?" and teaches TypeScript the answer. You'll write many in <a href="05-unions-narrowing.html">Chapter 5</a>. Writing these checks by hand gets long; in <a href="15-real-world.html">Chapter 15</a> a library called <b>Zod</b> writes them for you.</p>
+
+      <div class="callout note"><span class="callout-title">catch gives you unknown</span>In strict mode, the error in <code>catch (err)</code> is <code>unknown</code>, because anything can be thrown (even <code>throw "oops"</code>). Check it before using it: <code>if (err instanceof Error) console.log(err.message)</code>.</div>
+
+<pre data-run data-title="catch-unknown.ts"><code>try {
+  JSON.parse("{ not json");
+} catch (err) {
+  console.log(err.message); // ❌ err is unknown
+  if (err instanceof Error) {
+    console.log("Parse failed:", err.message); // fine
+  }
+}</code></pre>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>unknown</code> accepts anything but can't be used until you narrow it.</li>
+          <li>Use it for outside data: <code>const data: unknown = JSON.parse(text)</code>.</li>
+          <li>Narrow with <code>typeof</code>, <code>Array.isArray</code>, <code>instanceof</code>, <code>in</code>, or a type guard.</li>
+          <li><code>catch (err)</code> gives <code>unknown</code> in strict mode.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           9. VOID AND NEVER
+           ====================================================== -->
+      <h2 id="void-never"><span class="sec-num">09</span> void and never</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p><code>void</code> is the return type of a function that <b>returns nothing useful</b>: it does its job (prints, saves, changes something) and finishes. <code>never</code> is the type of something that <b>can never happen</b>: a function that never finishes normally (it always throws, or loops forever), or a value that can't exist.</p>
+      </div>
+
+<pre data-run data-title="void.ts"><code>function logLine(message: string): void {
+  console.log(`[log] ${message}`);
+  // no return, or just "return;"
+}
+
+const result = logLine("hello"); // result: void
+console.log(result);             // undefined at runtime
+
+function save(): void {
+  return 42; // ❌ a void function must not return a value
+}</code></pre>
+
+      <p>At runtime, a function with no <code>return</code> gives <code>undefined</code>. So why not write <code>: undefined</code>? Because <code>void</code> says something different: "<b>don't use</b> my result". It's about intent. (Chapter 3 shows a special rule for <code>void</code> callbacks.)</p>
+
+      <h3>never: the function that doesn't come back</h3>
+
+<pre data-run data-title="never.ts"><code>function fail(message: string): never {
+  throw new Error(message);
+  // the code never reaches the end of this function
+}
+
+function parseAge(text: string): number {
+  const n = Number(text);
+  if (Number.isNaN(n)) fail(`"${text}" is not a number`);
+  return n; // TypeScript knows: if we got here, n is fine
+}
+
+console.log(parseAge("31"));
+try {
+  parseAge("thirty");
+} catch (e) {
+  if (e instanceof Error) console.log("Error:", e.message);
+}</code></pre>
+
+      <h3>never as "the empty type"</h3>
+      <p>Think of a type as a <b>set of values</b>. <code>boolean</code> is the set {true, false}. <code>never</code> is the <b>empty set</b>: no value at all fits in it. You'll see <code>never</code> show up when TypeScript has ruled out every possibility. That makes it a great tool for "did I handle every case?" checks:</p>
+
+<pre data-run data-title="never-exhaustive.ts"><code>type Size = "small" | "medium" | "large";
+
+function cupMl(size: Size): number {
+  switch (size) {
+    case "small": return 250;
+    case "medium": return 350;
+    case "large": return 500;
+    default:
+      // every case handled, so here size has type never
+      const impossible: never = size;
+      return impossible;
+  }
+}
+console.log(cupMl("medium"));
+
+type Size2 = "small" | "medium" | "large" | "huge";
+function cupMl2(size: Size2): number {
+  switch (size) {
+    case "small": return 250;
+    case "medium": return 350;
+    case "large": return 500;
+    default:
+      const impossible: never = size; // ❌ "huge" was forgotten!
+      return impossible;
+  }
+}
+console.log(cupMl2("small"));</code></pre>
+
+      <p>When someone adds <code>"huge"</code> to the type and forgets the switch, the <code>never</code> line turns red. This is called <b>exhaustiveness checking</b>, and <a href="05-unions-narrowing.html#exhaustiveness">Chapter 5</a> uses it a lot.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 290" role="img" aria-label="Types as sets: unknown contains everything, never contains nothing">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="720" height="250" rx="18"/></g>
+          <text class="d-strong" x="40" y="48">unknown: every value (the top)</text>
+          <g class="c-blue"><rect class="d-tint" x="50" y="70" width="200" height="170" rx="14"/></g>
+          <text class="d-strong d-center" x="150" y="96">string</text>
+          <text class="d-mono d-center" x="150" y="130">"a"  "hi"</text>
+          <text class="d-mono d-center" x="150" y="155">""  "…"</text>
+          <g class="c-green"><rect class="d-tint" x="280" y="70" width="200" height="170" rx="14"/></g>
+          <text class="d-strong d-center" x="380" y="96">number</text>
+          <text class="d-mono d-center" x="380" y="130">0  1  3.14</text>
+          <text class="d-mono d-center" x="380" y="155">NaN  -7</text>
+          <g class="c-yellow"><rect class="d-tint" x="510" y="70" width="110" height="80" rx="14"/></g>
+          <text class="d-strong d-center" x="565" y="96">boolean</text>
+          <text class="d-mono d-center" x="565" y="126">true false</text>
+          <g class="c-orange"><rect class="d-tint" x="630" y="70" width="90" height="80" rx="14"/></g>
+          <text class="d-mono d-center" x="675" y="104">null</text>
+          <text class="d-mono d-center" x="675" y="126">undefined</text>
+          <g class="c-red"><circle class="d-tint" cx="590" cy="210" r="28"/></g>
+          <text class="d-mono d-center" x="590" y="215">never</text>
+          <text class="d-muted" x="625" y="250">empty: no values (the bottom)</text>
+        </svg>
+        <figcaption>A type is a set of values. <code>unknown</code> is the biggest set (everything). <code>never</code> is the empty set. <code>any</code> is not a set at all: it just switches checking off.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th>Type</th><th>What it means</th><th>Typical place</th></tr>
+        <tr><td><code>void</code></td><td>"I return nothing useful"</td><td>Return type of functions that only do something</td></tr>
+        <tr><td><code>never</code></td><td>"This can't happen / never returns"</td><td>Functions that always throw; exhaustiveness checks</td></tr>
+        <tr><td><code>undefined</code></td><td>The actual value <code>undefined</code></td><td>Optional values, "not found"</td></tr>
+        <tr><td><code>unknown</code></td><td>"Could be anything, check first"</td><td>Outside data, <code>catch</code></td></tr>
+        <tr><td><code>any</code></td><td>"Don't check"</td><td>Avoid</td></tr>
+      </table></div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>void</code>: the function's result should not be used.</li>
+          <li><code>never</code>: no value; a function that never returns normally.</li>
+          <li><code>const x: never = value</code> in a <code>default</code> branch catches forgotten cases.</li>
+          <li><code>unknown</code> = everything, <code>never</code> = nothing.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           10. LITERAL TYPES
+           ====================================================== -->
+      <h2 id="literal-types"><span class="sec-num">10</span> Literal Types</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>literal type</b> is a type with exactly <b>one value</b>. The type <code>"left"</code> allows only the string <code>"left"</code>. Alone that's not very useful, but joined with <code>|</code> it becomes a <b>short list of allowed values</b>: <code>"left" | "right" | "center"</code>.</p>
+      </div>
+
+<pre data-run data-title="literals.ts"><code>type Align = "left" | "right" | "center";
+
+function alignText(text: string, align: Align): string {
+  if (align === "left") return text.padEnd(12, ".");
+  if (align === "right") return text.padStart(12, ".");
+  return text.padStart(8, ".").padEnd(12, ".");
+}
+
+console.log(alignText("Hi", "left"));
+console.log(alignText("Hi", "right"));
+console.log(alignText("Hi", "middle")); // ❌ not one of the three
+
+// number and boolean literals work too
+type Dice = 1 | 2 | 3 | 4 | 5 | 6;
+const roll: Dice = 7; // ❌ 7 is not a dice value
+type Yes = true;</code></pre>
+
+      <p>Without literal types, <code>align</code> would be <code>string</code>, and a typo like <code>"rigth"</code> would slip through until someone saw the broken page. With them, your editor even <b>suggests</b> the three allowed values as you type.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 200" role="img" aria-label="string allows all text; a literal union allows only a few strings">
+          <g class="c-blue"><rect class="d-tint" x="30" y="30" width="440" height="150" rx="16"/></g>
+          <text class="d-strong" x="50" y="56">string</text>
+          <text class="d-mono" x="60" y="160">"hello"   "rigth"   "😀"   ""</text>
+          <g class="c-green"><rect class="d-tint" x="190" y="70" width="260" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="320" y="106">"left" "right" "center"</text>
+          <text class="d-strong" x="500" y="90">Align</text>
+          <text class="d-muted" x="500" y="114">= only these three</text>
+          <path class="d-line d-arrow" d="M495,100 L455,100"/>
+        </svg>
+        <figcaption>A literal union is a small, exact <b>subset</b> of <code>string</code>. Every <code>Align</code> is a <code>string</code>, but not every <code>string</code> is an <code>Align</code>.</figcaption>
+      </figure>
+
+<pre data-run data-title="subset.ts"><code>type Align = "left" | "right" | "center";
+
+const a: Align = "left";
+const s: string = a;      // fine: every Align is a string
+
+const input: string = "right";
+const b: Align = input;   // ❌ a string might be anything
+console.log(s, b);</code></pre>
+
+      <h3>Template literal types (a first look)</h3>
+      <p>You can even build string literal types from other ones, with the same backtick syntax as JavaScript template strings:</p>
+
+<pre data-run data-title="template-literal.ts"><code>type Side = "top" | "bottom";
+type Edge = "left" | "right";
+type Corner = `${Side}-${Edge}`; // "top-left" | "top-right" | "bottom-left" | "bottom-right"
+
+const c: Corner = "top-left";
+const d: Corner = "left-top"; // ❌ wrong order
+type Px = `${number}px`;
+const w: Px = "120px";
+console.log(c, w);</code></pre>
+
+      <p>This is a powerful tool you'll use properly in <a href="14-type-level.html#template-literal-types">Chapter 14</a>.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>A literal type allows one exact value: <code>"left"</code>, <code>42</code>, <code>true</code>.</li>
+          <li>A union of literals is a list of allowed values, with editor autocomplete.</li>
+          <li>Every literal fits its wide type (<code>"left"</code> → <code>string</code>), not the other way round.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           11. CONST VS LET
+           ====================================================== -->
+      <h2 id="const-vs-let"><span class="sec-num">11</span> const vs let: Widening and as const</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>When TypeScript infers a type, it must guess <b>how wide</b> to make it. A <code>let</code> can change later, so <code>let x = "left"</code> becomes <code>string</code> (wide). A <code>const</code> can never change, so <code>const x = "left"</code> stays the literal <code>"left"</code> (narrow). Making a literal into its general type is called <b>widening</b>.</p>
+      </div>
+
+<pre data-run data-title="widening.ts"><code>let a = "left";      // string   (you may assign another string later)
+const b = "left";    // "left"   (it can never change)
+
+let n = 42;          // number
+const m = 42;        // 42
+
+type Align = "left" | "right" | "center";
+function align(x: Align) { return x; }
+
+console.log(align(b)); // fine: b is "left"
+console.log(align(a)); // ❌ a is string, could be anything</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="let widens the literal to string; const keeps the literal">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="30" width="230" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="145" y="66">let a = "left"</text>
+          <path class="d-line d-arrow" d="M262,60 L340,60"/>
+          <text class="d-muted d-center" x="300" y="48">widen</text>
+          <g class="c-blue"><rect class="d-tint" x="345" y="30" width="160" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="425" y="66">string</text>
+          <text class="d-muted" x="525" y="66">"might change later"</text>
+          <g class="c-yellow"><rect class="d-tint" x="30" y="120" width="230" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="145" y="156">const b = "left"</text>
+          <path class="d-line d-arrow" d="M262,150 L340,150"/>
+          <text class="d-muted d-center" x="300" y="138">keep</text>
+          <g class="c-green"><rect class="d-tint" x="345" y="120" width="160" height="60" rx="12"/></g>
+          <text class="d-mono d-center" x="425" y="156">"left"</text>
+          <text class="d-muted" x="525" y="156">"can never change"</text>
+        </svg>
+        <figcaption>Same value, different inferred types. <code>let</code> widens, <code>const</code> keeps the literal.</figcaption>
+      </figure>
+
+      <h3>Objects and arrays still widen</h3>
+      <p><code>const</code> only stops you from <b>re-assigning</b> the variable. The <b>inside</b> of a const object or array can still change, so its properties widen:</p>
+
+<pre data-run data-title="object-widening.ts"><code>const config = { mode: "dark", size: 14 };
+// inferred: { mode: string; size: number }
+config.mode = "anything"; // allowed: properties can change
+
+type Mode = "dark" | "light";
+function setMode(m: Mode) { console.log("mode:", m); }
+setMode(config.mode); // ❌ string is not Mode</code></pre>
+
+      <h3>as const: "freeze" the type</h3>
+      <p>Add <code>as const</code> after a value to say "this will never change". TypeScript then infers the <b>narrowest</b> type: literals stay literals, every property becomes <code>readonly</code>, and arrays become readonly <b>tuples</b>:</p>
+
+<pre data-run data-title="as-const.ts"><code>const config = { mode: "dark", size: 14 } as const;
+// { readonly mode: "dark"; readonly size: 14 }
+
+type Mode = "dark" | "light";
+function setMode(m: Mode) { console.log("mode:", m); }
+setMode(config.mode); // fine now
+
+config.size = 16; // ❌ readonly
+
+const point = [3, 4] as const; // readonly [3, 4]: a tuple!
+console.log(point[0] + point[1]);</code></pre>
+
+      <h3>The best trick: a list of values that is also a type</h3>
+      <p>Often you need the allowed values twice: as a <b>type</b> (for checking) and as an <b>array</b> (to loop over, or to fill a dropdown). Write the array once with <code>as const</code>, then get the type from it:</p>
+
+<pre data-run data-title="values-and-type.ts"><code>const ROLES = ["admin", "editor", "viewer"] as const;
+type Role = (typeof ROLES)[number]; // "admin" | "editor" | "viewer"
+
+function canEdit(role: Role): boolean {
+  return role === "admin" || role === "editor";
+}
+
+for (const role of ROLES) {
+  console.log(role.padEnd(7), canEdit(role));
+}
+
+// check a string from outside before trusting it
+function isRole(x: string): x is Role {
+  return (ROLES as readonly string[]).includes(x);
+}
+const fromUrl = "editor";
+if (isRole(fromUrl)) console.log("valid role:", fromUrl);</code></pre>
+
+      <p>Read <code>(typeof ROLES)[number]</code> as "the type of any item in ROLES". <code>typeof</code> (in a type position) gets the type of a value; <code>[number]</code> means "an item at any number index". Both are explained in <a href="14-type-level.html">Chapter 14</a>; for now, just copy the pattern.</p>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>let</code> widens literals (<code>string</code>); <code>const</code> keeps them (<code>"left"</code>).</li>
+          <li>Object properties and array items still widen, even in a <code>const</code>.</li>
+          <li><code>as const</code> keeps everything narrow and <code>readonly</code>; arrays become tuples.</li>
+          <li><code>const X = [...] as const; type T = (typeof X)[number];</code> gives you values and a type from one list.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           12. TYPE ALIASES
+           ====================================================== -->
+      <h2 id="type-aliases"><span class="sec-num">12</span> Type Aliases</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>type alias</b> gives a <b>name</b> to a type with the <code>type</code> keyword: <code>type Price = number</code>. Then you can use the name everywhere instead of repeating the whole type. Like a variable, but for types.</p>
+      </div>
+
+<pre data-run data-title="aliases.ts"><code>type UserId = string;
+type Status = "active" | "banned" | "pending";
+type Point = [x: number, y: number];
+type User = {
+  id: UserId;
+  name: string;
+  status: Status;
+  location: Point | null;
+};
+
+const asha: User = { id: "u1", name: "Asha", status: "active", location: [18.5, 73.8] };
+
+function ban(user: User): User {
+  return { ...user, status: "banned" };
+}
+
+console.log(ban(asha));
+const bad: User = { id: "u2", name: "Ravi", status: "deleted", location: null }; // ❌ not a Status</code></pre>
+
+      <h3>An alias is only a name, not a new type</h3>
+      <p>This surprises people: <code>type UserId = string</code> does <b>not</b> make a new, separate type. <code>UserId</code> and <code>string</code> are the same thing, and you can mix them freely. It's a nickname, like "Bob" for "Robert":</p>
+
+<pre data-run data-title="alias-is-a-name.ts"><code>type UserId = string;
+type OrderId = string;
+
+function cancelOrder(id: OrderId) {
+  console.log("cancelling order", id);
+}
+
+const userId: UserId = "u-42";
+cancelOrder(userId); // no error! UserId and OrderId are both just string</code></pre>
+
+      <div class="callout note"><span class="callout-title">Want really different IDs?</span>To make TypeScript refuse a <code>UserId</code> where an <code>OrderId</code> is needed, you need a <b>branded type</b>, a small trick you'll learn in <a href="14-type-level.html#branded-types">Chapter 14</a>.</div>
+
+      <h3>Naming rules</h3>
+      <ul>
+        <li>Use <b>PascalCase</b> for type names: <code>User</code>, <code>OrderStatus</code>.</li>
+        <li>Name what it <b>is</b>, not how it's built: <code>Status</code>, not <code>StatusUnion</code>.</li>
+        <li>A type alias exists only at compile time. It is erased; you can't <code>console.log(User)</code>.</li>
+        <li>For object shapes you can also use <code>interface</code>. <a href="04-objects-interfaces.html#interface-vs-type">Chapter 4</a> compares the two.</li>
+      </ul>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>type Name = ...</code> names any type: a union, a tuple, an object, a primitive.</li>
+          <li>An alias is a nickname. It does not create a new, separate type.</li>
+          <li>Use aliases to avoid repeating long types and to give meaning (<code>Status</code>).</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           13. ENUMS
+           ====================================================== -->
+      <h2 id="enums"><span class="sec-num">13</span> Enums vs Unions of Literals</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>An <b>enum</b> (short for "enumeration", a numbered list) is a TypeScript feature that makes a <b>named set of constants</b>: <code>enum Direction { Up, Down }</code>. Unlike almost everything else in TypeScript, an enum is <b>not</b> erased: it becomes a real JavaScript object at runtime.</p>
+      </div>
+
+<pre data-run data-title="enum.ts"><code>enum Direction {
+  Up,    // 0
+  Down,  // 1
+  Left,  // 2
+  Right, // 3
+}
+
+function move(d: Direction): string {
+  return `moving ${Direction[d]} (value ${d})`;
+}
+
+console.log(move(Direction.Up));
+console.log(move(Direction.Right));
+console.log(Direction); // a real object at runtime</code></pre>
+
+      <p>Click <b>⇄ JS</b> on the box above. You'll see TypeScript made a real object with a strange two-way mapping (<code>Direction[0] = "Up"</code> and <code>Direction["Up"] = 0</code>). That's code TypeScript <b>added</b> to your program.</p>
+
+      <h3>String enums</h3>
+      <p>Number enums have a nasty hole: any number is accepted, and the values (0, 1, 2) are meaningless in logs. <b>String enums</b> are safer and clearer:</p>
+
+<pre data-run data-title="string-enum.ts"><code>enum Status {
+  Active = "ACTIVE",
+  Banned = "BANNED",
+}
+
+function show(s: Status) { console.log("status:", s); }
+
+show(Status.Active);  // status: ACTIVE
+show("ACTIVE");       // ❌ even the same string is not allowed: use Status.Active
+
+enum Level { Low, High }
+function setLevel(l: Level) { console.log("level", l); }
+setLevel(Level.High);</code></pre>
+
+      <h3>The modern choice: a union of literals</h3>
+      <p>A union of string literals does the same job, with <b>no runtime code at all</b>, and works with plain strings:</p>
+
+<pre data-run data-title="union-instead.ts"><code>type Status = "active" | "banned";
+
+function show(s: Status) { console.log("status:", s); }
+show("active");   // plain strings work
+show("deleted");  // ❌ still checked
+
+// need the list at runtime too? use the as const pattern
+const DIRECTIONS = ["up", "down", "left", "right"] as const;
+type Direction = (typeof DIRECTIONS)[number];
+
+// need names for values? an "as const" object
+const HttpStatus = { Ok: 200, NotFound: 404, ServerError: 500 } as const;
+type HttpStatus = (typeof HttpStatus)[keyof typeof HttpStatus]; // 200 | 404 | 500
+
+function report(code: HttpStatus) { console.log("code", code); }
+report(HttpStatus.NotFound);
+report(404);
+console.log(DIRECTIONS);</code></pre>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 240" role="img" aria-label="An enum becomes a JavaScript object; a union of literals disappears">
+          <g class="c-purple"><rect class="d-tint" x="20" y="20" width="330" height="90" rx="12"/></g>
+          <text class="d-mono" x="36" y="52">enum Status {</text>
+          <text class="d-mono" x="36" y="74">  Active = "ACTIVE" }</text>
+          <path class="d-line d-arrow" d="M185,112 L185,140"/>
+          <g class="c-orange"><rect class="d-tint" x="20" y="145" width="330" height="75" rx="12"/></g>
+          <text class="d-mono" x="36" y="175">var Status; (function (Status)</text>
+          <text class="d-mono" x="36" y="198">{ Status["Active"] = … })(…)</text>
+          <text class="d-muted" x="36" y="235">JS code is ADDED</text>
+          <g class="c-blue"><rect class="d-tint" x="410" y="20" width="330" height="90" rx="12"/></g>
+          <text class="d-mono" x="426" y="52">type Status =</text>
+          <text class="d-mono" x="426" y="74">  "active" | "banned";</text>
+          <path class="d-line d-arrow" d="M575,112 L575,140"/>
+          <g class="c-green"><rect class="d-tint" x="410" y="145" width="330" height="75" rx="12"/></g>
+          <text class="d-mono d-center" x="575" y="188">(nothing)</text>
+          <text class="d-muted" x="426" y="235">fully erased</text>
+        </svg>
+        <figcaption>An enum is a type <b>and</b> a runtime object. A literal union is only a type, and vanishes.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <tr><th></th><th>enum</th><th>Union of literals</th></tr>
+        <tr><td>Runtime code</td><td>Yes, an object</td><td>None</td></tr>
+        <tr><td>Accepts plain strings (<code>"active"</code>)</td><td>No, must use <code>Status.Active</code></td><td>Yes</td></tr>
+        <tr><td>Works with <code>node file.ts</code> (type stripping)</td><td>No: <code>ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX</code></td><td>Yes</td></tr>
+        <tr><td>Allowed with <code>erasableSyntaxOnly</code></td><td>No</td><td>Yes</td></tr>
+        <tr><td>Looks like JSON / API data</td><td>Not really</td><td>Yes, it <b>is</b> the data</td></tr>
+        <tr><td>Rename in one place</td><td>Yes</td><td>Editor rename works too</td></tr>
+      </table></div>
+
+      <div class="callout tip"><span class="callout-title">What to use</span>Most modern teams prefer <b>unions of string literals</b> (plus an <code>as const</code> array or object when they need the values at runtime). You'll still <b>read</b> enums in older code and in libraries, so know how they work. If you do use one, use a <b>string</b> enum. Avoid <code>const enum</code>: it breaks with tools that compile one file at a time.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li>An <code>enum</code> creates a real JavaScript object; it's one of the few non-erased features.</li>
+          <li>Number enums accept any number; string enums are safer.</li>
+          <li>A union of literals does the same job with zero runtime cost, and works with Node's type stripping.</li>
+          <li>For values + type: <code>as const</code> array or object.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           14. ASSERTIONS
+           ====================================================== -->
+      <h2 id="assertions"><span class="sec-num">14</span> Type Assertions: as and !</h2>
+
+      <div class="define">
+        <span class="term">In simple words</span>
+        <p>A <b>type assertion</b> is you telling TypeScript: "<b>trust me, I know the type better than you</b>". <code>value as User</code> makes TypeScript treat <code>value</code> as a <code>User</code>. The <b>non-null assertion</b> <code>value!</code> says "trust me, this is not null or undefined". Neither one <b>checks</b> anything at runtime. They only change what the checker believes.</p>
+      </div>
+
+<pre data-run data-title="as.ts"><code>type User = { name: string; age: number };
+
+const json = '{"name":"Asha"}'; // no age!
+const user = JSON.parse(json) as User;
+
+// TypeScript believes you, so this compiles…
+console.log(user.age.toFixed(0)); // …and crashes: age is undefined</code></pre>
+
+      <p>The assertion was a <b>lie</b>, and TypeScript had no way to know. That's why assertions are dangerous: they switch off the check at one spot, like a small <code>any</code>. The safe way is the <code>unknown</code> + check pattern from section 8.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 760 210" role="img" aria-label="An assertion only changes what the checker believes, not the real value">
+          <g class="c-yellow"><rect class="d-tint" x="30" y="40" width="200" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="130" y="72">real value</text>
+          <text class="d-mono d-center" x="130" y="102">{ name: "Asha" }</text>
+          <text class="d-muted d-center" x="130" y="128">(no age)</text>
+          <path class="d-line d-arrow" d="M232,100 L320,100"/>
+          <text class="d-mono d-center" x="276" y="88">as User</text>
+          <g class="c-blue"><rect class="d-tint" x="325" y="40" width="190" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="420" y="72">checker thinks</text>
+          <text class="d-mono d-center" x="420" y="102">User</text>
+          <text class="d-muted d-center" x="420" y="128">"age is a number"</text>
+          <path class="d-line d-arrow" d="M517,100 L580,100"/>
+          <g class="c-red"><rect class="d-tint" x="585" y="40" width="160" height="120" rx="12"/></g>
+          <text class="d-strong d-center" x="665" y="92">💥 runtime</text>
+          <text class="d-mono d-center" x="665" y="120">user.age.toFixed</text>
+          <text class="d-muted d-center" x="380" y="195">the value never changed — only the label did</text>
+        </svg>
+        <figcaption><code>as</code> changes the label, not the value. If the label is wrong, the program breaks later, far away.</figcaption>
+      </figure>
+
+      <h3>TypeScript refuses silly assertions</h3>
+      <p>You can only assert to a type that <b>overlaps</b> the real one (a wider or narrower type). Turning a <code>string</code> into a <code>number</code> is refused. People sometimes force it with <code>as unknown as X</code>, a "double assertion". If you see that, someone is fighting the checker, so look closely.</p>
+
+<pre data-run data-title="as-rules.ts"><code>const text = "hello";
+const n = text as number; // ❌ string and number don't overlap
+
+const forced = text as unknown as number; // compiles, but it's a lie
+console.log(typeof forced); // "string"
+
+// a fine use: you know more than the DOM types do
+// const input = document.querySelector("#email") as HTMLInputElement;</code></pre>
+
+      <h3>The non-null assertion !</h3>
+
+<pre data-run data-title="non-null.ts"><code>const prices = new Map&lt;string, number&gt;([["pen", 10], ["book", 120]]);
+
+const pen = prices.get("pen");   // number | undefined
+console.log(pen + 1);            // ❌ might be undefined
+
+console.log(prices.get("pen")! + 1);  // "!": trust me, it's there → 11
+console.log(prices.get("cup")! + 1);  // also compiles… and gives NaN
+
+// safer: handle the missing case
+const cup = prices.get("cup") ?? 0;
+console.log(cup + 1);</code></pre>
+
+      <h3>When are assertions OK?</h3>
+      <div class="table-wrap"><table>
+        <tr><th>OK-ish</th><th>Not OK</th></tr>
+        <tr><td>DOM elements you <b>know</b> exist in your own HTML: <code>document.getElementById("app")!</code></td><td>Data from the network, files, users: <b>check</b> it instead</td></tr>
+        <tr><td>Right after a check TypeScript can't follow (rare)</td><td>To make an error go away without understanding it</td></tr>
+        <tr><td><code>as const</code> (that's not a lie, it's a narrowing)</td><td><code>as unknown as X</code> to force a fit</td></tr>
+        <tr><td>Tests, where a crash just fails the test</td><td>Library code other people depend on</td></tr>
+      </table></div>
+
+      <div class="callout warn"><span class="callout-title">Old syntax: &lt;User&gt;value</span>Old code may write <code>&lt;User&gt;data</code> instead of <code>data as User</code>. It means the same, but it clashes with JSX (React), so always use <code>as</code>.</div>
+
+      <div class="callout tip"><span class="callout-title">Prefer satisfies when you only want a check</span>There's a newer operator, <code>satisfies</code>, that <b>checks</b> a value against a type without changing the inferred type and without lying. <code>const cfg = { mode: "dark" } satisfies Config</code>. You'll meet it in <a href="14-type-level.html#satisfies">Chapter 14</a>.</div>
+
+      <div class="takeaways">
+        <h4>Key takeaways</h4>
+        <ul>
+          <li><code>x as T</code> and <code>x!</code> change what the checker believes, not the value.</li>
+          <li>They do no runtime check: a wrong assertion becomes a runtime bug.</li>
+          <li>Prefer <code>unknown</code> + narrowing, <code>?.</code>, <code>??</code> and real checks.</li>
+          <li><code>as unknown as X</code> is a red flag in code review.</li>
+        </ul>
+      </div>
+
+      <!-- ======================================================
+           CHEAT SHEET
+           ====================================================== -->
+      <h2 id="cheat-sheet"><span class="sec-num">15</span> Cheat Sheet</h2>
+      <div class="cheat">
+        <div class="card"><h4>✍️ Annotations</h4>
+<pre><code>let age: number = 25;
+let name = "Asha";   // inferred
+let later: string;   // no value yet
+function f(a: number): string {
+  return String(a);
+}</code></pre></div>
+        <div class="card"><h4>🔤 Primitives</h4><ul>
+          <li><code>string number boolean</code></li>
+          <li><code>bigint</code> → <code>10n</code></li>
+          <li><code>symbol</code> → <code>Symbol("id")</code></li>
+          <li><code>null undefined</code></li>
+          <li>always lowercase</li>
+        </ul></div>
+        <div class="card"><h4>🕳️ Maybe empty</h4>
+<pre><code>let m: string | null = null;
+user.address?.city      // stop if null
+value ?? "default"      // fallback
+if (x !== undefined) {} // narrow</code></pre></div>
+        <div class="card"><h4>📚 Arrays &amp; tuples</h4>
+<pre><code>number[]  Array&lt;number&gt;
+(string | number)[]
+readonly number[]
+[string, number]
+[x: number, y?: number]
+[label: string, ...n: number[]]
+readonly [string, number]</code></pre></div>
+        <div class="card"><h4>🧩 Special types</h4><ul>
+          <li><code>any</code>: no checks (avoid)</li>
+          <li><code>unknown</code>: anything, check before use</li>
+          <li><code>void</code>: returns nothing useful</li>
+          <li><code>never</code>: can't happen / never returns</li>
+        </ul></div>
+        <div class="card"><h4>🎯 Literals &amp; as const</h4>
+<pre><code>type Align = "left" | "right";
+let a = "left";   // string
+const b = "left"; // "left"
+const R = ["a", "b"] as const;
+type R = (typeof R)[number];</code></pre></div>
+        <div class="card"><h4>🏷️ Aliases &amp; enums</h4>
+<pre><code>type Id = string;     // a nickname
+type Point = [number, number];
+// prefer unions over enums
+type Status = "on" | "off";
+enum Old { A = "A" }  // real JS object</code></pre></div>
+        <div class="card"><h4>⚠️ Assertions</h4><ul>
+          <li><code>x as T</code>: "trust me" (no runtime check)</li>
+          <li><code>x!</code>: "not null, trust me"</li>
+          <li><code>as unknown as T</code>: red flag</li>
+          <li>Outside data → <code>unknown</code> + check</li>
+        </ul></div>
+      </div>
+
+      <!-- ======================================================
+           QUIZ
+           ====================================================== -->
+      <h2 id="quiz"><span class="sec-num">16</span> Quiz</h2>
+      <p>Answer first, then read the explanation. Your score shows at the end.</p>
+
+      <div class="quiz">
+        <div class="q">
+          <p class="q-title">What is the inferred type of <code>x</code> in <code>let x = "hello";</code>?</p>
+          <div class="opts">
+            <button class="opt">"hello"</button>
+            <button class="opt" data-correct>string</button>
+            <button class="opt">any</button>
+            <button class="opt">unknown</button>
+          </div>
+          <div class="explain">A <code>let</code> can be re-assigned, so TypeScript <b>widens</b> the literal to <code>string</code>. With <code>const x = "hello"</code> it would stay <code>"hello"</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Where should you almost always write a type annotation?</p>
+          <div class="opts">
+            <button class="opt">On every variable</button>
+            <button class="opt">On <code>const</code> variables with a value</button>
+            <button class="opt" data-correct>On function parameters</button>
+            <button class="opt">Never, inference does everything</button>
+          </div>
+          <div class="explain">TypeScript can't guess what callers will pass, so parameters need types (strict mode reports implicit <code>any</code> otherwise). Variables with a value are inferred.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is the key difference between <code>any</code> and <code>unknown</code>?</p>
+          <div class="opts">
+            <button class="opt"><code>unknown</code> can't hold objects</button>
+            <button class="opt" data-correct>Both accept anything, but <code>unknown</code> must be checked before you use it</button>
+            <button class="opt"><code>any</code> is checked at runtime</button>
+            <button class="opt">There is no difference</button>
+          </div>
+          <div class="explain"><code>any</code> lets you do anything with the value (no checks). <code>unknown</code> blocks every use until you narrow it with <code>typeof</code>, <code>instanceof</code>, a type guard…</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">A function always throws an error. What is its best return type?</p>
+          <div class="opts">
+            <button class="opt">void</button>
+            <button class="opt">undefined</button>
+            <button class="opt" data-correct>never</button>
+            <button class="opt">Error</button>
+          </div>
+          <div class="explain">It never returns normally, so its return type is <code>never</code>. That also tells TypeScript that code after a call to it is unreachable.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">With <code>strictNullChecks</code> on, what does <code>[1, 2].find(n =&gt; n &gt; 5)</code> return?</p>
+          <div class="opts">
+            <button class="opt">number</button>
+            <button class="opt" data-correct>number | undefined</button>
+            <button class="opt">number | null</button>
+            <button class="opt">never</button>
+          </div>
+          <div class="explain"><code>find</code> returns <code>undefined</code> when nothing matches, and TypeScript makes you handle it (<code>?.</code>, <code>??</code> or an <code>if</code>).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What is <code>[string, number]</code>?</p>
+          <div class="opts">
+            <button class="opt">An array of strings or numbers, any length</button>
+            <button class="opt" data-correct>A tuple: exactly a string, then a number</button>
+            <button class="opt">An object with two properties</button>
+            <button class="opt">A union type</button>
+          </div>
+          <div class="explain">That's a tuple. An array of strings-or-numbers is <code>(string | number)[]</code>.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What does <code>as const</code> do to <code>["a", "b"]</code>?</p>
+          <div class="opts">
+            <button class="opt">Freezes the array at runtime</button>
+            <button class="opt">Makes it <code>string[]</code></button>
+            <button class="opt" data-correct>Gives it the type <code>readonly ["a", "b"]</code></button>
+            <button class="opt">Turns it into an enum</button>
+          </div>
+          <div class="explain"><code>as const</code> only changes the <b>type</b>: literals stay literals, and the array becomes a readonly tuple. At runtime nothing changes (use <code>Object.freeze</code> for that).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">After <code>type UserId = string; type OrderId = string;</code>, can you pass a <code>UserId</code> where an <code>OrderId</code> is expected?</p>
+          <div class="opts">
+            <button class="opt" data-correct>Yes, both are just <code>string</code></button>
+            <button class="opt">No, they are different types</button>
+            <button class="opt">Only with <code>as</code></button>
+            <button class="opt">Only at runtime</button>
+          </div>
+          <div class="explain">A type alias is only a name. To make them incompatible you need a branded type (Chapter 14).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Which is TRUE about enums?</p>
+          <div class="opts">
+            <button class="opt">They are erased like other types</button>
+            <button class="opt" data-correct>They create a real JavaScript object at runtime</button>
+            <button class="opt">A string enum accepts any plain string</button>
+            <button class="opt">They work with Node's type stripping</button>
+          </div>
+          <div class="explain">Enums are one of the few TypeScript features that emit code. That's why Node's type stripping and <code>erasableSyntaxOnly</code> refuse them, and why many teams use literal unions instead.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">What happens at runtime with <code>const u = JSON.parse(text) as User</code> if the JSON is wrong?</p>
+          <div class="opts">
+            <button class="opt">TypeScript throws a TypeError</button>
+            <button class="opt">It returns <code>null</code></button>
+            <button class="opt" data-correct>Nothing: <code>as</code> doesn't check, so the bug shows up later</button>
+            <button class="opt">It fixes the missing properties</button>
+          </div>
+          <div class="explain">Assertions are erased. They only tell the checker what to believe. Check outside data with <code>unknown</code> + narrowing (or Zod).</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">Why does <code>const c = { mode: "dark" }; setMode(c.mode)</code> fail when <code>setMode</code> wants <code>"dark" | "light"</code>?</p>
+          <div class="opts">
+            <button class="opt">Because <code>c</code> is const</button>
+            <button class="opt" data-correct>Object properties widen: <code>c.mode</code> is <code>string</code></button>
+            <button class="opt">Because "dark" is misspelled</button>
+            <button class="opt">It doesn't fail</button>
+          </div>
+          <div class="explain">The property could be changed later, so TypeScript widens it to <code>string</code>. Fix: <code>as const</code> on the object, or annotate it with a type.</div>
+        </div>
+
+        <div class="q">
+          <p class="q-title">In strict mode, what is the type of <code>err</code> in <code>catch (err) { }</code>?</p>
+          <div class="opts">
+            <button class="opt">Error</button>
+            <button class="opt">any</button>
+            <button class="opt" data-correct>unknown</button>
+            <button class="opt">never</button>
+          </div>
+          <div class="explain">Anything can be thrown in JavaScript, so it's <code>unknown</code>. Check with <code>err instanceof Error</code> before reading <code>err.message</code>.</div>
+        </div>
+      </div>
+
+      <!-- ======================================================
+           EXERCISE 1
+           ====================================================== -->
+      <h2 id="exercise"><span class="sec-num">17</span> Exercise 1: Add Types to Old Code</h2>
+
+      <p>Below is a small "shop" module written in plain JavaScript style, with no types. Every parameter is an implicit <code>any</code>, so strict mode shows red errors (marked <code>// ❌</code>). Your job: make it fully typed, with <b>no</b> <code>any</code>, and fix the real bugs the types reveal.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Add types to every parameter. Write a return type on each function.</li>
+          <li>Replace the <code>enum Category</code> with a union of string literals, plus an <code>as const</code> array <code>CATEGORIES</code> that the last loop can use.</li>
+          <li>Make a type alias <code>Product</code> for the objects.</li>
+          <li><code>findProduct</code> can find nothing. Make the return type say so, and handle it where it's used.</li>
+          <li><code>splitName</code> should return a <b>tuple</b> <code>[first, last]</code>.</li>
+          <li>Run it: types should reveal at least <b>two</b> real bugs. Fix them.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="shop-starter.ts"><code>enum Category { Books = "BOOKS", Toys = "TOYS" }
+
+const products = [
+  { id: 1, name: "Dune", price: 499, category: Category.Books },
+  { id: 2, name: "Yo-yo", price: 99, category: Category.Toys },
+];
+
+function findProduct(list, id) { // ❌ add types
+  return list.find((p) =&gt; p.id === id); // ❌ add types
+}
+
+function priceWithTax(product, rate) { // ❌ add types
+  return product.price + product.price * rate;
+}
+
+function splitName(full) { // ❌ add types
+  const parts = full.split(" ");
+  return [parts[0], parts[1]];
+}
+
+const dune = findProduct(products, 1);
+console.log(priceWithTax(dune, "0.18"));
+console.log(priceWithTax(findProduct(products, 3), 0.18));
+console.log(splitName("Asha Rao"));
+for (const c of Object.values(Category)) console.log(c);</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="shop-solution.ts"><code>const CATEGORIES = ["books", "toys"] as const;
+type Category = (typeof CATEGORIES)[number]; // "books" | "toys"
+
+type Product = { id: number; name: string; price: number; category: Category };
+
+const products: Product[] = [
+  { id: 1, name: "Dune", price: 499, category: "books" },
+  { id: 2, name: "Yo-yo", price: 99, category: "toys" },
+];
+
+function findProduct(list: readonly Product[], id: number): Product | undefined {
+  return list.find((p) =&gt; p.id === id);
+}
+
+function priceWithTax(product: Product, rate: number): number {
+  return product.price + product.price * rate;
+}
+
+function splitName(full: string): [first: string, last: string] {
+  const [first = "", last = ""] = full.split(" ");
+  return [first, last];
+}
+
+const dune = findProduct(products, 1);
+if (dune) console.log(priceWithTax(dune, 0.18));   // bug 1: rate was the string "0.18"
+
+const missing = findProduct(products, 3);           // bug 2: id 3 does not exist
+console.log(missing ? priceWithTax(missing, 0.18) : "product 3 not found");
+
+const [first, last] = splitName("Asha Rao");
+console.log(first, last);
+for (const c of CATEGORIES) console.log(c);</code></pre>
+          <p><b>What the types found:</b></p>
+          <ol>
+            <li><code>priceWithTax(dune, "0.18")</code>: <i>Argument of type 'string' is not assignable to parameter of type 'number'</i>. In JavaScript, <code>499 * "0.18"</code> works but <code>499 + …</code> is fine only by luck; a later <code>rate + 1</code> would glue strings.</li>
+            <li><code>findProduct(products, 3)</code> returns <code>undefined</code>. With the return type <code>Product | undefined</code>, TypeScript refuses to pass it to <code>priceWithTax</code>. JavaScript crashed with <i>Cannot read properties of undefined</i>.</li>
+            <li>Also: <code>dune</code> itself is <code>Product | undefined</code>, so it needs the check too, even though id 1 exists. TypeScript can't know which ids exist.</li>
+          </ol>
+          <p><b>About the tuple:</b> <code>full.split(" ")</code> returns <code>string[]</code>; default values (<code>= ""</code>) make sure a one-word name still gives two strings. Named tuple items make the editor show <code>[first, last]</code>.</p>
+          <p><b>What you practised:</b> annotations on parameters and returns, <code>T | undefined</code>, a type alias, tuples, readonly arrays, and replacing an enum with <code>as const</code> + a literal union.</p>
+        </div>
+      </details>
+
+      <!-- ======================================================
+           EXERCISE 2
+           ====================================================== -->
+      <h2 id="exercise-2"><span class="sec-num">18</span> Exercise 2: A Safe JSON Reader</h2>
+
+      <p>Your app keeps user settings as JSON in <code>localStorage</code>. The text may be broken, old, or changed by hand. Write <code>readSettings(text: string): Settings</code> that <b>never crashes</b> and never trusts the data: every field that is missing or has a wrong type falls back to a default.</p>
+
+      <div class="card">
+        <h4>📋 Your tasks</h4>
+        <ol>
+          <li>Settings: <code>theme</code> is <code>"light" | "dark"</code> (default <code>"light"</code>), <code>fontSize</code> is a number from 10 to 30 (default <code>14</code>), <code>tags</code> is an array of strings (default <code>[]</code>).</li>
+          <li>Parse with <code>JSON.parse</code> inside <code>try/catch</code>. Store the result in a variable of type <code>unknown</code>.</li>
+          <li>No <code>any</code> and no <code>as</code> assertions (except <code>as const</code>) anywhere.</li>
+          <li>Return a list of warnings too, as a tuple: <code>[Settings, string[]]</code>.</li>
+        </ol>
+      </div>
+
+<pre data-run data-title="settings-starter.ts"><code>type Theme = "light" | "dark";
+type Settings = { theme: Theme; fontSize: number; tags: string[] };
+
+const DEFAULTS: Settings = { theme: "light", fontSize: 14, tags: [] };
+
+function readSettings(text: string): [Settings, string[]] {
+  const warnings: string[] = [];
+  // TODO: parse safely, check each field, collect warnings
+  return [DEFAULTS, warnings];
+}
+
+const tests = [
+  '{"theme":"dark","fontSize":18,"tags":["ts","js"]}',
+  '{"theme":"blue","fontSize":"big"}',
+  '{"fontSize":99,"tags":["ok",42]}',
+  "[1,2,3]",
+  "{ broken json",
+];
+for (const t of tests) console.log(readSettings(t));</code></pre>
+
+      <details class="solution">
+        <summary>Show a possible solution</summary>
+        <div class="inner">
+<pre data-run data-title="settings-solution.ts"><code>const THEMES = ["light", "dark"] as const;
+type Theme = (typeof THEMES)[number];
+type Settings = { theme: Theme; fontSize: number; tags: string[] };
+
+const DEFAULTS: Settings = { theme: "light", fontSize: 14, tags: [] };
+
+function isTheme(x: unknown): x is Theme {
+  return typeof x === "string" &amp;&amp; (THEMES as readonly string[]).includes(x);
+}
+
+function isStringArray(x: unknown): x is string[] {
+  return Array.isArray(x) &amp;&amp; x.every((item) =&gt; typeof item === "string");
+}
+
+function readSettings(text: string): [Settings, string[]] {
+  const warnings: string[] = [];
+
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return [{ ...DEFAULTS }, [`not JSON: ${msg}`]];
+  }
+
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    return [{ ...DEFAULTS }, ["not an object"]];
+  }
+
+  const result: Settings = { ...DEFAULTS, tags: [] };
+
+  if ("theme" in data) {
+    if (isTheme(data.theme)) result.theme = data.theme;
+    else warnings.push(`bad theme: ${JSON.stringify(data.theme)}`);
+  }
+  if ("fontSize" in data) {
+    const size = data.fontSize;
+    if (typeof size === "number" &amp;&amp; size &gt;= 10 &amp;&amp; size &lt;= 30) result.fontSize = size;
+    else warnings.push(`bad fontSize: ${JSON.stringify(size)}`);
+  }
+  if ("tags" in data) {
+    if (isStringArray(data.tags)) result.tags = data.tags;
+    else warnings.push("tags must be an array of strings");
+  }
+  return [result, warnings];
+}
+
+const tests = [
+  '{"theme":"dark","fontSize":18,"tags":["ts","js"]}',
+  '{"theme":"blue","fontSize":"big"}',
+  '{"fontSize":99,"tags":["ok",42]}',
+  "[1,2,3]",
+  "{ broken json",
+];
+for (const t of tests) {
+  const [settings, warnings] = readSettings(t);
+  console.log(settings, warnings);
+}</code></pre>
+          <p><b>How it works:</b> the parsed value starts as <code>unknown</code>, so TypeScript forces a check before every use. <code>typeof data === "object" &amp;&amp; data !== null</code> narrows it to <code>object</code>. Then <code>"theme" in data</code> tells TypeScript the property exists (its type is still <code>unknown</code>), and the small type guards <code>isTheme</code> and <code>isStringArray</code> narrow each field.</p>
+          <p><b>Why <code>{ ...DEFAULTS }</code> and <code>tags: []</code>?</b> So that we never hand out the shared <code>DEFAULTS</code> object or its array. If a caller changed it, the defaults would change for everyone.</p>
+          <p><b>What you practised:</b> <code>unknown</code>, narrowing with <code>typeof</code>/<code>in</code>/<code>Array.isArray</code>, type guards, <code>catch (err)</code> as <code>unknown</code>, literal unions from an <code>as const</code> array, and a tuple return type. In <a href="15-real-world.html#runtime-validation">Chapter 15</a>, Zod does all of this in about five lines.</p>
+        </div>
+      </details>
+
+      <div class="callout tip"><span class="callout-title">What's next?</span>In <b>Chapter 3 – Functions</b> you'll type functions properly: optional and default parameters, rest parameters, function types and callbacks, <code>void</code> callbacks, <code>async</code> functions and <code>Promise&lt;T&gt;</code>, overloads and <code>this</code>.</div>
+
+      <!-- ======================================================
+           FOOTER
+           ====================================================== -->
+      <div class="complete-box">
+        <p style="margin-top:0"><b>Finished the chapter, the quiz and the exercises?</b></p>
+        <button class="btn primary" id="complete-btn">Mark this chapter as complete</button>
+      </div>
+      <nav class="pager" id="pager"></nav>
+    </main>
+
+    <aside class="toc" id="toc"></aside>
+  </div>
+
+  <script src="../assets/js/course.js"></script>
+  <script src="../assets/js/ts-playground.js"></script>
+  <script src="../../02-oops/assets/js/docs.js"></script>
+</body>
+</html>
