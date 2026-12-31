@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Go past simple props. Control animations with code, connect them to scroll, and move things between layouts.">
+<title>Hooks, layout, and drag · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a aria-current="page" href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 3</div><h1>Hooks, layout, and drag</h1><p class="lead">Go past simple props. Control animations with code, connect them to scroll, and move things between layouts.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#useanimate">useAnimate</a></li><li><a href="#motion-values-usemotionvalue">Motion values: useMotionValue</a></li><li><a href="#usetransform">useTransform</a></li><li><a href="#usespring">useSpring</a></li><li><a href="#usescroll-scroll-linked-animations">useScroll: scroll-linked animations</a></li><li><a href="#usevelocity">useVelocity</a></li><li><a href="#useinview">useInView</a></li><li><a href="#layout-animations">Layout animations</a></li><li><a href="#layoutgroup">LayoutGroup</a></li><li><a href="#shared-layout-animations-layoutid">Shared layout animations: layoutId</a></li><li><a href="#drag-animations">Drag animations</a></li><li><a href="#reorder">Reorder</a></li><li><a href="#which-tool-should-i-use">Which tool should I use?</a></li><li><a href="#common-mistakes">Common mistakes</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><h2 id="useanimate">useAnimate</h2>
+<p><code>useAnimate</code> gives you an <code>animate</code> function. You decide when it runs.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/use-animate" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/use-animate" title="Live demo: use animate" loading="lazy" style="height:240px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>use-animate.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { stagger, useAnimate } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SequenceButton</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [scope, animate] = useAnimate&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;();
+
+  <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">play</span>(<span class="hljs-params"></span>) {
+    <span class="hljs-comment">// Strings like &quot;.dot&quot; only match elements inside the scope.</span>
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">animate</span>(<span class="hljs-string">&quot;.dot&quot;</span>, { <span class="hljs-attr">y</span>: -<span class="hljs-number">40</span> }, { <span class="hljs-attr">delay</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>), <span class="hljs-attr">duration</span>: <span class="hljs-number">0.3</span> });
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">animate</span>(<span class="hljs-string">&quot;.dot&quot;</span>, { <span class="hljs-attr">rotate</span>: <span class="hljs-number">180</span>, <span class="hljs-attr">borderRadius</span>: <span class="hljs-string">&quot;50%&quot;</span> }, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span> });
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">animate</span>(<span class="hljs-string">&quot;.dot&quot;</span>, { <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">rotate</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">borderRadius</span>: <span class="hljs-string">&quot;20%&quot;</span> }, { <span class="hljs-attr">delay</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>), <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;spring&quot;</span>, <span class="hljs-attr">bounce</span>: <span class="hljs-number">0.5</span> });
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{scope}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex flex-col items-center gap-8 pt-10&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex gap-3&quot;</span>&gt;</span>
+        {[0, 1, 2, 3].map((i) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{i}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;dot size-12 bg-emerald-600&quot;</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> &quot;<span class="hljs-attr">20</span>%&quot; }} /&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{play}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;</span>&gt;</span>
+        Play sequence
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>Line by line:</p>
+<ul>
+<li><code>scope</code> is a ref for the parent. Text selectors like <code>&quot;.dot&quot;</code> look only inside it.</li>
+<li><code>animate(...)</code> returns something you can <code>await</code>, so the steps run in order.</li>
+<li>When the component is removed, Motion stops the animations for you.</li>
+</ul>
+<p><strong>When?</strong> For a sequence, or an animation after an event like a failed form. <strong>When not?</strong> If a state can describe the look, use the <code>animate</code> prop.</p>
+<h2 id="motion-values-usemotionvalue">Motion values: useMotionValue</h2>
+<p>A motion value is a box with a number (or text) inside. When it changes, Motion updates the element <strong>without a React render</strong>.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-keyword">const</span> x = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+x.<span class="hljs-title function_">set</span>(<span class="hljs-number">50</span>);          <span class="hljs-comment">// change it</span>
+x.<span class="hljs-title function_">get</span>();            <span class="hljs-comment">// read it</span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span> }} /&gt;</span></span></code></pre></div>
+<p>Put it in <code>style</code>, not in <code>animate</code>.</p>
+<p><strong>When?</strong> For values that change many times each second: pointer, drag, scroll.</p>
+<h2 id="usetransform">useTransform</h2>
+<p><code>useTransform</code> makes a new motion value from another one.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/motion-value" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/motion-value" title="Live demo: motion value" loading="lazy" style="height:270px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>motion-value.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, useMotionValue, useTransform } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">DragToColor</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> x = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+
+  <span class="hljs-comment">// Read x, give back something else.</span>
+  <span class="hljs-keyword">const</span> backgroundColor = <span class="hljs-title function_">useTransform</span>(x, [-<span class="hljs-number">120</span>, <span class="hljs-number">0</span>, <span class="hljs-number">120</span>], [<span class="hljs-string">&quot;#e11d48&quot;</span>, <span class="hljs-string">&quot;#475569&quot;</span>, <span class="hljs-string">&quot;#059669&quot;</span>]);
+  <span class="hljs-keyword">const</span> rotate = <span class="hljs-title function_">useTransform</span>(x, [-<span class="hljs-number">120</span>, <span class="hljs-number">120</span>], [-<span class="hljs-number">25</span>, <span class="hljs-number">25</span>]);
+  <span class="hljs-keyword">const</span> label = <span class="hljs-title function_">useTransform</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-string">`x is <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(x.get())}</span>`</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex flex-col items-center gap-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">drag</span>=<span class="hljs-string">&quot;x&quot;</span>
+        <span class="hljs-attr">dragConstraints</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">left:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">right:</span> <span class="hljs-attr">0</span> }}
+        <span class="hljs-attr">dragElastic</span>=<span class="hljs-string">{0.6}</span>
+        <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span>, <span class="hljs-attr">rotate</span>, <span class="hljs-attr">backgroundColor</span> }}
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-36 w-28 cursor-grab touch-pan-y place-items-center rounded-2xl text-white active:cursor-grabbing&quot;</span>
+      &gt;</span>
+        Drag me
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>{label}<span class="hljs-tag">&lt;/<span class="hljs-name">motion.p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>There are two ways to write it:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-comment">// 1. Map numbers: x from -120 to 120 becomes rotate from -25 to 25</span>
+<span class="hljs-keyword">const</span> rotate = <span class="hljs-title function_">useTransform</span>(x, [-<span class="hljs-number">120</span>, <span class="hljs-number">120</span>], [-<span class="hljs-number">25</span>, <span class="hljs-number">25</span>]);
+
+<span class="hljs-comment">// 2. A function: it runs again when any value you read with get() changes</span>
+<span class="hljs-keyword">const</span> label = <span class="hljs-title function_">useTransform</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-string">`x is <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(x.get())}</span>`</span>);</code></pre></div>
+<p>By default, the result stops at the ends of the range. Add <code>{ clamp: false }</code> to continue past them.</p>
+<h2 id="usespring">useSpring</h2>
+<p><code>useSpring</code> follows another motion value with a spring. The result is soft and a little late.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/use-spring" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/use-spring" title="Live demo: use spring" loading="lazy" style="height:310px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>use-spring.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, useMotionValue, useSpring } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">PointerEvent</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SpringFollower</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> x = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> y = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> smoothX = <span class="hljs-title function_">useSpring</span>(x, { <span class="hljs-attr">stiffness</span>: <span class="hljs-number">180</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">18</span> });
+  <span class="hljs-keyword">const</span> smoothY = <span class="hljs-title function_">useSpring</span>(y, { <span class="hljs-attr">stiffness</span>: <span class="hljs-number">180</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">18</span> });
+
+  <span class="hljs-keyword">function</span> <span class="hljs-title function_">handleMove</span>(<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">PointerEvent</span>&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;</span>) {
+    <span class="hljs-keyword">const</span> box = event.<span class="hljs-property">currentTarget</span>.<span class="hljs-title function_">getBoundingClientRect</span>();
+    x.<span class="hljs-title function_">set</span>(event.<span class="hljs-property">clientX</span> - box.<span class="hljs-property">left</span>);
+    y.<span class="hljs-title function_">set</span>(event.<span class="hljs-property">clientY</span> - box.<span class="hljs-property">top</span>);
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">onPointerMove</span>=<span class="hljs-string">{handleMove}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative h-64 w-full max-w-md overflow-hidden rounded-2xl bg-slate-100&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 grid place-items-center text-sm text-slate-500&quot;</span>&gt;</span>Move your pointer here<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span>, <span class="hljs-attr">y</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute -left-1.5 -top-1.5 size-3 rounded-full bg-slate-900&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> <span class="hljs-attr">smoothX</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">smoothY</span> }}
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute -left-6 -top-6 size-12 rounded-full border-2 border-emerald-600&quot;</span>
+      /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>The small dot is the real pointer. The ring uses <code>useSpring</code>. <strong>When?</strong> Cursors, magnetic buttons, and progress bars.</p>
+<h2 id="usescroll-scroll-linked-animations">useScroll: scroll-linked animations</h2>
+<p><code>useScroll</code> gives four motion values. <code>scrollX</code> and <code>scrollY</code> are pixels. <code>scrollXProgress</code> and <code>scrollYProgress</code> go from 0 to 1.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=api/use-scroll&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/use-scroll&amp;full" title="Live demo: use scroll" loading="lazy" style="height:420px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>use-scroll.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, useScroll, useTransform } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">ScrollTarget</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> ref = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> { scrollYProgress } = <span class="hljs-title function_">useScroll</span>({
+    <span class="hljs-attr">target</span>: ref,
+    <span class="hljs-comment">// 0 = box top meets screen bottom, 1 = box bottom meets screen top</span>
+    <span class="hljs-attr">offset</span>: [<span class="hljs-string">&quot;start end&quot;</span>, <span class="hljs-string">&quot;end start&quot;</span>],
+  });
+
+  <span class="hljs-keyword">const</span> rotate = <span class="hljs-title function_">useTransform</span>(scrollYProgress, [<span class="hljs-number">0</span>, <span class="hljs-number">1</span>], [-<span class="hljs-number">90</span>, <span class="hljs-number">90</span>]);
+  <span class="hljs-keyword">const</span> scale = <span class="hljs-title function_">useTransform</span>(scrollYProgress, [<span class="hljs-number">0</span>, <span class="hljs-number">0.5</span>, <span class="hljs-number">1</span>], [<span class="hljs-number">0.5</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.5</span>]);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex h-[250vh] items-center justify-center&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute top-8 text-slate-500&quot;</span>&gt;</span>Scroll down, then up ↕<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{ref}</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">rotate</span>, <span class="hljs-attr">scale</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-40 rounded-3xl bg-emerald-600&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>The <code>offset</code> is the hard part. Each text has two words: a place on the <strong>element</strong> and a place on the <strong>screen</strong>.</p>
+<svg class="figure" viewBox="0 0 680 270" role="img" aria-label="With offset start end, end start, progress is 0 when the element top reaches the screen bottom, one half in the middle, and 1 when the element bottom reaches the screen top"><g fill="none" stroke="#57695e" stroke-width="2"><rect x="40" y="65" width="150" height="120" rx="8"/><rect x="265" y="65" width="150" height="120" rx="8"/><rect x="490" y="65" width="150" height="120" rx="8"/></g><g fill="#17644e"><rect x="75" y="185" width="80" height="44" rx="6"/><rect x="300" y="103" width="80" height="44" rx="6"/><rect x="525" y="21" width="80" height="44" rx="6"/></g><text x="52" y="86">screen</text><text x="277" y="86">screen</text><text x="502" y="86">screen</text><text x="40" y="256">0: "start end"</text><text x="265" y="256">0.5: in the middle</text><text x="490" y="256">1: "end start"</text></svg>
+<div class="table-wrap"><table><thead><tr><th scope="col">Offset</th><th scope="col">Progress is 0 when</th><th scope="col">Progress is 1 when</th><th scope="col">Use it for</th></tr></thead><tbody><tr><td><code>[&quot;start end&quot;, &quot;end start&quot;]</code></td><td>It starts to enter</td><td>It has left</td><td>Parallax</td></tr><tr><td><code>[&quot;start start&quot;, &quot;end start&quot;]</code></td><td>Its top is at the screen top</td><td>It has left</td><td>Hero that fades away</td></tr><tr><td><code>[&quot;start start&quot;, &quot;end end&quot;]</code></td><td>Its top is at the screen top</td><td>Its bottom is at the screen bottom</td><td>Tall section with a sticky child</td></tr></tbody></table></div>
+<p><strong>Triggered or linked?</strong> <code>whileInView</code> is a door bell: scroll rings it, then the animation runs on its own time. <code>useScroll</code> is a slider: the scroll position <strong>is</strong> the time.</p>
+<aside class="note"><p>Keep the input numbers of a scroll <code>useTransform</code> between 0 and 1. Motion can run these animations directly in the browser, and the browser does not accept places outside that range.</p>
+</aside>
+<h2 id="usevelocity">useVelocity</h2>
+<p><code>useVelocity</code> gives the speed of another motion value. For scroll, it is pixels per second.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=api/use-velocity&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/use-velocity&amp;full" title="Live demo: use velocity" loading="lazy" style="height:380px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>use-velocity.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, useScroll, useSpring, useTransform, useVelocity } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SkewOnScroll</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> { scrollY } = <span class="hljs-title function_">useScroll</span>();
+  <span class="hljs-keyword">const</span> speed = <span class="hljs-title function_">useVelocity</span>(scrollY); <span class="hljs-comment">// pixels per second</span>
+  <span class="hljs-keyword">const</span> smoothSpeed = <span class="hljs-title function_">useSpring</span>(speed, { <span class="hljs-attr">stiffness</span>: <span class="hljs-number">300</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">50</span> });
+  <span class="hljs-keyword">const</span> skewY = <span class="hljs-title function_">useTransform</span>(smoothSpeed, [-<span class="hljs-number">2500</span>, <span class="hljs-number">2500</span>], [-<span class="hljs-number">8</span>, <span class="hljs-number">8</span>]); <span class="hljs-comment">// clamped by default</span>
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mx-auto max-w-sm space-y-6 px-6 py-10&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-center text-slate-500&quot;</span>&gt;</span>Scroll slowly, then fast<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      {Array.from({ length: 10 }, (_, i) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+          <span class="hljs-attr">key</span>=<span class="hljs-string">{i}</span>
+          <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">skewY</span> }}
+          <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-32 place-items-center rounded-2xl bg-emerald-700 text-3xl text-white&quot;</span>
+        &gt;</span>
+          {i + 1}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>Speed values jump a lot, so we send them through <code>useSpring</code>. <strong>When?</strong> For small extra effects. Keep the change small.</p>
+<h2 id="useinview">useInView</h2>
+<p><code>useInView</code> gives a normal <code>true</code> or <code>false</code>. The component renders again when it changes.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=api/use-in-view&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/use-in-view&amp;full" title="Live demo: use in view" loading="lazy" style="height:340px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>use-in-view.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useInView } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">InViewStatus</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> ref = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> isInView = <span class="hljs-title function_">useInView</span>(ref, { <span class="hljs-attr">amount</span>: <span class="hljs-number">0.5</span> });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-[220vh]&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;sticky top-0 bg-slate-900 p-3 text-center text-white&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span>
+        The box is {isInView ? &quot;visible&quot; : &quot;not visible&quot;}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>
+        <span class="hljs-attr">ref</span>=<span class="hljs-string">{ref}</span>
+        <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">mx-auto</span> <span class="hljs-attr">mt-</span>[<span class="hljs-attr">80vh</span>] <span class="hljs-attr">grid</span> <span class="hljs-attr">size-44</span> <span class="hljs-attr">place-items-center</span> <span class="hljs-attr">rounded-2xl</span> <span class="hljs-attr">text-white</span> <span class="hljs-attr">transition-colors</span> <span class="hljs-attr">duration-500</span> ${
+          <span class="hljs-attr">isInView</span> ? &quot;<span class="hljs-attr">bg-emerald-600</span>&quot; <span class="hljs-attr">:</span> &quot;<span class="hljs-attr">bg-slate-400</span>&quot;
+        }`}
+      &gt;</span>
+        Watch me
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>When?</strong> When you need to do more than animate: start a counter, play a video, or load data. For a simple reveal, <code>whileInView</code> is shorter.</p>
+<h2 id="layout-animations">Layout animations</h2>
+<p>Add <code>layout</code>, change the CSS in any way, and Motion animates from the old place and size to the new ones.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/layout" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/layout" title="Live demo: layout" loading="lazy" style="height:250px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>layout.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">LayoutToggle</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [open, setOpen] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">false</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.button</span>
+      <span class="hljs-attr">layout</span>
+      <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOpen(!open)}
+      transition={{ type: &quot;spring&quot;, stiffness: 300, damping: 30 }}
+      style={{ borderRadius: 20 }} // inline, so Motion can fix its shape while scaling
+      className={`bg-emerald-700 p-6 text-left text-white ${open ? &quot;h-52 w-80&quot; : &quot;h-20 w-48&quot;}`}
+    &gt;
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layout</span>=<span class="hljs-string">&quot;position&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;block font-medium&quot;</span>&gt;</span>
+        {open ? &quot;Click to shrink&quot; : &quot;Click to grow&quot;}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.button</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>How it works:</strong> Motion measures the box before and after the React update. Then it uses a transform to make the new box look like the old one, and moves that transform to zero. The browser does the layout one time only, not on every frame.</p>
+<ul>
+<li><code>layout</code> animates place and size.</li>
+<li><code>layout=&quot;position&quot;</code> animates only the place. Use it for text, so the letters do not stretch.</li>
+<li>Put <code>borderRadius</code> and <code>boxShadow</code> in <code>style</code>, so Motion can correct them.</li>
+</ul>
+<aside class="note"><p>In Motion 15, layout and drag code is loaded when it is first needed. If a test expects it at once, run <code>await preloadFeatures()</code> in the test setup.</p>
+</aside>
+<h2 id="layoutgroup">LayoutGroup</h2>
+<p>A component only measures itself when <strong>it</strong> renders. If one panel changes its own state, the others do not know. <code>LayoutGroup</code> tells the group to measure together.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/layout-group" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/layout-group" title="Live demo: layout group" loading="lazy" style="height:370px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>layout-group.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">LayoutGroup</span>, motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Panel</span>(<span class="hljs-params">{ title }: { title: <span class="hljs-built_in">string</span> }</span>) {
+  <span class="hljs-keyword">const</span> [open, setOpen] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">false</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">layout</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">14</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;overflow-hidden bg-emerald-100 text-emerald-950&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.button</span> <span class="hljs-attr">layout</span>=<span class="hljs-string">&quot;position&quot;</span> <span class="hljs-attr">aria-expanded</span>=<span class="hljs-string">{open}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOpen(!open)} className=&quot;w-full p-4 text-left&quot;&gt;
+        {title}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.button</span>&gt;</span>
+      {open &amp;&amp; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.p</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }} <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;px-4 pb-4 text-sm&quot;</span>&gt;</span>
+          My own state changed, but the other panels also move smoothly.
+        <span class="hljs-tag">&lt;/<span class="hljs-name">motion.p</span>&gt;</span>
+      )}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span></span>
+  );
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">GroupedPanels</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">LayoutGroup</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-80 w-72 space-y-3&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">Panel</span> <span class="hljs-attr">title</span>=<span class="hljs-string">&quot;Panel one&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">Panel</span> <span class="hljs-attr">title</span>=<span class="hljs-string">&quot;Panel two&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">Panel</span> <span class="hljs-attr">title</span>=<span class="hljs-string">&quot;Panel three&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">LayoutGroup</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>When?</strong> For several components that have their own state but move each other. It can also keep shared ids apart: <code>&lt;LayoutGroup id=&quot;sidebar&quot;&gt;</code>.</p>
+<h2 id="shared-layout-animations-layoutid">Shared layout animations: layoutId</h2>
+<p>Two different elements with the same <code>layoutId</code> act like <strong>one element that moves</strong>.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/shared-layout" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/shared-layout" title="Live demo: shared layout" loading="lazy" style="height:170px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>shared-layout.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> options = [<span class="hljs-string">&quot;Day&quot;</span>, <span class="hljs-string">&quot;Week&quot;</span>, <span class="hljs-string">&quot;Month&quot;</span>];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SegmentedControl</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [active, setActive] = <span class="hljs-title function_">useState</span>(<span class="hljs-string">&quot;Day&quot;</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex rounded-full bg-slate-200 p-1&quot;</span>&gt;</span>
+      {options.map((option) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+          <span class="hljs-attr">key</span>=<span class="hljs-string">{option}</span>
+          <span class="hljs-attr">aria-pressed</span>=<span class="hljs-string">{active</span> === <span class="hljs-string">option}</span>
+          <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(option)}
+          className=&quot;relative px-6 py-2 text-sm&quot;
+        &gt;
+          {active === option &amp;&amp; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span>
+              <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;segment-pill&quot;</span> // <span class="hljs-attr">same</span> <span class="hljs-attr">id</span> <span class="hljs-attr">in</span> <span class="hljs-attr">every</span> <span class="hljs-attr">button</span> = <span class="hljs-string">one</span> <span class="hljs-attr">shared</span> <span class="hljs-attr">element</span>
+              <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">type:</span> &quot;<span class="hljs-attr">spring</span>&quot;, <span class="hljs-attr">stiffness:</span> <span class="hljs-attr">400</span>, <span class="hljs-attr">damping:</span> <span class="hljs-attr">32</span> }}
+              <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">999</span> }}
+              <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 bg-white shadow&quot;</span>
+            /&gt;</span>
+          )}
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative&quot;</span>&gt;</span>{option}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>The old pill is removed and a new pill is added in another button. Motion sees the same <code>layoutId</code> and moves the new one from the old place.</p>
+<p><strong>When?</strong> Tabs, menus, and a small card that opens into a big one. If you use the component twice on one page, give each a different id. React&#39;s <code>useId()</code> is good for this.</p>
+<h2 id="drag-animations">Drag animations</h2>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/drag" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/drag" title="Live demo: drag" loading="lazy" style="height:340px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>drag.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">DragBox</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> area = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{area}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-72 w-full max-w-md place-items-center rounded-2xl border-2 border-dashed border-slate-300&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">drag</span>
+        <span class="hljs-attr">dragConstraints</span>=<span class="hljs-string">{area}</span>
+        <span class="hljs-attr">dragElastic</span>=<span class="hljs-string">{0.15}</span>
+        <span class="hljs-attr">whileDrag</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.1</span> }}
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid size-24 cursor-grab touch-none place-items-center rounded-2xl bg-emerald-600 text-white active:cursor-grabbing&quot;</span>
+      &gt;</span>
+        Throw me
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Prop</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>drag</code>, <code>drag=&quot;x&quot;</code>, <code>drag=&quot;y&quot;</code></td><td>Which way it can move</td></tr><tr><td><code>dragConstraints</code></td><td>A limit: numbers or a ref to a parent</td></tr><tr><td><code>dragElastic</code></td><td>How far it can go past the limit. 0 is not at all</td></tr><tr><td><code>dragMomentum={false}</code></td><td>Do not slide after you let go</td></tr><tr><td><code>dragSnapToOrigin</code></td><td>Go back to the start</td></tr><tr><td><code>onDragEnd={(event, info)}</code></td><td>Read <code>info.offset</code> and <code>info.velocity</code> to decide what happens</td></tr></tbody></table></div>
+<p>On touch screens, add <code>touch-none</code>, or <code>touch-pan-y</code> when you only drag sideways. Always give a second way, like buttons. Not everyone can drag.</p>
+<h2 id="reorder">Reorder</h2>
+<p><code>Reorder</code> is a ready-made sortable list. It joins drag and layout animations.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/reorder" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/reorder" title="Live demo: reorder" loading="lazy" style="height:290px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>reorder.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Reorder</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SortableList</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [tasks, setTasks] = <span class="hljs-title function_">useState</span>([<span class="hljs-string">&quot;Sketch&quot;</span>, <span class="hljs-string">&quot;Prototype&quot;</span>, <span class="hljs-string">&quot;Review&quot;</span>, <span class="hljs-string">&quot;Launch&quot;</span>]);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Group</span> <span class="hljs-attr">axis</span>=<span class="hljs-string">&quot;y&quot;</span> <span class="hljs-attr">values</span>=<span class="hljs-string">{tasks}</span> <span class="hljs-attr">onReorder</span>=<span class="hljs-string">{setTasks}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-64 space-y-2&quot;</span>&gt;</span>
+      {tasks.map((task) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Item</span>
+          <span class="hljs-attr">key</span>=<span class="hljs-string">{task}</span>
+          <span class="hljs-attr">value</span>=<span class="hljs-string">{task}</span>
+          <span class="hljs-attr">whileDrag</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.04</span> }}
+          <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;cursor-grab rounded-lg bg-emerald-100 px-4 py-3 text-emerald-900 select-none&quot;</span>
+        &gt;</span>
+          ☰ {task}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Item</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Group</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>values</code> is your list, and <code>onReorder</code> gives you the new order.</p>
+<h2 id="which-tool-should-i-use">Which tool should I use?</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">I need…</th><th scope="col">Tool</th></tr></thead><tbody><tr><td>Steps in order, started by code</td><td><code>useAnimate</code></td></tr><tr><td>A value that changes very often</td><td><code>useMotionValue</code></td></tr><tr><td>One value made from another</td><td><code>useTransform</code></td></tr><tr><td>A soft follower</td><td><code>useSpring</code></td></tr><tr><td>Scroll position</td><td><code>useScroll</code></td></tr><tr><td>Speed</td><td><code>useVelocity</code></td></tr><tr><td>True or false: is it on the screen?</td><td><code>useInView</code></td></tr><tr><td>Smooth change of size or place</td><td><code>layout</code></td></tr><tr><td>One thing that moves between two places</td><td><code>layoutId</code></td></tr></tbody></table></div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li>Saving the pointer position in <code>useState</code>. It renders the component on every move. Use <code>useMotionValue</code>.</li>
+<li>Writing <code>animate={{ x: motionValue }}</code>. Use <code>style={{ x: motionValue }}</code>.</li>
+<li>Using <code>layout</code> with only an image or text inside. It can look stretched during the move. Use <code>layout=&quot;position&quot;</code> on the inner element.</li>
+<li>Giving two visible items the same <code>layoutId</code>.</li>
+</ul>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>Drag the card from the useTransform demo. How would you also fade it near the edges?</p><details><summary>Check your answer</summary><p>Add <code>const opacity = useTransform(x, [-120, 0, 120], [0.3, 1, 0.3])</code> and put <code>opacity</code> in <code>style</code>.</p>
+</details></div>
+<div class="exercise"><p>What is the difference between whileInView and useScroll?</p><details><summary>Check your answer</summary><p><code>whileInView</code> starts an animation once the element is visible. <code>useScroll</code> connects the animation to the exact scroll position, forward and back.</p>
+</details></div>
+<div class="exercise"><p>A tab underline jumps and does not slide. What is missing?</p><details><summary>Check your answer</summary><p>The same <code>layoutId</code> on the underline in every tab.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="03-hooks-and-layout" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="02-motion-components.html"><small>← Previous</small>Motion components and props</a><a href="04-basic-animations.html"><small>Next →</small>Basic animations</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

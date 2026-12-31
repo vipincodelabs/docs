@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn what animation is, how Motion describes it, and why some movement feels natural.">
+<title>Animation fundamentals · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a aria-current="page" href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 1</div><h1>Animation fundamentals</h1><p class="lead">Learn what animation is, how Motion describes it, and why some movement feels natural.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#what-is-animation">What is animation?</a></li><li><a href="#why-do-modern-websites-use-animation">Why do modern websites use animation?</a></li><li><a href="#what-is-motion-and-how-does-it-work">What is Motion, and how does it work?</a></li><li><a href="#how-declarative-animation-works-in-react">How declarative animation works in React</a></li><li><a href="#initial-animate-and-exit">initial, animate, and exit</a></li><li><a href="#animation-properties">Animation properties</a></li><li><a href="#duration-delay-easing-and-spring">Duration, delay, easing, and spring</a></li><li><a href="#tween-or-spring">Tween or spring?</a></li><li><a href="#transform-properties">Transform properties</a></li><li><a href="#animation-timelines">Animation timelines</a></li><li><a href="#animation-states">Animation states</a></li><li><a href="#what-makes-movement-feel-smooth-and-natural">What makes movement feel smooth and natural?</a></li><li><a href="#common-mistakes">Common mistakes</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><h2 id="what-is-animation">What is animation?</h2>
+<p>Animation is a change that you can see over time. A box is on the left. Later it is on the right. If you show the places between them, the eye sees movement.</p>
+<p>A screen usually draws 60 pictures each second. One picture is a <strong>frame</strong>. So the browser has about 16 milliseconds to prepare each frame.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/what-is-animation" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/what-is-animation" title="Live demo: what is animation" loading="lazy" style="height:340px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>what-is-animation.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SnapVsMove</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [moved, setMoved] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> x = moved ? <span class="hljs-number">180</span> : <span class="hljs-number">0</span>;
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-72 space-y-5&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>No animation: the box jumps<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-14 rounded-xl bg-slate-400&quot;</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">transform:</span> `<span class="hljs-attr">translateX</span>(${<span class="hljs-attr">x</span>}<span class="hljs-attr">px</span>)` }} /&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>With Motion: the box travels<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-14 rounded-xl bg-emerald-600&quot;</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span> }} /&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setMoved(!moved)}
+        className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;
+      &gt;
+        Move both boxes
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>Both boxes get the same new <code>x</code>. The gray box has no steps between the two places. The green box is a <code>motion.div</code>, so Motion fills in the steps.</p>
+<h2 id="why-do-modern-websites-use-animation">Why do modern websites use animation?</h2>
+<p>A good animation answers a question for the user.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">User question</th><th scope="col">Animation that answers it</th></tr></thead><tbody><tr><td>Did my click work?</td><td>The button gets a little smaller when pressed</td></tr><tr><td>Where did this come from?</td><td>A menu opens from the button that controls it</td></tr><tr><td>What changed?</td><td>A deleted row slides out and the list closes the gap</td></tr><tr><td>Where should I look first?</td><td>The headline arrives before the smaller text</td></tr><tr><td>Is it still working?</td><td>A loading sign keeps moving</td></tr></tbody></table></div>
+<p>If your animation answers no question, ask if you need it. Sometimes the answer is &quot;it gives the brand a feeling&quot;. That is a fine reason, but use it in a few places only.</p>
+<h2 id="what-is-motion-and-how-does-it-work">What is Motion, and how does it work?</h2>
+<p>Motion is an animation library. It was called <strong>Framer Motion</strong> before. The package is now <code>motion</code>, and React code imports from <code>motion/react</code>.</p>
+<div class="code-block"><div class="code-label"><span>Terminal</span></div><pre tabindex="0"><code>npm install motion</code></pre></div>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> <span class="hljs-attr">100</span> }} /&gt;</span></span></code></pre></div>
+<p>Three things happen when this renders:</p>
+<ol>
+<li><code>motion.div</code> renders a normal <code>&lt;div&gt;</code>.</li>
+<li>Motion compares the current value (<code>x: 0</code>) with your target (<code>x: 100</code>).</li>
+<li>It runs the animation outside React. React does <strong>not</strong> render again for each frame.</li>
+</ol>
+<p>When it can, Motion gives the work to the browser&#39;s own animation system. Values like <code>transform</code>, <code>opacity</code>, <code>filter</code>, and <code>clipPath</code> can then stay smooth even when your JavaScript is busy.</p>
+<h2 id="how-declarative-animation-works-in-react">How declarative animation works in React</h2>
+<p><strong>Imperative</strong> code gives orders: &quot;find the box, move it, wait, then change the color&quot;. <strong>Declarative</strong> code describes the result: &quot;when open is true, the box is at 100&quot;.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-comment">// You describe the result for each state.</span>
+&lt;motion.<span class="hljs-property">div</span> animate={{ <span class="hljs-attr">x</span>: open ? <span class="hljs-number">100</span> : <span class="hljs-number">0</span> }} /&gt;</code></pre></div>
+<p>You already write React this way. You change state, and React updates the page. With Motion you change state, and Motion finds the path from the old look to the new look.</p>
+<aside class="note"><p><strong>Good news about interruptions.</strong> Click twice very fast and the box turns around from where it is now. You do not need to write code for that.</p>
+</aside>
+<h2 id="initial-animate-and-exit">initial, animate, and exit</h2>
+<p>These three props describe the life of an element.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Prop</th><th scope="col">Meaning</th><th scope="col">When it runs</th></tr></thead><tbody><tr><td><code>initial</code></td><td>The first look</td><td>Before the first paint</td></tr><tr><td><code>animate</code></td><td>The normal look</td><td>After mount, and each time its values change</td></tr><tr><td><code>exit</code></td><td>The last look</td><td>When React removes the element</td></tr></tbody></table></div>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/initial-animate-exit" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/initial-animate-exit" title="Live demo: initial animate exit" loading="lazy" style="height:300px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>initial-animate-exit.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">AnimatePresence</span>, motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">ThreeMoments</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [show, setShow] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex h-52 w-72 flex-col items-center justify-between&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span>&gt;</span>
+        {show &amp;&amp; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">&quot;card&quot;</span>
+            <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">40</span> }} // <span class="hljs-attr">1.</span> <span class="hljs-attr">where</span> <span class="hljs-attr">it</span> <span class="hljs-attr">starts</span>
+            <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span> }}  // <span class="hljs-attr">2.</span> <span class="hljs-attr">where</span> <span class="hljs-attr">it</span> <span class="hljs-attr">rests</span>
+            <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">-40</span> }}   // <span class="hljs-attr">3.</span> <span class="hljs-attr">where</span> <span class="hljs-attr">it</span> <span class="hljs-attr">goes</span> <span class="hljs-attr">when</span> <span class="hljs-attr">removed</span>
+            <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl bg-emerald-600 px-8 py-10 text-white&quot;</span>
+          &gt;</span>
+            Hello, I am a card
+          <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+        )}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setShow(!show)}
+        className=&quot;mt-auto rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;
+      &gt;
+        {show ? &quot;Remove card&quot; : &quot;Add card&quot;}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>React normally removes an element at once, so there is no time for an exit animation. <code>AnimatePresence</code> keeps the element on the page until <code>exit</code> finishes. The element needs a <code>key</code>.</p>
+<h2 id="animation-properties">Animation properties</h2>
+<p>Almost any CSS value that has numbers or colors can animate.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">Examples</th><th scope="col">Cost for the browser</th></tr></thead><tbody><tr><td>Transform</td><td><code>x</code>, <code>y</code>, <code>scale</code>, <code>rotate</code></td><td>Low</td></tr><tr><td>Opacity</td><td><code>opacity</code></td><td>Low</td></tr><tr><td>Effects</td><td><code>filter</code>, <code>clipPath</code></td><td>Medium. A big blur can be slow</td></tr><tr><td>Colors, shadow</td><td><code>backgroundColor</code>, <code>boxShadow</code></td><td>Medium. The browser paints again</td></tr><tr><td>Size and place</td><td><code>width</code>, <code>height</code>, <code>top</code>, <code>margin</code></td><td>High. The browser calculates the layout again</td></tr></tbody></table></div>
+<p>Values without numbers between them, like <code>display: none</code> to <code>display: block</code>, cannot move smoothly. Use <code>opacity</code> with <code>AnimatePresence</code> for that.</p>
+<h2 id="duration-delay-easing-and-spring">Duration, delay, easing, and spring</h2>
+<p>All four go in the <code>transition</code> prop. Time is in <strong>seconds</strong>, not milliseconds.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">div</span>
+  animate={{ <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span> }}
+  transition={{ <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span>, <span class="hljs-attr">delay</span>: <span class="hljs-number">0.1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeOut&quot;</span> }}
+/&gt;</code></pre></div>
+<ul>
+<li><strong>Duration</strong> is how long it takes.</li>
+<li><strong>Delay</strong> is how long it waits first.</li>
+<li><strong>Easing</strong> is how the speed changes on the way.</li>
+<li><strong>Spring</strong> uses physics instead of a fixed time.</li>
+</ul>
+<svg class="figure" viewBox="0 0 680 190" role="img" aria-label="Four curves: linear is a straight line, easeOut starts steep, easeIn ends steep, and spring goes past the end and comes back"><g fill="none" stroke="#dce2d9"><path d="M20 140h130M20 20v120M190 140h130M190 20v120M360 140h130M360 20v120M530 140h130M530 20v120"/><path stroke-dasharray="4 4" d="M20 40h130M190 40h130M360 40h130M530 40h130"/></g><g fill="none" stroke="#17644e" stroke-width="3"><path d="M20 140L150 40"/><path d="M190 140C195 65 250 40 320 40"/><path d="M360 140C430 140 485 115 490 40"/><path d="M530 140C545 60 555 18 572 20S592 52 606 50 622 38 634 39 648 40 660 40"/></g><text x="20" y="168">linear: same speed</text><text x="190" y="168">easeOut: soft stop</text><text x="360" y="168">easeIn: slow start</text><text x="530" y="168">spring: can overshoot</text></svg>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/easing-race" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/easing-race" title="Live demo: easing race" loading="lazy" style="height:330px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>easing-race.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, <span class="hljs-keyword">type</span> <span class="hljs-title class_">Transition</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">lanes</span>: { <span class="hljs-attr">name</span>: <span class="hljs-built_in">string</span>; <span class="hljs-attr">transition</span>: <span class="hljs-title class_">Transition</span> }[] = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;linear&quot;</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;linear&quot;</span> } },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;easeIn&quot;</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeIn&quot;</span> } },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;easeOut&quot;</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeOut&quot;</span> } },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;easeInOut&quot;</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeInOut&quot;</span> } },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;custom curve&quot;</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: [<span class="hljs-number">0.22</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.36</span>, <span class="hljs-number">1</span>] } },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">EasingRace</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [go, setGo] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">false</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-full max-w-md space-y-3&quot;</span>&gt;</span>
+      {lanes.map((lane) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{lane.name}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex items-center gap-4&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-28 text-right text-sm text-slate-500&quot;</span>&gt;</span>{lane.name}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          {/* justify-end moves the dot to the other side; layout animates the change */}
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">flex</span> <span class="hljs-attr">flex-1</span> <span class="hljs-attr">rounded-full</span> <span class="hljs-attr">bg-slate-200</span> <span class="hljs-attr">p-1</span> ${<span class="hljs-attr">go</span> ? &quot;<span class="hljs-attr">justify-end</span>&quot; <span class="hljs-attr">:</span> &quot;&quot;}`}&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">layout</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{lane.transition}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-7 rounded-full bg-emerald-600&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      ))}
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setGo(!go)}
+        className=&quot;ml-32 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;
+      &gt;
+        Start race
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>All dots take 1.2 seconds. They only feel different because their speed changes in different places.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Use</th><th scope="col">Good choice</th></tr></thead><tbody><tr><td>Something enters</td><td><code>easeOut</code>: quick start, soft stop</td></tr><tr><td>Something leaves</td><td><code>easeIn</code>, and make it shorter</td></tr><tr><td>Moves from A to B on the screen</td><td><code>easeInOut</code></td></tr><tr><td>Spinner or endless text</td><td><code>linear</code></td></tr><tr><td>Premium entrance</td><td><code>[0.22, 1, 0.36, 1]</code>: very quick start, long soft stop</td></tr></tbody></table></div>
+<h2 id="tween-or-spring">Tween or spring?</h2>
+<p>A <strong>tween</strong> has a fixed time. A <strong>spring</strong> has physics:</p>
+<ul>
+<li><code>stiffness</code>: how strong the pull is. More means faster.</li>
+<li><code>damping</code>: how much it is slowed. Less means more bounce.</li>
+<li><code>mass</code>: how heavy it is. More means slower.</li>
+</ul>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/tween-vs-spring" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/tween-vs-spring" title="Live demo: tween vs spring" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>tween-vs-spring.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">TweenVsSpring</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [stiffness, setStiffness] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">200</span>);
+  <span class="hljs-keyword">const</span> [damping, setDamping] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">12</span>);
+  <span class="hljs-keyword">const</span> [on, setOn] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> x = on ? <span class="hljs-number">220</span> : <span class="hljs-number">0</span>;
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-80 space-y-4 text-sm text-slate-600&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Tween (0.5 seconds, easeOut)<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-12 rounded-xl bg-slate-500&quot;</span>
+        <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span> }}
+        <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">type:</span> &quot;<span class="hljs-attr">tween</span>&quot;, <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.5</span>, <span class="hljs-attr">ease:</span> &quot;<span class="hljs-attr">easeOut</span>&quot; }}
+      /&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Spring (stiffness {stiffness}, damping {damping})<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-12 rounded-xl bg-emerald-600&quot;</span>
+        <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x</span> }}
+        <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">type:</span> &quot;<span class="hljs-attr">spring</span>&quot;, <span class="hljs-attr">stiffness</span>, <span class="hljs-attr">damping</span> }}
+      /&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex items-center gap-3&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-20&quot;</span>&gt;</span>Stiffness<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;range&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">{50}</span> <span class="hljs-attr">max</span>=<span class="hljs-string">{600}</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{stiffness}</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{(e)</span> =&gt;</span> setStiffness(+e.target.value)} /&gt;
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex items-center gap-3&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-20&quot;</span>&gt;</span>Damping<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;range&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">{5}</span> <span class="hljs-attr">max</span>=<span class="hljs-string">{50}</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{damping}</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{(e)</span> =&gt;</span> setDamping(+e.target.value)} /&gt;
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOn(!on)} className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-white&quot;&gt;
+        Move
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>Try this:</strong> set damping to 5, then to 50. Then press Move twice quickly. The spring keeps its speed when it turns around, so it feels like a real object.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Tween</th><th scope="col">Spring</th></tr></thead><tbody><tr><td>Fades, colors, long reveals</td><td>Buttons, drag, menus, tabs</td></tr><tr><td>You must match an exact time</td><td>The user can interrupt it</td></tr></tbody></table></div>
+<p>If you want a spring but think in seconds, use <code>{ type: &quot;spring&quot;, visualDuration: 0.4, bounce: 0.2 }</code>.</p>
+<p>Without a <code>transition</code>, Motion chooses for you: a spring for <code>x</code>, <code>scale</code>, and other movement, and a short tween for <code>opacity</code> and colors.</p>
+<h2 id="transform-properties">Transform properties</h2>
+<p>A transform changes how an element looks. It does <strong>not</strong> change its space in the layout. The elements around it do not move.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/transforms" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/transforms" title="Live demo: transforms" loading="lazy" style="height:400px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>transforms.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, <span class="hljs-keyword">type</span> <span class="hljs-title class_">TargetAndTransition</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> rest = { <span class="hljs-attr">x</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">scale</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">rotate</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">skewX</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span> };
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">moves</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-built_in">string</span>, <span class="hljs-title class_">TargetAndTransition</span>&gt; = {
+  rest,
+  <span class="hljs-string">&quot;x: 60&quot;</span>: { ...rest, <span class="hljs-attr">x</span>: <span class="hljs-number">60</span> },
+  <span class="hljs-string">&quot;y: -30&quot;</span>: { ...rest, <span class="hljs-attr">y</span>: -<span class="hljs-number">30</span> },
+  <span class="hljs-string">&quot;scale: 1.4&quot;</span>: { ...rest, <span class="hljs-attr">scale</span>: <span class="hljs-number">1.4</span> },
+  <span class="hljs-string">&quot;rotate: 45&quot;</span>: { ...rest, <span class="hljs-attr">rotate</span>: <span class="hljs-number">45</span> },
+  <span class="hljs-string">&quot;skewX: 20&quot;</span>: { ...rest, <span class="hljs-attr">skewX</span>: <span class="hljs-number">20</span> },
+  <span class="hljs-string">&quot;opacity: 0.2&quot;</span>: { ...rest, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0.2</span> },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">TransformPlayground</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [active, setActive] = <span class="hljs-title function_">useState</span>(<span class="hljs-string">&quot;rest&quot;</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex w-80 flex-col items-center gap-12&quot;</span>&gt;</span>
+      {/* The dashed line shows the real layout space. It never moves. */}
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-8 rounded-2xl outline-2 outline-dashed outline-slate-300&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{moves[active]}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-24 rounded-2xl bg-emerald-600&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex flex-wrap justify-center gap-2&quot;</span>&gt;</span>
+        {Object.keys(moves).map((name) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span>
+            <span class="hljs-attr">aria-pressed</span>=<span class="hljs-string">{name</span> === <span class="hljs-string">active}</span>
+            <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(name)}
+            className=&quot;rounded-lg border border-slate-300 px-3 py-1.5 text-sm aria-pressed:bg-slate-900 aria-pressed:text-white&quot;
+          &gt;
+            {name}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Property</th><th scope="col">What it does</th><th scope="col">Unit</th></tr></thead><tbody><tr><td><code>x</code>, <code>y</code></td><td>Moves (translate)</td><td>Pixels, or <code>&quot;50%&quot;</code> of its own size</td></tr><tr><td><code>scale</code>, <code>scaleX</code>, <code>scaleY</code></td><td>Changes size</td><td><code>1</code> is normal</td></tr><tr><td><code>rotate</code></td><td>Turns</td><td>Degrees</td></tr><tr><td><code>skewX</code>, <code>skewY</code></td><td>Leans</td><td>Degrees</td></tr><tr><td><code>opacity</code></td><td>Makes it see-through (this is not a transform)</td><td><code>0</code> to <code>1</code></td></tr></tbody></table></div>
+<p>Use <code>originX</code> and <code>originY</code> (or Tailwind&#39;s <code>origin-left</code>) to choose the fixed point for scale and rotate.</p>
+<h2 id="animation-timelines">Animation timelines</h2>
+<p>A timeline tells you <strong>what happens when</strong>. One element can have many steps. We call them <strong>keyframes</strong>.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/timeline" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/timeline" title="Live demo: timeline" loading="lazy" style="height:180px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>timeline.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">KeyframeTimeline</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-72&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-14 bg-emerald-600&quot;</span>
+        <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span>
+          <span class="hljs-attr">x:</span> [<span class="hljs-attr">0</span>, <span class="hljs-attr">220</span>, <span class="hljs-attr">220</span>, <span class="hljs-attr">0</span>, <span class="hljs-attr">0</span>],
+          <span class="hljs-attr">rotate:</span> [<span class="hljs-attr">0</span>, <span class="hljs-attr">0</span>, <span class="hljs-attr">180</span>, <span class="hljs-attr">180</span>, <span class="hljs-attr">360</span>],
+          <span class="hljs-attr">borderRadius:</span> [&quot;<span class="hljs-attr">12</span>%&quot;, &quot;<span class="hljs-attr">12</span>%&quot;, &quot;<span class="hljs-attr">50</span>%&quot;, &quot;<span class="hljs-attr">50</span>%&quot;, &quot;<span class="hljs-attr">12</span>%&quot;],
+        }}
+        <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span>
+          <span class="hljs-attr">duration:</span> <span class="hljs-attr">4</span>,
+          <span class="hljs-attr">times:</span> [<span class="hljs-attr">0</span>, <span class="hljs-attr">0.25</span>, <span class="hljs-attr">0.5</span>, <span class="hljs-attr">0.75</span>, <span class="hljs-attr">1</span>], // <span class="hljs-attr">when</span> <span class="hljs-attr">each</span> <span class="hljs-attr">keyframe</span> <span class="hljs-attr">happens</span>
+          <span class="hljs-attr">ease:</span> &quot;<span class="hljs-attr">easeInOut</span>&quot;,
+          <span class="hljs-attr">repeat:</span> <span class="hljs-attr">Infinity</span>,
+          <span class="hljs-attr">repeatDelay:</span> <span class="hljs-attr">0.5</span>,
+        }}
+      /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>x</code> has five values, and <code>times</code> has five places from 0 to 1. The total is 4 seconds, so <code>0.25</code> means &quot;at 1 second&quot;. Each list has the same length, so the steps stay together.</p>
+<p>For several elements, a timeline can look like this. Draw one before you write code:</p>
+<div class="code-block"><div class="code-label"><span>Plan</span></div><pre tabindex="0"><code>time      0s      0.2s     0.4s     0.6s     0.8s
+title     ████████████████
+text              ████████████████
+button                     ████████████████</code></pre></div>
+<p>The bars overlap. That is why it feels like one movement, not three.</p>
+<h2 id="animation-states">Animation states</h2>
+<p>Do not think in single animations. Think in <strong>states</strong>. A button can be idle, saving, or saved. Each state has a look, and Motion moves between the looks.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=basics/states" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=basics/states" title="Live demo: states" loading="lazy" style="height:180px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>states.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">AnimatePresence</span>, motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Status</span> = <span class="hljs-string">&quot;idle&quot;</span> | <span class="hljs-string">&quot;saving&quot;</span> | <span class="hljs-string">&quot;saved&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">label</span>: <span class="hljs-title class_">Record</span>&lt;<span class="hljs-title class_">Status</span>, <span class="hljs-built_in">string</span>&gt; = {
+  <span class="hljs-attr">idle</span>: <span class="hljs-string">&quot;Save changes&quot;</span>,
+  <span class="hljs-attr">saving</span>: <span class="hljs-string">&quot;Saving…&quot;</span>,
+  <span class="hljs-attr">saved</span>: <span class="hljs-string">&quot;Saved ✓&quot;</span>,
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SaveButton</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [status, setStatus] = useState&lt;<span class="hljs-title class_">Status</span>&gt;(<span class="hljs-string">&quot;idle&quot;</span>);
+
+  <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">save</span>(<span class="hljs-params"></span>) {
+    <span class="hljs-title function_">setStatus</span>(<span class="hljs-string">&quot;saving&quot;</span>);
+    <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">done</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(done, <span class="hljs-number">1200</span>)); <span class="hljs-comment">// pretend to call an API</span>
+    <span class="hljs-title function_">setStatus</span>(<span class="hljs-string">&quot;saved&quot;</span>);
+    <span class="hljs-keyword">await</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">done</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(done, <span class="hljs-number">1200</span>));
+    <span class="hljs-title function_">setStatus</span>(<span class="hljs-string">&quot;idle&quot;</span>);
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.button</span>
+      <span class="hljs-attr">onClick</span>=<span class="hljs-string">{save}</span>
+      <span class="hljs-attr">disabled</span>=<span class="hljs-string">{status</span> !== <span class="hljs-string">&quot;idle&quot;</span>}
+      <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span>
+      <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">backgroundColor:</span> <span class="hljs-attr">status</span> === <span class="hljs-string">&quot;saved&quot;</span> ? &quot;#<span class="hljs-attr">059669</span>&quot; <span class="hljs-attr">:</span> &quot;#<span class="hljs-attr">0f172a</span>&quot; }}
+      <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-12 w-44 overflow-hidden rounded-xl text-white&quot;</span>
+    &gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">mode</span>=<span class="hljs-string">&quot;wait&quot;</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span>
+          <span class="hljs-attr">key</span>=<span class="hljs-string">{status}</span>
+          <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;block&quot;</span>
+          <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> <span class="hljs-attr">16</span>, <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }}
+          <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span> }}
+          <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> <span class="hljs-attr">-16</span>, <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }}
+          <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.18</span> }}
+        &gt;</span>
+          {label[status]}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.button</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>The code never says &quot;play animation&quot;. It only changes <code>status</code>. The <code>key={status}</code> makes each label a new element, so the old label leaves and the new one enters.</p>
+<h2 id="what-makes-movement-feel-smooth-and-natural">What makes movement feel smooth and natural?</h2>
+<ol>
+<li><strong>It starts fast after an action.</strong> Users wait for the first reaction, not for the end.</li>
+<li><strong>It slows down softly.</strong> Real things do not stop at once.</li>
+<li><strong>Small things are faster than big things.</strong> A button needs 0.15 to 0.25 seconds. A big panel needs 0.3 to 0.5 seconds.</li>
+<li><strong>Leaving is faster than entering.</strong> The user has already decided.</li>
+<li><strong>The direction makes sense.</strong> A panel that came from the right goes back to the right.</li>
+<li><strong>It can be interrupted.</strong> Never make the user wait for an animation.</li>
+<li><strong>It has no lost frames.</strong> Use transform and opacity first.</li>
+</ol>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li>Writing <code>duration: 300</code>. That is 300 seconds. Write <code>0.3</code>.</li>
+<li>Using <code>exit</code> without <code>AnimatePresence</code>. Nothing happens.</li>
+<li>Using <code>linear</code> for normal movement. It looks like a machine.</li>
+<li>Animating <code>left</code> or <code>width</code> when <code>x</code> or <code>scale</code> can do the job.</li>
+</ul>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>Make a box that fades in, moves up 30px, and takes half a second.</p><details><summary>Check your answer</summary><p>Use <code>initial={{ opacity: 0, y: 30 }}</code>, <code>animate={{ opacity: 1, y: 0 }}</code>, and <code>transition={{ duration: 0.5, ease: &quot;easeOut&quot; }}</code>.</p>
+</details></div>
+<div class="exercise"><p>A menu opens in 0.3 seconds. How long should closing take?</p><details><summary>Check your answer</summary><p>About 0.15 to 0.2 seconds. The user wants to move on.</p>
+</details></div>
+<div class="exercise"><p>Which one is better for a dragged card that you let go: tween or spring?</p><details><summary>Check your answer</summary><p>Spring. It continues with the speed of the hand.</p>
+</details></div>
+<div class="exercise"><p>You set x to 200. Does the text next to the box move away?</p><details><summary>Check your answer</summary><p>No. A transform does not change the layout.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="01-animation-fundamentals" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="index.html"><small>← Overview</small>Course index</a><a href="02-motion-components.html"><small>Next →</small>Motion components and props</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

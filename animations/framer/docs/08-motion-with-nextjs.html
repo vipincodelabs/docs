@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Use Motion the right way in the App Router, with server pages, small client parts, and safe page transitions.">
+<title>Motion with Next.js · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a aria-current="page" href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 8</div><h1>Motion with Next.js</h1><p class="lead">Use Motion the right way in the App Router, with server pages, small client parts, and safe page transitions.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#install-motion">Install Motion</a></li><li><a href="#server-components-and-client-components">Server Components and Client Components</a></li><li><a href="#two-ways-to-use-motion-components">Two ways to use motion components</a></li><li><a href="#reusable-variants">Reusable variants</a></li><li><a href="#reusable-components-with-server-children">Reusable components with server children</a></li><li><a href="#one-provider-for-the-whole-app">One provider for the whole app</a></li><li><a href="#organize-a-large-project">Organize a large project</a></li><li><a href="#page-transitions-the-simple-way">Page transitions: the simple way</a></li><li><a href="#route-based-animation-with-an-exit">Route-based animation with an exit</a></li><li><a href="#animate-layouts">Animate layouts</a></li><li><a href="#mounting-and-unmounting">Mounting and unmounting</a></li><li><a href="#send-less-javascript">Send less JavaScript</a></li><li><a href="#lazy-load-an-animated-component">Lazy load an animated component</a></li><li><a href="#hydration-problems">Hydration problems</a></li><li><a href="#performance-checklist-for-next-js">Performance checklist for Next.js</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><p>The files in this chapter come from one small Next.js app. It is in <code>docs-source/next-app</code>, and it builds with Next.js 16.</p>
+<h2 id="install-motion">Install Motion</h2>
+<div class="code-block"><div class="code-label"><span>Terminal</span></div><pre tabindex="0"><code>npx create-next-app@latest my-site <span class="hljs-attr">--typescript</span> <span class="hljs-attr">--tailwind</span> <span class="hljs-attr">--app</span>
+<span class="hljs-built_in">cd</span> my-site
+npm install motion</code></pre></div>
+<p>If an old project has <code>framer-motion</code>, remove it, install <code>motion</code>, and change the imports from <code>&quot;framer-motion&quot;</code> to <code>&quot;motion/react&quot;</code>.</p>
+<h2 id="server-components-and-client-components">Server Components and Client Components</h2>
+<p>In the App Router, every component is a <strong>Server Component</strong> at first. It runs on the server and sends HTML. It cannot use state, effects, or events.</p>
+<p>Motion needs the browser. So animated parts must be <strong>Client Components</strong>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Server Component</th><th scope="col">Client Component</th></tr></thead><tbody><tr><td>Reads data and secrets</td><td>Uses <code>useState</code>, <code>useScroll</code>, <code>onClick</code></td></tr><tr><td>Sends no component JavaScript</td><td>Sends its JavaScript to the browser</td></tr><tr><td>The default</td><td>Has <code>&quot;use client&quot;</code> on the first line</td></tr></tbody></table></div>
+<p>A Client Component is <strong>also</strong> rendered on the server for the first HTML. &quot;Client&quot; does not mean &quot;only in the browser&quot;.</p>
+<h2 id="two-ways-to-use-motion-components">Two ways to use motion components</h2>
+<p><strong>Way 1: your own client file.</strong> Use this for everything with hooks or events.</p>
+<div class="code-block"><div class="code-label"><span>components/motion/reveal.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { list, rise } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/motion&quot;</span>;
+<span class="hljs-keyword">import</span> { motion, <span class="hljs-keyword">type</span> <span class="hljs-title class_">HTMLMotionProps</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">RevealList</span>(<span class="hljs-params"><span class="hljs-attr">props</span>: <span class="hljs-title class_">HTMLMotionProps</span>&lt;<span class="hljs-string">&quot;ul&quot;</span>&gt;</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.ul</span>
+      <span class="hljs-attr">variants</span>=<span class="hljs-string">{list}</span>
+      <span class="hljs-attr">initial</span>=<span class="hljs-string">&quot;hidden&quot;</span>
+      <span class="hljs-attr">whileInView</span>=<span class="hljs-string">&quot;show&quot;</span>
+      <span class="hljs-attr">viewport</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">once:</span> <span class="hljs-attr">true</span>, <span class="hljs-attr">amount:</span> <span class="hljs-attr">0.2</span> }}
+      {<span class="hljs-attr">...props</span>}
+    /&gt;</span></span>
+  );
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">RevealItem</span>(<span class="hljs-params"><span class="hljs-attr">props</span>: <span class="hljs-title class_">HTMLMotionProps</span>&lt;<span class="hljs-string">&quot;li&quot;</span>&gt;</span>) {
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.li</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{rise}</span> {<span class="hljs-attr">...props</span>} /&gt;</span></span>;
+}</code></pre></div>
+<p><strong>Way 2: <code>motion/react-client</code>.</strong> Use this for a simple animation inside a Server Component.</p>
+<div class="code-block"><div class="code-label"><span>app/page.tsx</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> * <span class="hljs-keyword">as</span> motion <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react-client&quot;</span>;
+
+<span class="hljs-comment">// No &quot;use client&quot; here. This page is a Server Component.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">HomePage</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;p-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.h1</span>
+        <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">24</span> }}
+        <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span> }}
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-5xl font-semibold&quot;</span>
+      &gt;</span>
+        Hello from the server
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.h1</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>From a Server Component, you can only pass <strong>plain data</strong> as props. Objects, numbers, and text are fine. Functions are not. So <code>onClick</code>, function variants, and <code>stagger()</code> need way 1. (<code>stagger()</code> gives back a function.)</p>
+<h2 id="reusable-variants">Reusable variants</h2>
+<p>Keep times, curves, and variants in one file.</p>
+<div class="code-block"><div class="code-label"><span>lib/motion.ts</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { stagger, <span class="hljs-keyword">type</span> <span class="hljs-title class_">Variants</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> ease = {
+  <span class="hljs-attr">out</span>: [<span class="hljs-number">0.22</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.36</span>, <span class="hljs-number">1</span>],
+  <span class="hljs-attr">inOut</span>: [<span class="hljs-number">0.76</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0.24</span>, <span class="hljs-number">1</span>],
+} <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> time = { <span class="hljs-attr">fast</span>: <span class="hljs-number">0.2</span>, <span class="hljs-attr">base</span>: <span class="hljs-number">0.45</span>, <span class="hljs-attr">slow</span>: <span class="hljs-number">0.8</span> } <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-attr">list</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">hidden</span>: {},
+  <span class="hljs-attr">show</span>: { <span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>) } },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-attr">rise</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">hidden</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">24</span> },
+  <span class="hljs-attr">show</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: time.<span class="hljs-property">slow</span>, <span class="hljs-attr">ease</span>: ease.<span class="hljs-property">out</span> } },
+};</code></pre></div>
+<p>Now one change here changes the whole site.</p>
+<h2 id="reusable-components-with-server-children">Reusable components with server children</h2>
+<p>A Client Component can receive Server Components as <code>children</code>. This is the most important trick in this chapter. The wrapper moves, and the content stays on the server.</p>
+<div class="code-block"><div class="code-label"><span>app/work/page.tsx</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { <span class="hljs-title class_">CurtainLink</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/motion/route-curtain&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">RevealItem</span>, <span class="hljs-title class_">RevealList</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/motion/reveal&quot;</span>;
+<span class="hljs-keyword">import</span> { getProjects } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/projects&quot;</span>;
+
+<span class="hljs-comment">// Server Component: data loading stays on the server.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">WorkPage</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> projects = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getProjects</span>();
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;p-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h1</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mb-8 text-5xl font-semibold&quot;</span>&gt;</span>Work<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">RevealList</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-4&quot;</span>&gt;</span>
+        {projects.map((project) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">RevealItem</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{project.slug}</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">CurtainLink</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{</span>`/<span class="hljs-attr">work</span>/${<span class="hljs-attr">project.slug</span>}`} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-2xl underline&quot;</span>&gt;</span>
+              {project.title}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">CurtainLink</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">RevealItem</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">RevealList</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>This page loads data on the server. Only <code>RevealList</code>, <code>RevealItem</code>, and the link send JavaScript.</p>
+<h2 id="one-provider-for-the-whole-app">One provider for the whole app</h2>
+<div class="code-block"><div class="code-label"><span>components/motion/motion-provider.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">MotionConfig</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">MotionProvider</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">MotionConfig</span> <span class="hljs-attr">reducedMotion</span>=<span class="hljs-string">&quot;user&quot;</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.45</span>, <span class="hljs-attr">ease:</span> [<span class="hljs-attr">0.22</span>, <span class="hljs-attr">1</span>, <span class="hljs-attr">0.36</span>, <span class="hljs-attr">1</span>] }}&gt;</span>
+      {children}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">MotionConfig</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<div class="code-block"><div class="code-label"><span>app/layout.tsx</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { <span class="hljs-title class_">MotionProvider</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/motion/motion-provider&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">RouteCurtain</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/motion/route-curtain&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SiteNav</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/site-nav&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;./globals.css&quot;</span>;
+
+<span class="hljs-comment">// This is still a Server Component.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">RootLayout</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">MotionProvider</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">RouteCurtain</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">SiteNav</span> /&gt;</span>
+            {children}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">RouteCurtain</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">MotionProvider</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>The layout has no <code>&quot;use client&quot;</code>. It only uses client components, and that is allowed.</p>
+<h2 id="organize-a-large-project">Organize a large project</h2>
+<div class="code-block"><div class="code-label"><span>Plan</span></div><pre tabindex="0"><code>app/
+  layout.tsx            server: providers and menu
+  template.tsx          client: page entrance
+  work/page.tsx         server: loads data
+components/
+  motion/               small general parts: reveal, provider, curtain
+  sections/             hero, pricing, footer: they use the parts above
+lib/
+  motion.ts             times, curves, variants</code></pre></div>
+<p>Three simple rules:</p>
+<ol>
+<li>Numbers like <code>0.45</code> live in <code>lib/motion.ts</code> only.</li>
+<li><code>components/motion</code> knows nothing about your content.</li>
+<li>Pages stay on the server. Push <code>&quot;use client&quot;</code> down to the smallest part.</li>
+</ol>
+<h2 id="page-transitions-the-simple-way">Page transitions: the simple way</h2>
+<p>Next.js has a special file, <code>template.tsx</code>. It looks like a layout, but Next.js mounts a new one when its part of the URL changes.</p>
+<div class="code-block"><div class="code-label"><span>app/template.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-comment">// Next.js mounts a new template when the first part of the URL changes</span>
+<span class="hljs-comment">// (/work → /about), so initial → animate runs again.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Template</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">12</span> }} <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span> }}&gt;</span>
+      {children}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>This gives every main page a soft entrance. A template only watches <strong>its own level</strong>. The root template runs for <code>/work</code> to <code>/about</code>, but not for <code>/work</code> to <code>/work/harbor</code>. For that, add <code>app/work/template.tsx</code> too.</p>
+<p>There is no exit animation here. Next.js replaces the old page itself, so <code>AnimatePresence</code> around <code>children</code> in a layout is not reliable. Some tutorials fix this with private Next.js code. That can break when you update.</p>
+<h2 id="route-based-animation-with-an-exit">Route-based animation with an exit</h2>
+<p>A safe way to get an exit is a <strong>curtain</strong>. We do not animate the old page. We cover it, change the route, and uncover the new page.</p>
+<div class="code-block"><div class="code-label"><span>components/motion/route-curtain.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { ease } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/motion&quot;</span>;
+<span class="hljs-keyword">import</span> { useAnimate, useReducedMotion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Link</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/link&quot;</span>;
+<span class="hljs-keyword">import</span> { usePathname, useRouter } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/navigation&quot;</span>;
+<span class="hljs-keyword">import</span> { createContext, useContext, useEffect, useRef, <span class="hljs-keyword">type</span> <span class="hljs-title class_">ComponentProps</span>, <span class="hljs-keyword">type</span> <span class="hljs-title class_">MouseEvent</span>, <span class="hljs-keyword">type</span> <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">CurtainContext</span> = createContext&lt;<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">href</span>: <span class="hljs-built_in">string</span></span>) =&gt;</span> <span class="hljs-built_in">void</span>&gt;(<span class="hljs-function">() =&gt;</span> {});
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">RouteCurtain</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">const</span> router = <span class="hljs-title function_">useRouter</span>();
+  <span class="hljs-keyword">const</span> pathname = <span class="hljs-title function_">usePathname</span>();
+  <span class="hljs-keyword">const</span> reduce = <span class="hljs-title function_">useReducedMotion</span>();
+  <span class="hljs-keyword">const</span> [scope, animate] = useAnimate&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;();
+  <span class="hljs-keyword">const</span> covered = <span class="hljs-title function_">useRef</span>(<span class="hljs-literal">false</span>);
+
+  <span class="hljs-comment">// Step 1: cover the old page. Step 2: change the route.</span>
+  <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">go</span>(<span class="hljs-params"><span class="hljs-attr">href</span>: <span class="hljs-built_in">string</span></span>) {
+    <span class="hljs-keyword">if</span> (covered.<span class="hljs-property">current</span>) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">if</span> (reduce) <span class="hljs-keyword">return</span> router.<span class="hljs-title function_">push</span>(href);
+    covered.<span class="hljs-property">current</span> = <span class="hljs-literal">true</span>;
+    <span class="hljs-keyword">await</span> <span class="hljs-title function_">animate</span>(scope.<span class="hljs-property">current</span>, { <span class="hljs-attr">y</span>: [<span class="hljs-string">&quot;100%&quot;</span>, <span class="hljs-string">&quot;0%&quot;</span>] }, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.45</span>, <span class="hljs-attr">ease</span>: ease.<span class="hljs-property">inOut</span> });
+    router.<span class="hljs-title function_">push</span>(href);
+  }
+
+  <span class="hljs-comment">// Step 3: the pathname changed, so the new page is ready. Lift the curtain.</span>
+  <span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">if</span> (!covered.<span class="hljs-property">current</span>) <span class="hljs-keyword">return</span>;
+    covered.<span class="hljs-property">current</span> = <span class="hljs-literal">false</span>;
+    <span class="hljs-title function_">animate</span>(scope.<span class="hljs-property">current</span>, { <span class="hljs-attr">y</span>: [<span class="hljs-string">&quot;0%&quot;</span>, <span class="hljs-string">&quot;-100%&quot;</span>] }, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.55</span>, <span class="hljs-attr">ease</span>: ease.<span class="hljs-property">inOut</span> });
+  }, [pathname, animate, scope]);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">CurtainContext</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{go}</span>&gt;</span>
+      {children}
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>
+        <span class="hljs-attr">ref</span>=<span class="hljs-string">{scope}</span>
+        <span class="hljs-attr">aria-hidden</span>
+        <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">transform:</span> &quot;<span class="hljs-attr">translateY</span>(<span class="hljs-attr">100</span>%)&quot; }}
+        <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;pointer-events-none fixed inset-0 z-50 bg-emerald-800&quot;</span>
+      /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">CurtainContext</span>&gt;</span></span>
+  );
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">CurtainLink</span>(<span class="hljs-params">{ href, onClick, ...props }: <span class="hljs-title class_">Omit</span>&lt;<span class="hljs-title class_">ComponentProps</span>&lt;<span class="hljs-keyword">typeof</span> <span class="hljs-title class_">Link</span>&gt;, <span class="hljs-string">&quot;href&quot;</span>&gt; &amp; { href: <span class="hljs-built_in">string</span> }</span>) {
+  <span class="hljs-keyword">const</span> go = <span class="hljs-title function_">useContext</span>(<span class="hljs-title class_">CurtainContext</span>);
+  <span class="hljs-keyword">const</span> pathname = <span class="hljs-title function_">usePathname</span>();
+
+  <span class="hljs-keyword">function</span> <span class="hljs-title function_">handleClick</span>(<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">MouseEvent</span>&lt;<span class="hljs-title class_">HTMLAnchorElement</span>&gt;</span>) {
+    onClick?.(event);
+    <span class="hljs-comment">// Let the browser handle Ctrl+click, middle click, and &quot;open in new tab&quot;</span>
+    <span class="hljs-keyword">if</span> (event.<span class="hljs-property">defaultPrevented</span> || event.<span class="hljs-property">metaKey</span> || event.<span class="hljs-property">ctrlKey</span> || event.<span class="hljs-property">shiftKey</span> || event.<span class="hljs-property">altKey</span>) <span class="hljs-keyword">return</span>;
+    event.<span class="hljs-title function_">preventDefault</span>();
+    <span class="hljs-keyword">if</span> (href !== pathname) <span class="hljs-title function_">go</span>(href);
+  }
+
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{href}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{handleClick}</span> {<span class="hljs-attr">...props</span>} /&gt;</span></span>;
+}</code></pre></div>
+<p>Follow one click:</p>
+<ol>
+<li><code>CurtainLink</code> stops the normal click and calls <code>go(&quot;/work&quot;)</code>.</li>
+<li>The curtain moves up from <code>100%</code> to <code>0%</code>. The page is covered.</li>
+<li><code>router.push</code> changes the route.</li>
+<li><code>usePathname</code> gives the new path. The effect runs, and the curtain leaves at the top.</li>
+</ol>
+<p>Some details matter here. Ctrl+click still opens a new tab. People who prefer reduced motion get a normal page change. The back button also works normally, with no curtain. And <code>CurtainLink</code> uses the real <code>Link</code>, so Next.js still loads pages early.</p>
+<aside class="note"><p><strong>What about View Transitions?</strong> Browsers have a new way to animate between pages, and Motion has <code>AnimateView</code> for it in <code>motion/react-animate-view</code>. It uses React&#39;s <code>ViewTransition</code>. Next.js support for this is still changing, so read the current Next.js docs before you use it in a real project.</p>
+</aside>
+<h2 id="animate-layouts">Animate layouts</h2>
+<p>A layout stays mounted when you go to another page inside it. This is perfect for a menu line that slides between links.</p>
+<div class="code-block"><div class="code-label"><span>components/site-nav.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { usePathname } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/navigation&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">CurtainLink</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./motion/route-curtain&quot;</span>;
+
+<span class="hljs-keyword">const</span> links = [
+  { <span class="hljs-attr">href</span>: <span class="hljs-string">&quot;/&quot;</span>, <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;Home&quot;</span> },
+  { <span class="hljs-attr">href</span>: <span class="hljs-string">&quot;/work&quot;</span>, <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;Work&quot;</span> },
+  { <span class="hljs-attr">href</span>: <span class="hljs-string">&quot;/about&quot;</span>, <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;About&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SiteNav</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> pathname = <span class="hljs-title function_">usePathname</span>();
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">nav</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Main&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex gap-2 p-6&quot;</span>&gt;</span>
+      {links.map(({ href, label }) =&gt; {
+        const active = href === &quot;/&quot; ? pathname === &quot;/&quot; : pathname.startsWith(href);
+        return (
+          <span class="hljs-tag">&lt;<span class="hljs-name">CurtainLink</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{href}</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{href}</span> <span class="hljs-attr">aria-current</span>=<span class="hljs-string">{active</span> ? &quot;<span class="hljs-attr">page</span>&quot; <span class="hljs-attr">:</span> <span class="hljs-attr">undefined</span>} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative px-3 py-2&quot;</span>&gt;</span>
+            {label}
+            {active &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;nav-line&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-x-3 bottom-0 h-0.5 bg-emerald-700&quot;</span> /&gt;</span>}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">CurtainLink</span>&gt;</span>
+        );
+      })}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">nav</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>layoutId</code> works here because the menu does not disappear between pages. If you put this menu inside each page, the line would jump.</p>
+<h2 id="mounting-and-unmounting">Mounting and unmounting</h2>
+<ul>
+<li><strong>Mount</strong> is when React adds a component. <code>initial</code> to <code>animate</code> runs.</li>
+<li><strong>Unmount</strong> is when React removes it. <code>exit</code> runs, but only inside <code>AnimatePresence</code>.</li>
+<li>In development, React&#39;s Strict Mode mounts effects two times. Always clean up:</li>
+</ul>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-keyword">const</span> controls = <span class="hljs-title function_">animate</span>(count, <span class="hljs-number">100</span>);
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> controls.<span class="hljs-title function_">stop</span>(); <span class="hljs-comment">// stop when the component leaves</span>
+}, [count]);</code></pre></div>
+<ul>
+<li>Changing <code>key</code> is a mount and an unmount together. It is an easy way to play an animation again.</li>
+</ul>
+<h2 id="send-less-javascript">Send less JavaScript</h2>
+<ol>
+<li>Keep pages as Server Components.</li>
+<li>Use CSS for simple hover colors.</li>
+<li>Use <code>LazyMotion</code> with the small <code>m</code> component. The start size is then about 5kb, and the features load later.</li>
+</ol>
+<div class="code-block"><div class="code-label"><span>components/motion/features.ts</span></div><pre tabindex="0"><code><span class="hljs-comment">// This file becomes its own small download.</span>
+<span class="hljs-keyword">export</span> { domAnimation <span class="hljs-keyword">as</span> <span class="hljs-keyword">default</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;</code></pre></div>
+<div class="code-block"><div class="code-label"><span>components/motion/lazy-provider.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">LazyMotion</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">loadFeatures</span> = (<span class="hljs-params"></span>) =&gt; <span class="hljs-keyword">import</span>(<span class="hljs-string">&quot;./features&quot;</span>).<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">file</span>) =&gt;</span> file.<span class="hljs-property">default</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">LazyProvider</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="hljs-comment">// strict: shows an error if someone uses the big motion component inside</span>
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">LazyMotion</span> <span class="hljs-attr">features</span>=<span class="hljs-string">{loadFeatures}</span> <span class="hljs-attr">strict</span>&gt;</span>
+      {children}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">LazyMotion</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>Inside <code>LazyProvider</code>, write <code>m.div</code> in place of <code>motion.div</code>:</p>
+<div class="code-block"><div class="code-label"><span>components/heavy-scene.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> * <span class="hljs-keyword">as</span> m <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react-m&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">HeavyScene</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">m.div</span>
+      <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }}
+      <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">rotate:</span> <span class="hljs-attr">360</span> }}
+      <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">1.2</span> }}
+      <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-40 bg-emerald-600&quot;</span>
+    /&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>domAnimation</code> has animations, variants, exit, and gestures. Use <code>domMax</code> if you also need drag and layout animations. This only helps if you do <strong>not</strong> import the normal <code>motion</code> component in the same page.</p>
+<h2 id="lazy-load-an-animated-component">Lazy load an animated component</h2>
+<p>For a heavy part low on the page, load the whole file later.</p>
+<div class="code-block"><div class="code-label"><span>components/scene-loader.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> dynamic <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/dynamic&quot;</span>;
+
+<span class="hljs-comment">// The space is reserved, so the page does not jump when the scene arrives.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">HeavyScene</span> = <span class="hljs-title function_">dynamic</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-keyword">import</span>(<span class="hljs-string">&quot;./heavy-scene&quot;</span>), {
+  <span class="hljs-attr">ssr</span>: <span class="hljs-literal">false</span>, <span class="hljs-comment">// only for things that cannot run on the server</span>
+  <span class="hljs-attr">loading</span>: <span class="hljs-function">() =&gt;</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-40 bg-slate-100&quot;</span> /&gt;</span></span>,
+});
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SceneLoader</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">HeavyScene</span> /&gt;</span></span>;
+}</code></pre></div>
+<p><code>ssr: false</code> is allowed only inside a Client Component. Without it, the part is still in the first HTML, and that is better for most content.</p>
+<h2 id="hydration-problems">Hydration problems</h2>
+<p><strong>Hydration</strong> is when React in the browser takes over the HTML from the server. Both must be the same. If not, you see a hydration error.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead><tbody><tr><td><code>Math.random()</code> or <code>Date.now()</code> in <code>initial</code></td><td>Use fixed numbers, or make them in <code>useEffect</code></td></tr><tr><td><code>window.innerWidth</code> while rendering</td><td>Use CSS breakpoints, or a safe hook. See <a href="09-advanced-patterns.html#responsive-animations">responsive animations</a></td></tr><tr><td><code>typeof window !== &quot;undefined&quot; ? a : b</code> in JSX</td><td>Render the same thing first, then change it in <code>useEffect</code></td></tr><tr><td><code>&lt;div&gt;</code> inside <code>&lt;p&gt;</code></td><td>Use <code>motion.span</code> in text</td></tr></tbody></table></div>
+<p>Also remember that <code>initial={{ opacity: 0 }}</code> is in the server HTML. If JavaScript is slow or fails, the text stays hidden. So for the most important text, animate only <code>y</code>, or keep it visible from the start.</p>
+<h2 id="performance-checklist-for-next-js">Performance checklist for Next.js</h2>
+<ul>
+<li><code>next build</code> runs with no errors, and you test with <code>next start</code>, not only <code>next dev</code>.</li>
+<li><code>&quot;use client&quot;</code> is in small files, not in <code>page.tsx</code> or <code>layout.tsx</code>.</li>
+<li>The main image uses <code>next/image</code> and is not hidden for a long time.</li>
+<li>Things that load late have a reserved space.</li>
+</ul>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>A page loads data and has a fade-in list. Which file needs &quot;use client&quot;?</p><details><summary>Check your answer</summary><p>Only the list wrapper. The page stays on the server and passes its content as children.</p>
+</details></div>
+<div class="exercise"><p>Why can you not pass stagger() from a Server Component?</p><details><summary>Check your answer</summary><p>It returns a function. Functions cannot be sent from the server to the client. Put the variants in a client file.</p>
+</details></div>
+<div class="exercise"><p>Add app/work/template.tsx. When does it run?</p><details><summary>Check your answer</summary><p>When you move between pages inside <code>/work</code>, such as from <code>/work</code> to <code>/work/harbor</code>.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="08-motion-with-nextjs" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="07-premium-design.html"><small>← Previous</small>Premium animation design</a><a href="09-advanced-patterns.html"><small>Next →</small>Advanced patterns</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

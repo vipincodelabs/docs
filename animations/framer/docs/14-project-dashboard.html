@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A tool for daily work. Motion is fast here, and it always explains a change.">
+<title>Project 4: Interactive dashboard · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a aria-current="page" href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 14</div><h1>Project 4: Interactive dashboard</h1><p class="lead">A tool for daily work. Motion is fast here, and it always explains a change.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#what-we-build">What we build</a></li><li><a href="#the-motion-plan">The motion plan</a></li><li><a href="#step-1-the-sidebar">Step 1: The sidebar</a></li><li><a href="#step-2-the-chart">Step 2: The chart</a></li><li><a href="#step-3-the-task-list">Step 3: The task list</a></li><li><a href="#step-4-the-toasts">Step 4: The toasts</a></li><li><a href="#complete-code">Complete code</a></li><li><a href="#rules-for-tools-and-dashboards">Rules for tools and dashboards</a></li><li><a href="#make-it-yours">Make it yours</a></li></ol><article class="lesson"><h2 id="what-we-build">What we build</h2>
+<p>An order dashboard with a sidebar that folds, live numbers, a chart with two ranges, a task list you can sort, and toasts.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=projects/dashboard&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=projects/dashboard&amp;full" title="Live demo: dashboard" loading="lazy" style="height:640px"></iframe></div>
+<h2 id="the-motion-plan">The motion plan</h2>
+<p>A dashboard is not a landing page. People use it fifty times a day. So nothing waits, and nothing is there to impress.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Part</th><th scope="col">Motion</th><th scope="col">Reason</th></tr></thead><tbody><tr><td>Sidebar</td><td>Width changes in 0.3s</td><td>You see where the space goes</td></tr><tr><td>Range buttons</td><td>A pill slides</td><td>Shows what is chosen</td></tr><tr><td>Chart</td><td>Bars move to the new values</td><td>You can compare before and after</td></tr><tr><td>Tasks</td><td>A finished one leaves, the others close the gap</td><td>You see what changed</td></tr><tr><td>Toast</td><td>Comes in at the corner</td><td>Confirms, but does not block</td></tr></tbody></table></div>
+<h2 id="step-1-the-sidebar">Step 1: The sidebar</h2>
+<div class="code-block"><div class="code-label"><span>dashboard.tsx: sidebar</span></div><pre tabindex="0"><code><span class="hljs-keyword">const</span> pages = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Orders&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;▤&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Customers&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;◎&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Settings&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;✲&quot;</span> },
+];
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Sidebar</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [open, setOpen] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> [page, setPage] = <span class="hljs-title function_">useState</span>(<span class="hljs-string">&quot;Orders&quot;</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="hljs-comment">// Width changes layout, but only here and only on click. That is fine.</span>
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.aside</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">width:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">208</span> <span class="hljs-attr">:</span> <span class="hljs-attr">72</span> }} <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.3</span>, <span class="hljs-attr">ease:</span> <span class="hljs-attr">ease.out</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;sticky top-0 h-screen shrink-0 overflow-hidden bg-slate-900 p-4 text-slate-200 max-sm:hidden&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-expanded</span>=<span class="hljs-string">{open}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Toggle sidebar&quot;</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOpen(!open)} className=&quot;mb-8 size-10 rounded-lg hover:bg-slate-800&quot;&gt;☰<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">nav</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Main&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-1&quot;</span>&gt;</span>
+        {pages.map(({ name, icon }) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-current</span>=<span class="hljs-string">{page</span> === <span class="hljs-string">name</span> ? &quot;<span class="hljs-attr">page</span>&quot; <span class="hljs-attr">:</span> <span class="hljs-attr">undefined</span>} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setPage(name)} className=&quot;relative flex h-10 w-full items-center gap-4 px-3 text-left&quot;&gt;
+            {page === name &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;page-pill&quot;</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">8</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 bg-slate-700&quot;</span> /&gt;</span>}
+            <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative w-4 text-center&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>{icon}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">1</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0</span> }} <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">time.fast</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative whitespace-nowrap&quot;</span>&gt;</span>{name}<span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">nav</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.aside</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>We animate <code>width</code> here, and that changes the layout. It is fine, because it happens only on a click and the page is small. The page next to it must follow, so a transform would not be enough.</p>
+<p>When it is closed, the text is only see-through. The <code>aria-label</code> keeps the button name for screen readers.</p>
+<h2 id="step-2-the-chart">Step 2: The chart</h2>
+<div class="code-block"><div class="code-label"><span>dashboard.tsx: chart</span></div><pre tabindex="0"><code><span class="hljs-keyword">const</span> sales = {
+  <span class="hljs-string">&quot;This week&quot;</span>: [<span class="hljs-number">42</span>, <span class="hljs-number">58</span>, <span class="hljs-number">51</span>, <span class="hljs-number">73</span>, <span class="hljs-number">66</span>, <span class="hljs-number">88</span>, <span class="hljs-number">61</span>],
+  <span class="hljs-string">&quot;Last week&quot;</span>: [<span class="hljs-number">38</span>, <span class="hljs-number">44</span>, <span class="hljs-number">60</span>, <span class="hljs-number">49</span>, <span class="hljs-number">71</span>, <span class="hljs-number">64</span>, <span class="hljs-number">52</span>],
+};
+<span class="hljs-keyword">const</span> days = [<span class="hljs-string">&quot;Mon&quot;</span>, <span class="hljs-string">&quot;Tue&quot;</span>, <span class="hljs-string">&quot;Wed&quot;</span>, <span class="hljs-string">&quot;Thu&quot;</span>, <span class="hljs-string">&quot;Fri&quot;</span>, <span class="hljs-string">&quot;Sat&quot;</span>, <span class="hljs-string">&quot;Sun&quot;</span>];
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Range</span> = keyof <span class="hljs-keyword">typeof</span> sales;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX</span> = <span class="hljs-number">100</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">SalesChart</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [range, setRange] = useState&lt;<span class="hljs-title class_">Range</span>&gt;(<span class="hljs-string">&quot;This week&quot;</span>);
+  <span class="hljs-keyword">const</span> [active, setActive] = useState&lt;<span class="hljs-built_in">number</span> | <span class="hljs-literal">null</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> data = sales[range];
+  <span class="hljs-keyword">const</span> total = data.<span class="hljs-title function_">reduce</span>(<span class="hljs-function">(<span class="hljs-params">sum, value</span>) =&gt;</span> sum + value, <span class="hljs-number">0</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex flex-wrap items-center justify-between gap-4&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;font-medium&quot;</span>&gt;</span>Orders per day<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>{active === null ? `${total} in total` : `${days[active]}: ${data[active]} orders`}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex rounded-lg bg-slate-100 p-1 text-sm&quot;</span>&gt;</span>
+          {(Object.keys(sales) as Range[]).map((name) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-pressed</span>=<span class="hljs-string">{range</span> === <span class="hljs-string">name}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setRange(name)} className=&quot;relative px-3 py-1.5&quot;&gt;
+              {range === name &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;range&quot;</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">6</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 bg-white shadow-sm&quot;</span> /&gt;</span>}
+              <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative&quot;</span>&gt;</span>{name}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-6 flex h-48 border-b border-slate-300&quot;</span> <span class="hljs-attr">onPointerLeave</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(null)}&gt;
+        {data.map((value, i) =&gt; (
+          // The full column is the hover and focus target, not only the thin bar
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{days[i]}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`${<span class="hljs-attr">days</span>[<span class="hljs-attr">i</span>]}<span class="hljs-attr">:</span> ${<span class="hljs-attr">value</span>} <span class="hljs-attr">orders</span>`} <span class="hljs-attr">onPointerEnter</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(i)} onFocus={() =&gt; setActive(i)} onBlur={() =&gt; setActive(null)} className=&quot;flex h-full flex-1 justify-center&quot;&gt;
+            <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative block h-full w-6 overflow-hidden&quot;</span>&gt;</span>
+              {/* Move a full-height bar up from below. No height animation needed. */}
+              <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span>
+                <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> &quot;<span class="hljs-attr">100</span>%&quot; }}
+                <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> `${<span class="hljs-attr">100</span> <span class="hljs-attr">-</span> (<span class="hljs-attr">value</span> / <span class="hljs-attr">MAX</span>) * <span class="hljs-attr">100</span>}%`, <span class="hljs-attr">opacity:</span> <span class="hljs-attr">active</span> === <span class="hljs-string">null</span> || <span class="hljs-attr">active</span> === <span class="hljs-string">i</span> ? <span class="hljs-attr">1</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0.4</span> }}
+                <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> { <span class="hljs-attr">...spring.soft</span>, <span class="hljs-attr">delay:</span> <span class="hljs-attr">i</span> * <span class="hljs-attr">0.03</span> }, <span class="hljs-attr">opacity:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.15</span> } }}
+                <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 rounded-t bg-blue-600&quot;</span>
+              /&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 flex text-xs text-slate-500&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>{days.map((day) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{day}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex-1 text-center&quot;</span>&gt;</span>{day}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>)}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-4 text-sm&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;cursor-pointer text-slate-500&quot;</span>&gt;</span>Show as table<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 w-full text-left&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">tbody</span>&gt;</span>{data.map((value, i) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">tr</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{days[i]}</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;font-normal&quot;</span>&gt;</span>{days[i]}<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">td</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;tabular-nums&quot;</span>&gt;</span>{value}<span class="hljs-tag">&lt;/<span class="hljs-name">td</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>)}<span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<ul>
+<li>Each bar is always full height. We only move it down with <code>y</code>. A bar with the value 70 sits at <code>30%</code>. The window around it cuts the rest.</li>
+<li>Because <code>days[i]</code> is the key, a bar stays the same element when the range changes. So it moves from the old value to the new one, and does not start again from zero.</li>
+<li><code>y</code> and <code>opacity</code> have different transitions. The hover must react at once, without the bar delay.</li>
+<li>The whole column reacts to the pointer and to the Tab key, and there is a table with the same numbers.</li>
+</ul>
+<h2 id="step-3-the-task-list">Step 3: The task list</h2>
+<div class="code-block"><div class="code-label"><span>dashboard.tsx: tasks</span></div><pre tabindex="0"><code><span class="hljs-keyword">function</span> <span class="hljs-title function_">Tasks</span>(<span class="hljs-params">{ onDone }: { onDone: (task: <span class="hljs-built_in">string</span>) =&gt; <span class="hljs-built_in">void</span> }</span>) {
+  <span class="hljs-keyword">const</span> [tasks, setTasks] = <span class="hljs-title function_">useState</span>([<span class="hljs-string">&quot;Pack order 1042&quot;</span>, <span class="hljs-string">&quot;Call Blue Bakery&quot;</span>, <span class="hljs-string">&quot;Refund order 1031&quot;</span>, <span class="hljs-string">&quot;Print labels&quot;</span>]);
+
+  <span class="hljs-keyword">function</span> <span class="hljs-title function_">finish</span>(<span class="hljs-params"><span class="hljs-attr">task</span>: <span class="hljs-built_in">string</span></span>) {
+    <span class="hljs-title function_">setTasks</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> list.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">item</span>) =&gt;</span> item !== task));
+    <span class="hljs-title function_">onDone</span>(task);
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl border border-slate-200 bg-white p-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mb-4 font-medium&quot;</span>&gt;</span>Today <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm font-normal text-slate-500&quot;</span>&gt;</span>(drag to sort)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Group</span> <span class="hljs-attr">axis</span>=<span class="hljs-string">&quot;y&quot;</span> <span class="hljs-attr">values</span>=<span class="hljs-string">{tasks}</span> <span class="hljs-attr">onReorder</span>=<span class="hljs-string">{setTasks}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span>&gt;</span>
+          {tasks.map((task) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Item</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{task}</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{task}</span> <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">x:</span> <span class="hljs-attr">40</span>, <span class="hljs-attr">transition:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">time.fast</span> } }} <span class="hljs-attr">whileDrag</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.03</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex cursor-grab items-center gap-3 rounded-lg bg-slate-100 px-4 py-3 text-sm select-none&quot;</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">Finish:</span> ${<span class="hljs-attr">task</span>}`} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> finish(task)} className=&quot;size-5 shrink-0 rounded-full border-2 border-slate-400 hover:border-blue-600&quot; /&gt;
+              {task}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Item</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Group</span>&gt;</span>
+      {tasks.length === 0 &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.p</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }} <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>All done. Nice work.<span class="hljs-tag">&lt;/<span class="hljs-name">motion.p</span>&gt;</span>}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>Reorder</code> gives us the drag and the closing of the gap. <code>AnimatePresence</code> lets the finished task slide out. In a real app, also add &quot;move up&quot; and &quot;move down&quot; buttons for people who cannot drag.</p>
+<h2 id="step-4-the-toasts">Step 4: The toasts</h2>
+<div class="code-block"><div class="code-label"><span>dashboard.tsx: toasts</span></div><pre tabindex="0"><code><span class="hljs-keyword">type</span> <span class="hljs-title class_">Toast</span> = { <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>; <span class="hljs-attr">text</span>: <span class="hljs-built_in">string</span> };
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Toasts</span>(<span class="hljs-params">{ toasts }: { toasts: Toast[] }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;pointer-events-none fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">mode</span>=<span class="hljs-string">&quot;popLayout&quot;</span>&gt;</span>
+        {toasts.map((toast) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">{toast.id}</span>
+            <span class="hljs-attr">layout</span>
+            <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">24</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.95</span> }}
+            <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">1</span> }}
+            <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.95</span>, <span class="hljs-attr">transition:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.15</span> } }}
+            <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span>
+            <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-xl bg-slate-900 px-5 py-3 text-sm text-white shadow-lg&quot;</span>
+          &gt;</span>
+            {toast.text}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><code>mode=&quot;popLayout&quot;</code> takes the leaving toast out of the layout, and <code>layout</code> moves the other toasts to their new places. <code>role=&quot;status&quot;</code> makes screen readers read the message.</p>
+<h2 id="complete-code">Complete code</h2>
+<details class="code-file"><summary>Show the complete file: dashboard.tsx</summary><div class="code-block"><div class="code-label"><span>dashboard.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">AnimatePresence</span>, <span class="hljs-title class_">LayoutGroup</span>, <span class="hljs-title class_">MotionConfig</span>, <span class="hljs-title class_">Reorder</span>, motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Counter</span>, ease, spring, time } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./motion-kit&quot;</span>;
+<span class="hljs-keyword">const</span> pages = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Orders&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;▤&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Customers&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;◎&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Settings&quot;</span>, <span class="hljs-attr">icon</span>: <span class="hljs-string">&quot;✲&quot;</span> },
+];
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Sidebar</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [open, setOpen] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> [page, setPage] = <span class="hljs-title function_">useState</span>(<span class="hljs-string">&quot;Orders&quot;</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="hljs-comment">// Width changes layout, but only here and only on click. That is fine.</span>
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.aside</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">width:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">208</span> <span class="hljs-attr">:</span> <span class="hljs-attr">72</span> }} <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.3</span>, <span class="hljs-attr">ease:</span> <span class="hljs-attr">ease.out</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;sticky top-0 h-screen shrink-0 overflow-hidden bg-slate-900 p-4 text-slate-200 max-sm:hidden&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-expanded</span>=<span class="hljs-string">{open}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Toggle sidebar&quot;</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOpen(!open)} className=&quot;mb-8 size-10 rounded-lg hover:bg-slate-800&quot;&gt;☰<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">nav</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Main&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-1&quot;</span>&gt;</span>
+        {pages.map(({ name, icon }) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-current</span>=<span class="hljs-string">{page</span> === <span class="hljs-string">name</span> ? &quot;<span class="hljs-attr">page</span>&quot; <span class="hljs-attr">:</span> <span class="hljs-attr">undefined</span>} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setPage(name)} className=&quot;relative flex h-10 w-full items-center gap-4 px-3 text-left&quot;&gt;
+            {page === name &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;page-pill&quot;</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">8</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 bg-slate-700&quot;</span> /&gt;</span>}
+            <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative w-4 text-center&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>{icon}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">1</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0</span> }} <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">time.fast</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative whitespace-nowrap&quot;</span>&gt;</span>{name}<span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">nav</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.aside</span>&gt;</span></span>
+  );
+}
+<span class="hljs-keyword">const</span> sales = {
+  <span class="hljs-string">&quot;This week&quot;</span>: [<span class="hljs-number">42</span>, <span class="hljs-number">58</span>, <span class="hljs-number">51</span>, <span class="hljs-number">73</span>, <span class="hljs-number">66</span>, <span class="hljs-number">88</span>, <span class="hljs-number">61</span>],
+  <span class="hljs-string">&quot;Last week&quot;</span>: [<span class="hljs-number">38</span>, <span class="hljs-number">44</span>, <span class="hljs-number">60</span>, <span class="hljs-number">49</span>, <span class="hljs-number">71</span>, <span class="hljs-number">64</span>, <span class="hljs-number">52</span>],
+};
+<span class="hljs-keyword">const</span> days = [<span class="hljs-string">&quot;Mon&quot;</span>, <span class="hljs-string">&quot;Tue&quot;</span>, <span class="hljs-string">&quot;Wed&quot;</span>, <span class="hljs-string">&quot;Thu&quot;</span>, <span class="hljs-string">&quot;Fri&quot;</span>, <span class="hljs-string">&quot;Sat&quot;</span>, <span class="hljs-string">&quot;Sun&quot;</span>];
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Range</span> = keyof <span class="hljs-keyword">typeof</span> sales;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX</span> = <span class="hljs-number">100</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">SalesChart</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [range, setRange] = useState&lt;<span class="hljs-title class_">Range</span>&gt;(<span class="hljs-string">&quot;This week&quot;</span>);
+  <span class="hljs-keyword">const</span> [active, setActive] = useState&lt;<span class="hljs-built_in">number</span> | <span class="hljs-literal">null</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> data = sales[range];
+  <span class="hljs-keyword">const</span> total = data.<span class="hljs-title function_">reduce</span>(<span class="hljs-function">(<span class="hljs-params">sum, value</span>) =&gt;</span> sum + value, <span class="hljs-number">0</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex flex-wrap items-center justify-between gap-4&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;font-medium&quot;</span>&gt;</span>Orders per day<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>{active === null ? `${total} in total` : `${days[active]}: ${data[active]} orders`}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex rounded-lg bg-slate-100 p-1 text-sm&quot;</span>&gt;</span>
+          {(Object.keys(sales) as Range[]).map((name) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">aria-pressed</span>=<span class="hljs-string">{range</span> === <span class="hljs-string">name}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setRange(name)} className=&quot;relative px-3 py-1.5&quot;&gt;
+              {range === name &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">layoutId</span>=<span class="hljs-string">&quot;range&quot;</span> <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">borderRadius:</span> <span class="hljs-attr">6</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 bg-white shadow-sm&quot;</span> /&gt;</span>}
+              <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative&quot;</span>&gt;</span>{name}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-6 flex h-48 border-b border-slate-300&quot;</span> <span class="hljs-attr">onPointerLeave</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(null)}&gt;
+        {data.map((value, i) =&gt; (
+          // The full column is the hover and focus target, not only the thin bar
+          <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{days[i]}</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`${<span class="hljs-attr">days</span>[<span class="hljs-attr">i</span>]}<span class="hljs-attr">:</span> ${<span class="hljs-attr">value</span>} <span class="hljs-attr">orders</span>`} <span class="hljs-attr">onPointerEnter</span>=<span class="hljs-string">{()</span> =&gt;</span> setActive(i)} onFocus={() =&gt; setActive(i)} onBlur={() =&gt; setActive(null)} className=&quot;flex h-full flex-1 justify-center&quot;&gt;
+            <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative block h-full w-6 overflow-hidden&quot;</span>&gt;</span>
+              {/* Move a full-height bar up from below. No height animation needed. */}
+              <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span>
+                <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> &quot;<span class="hljs-attr">100</span>%&quot; }}
+                <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> `${<span class="hljs-attr">100</span> <span class="hljs-attr">-</span> (<span class="hljs-attr">value</span> / <span class="hljs-attr">MAX</span>) * <span class="hljs-attr">100</span>}%`, <span class="hljs-attr">opacity:</span> <span class="hljs-attr">active</span> === <span class="hljs-string">null</span> || <span class="hljs-attr">active</span> === <span class="hljs-string">i</span> ? <span class="hljs-attr">1</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0.4</span> }}
+                <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">y:</span> { <span class="hljs-attr">...spring.soft</span>, <span class="hljs-attr">delay:</span> <span class="hljs-attr">i</span> * <span class="hljs-attr">0.03</span> }, <span class="hljs-attr">opacity:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.15</span> } }}
+                <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0 rounded-t bg-blue-600&quot;</span>
+              /&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 flex text-xs text-slate-500&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>{days.map((day) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{day}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex-1 text-center&quot;</span>&gt;</span>{day}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>)}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">details</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-4 text-sm&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">summary</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;cursor-pointer text-slate-500&quot;</span>&gt;</span>Show as table<span class="hljs-tag">&lt;/<span class="hljs-name">summary</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">table</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 w-full text-left&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">tbody</span>&gt;</span>{data.map((value, i) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">tr</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{days[i]}</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">th</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;font-normal&quot;</span>&gt;</span>{days[i]}<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">td</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;tabular-nums&quot;</span>&gt;</span>{value}<span class="hljs-tag">&lt;/<span class="hljs-name">td</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span>)}<span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span></span>
+  );
+}
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Tasks</span>(<span class="hljs-params">{ onDone }: { onDone: (task: <span class="hljs-built_in">string</span>) =&gt; <span class="hljs-built_in">void</span> }</span>) {
+  <span class="hljs-keyword">const</span> [tasks, setTasks] = <span class="hljs-title function_">useState</span>([<span class="hljs-string">&quot;Pack order 1042&quot;</span>, <span class="hljs-string">&quot;Call Blue Bakery&quot;</span>, <span class="hljs-string">&quot;Refund order 1031&quot;</span>, <span class="hljs-string">&quot;Print labels&quot;</span>]);
+
+  <span class="hljs-keyword">function</span> <span class="hljs-title function_">finish</span>(<span class="hljs-params"><span class="hljs-attr">task</span>: <span class="hljs-built_in">string</span></span>) {
+    <span class="hljs-title function_">setTasks</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> list.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">item</span>) =&gt;</span> item !== task));
+    <span class="hljs-title function_">onDone</span>(task);
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl border border-slate-200 bg-white p-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mb-4 font-medium&quot;</span>&gt;</span>Today <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm font-normal text-slate-500&quot;</span>&gt;</span>(drag to sort)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Group</span> <span class="hljs-attr">axis</span>=<span class="hljs-string">&quot;y&quot;</span> <span class="hljs-attr">values</span>=<span class="hljs-string">{tasks}</span> <span class="hljs-attr">onReorder</span>=<span class="hljs-string">{setTasks}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span>&gt;</span>
+          {tasks.map((task) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">Reorder.Item</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{task}</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{task}</span> <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">x:</span> <span class="hljs-attr">40</span>, <span class="hljs-attr">transition:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">time.fast</span> } }} <span class="hljs-attr">whileDrag</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.03</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex cursor-grab items-center gap-3 rounded-lg bg-slate-100 px-4 py-3 text-sm select-none&quot;</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">Finish:</span> ${<span class="hljs-attr">task</span>}`} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> finish(task)} className=&quot;size-5 shrink-0 rounded-full border-2 border-slate-400 hover:border-blue-600&quot; /&gt;
+              {task}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Item</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Reorder.Group</span>&gt;</span>
+      {tasks.length === 0 &amp;&amp; <span class="hljs-tag">&lt;<span class="hljs-name">motion.p</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span> }} <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>All done. Nice work.<span class="hljs-tag">&lt;/<span class="hljs-name">motion.p</span>&gt;</span>}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span></span>
+  );
+}
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Toast</span> = { <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>; <span class="hljs-attr">text</span>: <span class="hljs-built_in">string</span> };
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Toasts</span>(<span class="hljs-params">{ toasts }: { toasts: Toast[] }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;pointer-events-none fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">mode</span>=<span class="hljs-string">&quot;popLayout&quot;</span>&gt;</span>
+        {toasts.map((toast) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">{toast.id}</span>
+            <span class="hljs-attr">layout</span>
+            <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">24</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.95</span> }}
+            <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">1</span> }}
+            <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.95</span>, <span class="hljs-attr">transition:</span> { <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.15</span> } }}
+            <span class="hljs-attr">transition</span>=<span class="hljs-string">{spring.snappy}</span>
+            <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-xl bg-slate-900 px-5 py-3 text-sm text-white shadow-lg&quot;</span>
+          &gt;</span>
+            {toast.text}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">motion.div</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}
+
+<span class="hljs-keyword">const</span> stats = [
+  { <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;Orders&quot;</span>, <span class="hljs-attr">value</span>: <span class="hljs-number">439</span>, <span class="hljs-attr">prefix</span>: <span class="hljs-string">&quot;&quot;</span> },
+  { <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;Income&quot;</span>, <span class="hljs-attr">value</span>: <span class="hljs-number">21840</span>, <span class="hljs-attr">prefix</span>: <span class="hljs-string">&quot;$&quot;</span> },
+  { <span class="hljs-attr">label</span>: <span class="hljs-string">&quot;New customers&quot;</span>, <span class="hljs-attr">value</span>: <span class="hljs-number">57</span>, <span class="hljs-attr">prefix</span>: <span class="hljs-string">&quot;&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Dashboard</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> nextId = <span class="hljs-title function_">useRef</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> [toasts, setToasts] = useState&lt;<span class="hljs-title class_">Toast</span>[]&gt;([]);
+
+  <span class="hljs-keyword">function</span> <span class="hljs-title function_">notify</span>(<span class="hljs-params"><span class="hljs-attr">text</span>: <span class="hljs-built_in">string</span></span>) {
+    <span class="hljs-keyword">const</span> id = nextId.<span class="hljs-property">current</span>++;
+    <span class="hljs-title function_">setToasts</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> [...list, { id, text }]);
+    <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">setToasts</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> list.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">toast</span>) =&gt;</span> toast.<span class="hljs-property">id</span> !== id)), <span class="hljs-number">2500</span>);
+  }
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">MotionConfig</span> <span class="hljs-attr">reducedMotion</span>=<span class="hljs-string">&quot;user&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">LayoutGroup</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex min-h-screen bg-slate-50 text-slate-900&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Sidebar</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;min-w-0 flex-1 space-y-6 p-5 sm:p-8&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">h1</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-2xl font-semibold&quot;</span>&gt;</span>Good morning, Ada<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">dl</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid gap-4 sm:grid-cols-3&quot;</span>&gt;</span>
+              {stats.map((stat) =&gt; (
+                <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{stat.label}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl border border-slate-200 bg-white p-5&quot;</span>&gt;</span>
+                  <span class="hljs-tag">&lt;<span class="hljs-name">dt</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-sm text-slate-500&quot;</span>&gt;</span>{stat.label}<span class="hljs-tag">&lt;/<span class="hljs-name">dt</span>&gt;</span>
+                  <span class="hljs-tag">&lt;<span class="hljs-name">dd</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-1 text-3xl font-semibold&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Counter</span> <span class="hljs-attr">to</span>=<span class="hljs-string">{stat.value}</span> <span class="hljs-attr">prefix</span>=<span class="hljs-string">{stat.prefix}</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">dd</span>&gt;</span>
+                <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+              ))}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">dl</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid items-start gap-6 lg:grid-cols-3&quot;</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">SalesChart</span> /&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">Tasks</span> <span class="hljs-attr">onDone</span>=<span class="hljs-string">{(task)</span> =&gt;</span> notify(`Finished: ${task}`)} /&gt;
+            <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Toasts</span> <span class="hljs-attr">toasts</span>=<span class="hljs-string">{toasts}</span> /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">LayoutGroup</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">MotionConfig</span>&gt;</span></span>
+  );
+}</code></pre></div>
+</details>
+<details class="code-file"><summary>Show the complete file: motion-kit.tsx</summary><div class="code-block"><div class="code-label"><span>motion-kit.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { animate, motion, stagger, useInView, useMotionValue, useReducedMotion, useTransform, <span class="hljs-keyword">type</span> <span class="hljs-title class_">HTMLMotionProps</span>, <span class="hljs-keyword">type</span> <span class="hljs-title class_">MotionValue</span>, <span class="hljs-keyword">type</span> <span class="hljs-title class_">Variants</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useEffect, useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> ease = {
+  <span class="hljs-attr">out</span>: [<span class="hljs-number">0.22</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.36</span>, <span class="hljs-number">1</span>],
+  <span class="hljs-attr">inOut</span>: [<span class="hljs-number">0.76</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0.24</span>, <span class="hljs-number">1</span>],
+} <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> time = { <span class="hljs-attr">fast</span>: <span class="hljs-number">0.2</span>, <span class="hljs-attr">base</span>: <span class="hljs-number">0.45</span>, <span class="hljs-attr">slow</span>: <span class="hljs-number">0.8</span> } <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> spring = {
+  <span class="hljs-attr">snappy</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;spring&quot;</span>, <span class="hljs-attr">stiffness</span>: <span class="hljs-number">420</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">34</span> },
+  <span class="hljs-attr">soft</span>: { <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;spring&quot;</span>, <span class="hljs-attr">stiffness</span>: <span class="hljs-number">180</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">24</span> },
+} <span class="hljs-keyword">as</span> <span class="hljs-keyword">const</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-attr">group</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">hidden</span>: {},
+  <span class="hljs-attr">show</span>: { <span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>) } },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-attr">rise</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">hidden</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">28</span> },
+  <span class="hljs-attr">show</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: time.<span class="hljs-property">slow</span>, <span class="hljs-attr">ease</span>: ease.<span class="hljs-property">out</span> } },
+};
+
+<span class="hljs-comment">/** Starts its &lt;Item&gt; children one by one when it enters the screen. */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Group</span>(<span class="hljs-params"><span class="hljs-attr">props</span>: <span class="hljs-title class_">HTMLMotionProps</span>&lt;<span class="hljs-string">&quot;div&quot;</span>&gt;</span>) {
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{group}</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">&quot;hidden&quot;</span> <span class="hljs-attr">whileInView</span>=<span class="hljs-string">&quot;show&quot;</span> <span class="hljs-attr">viewport</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">once:</span> <span class="hljs-attr">true</span>, <span class="hljs-attr">amount:</span> <span class="hljs-attr">0.25</span> }} {<span class="hljs-attr">...props</span>} /&gt;</span></span>;
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Item</span>(<span class="hljs-params"><span class="hljs-attr">props</span>: <span class="hljs-title class_">HTMLMotionProps</span>&lt;<span class="hljs-string">&quot;div&quot;</span>&gt;</span>) {
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{rise}</span> {<span class="hljs-attr">...props</span>} /&gt;</span></span>;
+}
+<span class="hljs-keyword">const</span> <span class="hljs-attr">lineUp</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">hidden</span>: { <span class="hljs-attr">y</span>: <span class="hljs-string">&quot;140%&quot;</span> },
+  <span class="hljs-attr">show</span>: <span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">delay</span>: <span class="hljs-built_in">number</span></span>) =&gt;</span> ({ <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.9</span>, delay, <span class="hljs-attr">ease</span>: ease.<span class="hljs-property">out</span> } }),
+};
+
+<span class="hljs-comment">/** Reveals each line of a heading from behind a mask. */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Lines</span>(<span class="hljs-params">{ lines, delay = <span class="hljs-number">0</span> }: { lines: <span class="hljs-built_in">string</span>[]; delay?: <span class="hljs-built_in">number</span> }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="hljs-comment">// Watch this parent. The hidden lines are fully clipped, so they never count as &quot;in view&quot;.</span>
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;block&quot;</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">&quot;hidden&quot;</span> <span class="hljs-attr">whileInView</span>=<span class="hljs-string">&quot;show&quot;</span> <span class="hljs-attr">viewport</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">once:</span> <span class="hljs-attr">true</span> }}&gt;</span>
+      {lines.map((line, i) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{line}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;-mx-[0.06em] -mb-[0.22em] block overflow-hidden px-[0.06em] pb-[0.22em]&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;block&quot;</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{lineUp}</span> <span class="hljs-attr">custom</span>=<span class="hljs-string">{delay</span> + <span class="hljs-attr">i</span> * <span class="hljs-attr">0.1</span>}&gt;</span>
+            {line}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span></span>
+  );
+}
+<span class="hljs-comment">/** Like useTransform, but it stays at `rest` for people who prefer reduced motion. */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">useScrollMove</span>&lt;T <span class="hljs-keyword">extends</span> <span class="hljs-built_in">string</span> | <span class="hljs-built_in">number</span>&gt;(<span class="hljs-params"><span class="hljs-attr">progress</span>: <span class="hljs-title class_">MotionValue</span>&lt;<span class="hljs-built_in">number</span>&gt;, <span class="hljs-attr">input</span>: <span class="hljs-built_in">number</span>[], <span class="hljs-attr">output</span>: T[], <span class="hljs-attr">rest</span>: T = output[<span class="hljs-number">0</span>]</span>) {
+  <span class="hljs-keyword">const</span> reduce = <span class="hljs-title function_">useReducedMotion</span>();
+  <span class="hljs-keyword">return</span> <span class="hljs-title function_">useTransform</span>(progress, input, reduce ? output.<span class="hljs-title function_">map</span>(<span class="hljs-function">() =&gt;</span> rest) : output);
+}
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Counter</span>(<span class="hljs-params">{ to, prefix = <span class="hljs-string">&quot;&quot;</span>, suffix = <span class="hljs-string">&quot;&quot;</span> }: { to: <span class="hljs-built_in">number</span>; prefix?: <span class="hljs-built_in">string</span>; suffix?: <span class="hljs-built_in">string</span> }</span>) {
+  <span class="hljs-keyword">const</span> ref = useRef&lt;<span class="hljs-title class_">HTMLSpanElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> isInView = <span class="hljs-title function_">useInView</span>(ref, { <span class="hljs-attr">once</span>: <span class="hljs-literal">true</span> });
+  <span class="hljs-keyword">const</span> reduce = <span class="hljs-title function_">useReducedMotion</span>();
+  <span class="hljs-keyword">const</span> value = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">format</span> = (<span class="hljs-params"><span class="hljs-attr">n</span>: <span class="hljs-built_in">number</span></span>) =&gt; prefix + <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(n).<span class="hljs-title function_">toLocaleString</span>(<span class="hljs-string">&quot;en-US&quot;</span>) + suffix;
+  <span class="hljs-keyword">const</span> text = <span class="hljs-title function_">useTransform</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">format</span>(value.<span class="hljs-title function_">get</span>()));
+
+  <span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">if</span> (!isInView) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">const</span> controls = <span class="hljs-title function_">animate</span>(value, to, { <span class="hljs-attr">duration</span>: reduce ? <span class="hljs-number">0</span> : <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeOut&quot;</span> });
+    <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> controls.<span class="hljs-title function_">stop</span>();
+  }, [isInView, reduce, to, value]);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{ref}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;sr-only&quot;</span>&gt;</span>{format(to)}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.span</span> <span class="hljs-attr">aria-hidden</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;tabular-nums&quot;</span>&gt;</span>{text}<span class="hljs-tag">&lt;/<span class="hljs-name">motion.span</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span></span>
+  );
+}</code></pre></div>
+</details>
+<h2 id="rules-for-tools-and-dashboards">Rules for tools and dashboards</h2>
+<ol>
+<li>Most animations take 0.15 to 0.3 seconds.</li>
+<li>Animate a <strong>change</strong>, not each page load.</li>
+<li>Never move a thing that the user is about to click.</li>
+<li>Do not count up numbers that refresh often. Change them at once and show a small color mark.</li>
+</ol>
+<h2 id="make-it-yours">Make it yours</h2>
+<div class="exercise"><p>Add an &quot;Undo&quot; button to the toast.</p><details><summary>Check your answer</summary><p>Save the removed task and its index. The button puts it back into the list. The Reorder list animates by itself.</p>
+</details></div>
+<div class="exercise"><p>Why does the chart not start from zero when you change the range?</p><details><summary>Check your answer</summary><p>The keys stay the same, so React keeps the elements. Only the target of <code>y</code> changes.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="14-project-dashboard" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="13-project-agency.html"><small>← Previous</small>Project 3: Modern agency website</a><a href="15-project-premium.html"><small>Next →</small>Project 5: Complete premium landing page</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

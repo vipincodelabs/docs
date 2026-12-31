@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Use useGSAP, clean up correctly, and keep your pages fast with the App Router.">
+<title>GSAP with React and Next.js · GSAP Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">g.</span> GSAP Notebook</a>
+<nav aria-label="Shortcuts"><a href="05-basic-animations.html">Examples</a><a href="07-scrolltrigger.html">ScrollTrigger</a><a href="13-project-portfolio.html">Projects</a><a href="https://gsap.com/docs/v3/">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-gsap-basics.html"><span>02</span>GSAP basics</a></li><li><a href="03-timelines-and-controls.html"><span>03</span>Timelines and controls</a></li><li><a href="04-plugins.html"><span>04</span>GSAP plugins</a></li><li class="group">Practical examples</li><li><a href="05-basic-animations.html"><span>05</span>Basic animations</a></li><li><a href="06-intermediate-animations.html"><span>06</span>Intermediate animations</a></li><li class="group">Scroll</li><li><a href="07-scrolltrigger.html"><span>07</span>ScrollTrigger in detail</a></li><li><a href="08-advanced-animations.html"><span>08</span>Advanced animations</a></li><li class="group">React and Next.js</li><li><a aria-current="page" href="09-gsap-with-nextjs.html"><span>09</span>GSAP with React and Next.js</a></li><li><a href="10-animation-architecture.html"><span>10</span>Animation in large projects</a></li><li class="group">Quality</li><li><a href="11-premium-design.html"><span>11</span>Premium animation design</a></li><li><a href="12-performance-and-accessibility.html"><span>12</span>Performance and accessibility</a></li><li class="group">Projects</li><li><a href="13-project-portfolio.html"><span>13</span>Project 1: Personal portfolio</a></li><li><a href="14-project-saas.html"><span>14</span>Project 2: Premium SaaS page</a></li><li><a href="15-project-agency.html"><span>15</span>Project 3: Creative agency website</a></li><li><a href="16-project-product.html"><span>16</span>Project 4: Interactive product page</a></li><li><a href="17-project-landing.html"><span>17</span>Project 5: Complete landing page</a></li><li class="group">Finish</li><li><a href="18-practice-and-review.html"><span>18</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 9</div><h1>GSAP with React and Next.js</h1><p class="lead">Use useGSAP, clean up correctly, and keep your pages fast with the App Router.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> GSAP does not follow that setting by itself, so each demo waits until you start it. Some big demos stay still on purpose. To see them move on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#the-problem">The problem</a></li><li><a href="#install">Install</a></li><li><a href="#server-and-client-components">Server and Client Components</a></li><li><a href="#usegsap">useGSAP</a></li><li><a href="#why-is-cleanup-so-important">Why is cleanup so important?</a></li><li><a href="#react-strict-mode">React Strict Mode</a></li><li><a href="#gsap-context">gsap.context()</a></li><li><a href="#click-handlers-and-contextsafe">Click handlers and contextSafe</a></li><li><a href="#refs-or-class-names">Refs or class names?</a></li><li><a href="#animate-with-state">Animate with state</a></li><li><a href="#lists-that-change">Lists that change</a></li><li><a href="#hide-the-flash-at-the-start">Hide the flash at the start</a></li><li><a href="#page-transitions">Page transitions</a></li><li><a href="#pin-and-react">Pin and React</a></li><li><a href="#common-mistakes">Common mistakes</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><h2 id="the-problem">The problem</h2>
+<p>React and GSAP both want to change the page.</p>
+<ul>
+<li><strong>React</strong> says: &quot;The page looks like my state.&quot;</li>
+<li><strong>GSAP</strong> says: &quot;I write styles directly on the element.&quot;</li>
+</ul>
+<p>This works very well with one rule: <strong>React owns what is on the page. GSAP owns how it moves.</strong> Do not let both control the same style of the same element.</p>
+<h2 id="install">Install</h2>
+<div class="code-block"><div class="code-label"><span>Terminal</span></div><pre tabindex="0"><code>npm install gsap @gsap/react</code></pre></div>
+<p>Make one file that registers everything. All components import from it:</p>
+<div class="code-block"><div class="code-label"><span>lib/gsap.ts</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SplitText</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/SplitText&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>, <span class="hljs-title class_">SplitText</span>);
+gsap.<span class="hljs-title function_">defaults</span>({ <span class="hljs-attr">duration</span>: <span class="hljs-number">0.6</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.out&quot;</span> });
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> motionOk = <span class="hljs-string">&quot;(prefers-reduced-motion: no-preference)&quot;</span>;
+
+<span class="hljs-keyword">export</span> { gsap, <span class="hljs-title class_">ScrollTrigger</span>, <span class="hljs-title class_">SplitText</span>, useGSAP };</code></pre></div>
+<p>Now nobody can forget <code>registerPlugin</code>, and all animations have the same default speed.</p>
+<h2 id="server-and-client-components">Server and Client Components</h2>
+<p>In the App Router, a component is a <strong>Server Component</strong> by default. It runs on the server and sends HTML. GSAP needs a browser, so it must be in a <strong>Client Component</strong>. You write <code>&quot;use client&quot;</code> at the top.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col"></th><th scope="col">Server Component</th><th scope="col">Client Component</th></tr></thead><tbody><tr><td>Reads data</td><td>Yes</td><td>Not directly</td></tr><tr><td>Uses hooks, refs, and GSAP</td><td>No</td><td>Yes</td></tr><tr><td>Sends JavaScript to the browser</td><td>No</td><td>Yes</td></tr></tbody></table></div>
+<p>Do <strong>not</strong> put <code>&quot;use client&quot;</code> on the whole page. Make a small animated wrapper and give it the server content as <code>children</code>:</p>
+<div class="code-block"><div class="code-label"><span>components/animation/reveal.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { gsap, motionOk, useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, <span class="hljs-keyword">type</span> <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">type</span> <span class="hljs-title class_">Props</span> = { <span class="hljs-attr">children</span>: <span class="hljs-title class_">ReactNode</span>; <span class="hljs-attr">className</span>?: <span class="hljs-built_in">string</span>; <span class="hljs-attr">y</span>?: <span class="hljs-built_in">number</span>; <span class="hljs-attr">stagger</span>?: <span class="hljs-built_in">number</span> };
+
+<span class="hljs-comment">/** The direct children rise one by one when the box enters the screen. */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Reveal</span>(<span class="hljs-params">{ children, className = <span class="hljs-string">&quot;&quot;</span>, y = <span class="hljs-number">32</span>, stagger = <span class="hljs-number">0.1</span> }: <span class="hljs-title class_">Props</span></span>) {
+  <span class="hljs-keyword">const</span> ref = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">matchMedia</span>().<span class="hljs-title function_">add</span>(motionOk, <span class="hljs-function">() =&gt;</span> {
+      gsap.<span class="hljs-title function_">set</span>(ref.<span class="hljs-property">current</span>, { <span class="hljs-attr">visibility</span>: <span class="hljs-string">&quot;visible&quot;</span> }); <span class="hljs-comment">// the CSS class hid it until now</span>
+      gsap.<span class="hljs-title function_">from</span>(ref.<span class="hljs-property">current</span>!.<span class="hljs-property">children</span>, {
+        y,
+        stagger,
+        <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">0</span>,
+        <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: ref.<span class="hljs-property">current</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top 82%&quot;</span>, <span class="hljs-attr">once</span>: <span class="hljs-literal">true</span> },
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: ref });
+
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{ref}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">gsap-hide</span> ${<span class="hljs-attr">className</span>}`}&gt;</span>{children}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>;
+}</code></pre></div>
+<p>The page stays on the server:</p>
+<div class="code-block"><div class="code-label"><span>app/page.tsx</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Reveal</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/animation/reveal&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SplitHeading</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/animation/split-heading&quot;</span>;
+<span class="hljs-keyword">import</span> { getProjects } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/projects&quot;</span>;
+
+<span class="hljs-comment">// A Server Component: it can read data, and it sends the text as HTML.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">HomePage</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> projects = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getProjects</span>();
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mx-auto max-w-4xl px-6 py-24&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">SplitHeading</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-6xl font-semibold tracking-tight&quot;</span>&gt;</span>We build small, useful things<span class="hljs-tag">&lt;/<span class="hljs-name">SplitHeading</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">Reveal</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-20 grid gap-5 sm:grid-cols-3&quot;</span>&gt;</span>
+        {projects.map((project) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">article</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{project.slug}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl bg-stone-100 p-6&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-xl font-semibold&quot;</span>&gt;</span>{project.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 text-stone-600&quot;</span>&gt;</span>{project.text}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">article</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Reveal</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<aside class="note"><p>A Client Component is <strong>also</strong> rendered on the server the first time, to make HTML. But <code>useGSAP</code> runs only in the browser. So do not use <code>window</code> directly in the body of the component. Use it inside <code>useGSAP</code> or in a click handler.</p>
+</aside>
+<h2 id="usegsap">useGSAP</h2>
+<p><code>useGSAP</code> is like <code>useEffect</code>, but made for GSAP. It does three things for you:</p>
+<ol>
+<li>It runs <strong>before the browser paints</strong>, so the user does not see a jump.</li>
+<li>It remembers every tween, timeline, ScrollTrigger, and SplitText that you make in it.</li>
+<li>When the component leaves, it reverts all of them.</li>
+</ol>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+  gsap.<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.item&quot;</span>, { <span class="hljs-attr">y</span>: <span class="hljs-number">20</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.1</span> });
+}, {
+  <span class="hljs-attr">scope</span>: root,             <span class="hljs-comment">// class names are searched only in here</span>
+  <span class="hljs-attr">dependencies</span>: [items],   <span class="hljs-comment">// run again when items changes</span>
+  <span class="hljs-attr">revertOnUpdate</span>: <span class="hljs-literal">true</span>,    <span class="hljs-comment">// first clean up the old animation, then run again</span>
+});</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Without it</th></tr></thead><tbody><tr><td><code>scope</code></td><td><code>&quot;.item&quot;</code> finds elements on the <strong>whole</strong> page, also in other components</td></tr><tr><td><code>dependencies</code></td><td>It runs only once, after the first render</td></tr><tr><td><code>revertOnUpdate</code></td><td>Old animations stay when it runs again. They are cleaned up only when the component leaves</td></tr></tbody></table></div>
+<h2 id="why-is-cleanup-so-important">Why is cleanup so important?</h2>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=react/cleanup" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=react/cleanup" title="Live demo: cleanup" loading="lazy" style="height:300px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>cleanup.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useEffect, useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Unsafe</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> box = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(box.<span class="hljs-property">current</span>, { <span class="hljs-attr">rotation</span>: <span class="hljs-number">360</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">repeat</span>: -<span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span> }); <span class="hljs-comment">// nobody stops this</span>
+  }, []);
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{box}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-14 rounded-xl bg-rose-500&quot;</span> /&gt;</span></span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Safe</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> box = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(box.<span class="hljs-property">current</span>, { <span class="hljs-attr">rotation</span>: <span class="hljs-number">360</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">repeat</span>: -<span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span> }); <span class="hljs-comment">// stopped on unmount</span>
+  });
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{box}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;size-14 rounded-xl bg-emerald-600&quot;</span> /&gt;</span></span>;
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Cleanup</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [show, setShow] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+  <span class="hljs-keyword">const</span> [running, setRunning] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">0</span>);
+
+  <span class="hljs-title function_">useEffect</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setInterval</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">setRunning</span>(gsap.<span class="hljs-property">globalTimeline</span>.<span class="hljs-title function_">getChildren</span>(<span class="hljs-literal">true</span>, <span class="hljs-literal">true</span>, <span class="hljs-literal">false</span>).<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">tween</span>) =&gt;</span> tween.<span class="hljs-title function_">isActive</span>()).<span class="hljs-property">length</span>), <span class="hljs-number">200</span>);
+    <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> <span class="hljs-built_in">clearInterval</span>(timer);
+  }, []);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-80 text-center&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setShow(!show)} className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;&gt;{show ? &quot;Unmount&quot; : &quot;Mount&quot;} both<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;my-6 flex h-14 justify-center gap-10&quot;</span>&gt;</span>{show &amp;&amp; <span class="hljs-tag">&lt;&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Unsafe</span> /&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Safe</span> /&gt;</span><span class="hljs-tag">&lt;/&gt;</span>}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Tweens still running: <span class="hljs-tag">&lt;<span class="hljs-name">strong</span>&gt;</span>{running}<span class="hljs-tag">&lt;/<span class="hljs-name">strong</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></span>
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-1 text-sm text-slate-600&quot;</span>&gt;</span>Press the button many times and watch the number grow.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></span>
+    &lt;/div&gt;
+  );
+}</code></pre></div>
+<p>React removed the pink box, but its tween still runs. After 20 page changes, 20 tweens work for nothing. A ScrollTrigger that stays is even worse: a pin or an empty space can stay on the next page.</p>
+<h2 id="react-strict-mode">React Strict Mode</h2>
+<p>In development, React mounts each component <strong>two times</strong>: mount, unmount, mount. This helps you find missing cleanup. Without cleanup, a <code>from()</code> tween breaks:</p>
+<ol>
+<li>First mount: <code>from({ opacity: 0 })</code> sets the opacity to 0.</li>
+<li>Second mount: a new <code>from()</code> reads the current opacity, which is 0, as the <strong>end</strong>.</li>
+<li>Result: it moves from 0 to 0. Your element stays invisible.</li>
+</ol>
+<p>With <code>useGSAP</code>, the first tween is reverted before the second mount. The problem is gone. Do not turn Strict Mode off.</p>
+<h2 id="gsap-context">gsap.context()</h2>
+<p><code>useGSAP</code> uses <code>gsap.context()</code> inside. You need it yourself only outside React, or to understand old code:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-title function_">useLayoutEffect</span>(<span class="hljs-function">() =&gt;</span> {
+  <span class="hljs-keyword">const</span> ctx = gsap.<span class="hljs-title function_">context</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.box&quot;</span>, { <span class="hljs-attr">x</span>: <span class="hljs-number">100</span> });
+  }, root);          <span class="hljs-comment">// root is the scope</span>
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> ctx.<span class="hljs-title function_">revert</span>(); <span class="hljs-comment">// cleanup</span>
+}, []);</code></pre></div>
+<p><code>revert()</code> also puts the old inline styles back. <code>kill()</code> only stops the movement. For cleanup you want <code>revert()</code>.</p>
+<h2 id="click-handlers-and-contextsafe">Click handlers and contextSafe</h2>
+<p>The context remembers only what is made <strong>while</strong> <code>useGSAP</code> runs. A click comes later. Wrap the handler with <code>contextSafe</code>:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-keyword">const</span> { contextSafe } = <span class="hljs-title function_">useGSAP</span>({ <span class="hljs-attr">scope</span>: root });
+
+<span class="hljs-keyword">const</span> jump = <span class="hljs-title function_">contextSafe</span>(<span class="hljs-function">() =&gt;</span> {
+  gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.box&quot;</span>, { <span class="hljs-attr">y</span>: -<span class="hljs-number">20</span>, <span class="hljs-attr">yoyo</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">repeat</span>: <span class="hljs-number">1</span> }); <span class="hljs-comment">// cleaned up, and uses the scope</span>
+});
+
+<span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{jump}</span>&gt;</span>Jump<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span></span>;</code></pre></div>
+<p>If you add listeners by yourself, use the second value of the function, and remove the listeners in the cleanup:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">(<span class="hljs-params">context, contextSafe</span>) =&gt;</span> {
+  <span class="hljs-keyword">const</span> move = contextSafe!(<span class="hljs-function">() =&gt;</span> { <span class="hljs-comment">/* gsap code */</span> });
+  <span class="hljs-variable language_">window</span>.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&quot;resize&quot;</span>, move);
+  <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">window</span>.<span class="hljs-title function_">removeEventListener</span>(<span class="hljs-string">&quot;resize&quot;</span>, move);
+}, { <span class="hljs-attr">scope</span>: root });</code></pre></div>
+<h2 id="refs-or-class-names">Refs or class names?</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Use</th><th scope="col">When</th></tr></thead><tbody><tr><td>A ref</td><td>One element, or an element that you also need in other code</td></tr><tr><td>A class name with <code>scope</code></td><td>Many elements, or children inside a component</td></tr></tbody></table></div>
+<p>A list of 20 cards with 20 refs is a lot of code. One class name and a <code>scope</code> is simple and safe.</p>
+<h2 id="animate-with-state">Animate with state</h2>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=react/state" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=react/state" title="Live demo: state" loading="lazy" style="height:260px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>state.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">StateDriven</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> [plan, setPlan] = useState&lt;<span class="hljs-string">&quot;month&quot;</span> | <span class="hljs-string">&quot;year&quot;</span>&gt;(<span class="hljs-string">&quot;month&quot;</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.thumb&quot;</span>, { <span class="hljs-attr">xPercent</span>: plan === <span class="hljs-string">&quot;year&quot;</span> ? <span class="hljs-number">100</span> : <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.35</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.out&quot;</span> });
+    gsap.<span class="hljs-title function_">fromTo</span>(<span class="hljs-string">&quot;.price&quot;</span>, { <span class="hljs-attr">y</span>: <span class="hljs-number">14</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span> }, { <span class="hljs-attr">y</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.3</span> });
+  }, { <span class="hljs-attr">scope</span>: root, <span class="hljs-attr">dependencies</span>: [plan] }); <span class="hljs-comment">// run again when plan changes</span>
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-64 text-center&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative grid grid-cols-2 rounded-full bg-slate-100 p-1&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;thumb absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow&quot;</span> /&gt;</span>
+        {([&quot;month&quot;, &quot;year&quot;] as const).map((name) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setPlan(name)} aria-pressed={plan === name} className=&quot;relative py-2&quot;&gt;{name}<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>)}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;price mt-6 text-5xl font-semibold&quot;</span>&gt;</span>{plan === &quot;year&quot; ? &quot;$90&quot; : &quot;$9&quot;}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>State changes, React renders, and then <code>useGSAP</code> runs because <code>plan</code> is in the dependencies. The first tween uses <code>to()</code>, so it continues from the current place.</p>
+<h2 id="lists-that-change">Lists that change</h2>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=react/dynamic-list" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=react/dynamic-list" title="Live demo: dynamic list" loading="lazy" style="height:380px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>dynamic-list.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">DynamicList</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> nextId = <span class="hljs-title function_">useRef</span>(<span class="hljs-number">3</span>);
+  <span class="hljs-keyword">const</span> [items, setItems] = <span class="hljs-title function_">useState</span>([{ <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;Buy bread&quot;</span> }, { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;Water plants&quot;</span> }]);
+  <span class="hljs-keyword">const</span> { contextSafe } = <span class="hljs-title function_">useGSAP</span>({ <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-comment">// Enter: animate only rows that we have not seen</span>
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">const</span> fresh = gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.row:not([data-seen])&quot;</span>);
+    fresh.<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">row</span>) =&gt;</span> { row.<span class="hljs-property">dataset</span>.<span class="hljs-property">seen</span> = <span class="hljs-string">&quot;true&quot;</span>; });
+    <span class="hljs-keyword">if</span> (fresh.<span class="hljs-property">length</span>) gsap.<span class="hljs-title function_">from</span>(fresh, { <span class="hljs-attr">height</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.35</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.out&quot;</span> });
+  }, { <span class="hljs-attr">scope</span>: root, <span class="hljs-attr">dependencies</span>: [items] });
+
+  <span class="hljs-comment">// Exit: animate first, then remove from state</span>
+  <span class="hljs-keyword">const</span> remove = <span class="hljs-title function_">contextSafe</span>(<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>, <span class="hljs-attr">row</span>: <span class="hljs-title class_">HTMLElement</span></span>) =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(row, { <span class="hljs-attr">height</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.25</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">onComplete</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">setItems</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> list.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">item</span>) =&gt;</span> item.<span class="hljs-property">id</span> !== id)) });
+  });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;min-h-72 w-72&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setItems([...items, { id: nextId.current, text: `Task ${nextId.current++}` }])} className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;&gt;Add a task<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">ul</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-4&quot;</span>&gt;</span>
+        {items.map((item) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{item.id}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;row overflow-hidden&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mb-2 flex justify-between rounded-xl bg-slate-100 px-4 py-3&quot;</span>&gt;</span>
+              {item.text}
+              <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">Remove</span> ${<span class="hljs-attr">item.text</span>}`} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{(event)</span> =&gt;</span> remove(item.id, event.currentTarget.closest(&quot;li&quot;)!)}&gt;×<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>Entering:</strong> a mark (<code>data-seen</code>) tells us which rows are new. Without it, every row would play again.</p>
+<p><strong>Leaving:</strong> React removes an element at once, so there is no time for an animation. We do it the other way around: animate first, then change the state in <code>onComplete</code>.</p>
+<h2 id="hide-the-flash-at-the-start">Hide the flash at the start</h2>
+<p>Next.js sends finished HTML. The user can see the headline <strong>before</strong> the JavaScript arrives. Then GSAP starts, and the headline jumps to its start position. This is called a flash.</p>
+<p>Fix it in two steps. First, hide it with CSS:</p>
+<div class="code-block"><div class="code-label"><span>app/globals.css</span></div><pre tabindex="0"><code><span class="hljs-keyword">@import</span> <span class="hljs-string">&quot;tailwindcss&quot;</span>;
+
+<span class="hljs-comment">/* Hide the start of an animation until GSAP is ready. No JavaScript or reduced motion? Then nothing is hidden. */</span>
+<span class="hljs-keyword">@media</span> (<span class="hljs-attribute">scripting</span>: enabled) <span class="hljs-keyword">and</span> (<span class="hljs-attribute">prefers-reduced-motion</span>: no-preference) {
+  <span class="hljs-selector-class">.gsap-hide</span> {
+    <span class="hljs-attribute">visibility</span>: hidden;
+  }
+}</code></pre></div>
+<p>Then show it in the same moment when the animation is ready:</p>
+<div class="code-block"><div class="code-label"><span>components/animation/split-heading.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { gsap, motionOk, <span class="hljs-title class_">SplitText</span>, useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SplitHeading</span>(<span class="hljs-params">{ children, className = <span class="hljs-string">&quot;&quot;</span> }: { children: <span class="hljs-built_in">string</span>; className?: <span class="hljs-built_in">string</span> }</span>) {
+  <span class="hljs-keyword">const</span> ref = useRef&lt;<span class="hljs-title class_">HTMLHeadingElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">matchMedia</span>().<span class="hljs-title function_">add</span>(motionOk, <span class="hljs-function">() =&gt;</span> {
+      <span class="hljs-title class_">SplitText</span>.<span class="hljs-title function_">create</span>(ref.<span class="hljs-property">current</span>, {
+        <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;lines&quot;</span>,
+        <span class="hljs-attr">mask</span>: <span class="hljs-string">&quot;lines&quot;</span>,
+        <span class="hljs-attr">linesClass</span>: <span class="hljs-string">&quot;pb-[0.2em]&quot;</span>, <span class="hljs-comment">// room for letters like g and y</span>
+        <span class="hljs-attr">autoSplit</span>: <span class="hljs-literal">true</span>, <span class="hljs-comment">// waits for the web font, and splits again after a resize</span>
+        <span class="hljs-attr">onSplit</span>: <span class="hljs-function">(<span class="hljs-params">split</span>) =&gt;</span> {
+          gsap.<span class="hljs-title function_">set</span>(ref.<span class="hljs-property">current</span>, { <span class="hljs-attr">visibility</span>: <span class="hljs-string">&quot;visible&quot;</span> });
+          <span class="hljs-keyword">return</span> gsap.<span class="hljs-title function_">from</span>(split.<span class="hljs-property">lines</span>, { <span class="hljs-attr">yPercent</span>: <span class="hljs-number">105</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.1</span> });
+        },
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: ref });
+
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{ref}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">gsap-hide</span> ${<span class="hljs-attr">className</span>}`}&gt;</span>{children}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>;
+}</code></pre></div>
+<p>The media query is important. Without JavaScript, or with reduced motion, nothing is hidden.</p>
+<aside class="note"><p>Use this only for elements that animate at the start. Text at the top of the page should appear quickly, because Google measures it (Largest Contentful Paint). Keep that entrance short.</p>
+</aside>
+<h2 id="page-transitions">Page transitions</h2>
+<p>The App Router has no built-in exit animation. A simple and stable way is a <strong>curtain</strong>:</p>
+<ol>
+<li>The user clicks. A colored layer covers the page.</li>
+<li>When the page is covered, we call <code>router.push()</code>.</li>
+<li>The path changes. The new page is there, and the layer leaves.</li>
+</ol>
+<div class="code-block"><div class="code-label"><span>components/animation/transition-provider.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { gsap, motionOk, useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/lib/gsap&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Link</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/link&quot;</span>;
+<span class="hljs-keyword">import</span> { usePathname, useRouter } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;next/navigation&quot;</span>;
+<span class="hljs-keyword">import</span> { createContext, useContext, useRef, <span class="hljs-keyword">type</span> <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">TransitionContext</span> = createContext&lt;<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">href</span>: <span class="hljs-built_in">string</span></span>) =&gt;</span> <span class="hljs-built_in">void</span>&gt;(<span class="hljs-function">() =&gt;</span> {});
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">TransitionProvider</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">const</span> router = <span class="hljs-title function_">useRouter</span>();
+  <span class="hljs-keyword">const</span> pathname = <span class="hljs-title function_">usePathname</span>();
+  <span class="hljs-keyword">const</span> curtain = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> covered = <span class="hljs-title function_">useRef</span>(<span class="hljs-literal">false</span>);
+  <span class="hljs-keyword">const</span> { contextSafe } = <span class="hljs-title function_">useGSAP</span>();
+
+  <span class="hljs-comment">// 1. Cover the old page, then ask Next.js for the new one</span>
+  <span class="hljs-keyword">const</span> go = <span class="hljs-title function_">contextSafe</span>(<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">href</span>: <span class="hljs-built_in">string</span></span>) =&gt;</span> {
+    <span class="hljs-keyword">if</span> (covered.<span class="hljs-property">current</span> || href === pathname) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">if</span> (!<span class="hljs-variable language_">window</span>.<span class="hljs-title function_">matchMedia</span>(motionOk).<span class="hljs-property">matches</span>) {
+      router.<span class="hljs-title function_">push</span>(href);
+      <span class="hljs-keyword">return</span>;
+    }
+    covered.<span class="hljs-property">current</span> = <span class="hljs-literal">true</span>;
+    gsap.<span class="hljs-title function_">fromTo</span>(curtain.<span class="hljs-property">current</span>,
+      { <span class="hljs-attr">yPercent</span>: <span class="hljs-number">100</span>, <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">1</span> },
+      { <span class="hljs-attr">yPercent</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.5</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.inOut&quot;</span>, <span class="hljs-attr">onComplete</span>: <span class="hljs-function">() =&gt;</span> router.<span class="hljs-title function_">push</span>(href) });
+  });
+
+  <span class="hljs-comment">// 2. The path changed, so the new page is here. Open the curtain.</span>
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">if</span> (!covered.<span class="hljs-property">current</span>) <span class="hljs-keyword">return</span>;
+    gsap.<span class="hljs-title function_">to</span>(curtain.<span class="hljs-property">current</span>, {
+      <span class="hljs-attr">yPercent</span>: -<span class="hljs-number">100</span>,
+      <span class="hljs-attr">duration</span>: <span class="hljs-number">0.6</span>,
+      <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.inOut&quot;</span>,
+      <span class="hljs-attr">onComplete</span>: <span class="hljs-function">() =&gt;</span> { covered.<span class="hljs-property">current</span> = <span class="hljs-literal">false</span>; },
+    });
+  }, { <span class="hljs-attr">dependencies</span>: [pathname] });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">TransitionContext</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{go}</span>&gt;</span>
+      {children}
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{curtain}</span> <span class="hljs-attr">aria-hidden</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;invisible fixed inset-0 z-50 bg-emerald-800&quot;</span> /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">TransitionContext</span>&gt;</span></span>
+  );
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">TransitionLink</span>(<span class="hljs-params">{ href, children }: { href: <span class="hljs-built_in">string</span>; children: ReactNode }</span>) {
+  <span class="hljs-keyword">const</span> go = <span class="hljs-title function_">useContext</span>(<span class="hljs-title class_">TransitionContext</span>);
+  <span class="hljs-comment">// onNavigate runs only for normal clicks. &quot;Open in a new tab&quot; still works.</span>
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{href}</span> <span class="hljs-attr">onNavigate</span>=<span class="hljs-string">{(event)</span> =&gt;</span> { event.preventDefault(); go(href); }}&gt;{children}<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span></span>;
+}</code></pre></div>
+<p><code>onNavigate</code> runs only for normal clicks inside the app. The provider is in the layout, so it is not removed when the page changes:</p>
+<div class="code-block"><div class="code-label"><span>app/layout.tsx</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { <span class="hljs-title class_">TransitionProvider</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/animation/transition-provider&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SiteNav</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@/components/site-nav&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">type</span> { <span class="hljs-title class_">ReactNode</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+<span class="hljs-keyword">import</span> <span class="hljs-string">&quot;./globals.css&quot;</span>;
+
+<span class="hljs-comment">// This is still a Server Component.</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">RootLayout</span>(<span class="hljs-params">{ children }: { children: ReactNode }</span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">TransitionProvider</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">SiteNav</span> /&gt;</span>
+          {children}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">TransitionProvider</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>Next.js still loads the link early (prefetch), so the wait is short. Keep the curtain under one second. The browser&#39;s own <strong>View Transitions API</strong> is another way to do this. It is worth a look for simple fades.</p>
+<h2 id="pin-and-react">Pin and React</h2>
+<p>When GSAP pins an element, it puts a new <code>&lt;div&gt;</code> around it. React does not know about this <code>&lt;div&gt;</code>. With <code>useGSAP</code> this is safe, because GSAP removes it before React removes the component. Two rules:</p>
+<ul>
+<li>Do not show and hide a pinned element with <code>{open &amp;&amp; &lt;Pinned /&gt;}</code> next to elements that React moves around. Put a normal <code>&lt;div&gt;</code> around it.</li>
+<li>Do not pin an element whose parent has a transform. The pinned element is then fixed to the parent, not to the screen.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong><code>&quot;use client&quot;</code> is missing.</strong> You see an error about hooks in a Server Component.</li>
+<li><strong><code>useEffect</code> with no cleanup.</strong> Things play twice, or disappear in development.</li>
+<li><strong>No scope.</strong> An animation in one card moves all cards on the page.</li>
+<li><strong>Tailwind <code>-translate-x-1/2</code> and GSAP <code>x</code> together.</strong> GSAP reads the CSS value once and changes it to pixels. After a resize it is wrong. Use <code>gsap.set(el, { xPercent: -50 })</code> instead.</li>
+<li><strong>State in <code>onUpdate</code>.</strong> Use a ref.</li>
+</ul>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>Your element stays invisible in development but works after the build. Why?</p><details><summary>Check your answer</summary><p>Strict Mode mounts twice, and a <code>from()</code> tween is not cleaned up. Use <code>useGSAP</code>.</p>
+</details></div>
+<div class="exercise"><p>A page reads data from a database and has one animated list. Where do you put &quot;use client&quot;?</p><details><summary>Check your answer</summary><p>Only in the small wrapper, like <code>Reveal</code>. The page stays a Server Component.</p>
+</details></div>
+<div class="exercise"><p>A tween in onClick uses &quot;.box&quot; and moves boxes in other components. Fix it.</p><details><summary>Check your answer</summary><p>Wrap the handler in <code>contextSafe</code> from <code>useGSAP({ scope: root })</code>.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="09-gsap-with-nextjs" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="08-advanced-animations.html"><small>← Previous</small>Advanced animations</a><a href="10-animation-architecture.html"><small>Next →</small>Animation in large projects</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

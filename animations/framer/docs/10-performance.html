@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Make animations smooth on a cheap phone, and find the reason when they are not.">
+<title>Performance and best practices · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a aria-current="page" href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 10</div><h1>Performance and best practices</h1><p class="lead">Make animations smooth on a cheap phone, and find the reason when they are not.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#how-the-browser-makes-a-frame">How the browser makes a frame</a></li><li><a href="#gpu-friendly-properties">GPU-friendly properties</a></li><li><a href="#replace-expensive-animations">Replace expensive animations</a></li><li><a href="#avoid-layout-thrashing">Avoid layout thrashing</a></li><li><a href="#avoid-unnecessary-react-renders">Avoid unnecessary React renders</a></li><li><a href="#mobile-devices">Mobile devices</a></li><li><a href="#reach-60-frames-per-second">Reach 60 frames per second</a></li><li><a href="#use-will-change-correctly">Use will-change correctly</a></li><li><a href="#accessibility-checklist">Accessibility checklist</a></li><li><a href="#debug-animation-problems">Debug animation problems</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><h2 id="how-the-browser-makes-a-frame">How the browser makes a frame</h2>
+<div class="code-block"><div class="code-label"><span>Plan</span></div><pre tabindex="0"><code>JavaScript  →  Style  →  Layout  →  Paint  →  Composite
+your code      CSS       sizes      pixels     put layers together</code></pre></div>
+<p>A change can start at different steps. The later it starts, the less work there is.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">You change</th><th scope="col">The browser must do</th><th scope="col">Examples</th></tr></thead><tbody><tr><td>Size or place</td><td>Layout + paint + composite</td><td><code>width</code>, <code>height</code>, <code>top</code>, <code>margin</code></td></tr><tr><td>Looks</td><td>Paint + composite</td><td><code>color</code>, <code>background</code>, <code>box-shadow</code></td></tr><tr><td>Layer only</td><td>Composite</td><td><code>transform</code>, <code>opacity</code></td></tr></tbody></table></div>
+<h2 id="gpu-friendly-properties">GPU-friendly properties</h2>
+<p>The GPU is the part of the computer that is good at moving pictures. For <code>transform</code> and <code>opacity</code>, the browser can make a picture of the element once and let the GPU move it.</p>
+<ul>
+<li><strong>Best:</strong> <code>x</code>, <code>y</code>, <code>scale</code>, <code>rotate</code>, <code>opacity</code></li>
+<li><strong>Good, but test it:</strong> <code>clipPath</code>, <code>filter</code>. A small blur is fine. A large blur on a big area is slow.</li>
+<li><strong>Be careful:</strong> <code>width</code>, <code>height</code>, <code>top</code>, <code>left</code>, <code>padding</code>, <code>boxShadow</code></li>
+</ul>
+<p>Motion can run <code>x</code>, <code>scale</code>, <code>opacity</code>, <code>filter</code>, and <code>clipPath</code> in the browser&#39;s own animation system. You may read in old articles that you must write <code>transform: &quot;translateX(100px)&quot;</code> for this. With current Motion versions, <code>x</code> works just as well.</p>
+<h2 id="replace-expensive-animations">Replace expensive animations</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">In place of</th><th scope="col">Use</th></tr></thead><tbody><tr><td><code>left: 0 → 100</code></td><td><code>x: 0 → 100</code></td></tr><tr><td><code>width: 0% → 100%</code> for a bar</td><td><code>scaleX: 0 → 1</code> with <code>origin-left</code></td></tr><tr><td><code>boxShadow</code> change</td><td>Fade a second element that already has the shadow</td></tr><tr><td><code>width</code> and <code>height</code> of a card</td><td>The <code>layout</code> prop</td></tr><tr><td><code>backgroundPosition</code></td><td>Move an inner element with <code>x</code></td></tr></tbody></table></div>
+<p>Is <code>height: &quot;auto&quot;</code> in an accordion bad? No. It is a small area, a short time, and it starts on a click. The rule is &quot;be careful&quot;, not &quot;never&quot;.</p>
+<h2 id="avoid-layout-thrashing">Avoid layout thrashing</h2>
+<p>When you change the page and then read a size, the browser must calculate the layout <strong>right now</strong>. If you do this in a loop, it happens many times in one frame. This is layout thrashing.</p>
+<div class="code-block"><div class="code-label"><span>TypeScript</span></div><pre tabindex="0"><code><span class="hljs-comment">// Bad: change, read, change, read…</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> card <span class="hljs-keyword">of</span> cards) {
+  card.<span class="hljs-property">style</span>.<span class="hljs-property">width</span> = <span class="hljs-string">&quot;50%&quot;</span>;
+  total += card.<span class="hljs-property">offsetHeight</span>; <span class="hljs-comment">// the browser must calculate each time</span>
+}
+
+<span class="hljs-comment">// Good: read everything first, then change everything</span>
+<span class="hljs-keyword">const</span> heights = cards.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">card</span>) =&gt;</span> card.<span class="hljs-property">offsetHeight</span>);
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> card <span class="hljs-keyword">of</span> cards) card.<span class="hljs-property">style</span>.<span class="hljs-property">width</span> = <span class="hljs-string">&quot;50%&quot;</span>;</code></pre></div>
+<p>In your own frame code, use Motion&#39;s <code>frame</code>. It puts all reads before all changes:</p>
+<div class="code-block"><div class="code-label"><span>TypeScript</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { frame } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+frame.<span class="hljs-title function_">read</span>(<span class="hljs-function">() =&gt;</span> { height = card.<span class="hljs-property">offsetHeight</span>; });
+frame.<span class="hljs-title function_">render</span>(<span class="hljs-function">() =&gt;</span> { box.<span class="hljs-property">style</span>.<span class="hljs-property">transform</span> = <span class="hljs-string">`translateY(<span class="hljs-subst">${height}</span>px)`</span>; });</code></pre></div>
+<h2 id="avoid-unnecessary-react-renders">Avoid unnecessary React renders</h2>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-comment">// Bad: a React render for each mouse move</span>
+<span class="hljs-keyword">const</span> [x, setX] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">0</span>);
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">onPointerMove</span>=<span class="hljs-string">{(e)</span> =&gt;</span> setX(e.clientX)} style={{ transform: `translateX(${x}px)` }} /&gt;</span>
+
+<span class="hljs-comment">// Good: no React render</span>
+<span class="hljs-keyword">const</span> x = <span class="hljs-title function_">useMotionValue</span>(<span class="hljs-number">0</span>);
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">onPointerMove</span>=<span class="hljs-string">{(e)</span> =&gt;</span> x.set(e.clientX)} style={{ x }} /&gt;</span></code></pre></div>
+<p>Ask yourself: <strong>does the content change, or only the look?</strong> Content belongs in state. Fast changes of the look belong in motion values.</p>
+<p>Also use <code>useMotionValueEvent</code> to listen to scroll, and set state only when the answer changes, as in <a href="09-advanced-patterns.html#scroll-based-storytelling">scroll storytelling</a>.</p>
+<h2 id="mobile-devices">Mobile devices</h2>
+<ul>
+<li>Test on a real, not very new phone. Your laptop hides problems.</li>
+<li>Use fewer moving things at once. Ten are often fine. A hundred are not.</li>
+<li>Turn off effects that need a mouse. Check <code>event.pointerType === &quot;mouse&quot;</code>.</li>
+<li>Use <code>h-dvh</code> or <code>h-svh</code> where the browser bar on phones changes the height.</li>
+<li>Do not blur large areas. This includes <code>backdrop-blur</code> on big moving panels.</li>
+<li>Use smaller distances and shorter scroll sections.</li>
+</ul>
+<h2 id="reach-60-frames-per-second">Reach 60 frames per second</h2>
+<p>At 60 frames per second you have 16.7 milliseconds for one frame. Many new screens show 120, so you have 8.3. The browser needs some of that time too.</p>
+<p>If other work blocks the page, frames are lost. To help:</p>
+<ol>
+<li>Do not start heavy work at the same moment as an animation. Load data before, or after.</li>
+<li>Split long JavaScript work into small parts.</li>
+<li>Use React&#39;s <code>startTransition</code> for big updates that are not urgent.</li>
+<li>Remove animated things that are off the screen. Endless loops cost battery.</li>
+</ol>
+<h2 id="use-will-change-correctly">Use will-change correctly</h2>
+<p><code>will-change: transform</code> tells the browser, &quot;this will move soon, prepare a layer&quot;. A layer uses memory.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">div</span> style={{ <span class="hljs-attr">willChange</span>: <span class="hljs-string">&quot;transform&quot;</span> }} animate={{ <span class="hljs-attr">x</span>: <span class="hljs-number">100</span> }} /&gt;</code></pre></div>
+<ul>
+<li>Use it only on an element where you <strong>saw</strong> a problem and it helps.</li>
+<li>Do not put it on every card. Many layers can make the page slower.</li>
+<li>Use it for values that really change: <code>transform</code>, <code>opacity</code>, <code>filter</code>, <code>clipPath</code>. It does nothing useful for <code>width</code>.</li>
+</ul>
+<h2 id="accessibility-checklist">Accessibility checklist</h2>
+<ul>
+<li><code>&lt;MotionConfig reducedMotion=&quot;user&quot;&gt;</code> is at the top of the app.</li>
+<li>Scroll effects check <code>useReducedMotion()</code>.</li>
+<li>Nothing flashes more than three times in one second.</li>
+<li>Anything that moves by itself for more than five seconds can be paused.</li>
+<li>Every hover effect has a focus effect, and no information is only on hover.</li>
+<li>Dialogs keep focus inside, close with Escape, and give focus back.</li>
+<li>Split text has one clean version for screen readers.</li>
+<li>Everything that can be dragged also has buttons.</li>
+</ul>
+<h2 id="debug-animation-problems">Debug animation problems</h2>
+<p><strong>Step 1: make it slow.</strong> Set the <code>duration</code> to 3, or use the Animations panel in Chrome DevTools at 10% speed. Most problems are then easy to see.</p>
+<p><strong>Step 2: find the cause.</strong></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">You see</th><th scope="col">Likely cause</th><th scope="col">Fix</th></tr></thead><tbody><tr><td>No exit</td><td>The condition is around AnimatePresence, or there is no <code>key</code></td><td>Move the condition inside, and add a key</td></tr><tr><td>Exit on the wrong item</td><td>The key is the array index</td><td>Use a real id</td></tr><tr><td>It jumps at the end of an accordion</td><td>Padding or margin on the animated element</td><td>Move it to a child</td></tr><tr><td>Text stretches</td><td><code>layout</code> on the parent only</td><td>Add <code>layout=&quot;position&quot;</code> to the text</td></tr><tr><td>Corners change during layout</td><td>The radius is in a CSS class</td><td>Put <code>borderRadius</code> in <code>style</code></td></tr><tr><td>It is slow to react, or it shakes</td><td>A Tailwind <code>transition-*</code> class on the same element</td><td>Remove the class</td></tr><tr><td><code>whileInView</code> never starts</td><td>It is clipped by a mask, or <code>amount</code> is too big</td><td>Watch the parent, or use a smaller <code>amount</code></td></tr><tr><td>Sticky does not stick</td><td>A parent has <code>overflow: hidden</code></td><td>Use <code>overflow: clip</code></td></tr><tr><td>Scroll progress is wrong</td><td>The target is sticky, or its parent has no position</td><td>Measure the tall parent and add <code>relative</code></td></tr><tr><td>It plays two times in development</td><td>React Strict Mode</td><td>Normal. Clean up in the effect</td></tr><tr><td>Nothing moves at all</td><td>Your system asks for reduced motion</td><td>Check the system settings</td></tr></tbody></table></div>
+<p><strong>Step 3: measure it.</strong> In Chrome DevTools:</p>
+<ol>
+<li>Open <strong>Performance</strong> and set the CPU to 4x or 6x slower.</li>
+<li>Record while the animation runs.</li>
+<li>Look for red marks and long tasks. Purple is layout. Green is paint.</li>
+<li>Open <strong>Rendering</strong> and turn on <em>Paint flashing</em>. Areas that flash all the time are painted again and again.</li>
+</ol>
+<p>In React DevTools, turn on <em>Highlight updates</em>. If the whole page flashes when you move the mouse, use motion values.</p>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>A progress bar changes its width from 0% to 100%. Improve it.</p><details><summary>Check your answer</summary><p>Give it full width, set <code>transformOrigin: &quot;left&quot;</code>, and animate <code>scaleX</code> from 0 to 1.</p>
+</details></div>
+<div class="exercise"><p>You add will-change to 200 cards and the phone gets slower. Why?</p><details><summary>Check your answer</summary><p>Each one can become its own layer, and layers use memory. Remove it and measure again.</p>
+</details></div>
+<div class="exercise"><p>Name the cheapest properties to animate.</p><details><summary>Check your answer</summary><p><code>transform</code> (this includes <code>x</code>, <code>y</code>, <code>scale</code>, <code>rotate</code>) and <code>opacity</code>.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="10-performance" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="09-advanced-patterns.html"><small>← Previous</small>Advanced patterns</a><a href="11-project-portfolio.html"><small>Next →</small>Project 1: Animated portfolio</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

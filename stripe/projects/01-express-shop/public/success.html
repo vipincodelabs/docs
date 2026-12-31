@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thank you</title>
+  <style>body { font: 18px system-ui; max-width: 500px; margin: 40px auto; padding: 0 16px }</style>
+</head>
+<body>
+  <h1>Thank you!</h1>
+  <p id="status">Checking your payment...</p>
+  <a href="/">Back to shop</a>
+
+  <script type="module">
+    // This page only SHOWS the status. The webhook is what changes it.
+    const sessionId = new URLSearchParams(location.search).get('session_id');
+    const status = document.querySelector('#status');
+
+    for (let i = 0; i < 10; i++) {
+      const res = await fetch(`/api/orders/${encodeURIComponent(sessionId)}`);
+      const order = await res.json();
+
+      if (order.status === 'paid') {
+        status.textContent = 'Payment received. We are packing your order.';
+        break;
+      }
+      status.textContent = 'Your payment is still processing...';
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+  </script>
+</body>
+</html>
