@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe Connect | Stripe guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Pages"><button type="button">Menu</button><strong>Stripe guide</strong><div>
+<span>Learn</span><a href="index.html">Start here</a>
+<a href="fundamentals.html">Stripe basics</a>
+<a href="webhooks.html">Webhooks</a>
+<a href="connect.html" aria-current="page">Stripe Connect</a>
+<span>Build</span><a href="express-shop.html">1. Shop (Express)</a>
+<a href="nextjs-saas.html">2. Subscriptions (Next.js)</a>
+<a href="express-marketplace.html">3. Marketplace (Express)</a>
+<a href="nextjs-booking.html">4. Booking (Next.js)</a>
+<span>Look up</span><a href="cheatsheet.html">Cheat sheet</a>
+</div></nav>
+<main>
+<h1>Stripe Connect</h1>
+<p class="lead">Normal Stripe moves money from a customer to you. Connect moves money from a customer to <em>other people</em>, through your app.</p>
+
+<h2 id="when">When do you need it?</h2>
+<div class="table"><table>
+<thead><tr><th>Your app</th><th>Need Connect?</th></tr></thead>
+<tbody>
+<tr><td>You sell your own things</td><td>No</td></tr>
+<tr><td>Many sellers sell on your site, like Etsy</td><td>Yes</td></tr>
+<tr><td>Drivers or cleaners earn money in your app, like Uber</td><td>Yes</td></tr>
+<tr><td>Other businesses use your software to take payments, like Shopify</td><td>Yes</td></tr>
+</tbody>
+</table></div>
+<p>Why not take all the money and send it by bank transfer? Because holding money for other people has strict laws. You must check who they are, and you may need a license. Stripe does much of this work for you.</p>
+
+<h2 id="words">Three words to know</h2>
+<ul>
+<li><strong>Platform:</strong> you. Your main Stripe account.</li>
+<li><strong>Connected account:</strong> the Stripe account of a seller. Its id starts with <code>acct_</code>.</li>
+<li><strong>Onboarding:</strong> the seller gives Stripe their name, bank account and ID.</li>
+</ul>
+
+<h2 id="steps">How it works</h2>
+<ol class="flow"><li><b>Your server</b><span>Creates a connected account for the seller.</span></li><li><b>Your server</b><span>Creates an onboarding link and sends the seller there.</span></li><li><b>Seller</b><span>Fills in Stripe's form. You never see their ID or bank details.</span></li><li><b class="key">Your server</b><span>Asks Stripe: "Is this seller ready?"</span></li><li><b>Customer</b><span>Buys something.</span></li><li><b>Stripe</b><span>Splits the money: a part for the seller, a fee for you.</span></li><li><b>Stripe</b><span>Pays the seller's bank account.</span></li></ol>
+
+<h2 id="account">1. Create an account for the seller</h2>
+<p>New projects should use <strong>Accounts v2</strong>. Here you say what the account can do. Stripe calls this a <em>configuration</em>:</p>
+<div class="table"><table>
+<thead><tr><th>Configuration</th><th>The account can</th><th>Ask for this capability</th></tr></thead>
+<tbody>
+<tr><td><code>recipient</code></td><td>Receive money from your platform</td><td><code>stripe_balance.stripe_transfers</code></td></tr>
+<tr><td><code>merchant</code></td><td>Take card payments itself</td><td><code>card_payments</code></td></tr>
+<tr><td><code>customer</code></td><td>Pay you, for example a monthly fee</td><td>Not needed for basic use</td></tr>
+</tbody>
+</table></div>
+<figure class="code"><figcaption><span>connect.js (part)</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">export</span> <span class="token keyword">async</span> <span class="token keyword">function</span> <span class="token function">createSellerAccount</span><span class="token punctuation">(</span><span class="token parameter">seller</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> account <span class="token operator">=</span> <span class="token keyword">await</span> stripe<span class="token punctuation">.</span>v2<span class="token punctuation">.</span>core<span class="token punctuation">.</span>accounts<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span>
+    <span class="token punctuation">{</span>
+      <span class="token literal-property property">display_name</span><span class="token operator">:</span> seller<span class="token punctuation">.</span>shopName<span class="token punctuation">,</span>
+      <span class="token literal-property property">contact_email</span><span class="token operator">:</span> seller<span class="token punctuation">.</span>email<span class="token punctuation">,</span>
+      <span class="token literal-property property">identity</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">country</span><span class="token operator">:</span> <span class="token constant">SELLER_COUNTRY</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+      <span class="token comment">// The seller gets the small "Express" dashboard to see payouts.</span>
+      <span class="token literal-property property">dashboard</span><span class="token operator">:</span> <span class="token string">'express'</span><span class="token punctuation">,</span>
+      <span class="token comment">// Our platform pays the Stripe fees and covers negative balances.</span>
+      <span class="token literal-property property">defaults</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+        <span class="token literal-property property">responsibilities</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+          <span class="token literal-property property">fees_collector</span><span class="token operator">:</span> <span class="token string">'application'</span><span class="token punctuation">,</span>
+          <span class="token literal-property property">losses_collector</span><span class="token operator">:</span> <span class="token string">'application'</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+      <span class="token punctuation">}</span><span class="token punctuation">,</span>
+      <span class="token comment">// "recipient" = this account can RECEIVE money from our platform.</span>
+      <span class="token literal-property property">configuration</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+        <span class="token literal-property property">recipient</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+          <span class="token literal-property property">capabilities</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">stripe_balance</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">stripe_transfers</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">requested</span><span class="token operator">:</span> <span class="token boolean">true</span> <span class="token punctuation">}</span> <span class="token punctuation">}</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+        <span class="token punctuation">}</span><span class="token punctuation">,</span>
+      <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token punctuation">{</span> <span class="token literal-property property">idempotencyKey</span><span class="token operator">:</span> <span class="token template-string"><span class="token template-punctuation string">`</span><span class="token string">seller_</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>seller<span class="token punctuation">.</span>id<span class="token interpolation-punctuation punctuation">}</span></span><span class="token template-punctuation string">`</span></span> <span class="token punctuation">}</span>
+  <span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token keyword">return</span> account<span class="token punctuation">.</span>id<span class="token punctuation">;</span> <span class="token comment">// acct_...</span>
+<span class="token punctuation">}</span></code></pre></figure>
+<div class="note"><p><strong>Old tutorials</strong> use <code>stripe.accounts.create({ type: 'express' })</code>. These types (Standard, Express, Custom) are the old way. Stripe recommends Accounts v2 for new projects.</p></div>
+
+<h2 id="onboarding">2. Send the seller to onboarding</h2>
+<figure class="code"><figcaption><span>connect.js (part)</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">export</span> <span class="token keyword">async</span> <span class="token keyword">function</span> <span class="token function">createOnboardingUrl</span><span class="token punctuation">(</span><span class="token parameter">seller</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> link <span class="token operator">=</span> <span class="token keyword">await</span> stripe<span class="token punctuation">.</span>v2<span class="token punctuation">.</span>core<span class="token punctuation">.</span>accountLinks<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
+    <span class="token literal-property property">account</span><span class="token operator">:</span> seller<span class="token punctuation">.</span>accountId<span class="token punctuation">,</span>
+    <span class="token literal-property property">use_case</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+      <span class="token literal-property property">type</span><span class="token operator">:</span> <span class="token string">'account_onboarding'</span><span class="token punctuation">,</span>
+      <span class="token literal-property property">account_onboarding</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+        <span class="token comment">// Stripe sends the seller here if the link is old or already used.</span>
+        <span class="token literal-property property">refresh_url</span><span class="token operator">:</span> <span class="token template-string"><span class="token template-punctuation string">`</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span><span class="token constant">APP_URL</span><span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">/sellers/</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>seller<span class="token punctuation">.</span>id<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">/onboard</span><span class="token template-punctuation string">`</span></span><span class="token punctuation">,</span>
+        <span class="token comment">// Stripe sends the seller here when they leave the form.</span>
+        <span class="token literal-property property">return_url</span><span class="token operator">:</span> <span class="token template-string"><span class="token template-punctuation string">`</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span><span class="token constant">APP_URL</span><span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">/sellers/</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>seller<span class="token punctuation">.</span>id<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">/return</span><span class="token template-punctuation string">`</span></span><span class="token punctuation">,</span>
+      <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token keyword">return</span> link<span class="token punctuation">.</span>url<span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></figure>
+<ul>
+<li>The link works one time and expires soon. Never send it by email. Make a new one when the seller clicks a button.</li>
+<li><code>refresh_url</code>: Stripe opens this if the link is old. Your server should make a new link there.</li>
+<li><code>return_url</code>: Stripe opens this when the seller leaves the form.</li>
+</ul>
+
+<h2 id="ready">3. Check that the seller is ready</h2>
+<div class="warn"><p><strong>Coming back to <code>return_url</code> does not mean the seller is ready.</strong> They may have closed the form early. Always check the capability status.</p></div>
+<figure class="code"><figcaption><span>connect.js (part)</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">export</span> <span class="token keyword">async</span> <span class="token keyword">function</span> <span class="token function">refreshSellerStatus</span><span class="token punctuation">(</span><span class="token parameter">accountId</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> seller <span class="token operator">=</span> <span class="token function">all</span><span class="token punctuation">(</span><span class="token string">'sellers'</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">find</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token parameter">s</span><span class="token punctuation">)</span> <span class="token operator">=></span> s<span class="token punctuation">.</span>accountId <span class="token operator">===</span> accountId<span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>seller<span class="token punctuation">)</span> <span class="token keyword">return</span><span class="token punctuation">;</span>
+
+  <span class="token keyword">const</span> account <span class="token operator">=</span> <span class="token keyword">await</span> stripe<span class="token punctuation">.</span>v2<span class="token punctuation">.</span>core<span class="token punctuation">.</span>accounts<span class="token punctuation">.</span><span class="token function">retrieve</span><span class="token punctuation">(</span>accountId<span class="token punctuation">,</span> <span class="token punctuation">{</span>
+    <span class="token literal-property property">include</span><span class="token operator">:</span> <span class="token punctuation">[</span><span class="token string">'configuration.recipient'</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+  <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token keyword">const</span> transfers <span class="token operator">=</span>
+    account<span class="token punctuation">.</span>configuration<span class="token operator">?.</span>recipient<span class="token operator">?.</span>capabilities<span class="token operator">?.</span>stripe_balance<span class="token operator">?.</span>stripe_transfers<span class="token punctuation">;</span>
+
+  <span class="token function">put</span><span class="token punctuation">(</span><span class="token string">'sellers'</span><span class="token punctuation">,</span> <span class="token punctuation">{</span> <span class="token literal-property property">id</span><span class="token operator">:</span> seller<span class="token punctuation">.</span>id<span class="token punctuation">,</span> <span class="token literal-property property">ready</span><span class="token operator">:</span> transfers<span class="token operator">?.</span>status <span class="token operator">===</span> <span class="token string">'active'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></figure>
+<p>The status can change later too. Stripe may ask for a new document next year. So also listen to webhooks for account changes.</p>
+
+<h2 id="charges">4. Choose a charge type</h2>
+<p>This is the most important choice in Connect. Ask yourself: <strong>who is the customer buying from?</strong></p>
+<div class="table"><table>
+<thead><tr><th></th><th>Destination charge</th><th>Direct charge</th><th>Separate charge and transfer</th></tr></thead>
+<tbody>
+<tr><td>Customer buys from</td><td>Your platform</td><td>The seller</td><td>Your platform</td></tr>
+<tr><td>Good for</td><td>Marketplace, one seller per order</td><td>Software for businesses</td><td>One cart with many sellers</td></tr>
+<tr><td>Payment is created in</td><td>Your account</td><td>The seller's account</td><td>Your account</td></tr>
+<tr><td>Who pays the Stripe fee</td><td>You</td><td>The seller, or you. You choose.</td><td>You</td></tr>
+<tr><td>Refunds and disputes come from</td><td>Your balance</td><td>The seller's balance</td><td>Your balance</td></tr>
+<tr><td>Seller needs</td><td><code>recipient</code></td><td><code>merchant</code></td><td><code>recipient</code></td></tr>
+<tr><td>Example</td><td><a href="express-marketplace.html">Project 3</a></td><td><a href="nextjs-booking.html">Project 4</a></td><td>Below</td></tr>
+</tbody>
+</table></div>
+
+<h3>Destination charge</h3>
+<figure class="code"><figcaption><span>The money goes to you, then to the seller</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">await</span> stripe<span class="token punctuation">.</span>checkout<span class="token punctuation">.</span>sessions<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
+  <span class="token comment">// mode, line_items, success_url ...</span>
+  <span class="token literal-property property">payment_intent_data</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+    <span class="token literal-property property">application_fee_amount</span><span class="token operator">:</span> <span class="token number">1000</span><span class="token punctuation">,</span> <span class="token comment">// you keep $10</span>
+    <span class="token literal-property property">transfer_data</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">destination</span><span class="token operator">:</span> <span class="token string">'acct_seller'</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">}</span><span class="token punctuation">,</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+
+<h3>Direct charge</h3>
+<figure class="code"><figcaption><span>The payment lives in the seller's account</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">await</span> stripe<span class="token punctuation">.</span>checkout<span class="token punctuation">.</span>sessions<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span>
+  <span class="token punctuation">{</span>
+    <span class="token comment">// mode, line_items, success_url ...</span>
+    <span class="token literal-property property">payment_intent_data</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">application_fee_amount</span><span class="token operator">:</span> <span class="token number">1000</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">stripeAccount</span><span class="token operator">:</span> <span class="token string">'acct_seller'</span> <span class="token punctuation">}</span> <span class="token comment">// second argument</span>
+<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+
+<h3 id="separate">Separate charge and transfer</h3>
+<p>First the customer pays you. After the payment works, you send a part to each seller.</p>
+<figure class="code"><figcaption><span>One payment, two sellers</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token comment">// In the webhook, after payment_intent.succeeded:</span>
+<span class="token keyword">const</span> chargeId <span class="token operator">=</span> paymentIntent<span class="token punctuation">.</span>latest_charge<span class="token punctuation">;</span>
+
+<span class="token keyword">await</span> stripe<span class="token punctuation">.</span>transfers<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span>
+  <span class="token punctuation">{</span>
+    <span class="token literal-property property">amount</span><span class="token operator">:</span> <span class="token number">3000</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">currency</span><span class="token operator">:</span> <span class="token string">'usd'</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">destination</span><span class="token operator">:</span> <span class="token string">'acct_seller_A'</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">source_transaction</span><span class="token operator">:</span> chargeId<span class="token punctuation">,</span> <span class="token comment">// wait until this money is ready</span>
+  <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">idempotencyKey</span><span class="token operator">:</span> <span class="token template-string"><span class="token template-punctuation string">`</span><span class="token string">transfer_</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>orderId<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">_A</span><span class="token template-punctuation string">`</span></span> <span class="token punctuation">}</span>
+<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+<span class="token keyword">await</span> stripe<span class="token punctuation">.</span>transfers<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span>
+  <span class="token punctuation">{</span>
+    <span class="token literal-property property">amount</span><span class="token operator">:</span> <span class="token number">5000</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">currency</span><span class="token operator">:</span> <span class="token string">'usd'</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">destination</span><span class="token operator">:</span> <span class="token string">'acct_seller_B'</span><span class="token punctuation">,</span>
+    <span class="token literal-property property">source_transaction</span><span class="token operator">:</span> chargeId<span class="token punctuation">,</span>
+  <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">idempotencyKey</span><span class="token operator">:</span> <span class="token template-string"><span class="token template-punctuation string">`</span><span class="token string">transfer_</span><span class="token interpolation"><span class="token interpolation-punctuation punctuation">${</span>orderId<span class="token interpolation-punctuation punctuation">}</span></span><span class="token string">_B</span><span class="token template-punctuation string">`</span></span> <span class="token punctuation">}</span>
+<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+
+<h2 id="split">Who gets what?</h2>
+<p>Change the numbers and see the split. This uses an example Stripe fee of 2.9% + 30¢. Your real fee depends on your country and card type. Extra Connect fees are not included. See <a href="https://stripe.com/connect/pricing">Connect pricing</a>.</p>
+<div class="tool" id="split-demo">
+<label>Price in dollars <input id="price" type="number" min="1" value="100"></label>
+<label>Your fee in percent <input id="fee" type="number" min="0" max="80" value="10"></label>
+<label>Charge type <select id="type"><option value="destination">Destination charge</option><option value="direct">Direct charge (seller pays Stripe fee)</option></select></label>
+<div class="split" aria-hidden="true"><i class="i1"></i><i class="i2"></i><i class="i3"></i></div>
+<div class="sum"><span style="--c:#1d8a6b">Seller gets <b id="s-seller"></b></span><span style="--c:#d6246f">You keep <b id="s-platform"></b></span><span style="--c:#e0982f">Stripe gets <b id="s-stripe"></b></span></div>
+<p id="split-note" role="status"></p>
+</div>
+<p>With a destination charge, the Stripe fee comes from <em>your</em> part. Make sure your fee is bigger than the Stripe fee.</p>
+
+<h2 id="refunds">Refunds with Connect</h2>
+<p>With a destination charge, a normal refund takes all the money from <strong>you</strong>. The seller keeps their part. To take it back from the seller, add two options:</p>
+<figure class="code"><figcaption><span>A fair refund for a destination charge</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">await</span> stripe<span class="token punctuation">.</span>refunds<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
+  <span class="token literal-property property">payment_intent</span><span class="token operator">:</span> <span class="token string">'pi_123'</span><span class="token punctuation">,</span>
+  <span class="token literal-property property">reverse_transfer</span><span class="token operator">:</span> <span class="token boolean">true</span><span class="token punctuation">,</span>       <span class="token comment">// take the seller's part back</span>
+  <span class="token literal-property property">refund_application_fee</span><span class="token operator">:</span> <span class="token boolean">true</span><span class="token punctuation">,</span> <span class="token comment">// give your fee back too</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+
+<h2 id="enable">Before you start</h2>
+<ol>
+<li>Open <a href="https://dashboard.stripe.com/connect">Connect in your Dashboard</a> and click to start. Answer the questions about your platform. Without this, creating accounts gives an error.</li>
+<li>Check that Stripe supports Connect in your country and in the countries of your sellers. Some country pairs do not work together.</li>
+</ol>
+<div class="next"><a href="webhooks.html">Back: Webhooks</a><a href="express-shop.html">Next: 1. Shop (Express)</a></div>
+</main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

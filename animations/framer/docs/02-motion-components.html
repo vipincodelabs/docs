@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Learn the props you will use every day, and when to choose each one.">
+<title>Motion components and props · Motion Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">m.</span> Motion Notebook</a>
+<nav aria-label="Shortcuts"><a href="04-basic-animations.html">Examples</a><a href="11-project-portfolio.html">Projects</a><a href="https://motion.dev/docs/react">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a aria-current="page" href="02-motion-components.html"><span>02</span>Motion components and props</a></li><li><a href="03-hooks-and-layout.html"><span>03</span>Hooks, layout, and drag</a></li><li class="group">Practical examples</li><li><a href="04-basic-animations.html"><span>04</span>Basic animations</a></li><li><a href="05-intermediate-animations.html"><span>05</span>Intermediate animations</a></li><li><a href="06-advanced-animations.html"><span>06</span>Advanced animations</a></li><li class="group">Build for real</li><li><a href="07-premium-design.html"><span>07</span>Premium animation design</a></li><li><a href="08-motion-with-nextjs.html"><span>08</span>Motion with Next.js</a></li><li><a href="09-advanced-patterns.html"><span>09</span>Advanced patterns</a></li><li><a href="10-performance.html"><span>10</span>Performance and best practices</a></li><li class="group">Projects</li><li><a href="11-project-portfolio.html"><span>11</span>Project 1: Animated portfolio</a></li><li><a href="12-project-saas.html"><span>12</span>Project 2: Premium SaaS landing page</a></li><li><a href="13-project-agency.html"><span>13</span>Project 3: Modern agency website</a></li><li><a href="14-project-dashboard.html"><span>14</span>Project 4: Interactive dashboard</a></li><li><a href="15-project-premium.html"><span>15</span>Project 5: Complete premium landing page</a></li><li class="group">Finish</li><li><a href="16-practice-and-review.html"><span>16</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 2</div><h1>Motion components and props</h1><p class="lead">Learn the props you will use every day, and when to choose each one.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> The demos follow that setting, so most movement is off. To see it on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#motion-components">motion components</a></li><li><a href="#animate">animate</a></li><li><a href="#initial">initial</a></li><li><a href="#exit">exit</a></li><li><a href="#transition">transition</a></li><li><a href="#variants">variants</a></li><li><a href="#stagger-animations">Stagger animations</a></li><li><a href="#gesture-animations-whilehover-whiletap-whilefocus">Gesture animations: whileHover, whileTap, whileFocus</a></li><li><a href="#scroll-triggered-animations-whileinview-and-viewport">Scroll-triggered animations: whileInView and viewport</a></li><li><a href="#animatepresence">AnimatePresence</a></li><li><a href="#motionconfig">MotionConfig</a></li><li><a href="#which-one-should-i-use">Which one should I use?</a></li><li><a href="#practice">Practice</a></li></ol><article class="lesson"><h2 id="motion-components">motion components</h2>
+<p>Put <code>motion.</code> before any HTML or SVG tag. You get the same element, plus animation props.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">section</span> /&gt;
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.button</span> /&gt;</span></span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;/about&quot;</span> /&gt;</span></span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.svg</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">motion.path</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">motion.svg</span>&gt;</span></span></code></pre></div>
+<p><strong>Why use it?</strong> A normal <code>&lt;div&gt;</code> does not understand <code>animate</code>. <strong>When?</strong> Only for elements that move. A normal tag is lighter.</p>
+<p>Choose the tag by meaning. Use <code>motion.button</code> for a button and <code>motion.section</code> for a section. Do not make everything a <code>motion.div</code>.</p>
+<p>To animate your own component, wrap it once, outside the render function. Your component must pass <code>ref</code> and its props to a real element.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-keyword">import</span> { motion, <span class="hljs-keyword">type</span> <span class="hljs-title class_">HTMLMotionProps</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">Card</span>(<span class="hljs-params"><span class="hljs-attr">props</span>: <span class="hljs-title class_">React</span>.<span class="hljs-title class_">ComponentProps</span>&lt;<span class="hljs-string">&quot;div&quot;</span>&gt;</span>) {
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> {<span class="hljs-attr">...props</span>} /&gt;</span></span>; <span class="hljs-comment">// in React 19, ref is a normal prop</span>
+}
+
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">MotionCard</span> = motion.<span class="hljs-title function_">create</span>(<span class="hljs-title class_">Card</span>);</code></pre></div>
+<h2 id="animate">animate</h2>
+<p><code>animate</code> is the look you want now. When a value in it changes, Motion moves there.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">div</span> animate={{ <span class="hljs-attr">x</span>: <span class="hljs-number">100</span> }} /&gt;                 <span class="hljs-comment">// one target</span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">100</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0</span> }} /&gt;</span></span>      <span class="hljs-comment">// follows state</span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> [<span class="hljs-attr">0</span>, <span class="hljs-attr">100</span>, <span class="hljs-attr">50</span>] }} /&gt;</span></span>        <span class="hljs-comment">// keyframes</span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> [<span class="hljs-attr">null</span>, <span class="hljs-attr">100</span>] }} /&gt;</span></span>         <span class="hljs-comment">// null = start from the current value</span>
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">&quot;open&quot;</span> /&gt;</span></span>                       <span class="hljs-comment">// a variant name</span></code></pre></div>
+<p><strong>When?</strong> For changes that come from state or that should run on mount.</p>
+<h2 id="initial">initial</h2>
+<p><code>initial</code> is the look before the first animation. It is also in the HTML from the server, so there is no flash.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">div</span> initial={{ <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span> }} animate={{ <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span> }} /&gt;
+<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.div</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">x:</span> <span class="hljs-attr">open</span> ? <span class="hljs-attr">100</span> <span class="hljs-attr">:</span> <span class="hljs-attr">0</span> }} /&gt;</span></span> <span class="hljs-comment">// start in place, no first animation</span></code></pre></div>
+<p><strong>When?</strong> Use <code>initial={false}</code> for things that are already on the page, like a switch or a sidebar.</p>
+<h2 id="exit">exit</h2>
+<p><code>exit</code> is the look an element moves to before it is removed. It works only inside <code>AnimatePresence</code>. We will see it below.</p>
+<h2 id="transition">transition</h2>
+<p><code>transition</code> says <strong>how</strong> to move. You can give one value its own rule.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;motion.<span class="hljs-property">div</span>
+  animate={{ <span class="hljs-attr">x</span>: <span class="hljs-number">100</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span> }}
+  transition={{
+    <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;spring&quot;</span>, <span class="hljs-attr">stiffness</span>: <span class="hljs-number">300</span>, <span class="hljs-attr">damping</span>: <span class="hljs-number">28</span>, <span class="hljs-comment">// for everything</span>
+    <span class="hljs-attr">opacity</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.2</span> },                  <span class="hljs-comment">// only for opacity</span>
+  }}
+/&gt;</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>&quot;tween&quot;</code>, <code>&quot;spring&quot;</code>, or <code>&quot;inertia&quot;</code></td></tr><tr><td><code>duration</code>, <code>delay</code>, <code>ease</code></td><td>Time, wait, and speed curve</td></tr><tr><td><code>repeat</code></td><td>How many extra times. <code>Infinity</code> means forever</td></tr><tr><td><code>repeatType</code></td><td><code>&quot;loop&quot;</code>, <code>&quot;reverse&quot;</code>, or <code>&quot;mirror&quot;</code></td></tr><tr><td><code>times</code></td><td>Places of the keyframes, from 0 to 1</td></tr><tr><td><code>when</code></td><td>In variants: <code>&quot;beforeChildren&quot;</code> or <code>&quot;afterChildren&quot;</code></td></tr><tr><td><code>delayChildren</code></td><td>In variants: wait before children start. It can use <code>stagger()</code></td></tr></tbody></table></div>
+<p>A target can also have its own transition. That is the easy way to make the exit faster:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>exit={{ <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transition</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.15</span> } }}</code></pre></div>
+<h2 id="variants">variants</h2>
+<p>A variant is a <strong>named look</strong>. You write the looks in an object and use the names.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/variants" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/variants" title="Live demo: variants" loading="lazy" style="height:330px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>variants.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion, stagger, <span class="hljs-keyword">type</span> <span class="hljs-title class_">Variants</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">list</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">closed</span>: {},
+  <span class="hljs-attr">open</span>: { <span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>) } },
+};
+
+<span class="hljs-keyword">const</span> <span class="hljs-attr">item</span>: <span class="hljs-title class_">Variants</span> = {
+  <span class="hljs-attr">closed</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">x</span>: -<span class="hljs-number">24</span> },
+  <span class="hljs-attr">open</span>: { <span class="hljs-attr">opacity</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">x</span>: <span class="hljs-number">0</span> },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">VariantList</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> [open, setOpen] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-64&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOpen(!open)}
+        className=&quot;mb-4 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;
+      &gt;
+        Set to “{open ? &quot;closed&quot; : &quot;open&quot;}”
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+
+      {/* Only the parent gets animate. The label flows down to the children. */}
+      <span class="hljs-tag">&lt;<span class="hljs-name">motion.ul</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{list}</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">&quot;closed&quot;</span> <span class="hljs-attr">animate</span>=<span class="hljs-string">{open</span> ? &quot;<span class="hljs-attr">open</span>&quot; <span class="hljs-attr">:</span> &quot;<span class="hljs-attr">closed</span>&quot;} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;space-y-2&quot;</span>&gt;</span>
+        {[&quot;Design&quot;, &quot;Build&quot;, &quot;Test&quot;, &quot;Ship&quot;].map((text) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">motion.li</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{text}</span> <span class="hljs-attr">variants</span>=<span class="hljs-string">{item}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-lg bg-emerald-100 px-4 py-2 text-emerald-900&quot;</span>&gt;</span>
+            {text}
+          <span class="hljs-tag">&lt;/<span class="hljs-name">motion.li</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">motion.ul</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p><strong>Why?</strong> The name goes down to all motion children. The parent says &quot;open&quot;, and each child uses its own &quot;open&quot; look. You do not pass state to every child.</p>
+<p><strong>When?</strong> When two or more elements move together. For one element, plain objects are easier to read.</p>
+<aside class="note"><p>If a child has its own <code>animate</code> object, it stops listening to the parent. Remove <code>animate</code> from the child.</p>
+</aside>
+<h2 id="stagger-animations">Stagger animations</h2>
+<p>Stagger means that children start one after another. The timing is on the parent:</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>) }                     <span class="hljs-comment">// 0.08s between children</span>
+<span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>, { <span class="hljs-attr">startDelay</span>: <span class="hljs-number">0.2</span> }) } <span class="hljs-comment">// wait first</span>
+<span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>, { <span class="hljs-attr">from</span>: <span class="hljs-string">&quot;last&quot;</span> }) }    <span class="hljs-comment">// reverse order</span>
+<span class="hljs-attr">transition</span>: { <span class="hljs-attr">delayChildren</span>: <span class="hljs-title function_">stagger</span>(<span class="hljs-number">0.08</span>, { <span class="hljs-attr">from</span>: <span class="hljs-string">&quot;center&quot;</span> }) }  <span class="hljs-comment">// from the middle</span></code></pre></div>
+<p><strong>When?</strong> For a small group, like cards, menu links, or lines of text. Old tutorials use <code>staggerChildren: 0.08</code>. The <code>stagger()</code> function is the newer way and has more options.</p>
+<h2 id="gesture-animations-whilehover-whiletap-whilefocus">Gesture animations: whileHover, whileTap, whileFocus</h2>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/gestures" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/gestures" title="Live demo: gestures" loading="lazy" style="height:170px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>gestures.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">GestureButton</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">motion.button</span>
+      <span class="hljs-attr">whileHover</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.06</span> }}
+      <span class="hljs-attr">whileFocus</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">1.06</span> }}
+      <span class="hljs-attr">whileTap</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.95</span> }}
+      <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">type:</span> &quot;<span class="hljs-attr">spring</span>&quot;, <span class="hljs-attr">stiffness:</span> <span class="hljs-attr">400</span>, <span class="hljs-attr">damping:</span> <span class="hljs-attr">22</span> }}
+      <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-xl bg-emerald-700 px-7 py-3.5 text-white&quot;</span>
+    &gt;</span>
+      Hover, Tab to, or press me
+    <span class="hljs-tag">&lt;/<span class="hljs-name">motion.button</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Prop</th><th scope="col">It is active while</th><th scope="col">Use it for</th></tr></thead><tbody><tr><td><code>whileHover</code></td><td>A mouse is over the element</td><td>&quot;You can click this&quot;</td></tr><tr><td><code>whileTap</code></td><td>The element is pressed</td><td>&quot;I felt your press&quot;</td></tr><tr><td><code>whileFocus</code></td><td>The element has visible keyboard focus</td><td>The same help for keyboard users</td></tr></tbody></table></div>
+<p>When the gesture ends, Motion goes back to the <code>animate</code> look. Motion also ignores the fake hover that touch screens send, which is a common problem with CSS <code>:hover</code>.</p>
+<h2 id="scroll-triggered-animations-whileinview-and-viewport">Scroll-triggered animations: whileInView and viewport</h2>
+<p><code>whileInView</code> is active while the element is on the screen. <code>viewport</code> controls the details.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=api/while-in-view&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/while-in-view&amp;full" title="Live demo: while in view" loading="lazy" style="height:420px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>while-in-view.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">InViewCards</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mx-auto max-w-sm space-y-16 px-6 py-24&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-center text-slate-500&quot;</span>&gt;</span>Scroll down ↓<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      {[&quot;First&quot;, &quot;Second&quot;, &quot;Third&quot;, &quot;Fourth&quot;].map((name) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">motion.article</span>
+          <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span>
+          <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">48</span> }}
+          <span class="hljs-attr">whileInView</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">y:</span> <span class="hljs-attr">0</span> }}
+          <span class="hljs-attr">viewport</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">once:</span> <span class="hljs-attr">true</span>, <span class="hljs-attr">amount:</span> <span class="hljs-attr">0.4</span> }}
+          <span class="hljs-attr">transition</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">duration:</span> <span class="hljs-attr">0.6</span>, <span class="hljs-attr">ease:</span> &quot;<span class="hljs-attr">easeOut</span>&quot; }}
+          <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;rounded-2xl bg-emerald-700 p-12 text-center text-xl text-white&quot;</span>
+        &gt;</span>
+          {name} card
+        <span class="hljs-tag">&lt;/<span class="hljs-name">motion.article</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col"><code>viewport</code> option</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>once: true</code></td><td>Animate one time and stay</td></tr><tr><td><code>amount: 0.4</code></td><td>Start when 40% is visible. You can also write <code>&quot;some&quot;</code> or <code>&quot;all&quot;</code></td></tr><tr><td><code>margin: &quot;0px 0px -100px 0px&quot;</code></td><td>Make the screen area smaller, so it starts later</td></tr><tr><td><code>root: ref</code></td><td>Use a scrolling box and not the page</td></tr></tbody></table></div>
+<p><strong>When?</strong> For sections and cards on a long page. For content that is visible at once, use <code>animate</code>.</p>
+<aside class="note"><p><strong>Watch out for masks.</strong> If the parent has <code>overflow-hidden</code> and <code>initial</code> moves the child fully outside it, the browser says the child is not visible. Then <code>whileInView</code> never starts. Put <code>whileInView</code> on the parent and use variants for the child.</p>
+</aside>
+<h2 id="animatepresence">AnimatePresence</h2>
+<p><code>AnimatePresence</code> keeps removed elements on the page until their <code>exit</code> is done.</p>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=api/presence" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=api/presence" title="Live demo: presence" loading="lazy" style="height:330px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>presence.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">AnimatePresence</span>, motion } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;motion/react&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Notifications</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> nextId = <span class="hljs-title function_">useRef</span>(<span class="hljs-number">3</span>);
+  <span class="hljs-keyword">const</span> [items, setItems] = <span class="hljs-title function_">useState</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>]);
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-72 w-72&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>
+        <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setItems([nextId.current++, ...items].slice(0, 4))}
+        className=&quot;mb-4 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;
+      &gt;
+        Add message
+      <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+
+      <span class="hljs-tag">&lt;<span class="hljs-name">ul</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative space-y-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span> <span class="hljs-attr">mode</span>=<span class="hljs-string">&quot;popLayout&quot;</span> <span class="hljs-attr">initial</span>=<span class="hljs-string">{false}</span>&gt;</span>
+          {items.map((id) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">motion.li</span>
+              <span class="hljs-attr">key</span>=<span class="hljs-string">{id}</span>
+              <span class="hljs-attr">layout</span>
+              <span class="hljs-attr">initial</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">0.9</span> }}
+              <span class="hljs-attr">animate</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">1</span>, <span class="hljs-attr">scale:</span> <span class="hljs-attr">1</span> }}
+              <span class="hljs-attr">exit</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">opacity:</span> <span class="hljs-attr">0</span>, <span class="hljs-attr">x:</span> <span class="hljs-attr">60</span> }}
+              <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flex w-full justify-between rounded-lg bg-emerald-100 px-4 py-2 text-emerald-900&quot;</span>
+            &gt;</span>
+              Message {id}
+              <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">Remove</span> <span class="hljs-attr">message</span> ${<span class="hljs-attr">id</span>}`} <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setItems(items.filter((i) =&gt; i !== id))}&gt;
+                ✕
+              <span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">motion.li</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<p>There are three rules:</p>
+<ol>
+<li>The condition goes <strong>inside</strong> <code>AnimatePresence</code>, not around it.</li>
+<li>Each direct child has a unique, stable <code>key</code>. Do not use the array index.</li>
+<li>Some motion component inside the child has an <code>exit</code> prop.</li>
+</ol>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code><span class="hljs-comment">// Wrong: AnimatePresence is removed too, so it cannot help</span>
+{open &amp;&amp; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">AnimatePresence</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Modal</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">AnimatePresence</span>&gt;</span></span>}
+
+<span class="hljs-comment">// Right</span>
+&lt;<span class="hljs-title class_">AnimatePresence</span>&gt;{open &amp;&amp; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Modal</span> <span class="hljs-attr">key</span>=<span class="hljs-string">&quot;modal&quot;</span> /&gt;</span></span>}&lt;/<span class="hljs-title class_">AnimatePresence</span>&gt;</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col"><code>mode</code></th><th scope="col">What happens</th><th scope="col">Use it for</th></tr></thead><tbody><tr><td><code>&quot;sync&quot;</code> (default)</td><td>Old and new move together</td><td>Fades on top of each other</td></tr><tr><td><code>&quot;wait&quot;</code></td><td>The old one leaves, then the new one enters</td><td>Pages, tabs, button text</td></tr><tr><td><code>&quot;popLayout&quot;</code></td><td>The old one leaves the layout at once, so others can move</td><td>Lists, toasts</td></tr></tbody></table></div>
+<p>With <code>popLayout</code>, give the parent <code>position: relative</code>. Use <code>initial={false}</code> to skip the animation on first load. Use <code>onExitComplete</code> to do something after the exit, like moving focus back.</p>
+<h2 id="motionconfig">MotionConfig</h2>
+<p><code>MotionConfig</code> gives settings to all motion components inside it.</p>
+<div class="code-block"><div class="code-label"><span>React</span></div><pre tabindex="0"><code>&lt;<span class="hljs-title class_">MotionConfig</span> reducedMotion=<span class="hljs-string">&quot;user&quot;</span> transition={{ <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;easeOut&quot;</span> }}&gt;
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">App</span> /&gt;</span></span>
+&lt;/<span class="hljs-title class_">MotionConfig</span>&gt;</code></pre></div>
+<p><strong>When?</strong> Once, near the top of your app. <code>reducedMotion=&quot;user&quot;</code> follows the computer setting. It turns off transform and layout animations and keeps opacity and color changes.</p>
+<h2 id="which-one-should-i-use">Which one should I use?</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">I want to…</th><th scope="col">Use</th></tr></thead><tbody><tr><td>Animate on load</td><td><code>initial</code> + <code>animate</code></td></tr><tr><td>Follow React state</td><td><code>animate</code> with a condition</td></tr><tr><td>Animate before removal</td><td><code>exit</code> + <code>AnimatePresence</code></td></tr><tr><td>React to a mouse, finger, or keyboard</td><td><code>whileHover</code>, <code>whileTap</code>, <code>whileFocus</code></td></tr><tr><td>Start when scrolled to</td><td><code>whileInView</code></td></tr><tr><td>Move a group together</td><td><code>variants</code> + <code>stagger()</code></td></tr><tr><td>Set one rule for the whole app</td><td><code>MotionConfig</code></td></tr></tbody></table></div>
+<h2 id="practice">Practice</h2>
+<div class="exercise"><p>Change the variant list so the last item starts first.</p><details><summary>Check your answer</summary><p>Use <code>stagger(0.08, { from: &quot;last&quot; })</code> in the parent&#39;s <code>open</code> transition.</p>
+</details></div>
+<div class="exercise"><p>Your exit animation does not run. Name three things to check.</p><details><summary>Check your answer</summary><p>Is <code>AnimatePresence</code> always on the page? Does the direct child have a stable <code>key</code>? Is there an <code>exit</code> prop on a motion component?</p>
+</details></div>
+<div class="exercise"><p>Why is <code>whileHover</code> alone not enough for an important button?</p><details><summary>Check your answer</summary><p>Keyboard and touch users do not hover. Add <code>whileFocus</code> and <code>whileTap</code>, and make sure the button is clear without any animation.</p>
+</details></div>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="02-motion-components" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="01-animation-fundamentals.html"><small>← Previous</small>Animation fundamentals</a><a href="03-hooks-and-layout.html"><small>Next →</small>Hooks, layout, and drag</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

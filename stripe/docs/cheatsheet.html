@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet | Stripe guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Pages"><button type="button">Menu</button><strong>Stripe guide</strong><div>
+<span>Learn</span><a href="index.html">Start here</a>
+<a href="fundamentals.html">Stripe basics</a>
+<a href="webhooks.html">Webhooks</a>
+<a href="connect.html">Stripe Connect</a>
+<span>Build</span><a href="express-shop.html">1. Shop (Express)</a>
+<a href="nextjs-saas.html">2. Subscriptions (Next.js)</a>
+<a href="express-marketplace.html">3. Marketplace (Express)</a>
+<a href="nextjs-booking.html">4. Booking (Next.js)</a>
+<span>Look up</span><a href="cheatsheet.html" aria-current="page">Cheat sheet</a>
+</div></nav>
+<main>
+<h1>Cheat sheet</h1>
+<p class="lead">Things you will look up again and again.</p>
+
+<h2 id="cards">Test cards</h2>
+<p>Use any future date, any CVC and any postal code. Real cards do not work in test mode.</p>
+<div class="table"><table>
+<thead><tr><th>Card number</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td><code>4242 4242 4242 4242</code></td><td>Payment works</td></tr>
+<tr><td><code>4000 0025 0000 3155</code></td><td>The bank asks for a check (3D Secure)</td></tr>
+<tr><td><code>4000 0000 0000 9995</code></td><td>Declined: not enough money</td></tr>
+</tbody>
+</table></div>
+<p>More cards: <a href="https://docs.stripe.com/testing">docs.stripe.com/testing</a></p>
+
+<h2 id="commands">Stripe CLI commands</h2>
+<figure class="code"><figcaption><span>Commands</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token comment"># log in</span>
+stripe login
+
+<span class="token comment"># send normal events to your app</span>
+stripe listen --all-snapshot --forward-to localhost:4242/webhook
+
+<span class="token comment"># send thin events to your app (Connect accounts)</span>
+stripe listen --all-thin --forward-to localhost:4243/webhook/thin
+
+<span class="token comment"># make a sample event</span>
+stripe trigger payment_intent.succeeded
+
+<span class="token comment"># send an old event again</span>
+stripe events resend evt_123</code></pre></figure>
+
+<h2 id="problems">Common problems</h2>
+<div class="table"><table>
+<thead><tr><th>Problem</th><th>Why, and how to fix it</th></tr></thead>
+<tbody>
+<tr><td>"No signatures found matching the expected signature"</td><td>The body was changed, or the secret is wrong. In Express, put the webhook before <code>express.json()</code>. In Next.js, use <code>request.text()</code>. Use the <code>whsec_</code> from <code>stripe listen</code> on your computer, and the one from the Dashboard on your server.</td></tr>
+<tr><td>The order stays "pending"</td><td>The webhook did not arrive. Is <code>stripe listen</code> running? Is the URL correct?</td></tr>
+<tr><td><code>stripe listen</code> stops with an error about events</td><td>New versions need <code>--all-snapshot</code>, <code>--all-thin</code> or <code>--events</code> together with <code>--forward-to</code>.</td></tr>
+<tr><td>Webhook works locally but not online</td><td>Look at the delivery list in the Dashboard. A 401, 403 or 307 often means your login code blocks Stripe.</td></tr>
+<tr><td>"No such price" or "No such customer"</td><td>You mixed test and live, or two sandboxes. Ids belong to one place only.</td></tr>
+<tr><td>The price is 100 times too small</td><td>You sent dollars. Send cents: $10 is <code>1000</code>.</td></tr>
+<tr><td>Error when you open the customer portal</td><td>Save the portal settings once in the Dashboard, in the same mode as your key.</td></tr>
+<tr><td>A Connect payment fails with a capability error</td><td>The seller is not ready. Check the capability status before you sell.</td></tr>
+<tr><td>No events for direct charges</td><td>Your live webhook must listen to <strong>connected accounts</strong>.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="old">Old code and new code</h2>
+<p>You will find old examples online. These things changed:</p>
+<div class="table"><table>
+<thead><tr><th>Old</th><th>Now</th></tr></thead>
+<tbody>
+<tr><td><code>stripe.redirectToCheckout()</code></td><td>Send the user to <code>session.url</code></td></tr>
+<tr><td><code>stripe.accounts.create({ type: 'express' })</code></td><td><code>stripe.v2.core.accounts.create()</code></td></tr>
+<tr><td><code>ui_mode: 'embedded'</code></td><td><code>ui_mode: 'embedded_page'</code></td></tr>
+<tr><td><code>subscription.current_period_end</code></td><td><code>subscription.items.data[0].current_period_end</code></td></tr>
+<tr><td><code>payment_method_types: ['card']</code></td><td>Leave it out. Choose payment methods in the Dashboard.</td></tr>
+<tr><td><code>stripe listen --forward-to URL</code></td><td>Add <code>--all-snapshot</code></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="live">Before you go live</h2>
+<ol>
+<li>Finish your business details in Stripe, and add your bank account.</li>
+<li>Put the live keys in your server settings. Never in Git.</li>
+<li>Create live products, prices and portal settings. Test ones are not copied by themselves.</li>
+<li>Add a live webhook with its own <code>whsec_</code> secret.</li>
+<li>Replace the JSON file with a real database.</li>
+<li>Add login, and check on the server that each user sees only their own data.</li>
+<li>Make every webhook safe to run twice.</li>
+<li>Test a declined card, a 3D Secure card, a refund and a closed browser tab.</li>
+<li>Make one small real payment, then refund it.</li>
+</ol>
+
+<h2 id="words">Word list</h2>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Simple meaning</th></tr></thead>
+<tbody>
+<tr><td>3D Secure</td><td>An extra check by the bank, like a code on your phone</td></tr>
+<tr><td>Application fee</td><td>The part of a payment your platform keeps</td></tr>
+<tr><td>Capability</td><td>One thing a connected account may do, like take cards</td></tr>
+<tr><td>Client secret</td><td>A code that lets the browser finish one payment</td></tr>
+<tr><td>Dispute</td><td>The customer asks the bank to take the money back</td></tr>
+<tr><td>Endpoint</td><td>A URL on your server that receives requests</td></tr>
+<tr><td>Idempotent</td><td>Safe to do many times, with the same result</td></tr>
+<tr><td>Payout</td><td>Stripe sends money to a bank account</td></tr>
+<tr><td>Sandbox</td><td>A safe place to test with fake money</td></tr>
+<tr><td>Transfer</td><td>Money moves from your Stripe balance to a connected account</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="links">Official docs</h2>
+<ul>
+<li><a href="https://docs.stripe.com/payments/checkout">Checkout</a></li>
+<li><a href="https://docs.stripe.com/webhooks">Webhooks</a></li>
+<li><a href="https://docs.stripe.com/billing/subscriptions/overview">Subscriptions</a></li>
+<li><a href="https://docs.stripe.com/connect">Connect</a></li>
+<li><a href="https://docs.stripe.com/api">API reference</a></li>
+</ul>
+<div class="next"><a href="nextjs-booking.html">Back: 4. Booking (Next.js)</a></div>
+</main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

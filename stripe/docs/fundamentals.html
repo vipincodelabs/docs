@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe basics | Stripe guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Pages"><button type="button">Menu</button><strong>Stripe guide</strong><div>
+<span>Learn</span><a href="index.html">Start here</a>
+<a href="fundamentals.html" aria-current="page">Stripe basics</a>
+<a href="webhooks.html">Webhooks</a>
+<a href="connect.html">Stripe Connect</a>
+<span>Build</span><a href="express-shop.html">1. Shop (Express)</a>
+<a href="nextjs-saas.html">2. Subscriptions (Next.js)</a>
+<a href="express-marketplace.html">3. Marketplace (Express)</a>
+<a href="nextjs-booking.html">4. Booking (Next.js)</a>
+<span>Look up</span><a href="cheatsheet.html">Cheat sheet</a>
+</div></nav>
+<main>
+<h1>Stripe basics</h1>
+<p class="lead">Learn the main words and objects in Stripe. After this page, the project code will be easy to read.</p>
+
+<h2 id="keys">API keys</h2>
+<div class="table"><table>
+<thead><tr><th>Key</th><th>Where to use it</th><th>What it can do</th></tr></thead>
+<tbody>
+<tr><td><code>pk_...</code> publishable</td><td>Browser</td><td>Show card forms. It is safe to share.</td></tr>
+<tr><td><code>sk_...</code> secret</td><td>Server only</td><td>Everything: charge, refund, read customers.</td></tr>
+<tr><td><code>whsec_...</code> webhook secret</td><td>Server only</td><td>Check that a webhook is really from Stripe.</td></tr>
+</tbody>
+</table></div>
+<p>Keys with <code>_test_</code> use fake money. Keys with <code>_live_</code> use real money. Test data and live data are fully separate.</p>
+<div class="warn"><p><strong>Never put <code>sk_</code> in browser code or in Git.</strong> Anyone who has it can use your account. If it leaks, replace it in the Dashboard at once.</p></div>
+
+<h2 id="money">Money is in cents</h2>
+<p>Stripe uses the smallest unit of a currency, as a whole number.</p>
+<div class="table"><table>
+<thead><tr><th>You want</th><th>You send</th></tr></thead>
+<tbody>
+<tr><td>$10.00</td><td><code>amount: 1000, currency: 'usd'</code></td></tr>
+<tr><td>₹499.00</td><td><code>amount: 49900, currency: 'inr'</code></td></tr>
+<tr><td>¥500</td><td><code>amount: 500, currency: 'jpy'</code> (yen has no cents)</td></tr>
+</tbody>
+</table></div>
+<p>Save money as cents in your database too. Decimal numbers can give small mistakes: in JavaScript, <code>0.1 + 0.2</code> is not exactly <code>0.3</code>.</p>
+
+<h2 id="objects">The main objects</h2>
+<p>Everything in Stripe is an object with an id. The first letters of the id tell you what it is.</p>
+<div class="table"><table>
+<thead><tr><th>Object</th><th>Id</th><th>Simple meaning</th></tr></thead>
+<tbody>
+<tr><td>Product</td><td><code>prod_</code></td><td>What you sell. Example: "Pro plan".</td></tr>
+<tr><td>Price</td><td><code>price_</code></td><td>How much it costs, and how often. One product can have many prices.</td></tr>
+<tr><td>Customer</td><td><code>cus_</code></td><td>A person who pays you. Can have saved cards.</td></tr>
+<tr><td>Checkout Session</td><td><code>cs_</code></td><td>One visit to a Stripe payment page.</td></tr>
+<tr><td>PaymentIntent</td><td><code>pi_</code></td><td>One payment, from start to finish.</td></tr>
+<tr><td>Charge</td><td><code>ch_</code></td><td>One try to take the money. A PaymentIntent can have a few.</td></tr>
+<tr><td>Subscription</td><td><code>sub_</code></td><td>A payment that repeats.</td></tr>
+<tr><td>Invoice</td><td><code>in_</code></td><td>The bill for one period of a subscription.</td></tr>
+<tr><td>Refund</td><td><code>re_</code></td><td>Money going back to the customer.</td></tr>
+<tr><td>Event</td><td><code>evt_</code></td><td>A message that something happened. Webhooks carry these.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ways">Two ways to take a payment</h2>
+<div class="table"><table>
+<thead><tr><th></th><th>Stripe Checkout</th><th>Payment Element</th></tr></thead>
+<tbody>
+<tr><td>What it is</td><td>A full payment page made by Stripe</td><td>A card form inside your own page</td></tr>
+<tr><td>Work for you</td><td>Very little</td><td>More</td></tr>
+<tr><td>Design control</td><td>Logo and colors</td><td>Almost everything</td></tr>
+<tr><td>Main object</td><td>Checkout Session</td><td>PaymentIntent (or Checkout Session)</td></tr>
+<tr><td>See it in</td><td>All four projects</td><td><a href="nextjs-saas.html#donate">Project 2, donate page</a></td></tr>
+</tbody>
+</table></div>
+<p><strong>Start with Checkout.</strong> It already supports cards, Apple Pay, Google Pay, bank checks (3D Secure) and many languages. Use the Payment Element only if you really need your own design.</p>
+
+<h3 id="first-session">Your first Checkout Session</h3>
+<p>This is the smallest useful example. The server creates a session, then sends the customer to <code>session.url</code>.</p>
+<figure class="code"><figcaption><span>Server code</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">import</span> Stripe <span class="token keyword">from</span> <span class="token string">'stripe'</span><span class="token punctuation">;</span>
+<span class="token keyword">const</span> stripe <span class="token operator">=</span> <span class="token keyword">new</span> <span class="token class-name">Stripe</span><span class="token punctuation">(</span>process<span class="token punctuation">.</span>env<span class="token punctuation">.</span><span class="token constant">STRIPE_SECRET_KEY</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+<span class="token keyword">const</span> session <span class="token operator">=</span> <span class="token keyword">await</span> stripe<span class="token punctuation">.</span>checkout<span class="token punctuation">.</span>sessions<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span><span class="token punctuation">{</span>
+  <span class="token literal-property property">mode</span><span class="token operator">:</span> <span class="token string">'payment'</span><span class="token punctuation">,</span> <span class="token comment">// or 'subscription'</span>
+  <span class="token literal-property property">line_items</span><span class="token operator">:</span> <span class="token punctuation">[</span>
+    <span class="token punctuation">{</span>
+      <span class="token literal-property property">quantity</span><span class="token operator">:</span> <span class="token number">1</span><span class="token punctuation">,</span>
+      <span class="token literal-property property">price_data</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+        <span class="token literal-property property">currency</span><span class="token operator">:</span> <span class="token string">'usd'</span><span class="token punctuation">,</span>
+        <span class="token literal-property property">unit_amount</span><span class="token operator">:</span> <span class="token number">1200</span><span class="token punctuation">,</span> <span class="token comment">// $12.00</span>
+        <span class="token literal-property property">product_data</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">name</span><span class="token operator">:</span> <span class="token string">'Coffee mug'</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+      <span class="token punctuation">}</span><span class="token punctuation">,</span>
+    <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">]</span><span class="token punctuation">,</span>
+  <span class="token literal-property property">success_url</span><span class="token operator">:</span> <span class="token string">'http://localhost:4242/success.html'</span><span class="token punctuation">,</span>
+  <span class="token literal-property property">cancel_url</span><span class="token operator">:</span> <span class="token string">'http://localhost:4242'</span><span class="token punctuation">,</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+console<span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span>session<span class="token punctuation">.</span>url<span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// open this in the browser</span></code></pre></figure>
+<p>You can use <code>price_data</code> to set the price in code, or <code>price: 'price_...'</code> to use a price saved in Stripe. Subscriptions usually use saved prices.</p>
+
+<h2 id="status">The life of a payment</h2>
+<p>A PaymentIntent has a <code>status</code>. It changes while the customer pays.</p>
+<div class="table"><table>
+<thead><tr><th>Status</th><th>Simple meaning</th></tr></thead>
+<tbody>
+<tr><td><code>requires_payment_method</code></td><td>Waiting for a card. You also see this after a card was declined.</td></tr>
+<tr><td><code>requires_confirmation</code></td><td>There is a card, but nobody said "pay now" yet.</td></tr>
+<tr><td><code>requires_action</code></td><td>The customer must do something, like type a code from the bank.</td></tr>
+<tr><td><code>processing</code></td><td>The bank is working. Some bank payments take days.</td></tr>
+<tr><td><code>succeeded</code></td><td>Paid.</td></tr>
+<tr><td><code>canceled</code></td><td>Stopped. It cannot be used again.</td></tr>
+</tbody>
+</table></div>
+<p>There is also <code>requires_capture</code>. You see it only if you hold the money first and take it later, like a hotel does.</p>
+
+<h2 id="metadata">Metadata: your own notes</h2>
+<p>You can put small notes on almost any Stripe object. Stripe sends them back to you in webhooks. This is how you connect a payment to your order.</p>
+<figure class="code"><figcaption><span>Connect a payment to your order</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token literal-property property">metadata</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token literal-property property">orderId</span><span class="token operator">:</span> <span class="token string">'order_123'</span> <span class="token punctuation">}</span>
+
+<span class="token comment">// later, in the webhook:</span>
+<span class="token keyword">const</span> orderId <span class="token operator">=</span> event<span class="token punctuation">.</span>data<span class="token punctuation">.</span>object<span class="token punctuation">.</span>metadata<span class="token punctuation">.</span>orderId<span class="token punctuation">;</span></code></pre></figure>
+<p>Do not put passwords, card numbers or private data in metadata.</p>
+
+<h2 id="idempotency">Idempotency: do not charge twice</h2>
+<p>Imagine you send a request and the internet stops. Did Stripe get it? You do not know. If you send it again, you may make two payments.</p>
+<p>An <strong>idempotency key</strong> fixes this. It is a name for one action. If Stripe sees the same key again, it gives you the first answer and does not do the action twice.</p>
+<figure class="code"><figcaption><span>Safe to send again</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">await</span> stripe<span class="token punctuation">.</span>refunds<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">payment_intent</span><span class="token operator">:</span> <span class="token string">'pi_123'</span> <span class="token punctuation">}</span><span class="token punctuation">,</span>
+  <span class="token punctuation">{</span> <span class="token literal-property property">idempotencyKey</span><span class="token operator">:</span> <span class="token string">'refund_order_123'</span> <span class="token punctuation">}</span>
+<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+<p>Make the key from something in your app, like the order id. For most of the API (v1), Stripe keeps keys for at least 24 hours.</p>
+
+<h2 id="errors">Handle errors</h2>
+<p>A declined card is normal. It is not a bug. On the Checkout page, Stripe shows the error to the customer, so you do nothing. When you call the API yourself, use <code>try/catch</code>:</p>
+<figure class="code"><figcaption><span>Catch Stripe errors</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">try</span> <span class="token punctuation">{</span>
+  <span class="token keyword">await</span> stripe<span class="token punctuation">.</span>refunds<span class="token punctuation">.</span><span class="token function">create</span><span class="token punctuation">(</span><span class="token punctuation">{</span> <span class="token literal-property property">payment_intent</span><span class="token operator">:</span> <span class="token string">'pi_123'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span> <span class="token keyword">catch</span> <span class="token punctuation">(</span>err<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">if</span> <span class="token punctuation">(</span>err <span class="token keyword">instanceof</span> <span class="token class-name">Stripe<span class="token punctuation">.</span>errors<span class="token punctuation">.</span>StripeCardError</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    console<span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Card problem:'</span><span class="token punctuation">,</span> err<span class="token punctuation">.</span>message<span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// OK to show to the customer</span>
+  <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token keyword">if</span> <span class="token punctuation">(</span>err <span class="token keyword">instanceof</span> <span class="token class-name">Stripe<span class="token punctuation">.</span>errors<span class="token punctuation">.</span>StripeInvalidRequestError</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    console<span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Our code sent something wrong:'</span><span class="token punctuation">,</span> err<span class="token punctuation">.</span>message<span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span> <span class="token keyword">else</span> <span class="token punctuation">{</span>
+    console<span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Network or Stripe problem:'</span><span class="token punctuation">,</span> err<span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></figure>
+
+<h2 id="refunds">Refunds, disputes and payouts</h2>
+<ul>
+<li><strong>Refund:</strong> you give money back. It can be full or partial. Stripe usually does not return its own fee.</li>
+<li><strong>Dispute (chargeback):</strong> the customer asks their bank to take the money back. You can send proof, but you usually pay a dispute fee.</li>
+<li><strong>Balance:</strong> money you have inside Stripe.</li>
+<li><strong>Payout:</strong> Stripe sends your balance to your bank account.</li>
+</ul>
+
+<h2 id="subs">Subscriptions in one minute</h2>
+<p>A subscription is a price that repeats. Each period, Stripe makes an invoice and charges the saved card. You do not write a timer or a cron job.</p>
+<div class="table"><table>
+<thead><tr><th>Status</th><th>Give access?</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>trialing</code></td><td>Yes</td><td>Free trial</td></tr>
+<tr><td><code>active</code></td><td>Yes</td><td>Paid</td></tr>
+<tr><td><code>past_due</code></td><td>You choose</td><td>A renewal failed. Stripe may try again.</td></tr>
+<tr><td><code>incomplete</code></td><td>No</td><td>The first payment did not work yet</td></tr>
+<tr><td><code>unpaid</code></td><td>No</td><td>All tries failed</td></tr>
+<tr><td><code>canceled</code></td><td>No</td><td>Finished</td></tr>
+</tbody>
+</table></div>
+<p>You build this in <a href="nextjs-saas.html">Project 2</a>.</p>
+<div class="next"><a href="index.html">Back: Start here</a><a href="webhooks.html">Next: Webhooks</a></div>
+</main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Fifteen bigger effects: scroll stories, galleries, SVG, cursors, and full pages.">
+<title>Advanced animations · GSAP Notebook</title><link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">g.</span> GSAP Notebook</a>
+<nav aria-label="Shortcuts"><a href="05-basic-animations.html">Examples</a><a href="07-scrolltrigger.html">ScrollTrigger</a><a href="13-project-portfolio.html">Projects</a><a href="https://gsap.com/docs/v3/">Official docs</a></nav></header>
+<div class="layout"><aside class="sidebar"><details open><summary>All chapters</summary><nav aria-label="Chapter navigation"><a class="course-home" href="index.html">Course index</a><ol><li class="group">Learn the basics</li><li><a href="01-animation-fundamentals.html"><span>01</span>Animation fundamentals</a></li><li><a href="02-gsap-basics.html"><span>02</span>GSAP basics</a></li><li><a href="03-timelines-and-controls.html"><span>03</span>Timelines and controls</a></li><li><a href="04-plugins.html"><span>04</span>GSAP plugins</a></li><li class="group">Practical examples</li><li><a href="05-basic-animations.html"><span>05</span>Basic animations</a></li><li><a href="06-intermediate-animations.html"><span>06</span>Intermediate animations</a></li><li class="group">Scroll</li><li><a href="07-scrolltrigger.html"><span>07</span>ScrollTrigger in detail</a></li><li><a aria-current="page" href="08-advanced-animations.html"><span>08</span>Advanced animations</a></li><li class="group">React and Next.js</li><li><a href="09-gsap-with-nextjs.html"><span>09</span>GSAP with React and Next.js</a></li><li><a href="10-animation-architecture.html"><span>10</span>Animation in large projects</a></li><li class="group">Quality</li><li><a href="11-premium-design.html"><span>11</span>Premium animation design</a></li><li><a href="12-performance-and-accessibility.html"><span>12</span>Performance and accessibility</a></li><li class="group">Projects</li><li><a href="13-project-portfolio.html"><span>13</span>Project 1: Personal portfolio</a></li><li><a href="14-project-saas.html"><span>14</span>Project 2: Premium SaaS page</a></li><li><a href="15-project-agency.html"><span>15</span>Project 3: Creative agency website</a></li><li><a href="16-project-product.html"><span>16</span>Project 4: Interactive product page</a></li><li><a href="17-project-landing.html"><span>17</span>Project 5: Complete landing page</a></li><li class="group">Finish</li><li><a href="18-practice-and-review.html"><span>18</span>Practice plan and final check</a></li></ol></nav></details></aside><main id="main"><div class="breadcrumb"><a href="index.html">Course index</a> / Chapter 8</div><h1>Advanced animations</h1><p class="lead">Fifteen bigger effects: scroll stories, galleries, SVG, cursors, and full pages.</p>
+<div class="motion-warning" hidden><p><strong>Your computer asks for reduced motion.</strong> GSAP does not follow that setting by itself, so each demo waits until you start it. Some big demos stay still on purpose. To see them move on Windows, open Settings, Accessibility, Visual effects, and turn on Animation effects. Then reload.</p></div>
+<h3>On this page</h3><ol class="toc"><li><a href="#1-scroll-reveal">Scroll reveal</a></li><li><a href="#2-parallax">Parallax</a></li><li><a href="#3-horizontal-gallery">Horizontal gallery</a></li><li><a href="#4-pinned-section">Pinned section</a></li><li><a href="#5-scroll-story">Scroll story</a></li><li><a href="#6-text-that-lights-up">Text that lights up</a></li><li><a href="#7-character-by-character">Character by character</a></li><li><a href="#8-image-transition">Image transition</a></li><li><a href="#9-svg-animation">SVG animation</a></li><li><a href="#10-svg-path-drawing">SVG path drawing</a></li><li><a href="#11-cursor">Cursor</a></li><li><a href="#12-magnetic-button">Magnetic button</a></li><li><a href="#13-interactive-product">Interactive product</a></li><li><a href="#14-section-transitions">Section transitions</a></li><li><a href="#15-many-sections-together">Many sections together</a></li></ol><article class="lesson"><aside class="note"><p>Scroll effects need space. Use <strong>Open full page</strong> on a demo.</p>
+</aside>
+<h2 id="1-scroll-reveal">1. Scroll reveal</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Rows where the picture opens and the words follow.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Feature sections and stories.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/scroll-reveal&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/scroll-reveal&amp;full" title="Live demo: scroll reveal" loading="lazy" style="height:460px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>scroll-reveal.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">const</span> rows = [
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Grown here&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;Every leaf comes from our own field.&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-lime-200 to-emerald-700&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Picked at six&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;We cut the salad before the sun is hot.&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-amber-100 to-orange-500&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;At your door by nine&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;On a bike, in a box you can use again.&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-sky-200 to-indigo-600&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">ScrollReveal</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.row&quot;</span>).<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">row</span>) =&gt;</span> {
+      <span class="hljs-keyword">const</span> q = gsap.<span class="hljs-property">utils</span>.<span class="hljs-title function_">selector</span>(row);
+      gsap.<span class="hljs-title function_">timeline</span>({
+        <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.8</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.out&quot;</span> },
+        <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: row, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top 70%&quot;</span>, <span class="hljs-attr">once</span>: <span class="hljs-literal">true</span> },
+      })
+        .<span class="hljs-title function_">fromTo</span>(<span class="hljs-title function_">q</span>(<span class="hljs-string">&quot;.art&quot;</span>), { <span class="hljs-attr">clipPath</span>: <span class="hljs-string">&quot;inset(100% 0% 0% 0% round 24px)&quot;</span> }, { <span class="hljs-attr">clipPath</span>: <span class="hljs-string">&quot;inset(0% 0% 0% 0% round 24px)&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span> })
+        .<span class="hljs-title function_">from</span>(<span class="hljs-title function_">q</span>(<span class="hljs-string">&quot;.words &gt; *&quot;</span>), { <span class="hljs-attr">y</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.1</span> }, <span class="hljs-string">&quot;-=0.6&quot;</span>);
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mx-auto max-w-3xl px-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[60vh] place-items-center text-lg&quot;</span>&gt;</span>Scroll down<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      {rows.map((row) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{row.title}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;row my-24 grid items-center gap-8 sm:grid-cols-2&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">art</span> <span class="hljs-attr">h-64</span> <span class="hljs-attr">rounded-3xl</span> <span class="hljs-attr">bg-linear-to-br</span> ${<span class="hljs-attr">row.art</span>}`} /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;words&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-3xl font-semibold&quot;</span>&gt;</span>{row.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-3 text-slate-600&quot;</span>&gt;</span>{row.text}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>once: true</code> removes the trigger after it has played.</li>
+<li><code>q(&quot;.words &gt; *&quot;)</code> finds each child of the words of <strong>this</strong> row.</li>
+<li><code>clipPath</code> opens the picture from the bottom.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>Each row has its own timeline and its own trigger. The words start 0.6 seconds before the picture is finished.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Let every second row open from another side: <code>i % 2 ? &quot;inset(0% 100% 0% 0%)&quot; : ...</code>.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Using <code>from()</code> with <code>clipPath</code>. The browser shortens <code>inset(0% 0% 0% 0%)</code> to <code>inset(0%)</code>, and GSAP then finds a different number of values. The shape opens crooked. Use <code>fromTo()</code> and write both shapes in full. Also do not animate the trigger itself with a big <code>y</code>. The start position is then wrong. Here the row stays still, and only its children move.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a thin line that grows between the rows.</p>
+</dd></div></dl>
+<h2 id="2-parallax">2. Parallax</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A landscape with four layers at different speeds.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>One hero or one special section.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/parallax&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/parallax&amp;full" title="Live demo: parallax" loading="lazy" style="height:460px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>parallax.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Parallax</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">matchMedia</span>().<span class="hljs-title function_">add</span>(<span class="hljs-string">&quot;(prefers-reduced-motion: no-preference)&quot;</span>, <span class="hljs-function">() =&gt;</span> {
+      gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;[data-depth]&quot;</span>).<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">layer</span>) =&gt;</span> {
+        gsap.<span class="hljs-title function_">to</span>(layer, {
+          <span class="hljs-attr">yPercent</span>: <span class="hljs-title class_">Number</span>(layer.<span class="hljs-property">dataset</span>.<span class="hljs-property">depth</span>),
+          <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>,
+          <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.hero&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom top&quot;</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-literal">true</span> },
+        });
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;hero relative h-screen overflow-hidden bg-[#fbd7a8]&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">data-depth</span>=<span class="hljs-string">&quot;70&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-0&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute left-[62%] top-[20%] size-28 rounded-full bg-[#f4743b]&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">data-depth</span>=<span class="hljs-string">&quot;50&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-x-0 top-[22%] text-center text-5xl font-semibold text-[#4a2c2a] sm:text-7xl&quot;</span>&gt;</span>High paths<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">data-depth</span>=<span class="hljs-string">&quot;25&quot;</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 800 400&quot;</span> <span class="hljs-attr">preserveAspectRatio</span>=<span class="hljs-string">&quot;none&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute bottom-0 h-3/5 w-full&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M0 230 L150 90 L290 210 L460 50 L640 220 L800 110 V400 H0z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#b7806a&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 800 400&quot;</span> <span class="hljs-attr">preserveAspectRatio</span>=<span class="hljs-string">&quot;none&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute bottom-0 h-2/5 w-full&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M0 190 Q200 40 420 170 T800 120 V400 H0z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#3f5a4a&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative grid h-screen place-items-center bg-[#3f5a4a] px-6 text-center text-2xl text-white&quot;</span>&gt;</span>Slow things look far away.<span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>data-depth</code> keeps the speed in the HTML, so you can change it without touching the code.</li>
+<li><code>end: &quot;bottom top&quot;</code> ends when the hero has left the screen.</li>
+<li><code>scrub: true</code> ties it to the scroll.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The page goes up. A layer that moves down by 70% at the same time looks almost still, so it looks far away.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Use smaller numbers for a calmer page. Text should move only a little.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Movement for people who do not want it. Parallax can make some people feel sick, so we use <code>prefers-reduced-motion</code>.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a bird that also moves sideways with <code>xPercent</code>.</p>
+</dd></div></dl>
+<h2 id="3-horizontal-gallery">3. Horizontal gallery</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Pictures that move sideways, with a progress line and a small parallax inside each frame.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Four to eight projects or photos.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/horizontal-gallery&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/horizontal-gallery&amp;full" title="Live demo: horizontal gallery" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>horizontal-gallery.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">const</span> photos = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Dune&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-amber-100 to-orange-600&quot;</span> }, { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Reef&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-teal-100 to-cyan-700&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Pine&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-lime-100 to-emerald-800&quot;</span> }, { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Dusk&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-rose-200 to-indigo-900&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Salt&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-stone-50 to-stone-500&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">HorizontalGallery</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">matchMedia</span>().<span class="hljs-title function_">add</span>(<span class="hljs-string">&quot;(min-width: 640px) and (prefers-reduced-motion: no-preference)&quot;</span>, <span class="hljs-function">() =&gt;</span> {
+      <span class="hljs-keyword">const</span> track = root.<span class="hljs-property">current</span>!.<span class="hljs-property">querySelector</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.track&quot;</span>)!;
+      <span class="hljs-keyword">const</span> <span class="hljs-title function_">distance</span> = (<span class="hljs-params"></span>) =&gt; <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">max</span>(<span class="hljs-number">0</span>, track.<span class="hljs-property">scrollWidth</span> - <span class="hljs-variable language_">document</span>.<span class="hljs-property">documentElement</span>.<span class="hljs-property">clientWidth</span>);
+
+      <span class="hljs-keyword">const</span> slide = gsap.<span class="hljs-title function_">to</span>(track, {
+        <span class="hljs-attr">x</span>: <span class="hljs-function">() =&gt;</span> -<span class="hljs-title function_">distance</span>(),
+        <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>,
+        <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.stage&quot;</span>, <span class="hljs-attr">pin</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-string">`+=<span class="hljs-subst">${distance()}</span>`</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">invalidateOnRefresh</span>: <span class="hljs-literal">true</span> },
+      });
+      gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.progress&quot;</span>, { <span class="hljs-attr">scaleX</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>, <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.stage&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-string">`+=<span class="hljs-subst">${distance()}</span>`</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">invalidateOnRefresh</span>: <span class="hljs-literal">true</span> } });
+
+      <span class="hljs-comment">// The picture moves a little inside its frame</span>
+      gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.art&quot;</span>).<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">art</span>) =&gt;</span> {
+        gsap.<span class="hljs-title function_">fromTo</span>(art, { <span class="hljs-attr">xPercent</span>: -<span class="hljs-number">12</span> }, { <span class="hljs-attr">xPercent</span>: <span class="hljs-number">12</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>, <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: art.<span class="hljs-property">parentElement</span>, <span class="hljs-attr">containerAnimation</span>: slide, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;left right&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;right left&quot;</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-literal">true</span> } });
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[60vh] place-items-center text-lg&quot;</span>&gt;</span>Scroll down<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;stage relative flex h-screen flex-col justify-center overflow-hidden bg-slate-950 text-white&quot;</span>&gt;</span>
+        {/* On a phone this is a normal row that you swipe */}
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;track flex w-full snap-x gap-6 overflow-x-auto px-8 sm:w-max sm:snap-none sm:overflow-visible&quot;</span>&gt;</span>
+          {photos.map((photo) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">figure</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{photo.name}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-[70vw] shrink-0 snap-center sm:w-[44vw]&quot;</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-[55vh] overflow-hidden rounded-2xl&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">art</span> <span class="hljs-attr">h-full</span> <span class="hljs-attr">scale-x-130</span> <span class="hljs-attr">bg-linear-to-br</span> ${<span class="hljs-attr">photo.art</span>}`} /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">figcaption</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-3 text-lg&quot;</span>&gt;</span>{photo.name}<span class="hljs-tag">&lt;/<span class="hljs-name">figcaption</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">figure</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-x-8 bottom-6 hidden h-0.5 bg-white/20 sm:block&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;progress h-full origin-left scale-x-0 bg-white&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[60vh] place-items-center text-lg&quot;</span>&gt;</span>The end of the row<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>distance()</code> is a function, so it is always up to date.</li>
+<li><code>containerAnimation: slide</code> lets each picture know when it crosses the screen.</li>
+<li><code>scale-x-130</code> makes the picture wider than the frame, so no empty edge appears.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>One tween moves the track. The picture inside each frame moves from -12% to 12% while the frame travels from right to left.</p>
+</dd></div><div><dt>How to change it</dt><dd><p><code>end: () =&gt; &quot;+=&quot; + distance() * 1.5</code> makes it slower.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Forcing this on phones. Here, a phone gets a normal row that you swipe, which is easier.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Show the number of the current picture, like 2 / 5.</p>
+</dd></div></dl>
+<h2 id="4-pinned-section">4. Pinned section</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Text scrolls on the left. A picture stays on the right and changes.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Product features, one by one.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/pinned&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/pinned&amp;full" title="Live demo: pinned" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>pinned.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">const</span> points = [
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Write it down&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;One inbox for every idea.&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;#f59e0b&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Pick three&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;Only three tasks for today.&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;#10b981&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Close the lid&quot;</span>, <span class="hljs-attr">text</span>: <span class="hljs-string">&quot;The app goes quiet at six.&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;#0ea5e9&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Pinned</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">matchMedia</span>().<span class="hljs-title function_">add</span>(<span class="hljs-string">&quot;(min-width: 640px)&quot;</span>, <span class="hljs-function">() =&gt;</span> {
+      <span class="hljs-title class_">ScrollTrigger</span>.<span class="hljs-title function_">create</span>({ <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.layout&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom bottom&quot;</span>, <span class="hljs-attr">pin</span>: <span class="hljs-string">&quot;.screen&quot;</span>, <span class="hljs-attr">pinSpacing</span>: <span class="hljs-literal">false</span> });
+
+      gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.point&quot;</span>).<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">point, i</span>) =&gt;</span> {
+        <span class="hljs-title class_">ScrollTrigger</span>.<span class="hljs-title function_">create</span>({
+          <span class="hljs-attr">trigger</span>: point,
+          <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top center&quot;</span>,
+          <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom center&quot;</span>,
+          <span class="hljs-attr">onToggle</span>: <span class="hljs-function">(<span class="hljs-params">{ isActive }</span>) =&gt;</span> isActive &amp;&amp; gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.card&quot;</span>, {
+            <span class="hljs-attr">backgroundColor</span>: points[i].<span class="hljs-property">color</span>, <span class="hljs-attr">rotation</span>: i * <span class="hljs-number">6</span> - <span class="hljs-number">6</span>, <span class="hljs-attr">borderRadius</span>: <span class="hljs-number">24</span> + i * <span class="hljs-number">40</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.5</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.out&quot;</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-literal">true</span>,
+          }),
+        });
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;layout mx-auto grid max-w-4xl gap-10 px-6 sm:grid-cols-2&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+          {points.map((point) =&gt; (
+            <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{point.title}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;point flex h-[60vh] flex-col justify-center sm:h-screen&quot;</span>&gt;</span>
+              <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-3xl font-semibold&quot;</span>&gt;</span>{point.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-2 text-lg text-slate-600&quot;</span>&gt;</span>{point.text}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+          ))}
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;screen hidden h-screen place-items-center sm:grid&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;card size-60 rounded-3xl bg-amber-500&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[60vh] place-items-center bg-slate-100&quot;</span>&gt;</span>The picture lets go here<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>pin: &quot;.screen&quot;</code> pins something that is <strong>not</strong> the trigger.</li>
+<li><code>pinSpacing: false</code>, because the text column already gives the height.</li>
+<li><code>onToggle</code> runs when a text enters or leaves the middle of the screen.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The picture does not follow the scroll exactly. It plays a short 0.5 second tween when the text changes.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Swap real screenshots by fading <code>autoAlpha</code>.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Pinning when <code>position: sticky</code> in CSS is enough. For a simple column like this, <code>sticky top-0</code> also works and needs no JavaScript. Use pin when you also need a timeline.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a fourth point and check that nothing else must change.</p>
+</dd></div></dl>
+<h2 id="5-scroll-story">5. Scroll story</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A harbor from night to day, in three scenes.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>The story of a brand, a product, or a place.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/storytelling&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/storytelling&amp;full" title="Live demo: storytelling" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>storytelling.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Storytelling</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">set</span>(<span class="hljs-string">&quot;.line-2, .line-3&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">30</span> });
+
+    gsap.<span class="hljs-title function_">timeline</span>({
+      <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power1.inOut&quot;</span> },
+      <span class="hljs-attr">scrollTrigger</span>: {
+        <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.stage&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;+=2400&quot;</span>, <span class="hljs-attr">pin</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-number">1</span>,
+        <span class="hljs-attr">snap</span>: { <span class="hljs-attr">snapTo</span>: <span class="hljs-string">&quot;labels&quot;</span>, <span class="hljs-attr">duration</span>: { <span class="hljs-attr">min</span>: <span class="hljs-number">0.2</span>, <span class="hljs-attr">max</span>: <span class="hljs-number">0.7</span> }, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power1.inOut&quot;</span> },
+      },
+    })
+      .<span class="hljs-title function_">addLabel</span>(<span class="hljs-string">&quot;night&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.line-1&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: -<span class="hljs-number">30</span> })
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.sky&quot;</span>, { <span class="hljs-attr">backgroundColor</span>: <span class="hljs-string">&quot;#f7b267&quot;</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.sun&quot;</span>, { <span class="hljs-attr">yPercent</span>: -<span class="hljs-number">160</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.star&quot;</span>, { <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.05</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.line-2&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">0</span> }, <span class="hljs-string">&quot;&lt;0.4&quot;</span>)
+      .<span class="hljs-title function_">addLabel</span>(<span class="hljs-string">&quot;morning&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.line-2&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">y</span>: -<span class="hljs-number">30</span> }, <span class="hljs-string">&quot;+=0.3&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.sky&quot;</span>, { <span class="hljs-attr">backgroundColor</span>: <span class="hljs-string">&quot;#8ecae6&quot;</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.sun&quot;</span>, { <span class="hljs-attr">yPercent</span>: -<span class="hljs-number">290</span>, <span class="hljs-attr">x</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">window</span>.<span class="hljs-property">innerWidth</span> * <span class="hljs-number">0.38</span>, <span class="hljs-attr">scale</span>: <span class="hljs-number">0.7</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.boat&quot;</span>, { <span class="hljs-attr">x</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">window</span>.<span class="hljs-property">innerWidth</span> * <span class="hljs-number">0.5</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.line-3&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">y</span>: <span class="hljs-number">0</span> }, <span class="hljs-string">&quot;&lt;0.4&quot;</span>)
+      .<span class="hljs-title function_">addLabel</span>(<span class="hljs-string">&quot;day&quot;</span>);
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">const</span> line = <span class="hljs-string">&quot;absolute inset-x-0 top-[16%] px-6 text-center text-3xl font-semibold sm:text-4xl&quot;</span>;
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;stage sky relative h-screen overflow-hidden bg-[#14213d]&quot;</span>&gt;</span>
+        {[12, 28, 47, 66, 84].map((left, i) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{left}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;star absolute size-1.5 rounded-full bg-white&quot;</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">left:</span> `${<span class="hljs-attr">left</span>}%`, <span class="hljs-attr">top:</span> `${<span class="hljs-attr">8</span> + (<span class="hljs-attr">i</span> % <span class="hljs-attr">3</span>) * <span class="hljs-attr">12</span>}%` }} /&gt;</span>)}
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">line-1</span> ${<span class="hljs-attr">line</span>} <span class="hljs-attr">text-white</span>`}&gt;</span>At night the harbor sleeps.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">line-2</span> ${<span class="hljs-attr">line</span>} <span class="hljs-attr">text-slate-900</span>`}&gt;</span>At five the light arrives.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">line-3</span> ${<span class="hljs-attr">line</span>} <span class="hljs-attr">text-slate-900</span>`}&gt;</span>By eight the boats are out.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;sun absolute bottom-[8%] left-1/2 -ml-12 size-24 rounded-full bg-[#fff1c1]&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;absolute inset-x-0 bottom-0 h-[34%] bg-[#1d4e6b]&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 100 80&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;boat absolute bottom-[28%] left-[12%] w-24&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M50 4 L50 50 L18 50z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#fff&quot;</span> /&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M54 14 L54 50 L78 50z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#fde2c4&quot;</span> /&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M6 55 H94 L80 74 H20z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#c2410c&quot;</span> /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[70vh] place-items-center text-lg&quot;</span>&gt;</span>The page goes on<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li>Labels mark the finished scenes: <code>night</code>, <code>morning</code>, <code>day</code>.</li>
+<li><code>snap: { snapTo: &quot;labels&quot; }</code> stops at a finished scene.</li>
+<li><code>gsap.set()</code> hides the later texts before the first paint.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The section is pinned for 2400px. In each step the old text leaves, the sky changes, and the new text comes. <code>&quot;+=0.3&quot;</code> gives a rest between scenes.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>More scroll distance makes it calmer. About 800px for one scene is a good start.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Too many scenes. After four or five, people want to go on. Also, put the full story in the HTML, so that search engines and screen readers get it.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a last scene in the evening with an orange sky.</p>
+</dd></div></dl>
+<h2 id="6-text-that-lights-up">6. Text that lights up</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Words become dark one after the other while you scroll.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>One important statement.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/text-reveal&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/text-reveal&amp;full" title="Live demo: text reveal" loading="lazy" style="height:460px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>text-reveal.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SplitText</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/SplitText&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>, <span class="hljs-title class_">SplitText</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">TextReveal</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-title class_">SplitText</span>.<span class="hljs-title function_">create</span>(<span class="hljs-string">&quot;.statement&quot;</span>, {
+      <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;words&quot;</span>,
+      <span class="hljs-attr">onSplit</span>: <span class="hljs-function">(<span class="hljs-params">split</span>) =&gt;</span> gsap.<span class="hljs-title function_">from</span>(split.<span class="hljs-property">words</span>, {
+        <span class="hljs-attr">opacity</span>: <span class="hljs-number">0.15</span>,
+        <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>,
+        <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.1</span>,
+        <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.statement&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top 75%&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom 45%&quot;</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-literal">true</span> },
+      }),
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;px-6&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[70vh] place-items-center text-lg&quot;</span>&gt;</span>Scroll at your reading speed<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;statement mx-auto max-w-2xl text-4xl font-semibold leading-tight tracking-tight&quot;</span>&gt;</span>We do not make chairs for a room. We make them for the people who stay at the table after dinner.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-[80vh]&quot;</span> /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>type: &quot;words&quot;</code> splits only words. The lines still break normally.</li>
+<li><code>opacity: 0.15</code> keeps the words visible as a hint.</li>
+<li><code>stagger: 0.1</code> with scrub gives each word its share of the scroll.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>All words are in one tween. The scroll position decides how many are finished.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Use <code>split.chars</code> for a finer effect, but only for short texts.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Starting at <code>opacity: 0</code>. The reader sees an empty page and thinks that it is broken.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Change the <code>color</code> in place of the opacity.</p>
+</dd></div></dl>
+<h2 id="7-character-by-character">7. Character by character</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Letters fly in from above and below and jump into place.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>One word or a short title on a playful page.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=adv/characters" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/characters" title="Live demo: characters" loading="lazy" style="height:280px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>characters.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SplitText</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/SplitText&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">SplitText</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Characters</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> { contextSafe } = <span class="hljs-title function_">useGSAP</span>({ <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">const</span> play = <span class="hljs-title function_">contextSafe</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-title class_">SplitText</span>.<span class="hljs-title function_">create</span>(<span class="hljs-string">&quot;.word&quot;</span>, {
+      <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;chars&quot;</span>,
+      <span class="hljs-attr">onSplit</span>: <span class="hljs-function">(<span class="hljs-params">split</span>) =&gt;</span> gsap.<span class="hljs-title function_">from</span>(split.<span class="hljs-property">chars</span>, {
+        <span class="hljs-attr">yPercent</span>: <span class="hljs-string">&quot;random([-120, 120])&quot;</span>,
+        <span class="hljs-attr">rotation</span>: <span class="hljs-string">&quot;random(-25, 25)&quot;</span>,
+        <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>,
+        <span class="hljs-attr">duration</span>: <span class="hljs-number">0.7</span>,
+        <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;back.out(1.6)&quot;</span>,
+        <span class="hljs-attr">stagger</span>: { <span class="hljs-attr">each</span>: <span class="hljs-number">0.04</span>, <span class="hljs-attr">from</span>: <span class="hljs-string">&quot;center&quot;</span> },
+        <span class="hljs-attr">onComplete</span>: <span class="hljs-function">() =&gt;</span> split.<span class="hljs-title function_">revert</span>(), <span class="hljs-comment">// give the normal text back</span>
+      }),
+    });
+  });
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> { <span class="hljs-title function_">play</span>(); }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;text-center&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;word text-6xl font-bold tracking-tight sm:text-7xl&quot;</span>&gt;</span>Carnival<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{play}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-8 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;</span>&gt;</span>Play<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>&quot;random([-120, 120])&quot;</code> chooses one value from a list.</li>
+<li><code>&quot;random(-25, 25)&quot;</code> chooses any number between two.</li>
+<li><code>split.revert()</code> at the end puts the normal text back.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p><code>from: &quot;center&quot;</code> starts with the middle letters, and the word opens to both sides.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Remove the rotation and use only <code>yPercent: 100</code> for a serious site.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Splitting a language with joined letters, like Arabic, into characters. The letters lose their connection. Split words there.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Play it when the pointer enters the word.</p>
+</dd></div></dl>
+<h2 id="8-image-transition">8. Image transition</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>The next picture wipes over the old one, in the right direction.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Sliders and product pictures.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=adv/image-transition" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/image-transition" title="Live demo: image transition" loading="lazy" style="height:370px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>image-transition.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">const</span> slides = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Coast&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-sky-200 to-blue-800&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Desert&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-amber-200 to-red-700&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Forest&quot;</span>, <span class="hljs-attr">art</span>: <span class="hljs-string">&quot;from-lime-200 to-emerald-900&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">ImageTransition</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> [index, setIndex] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> { contextSafe } = <span class="hljs-title function_">useGSAP</span>({ <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">const</span> go = <span class="hljs-title function_">contextSafe</span>(<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">step</span>: <span class="hljs-number">1</span> | -<span class="hljs-number">1</span></span>) =&gt;</span> {
+    <span class="hljs-keyword">const</span> all = gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.slide&quot;</span>, root.<span class="hljs-property">current</span>);
+    <span class="hljs-keyword">if</span> (gsap.<span class="hljs-title function_">isTweening</span>(all)) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">const</span> next = gsap.<span class="hljs-property">utils</span>.<span class="hljs-title function_">wrap</span>(<span class="hljs-number">0</span>, slides.<span class="hljs-property">length</span>, index + step);
+    <span class="hljs-keyword">const</span> start = step === <span class="hljs-number">1</span> ? <span class="hljs-string">&quot;inset(0% 0% 0% 100%)&quot;</span> : <span class="hljs-string">&quot;inset(0% 100% 0% 0%)&quot;</span>;
+
+    gsap.<span class="hljs-title function_">set</span>(all, { <span class="hljs-attr">zIndex</span>: <span class="hljs-number">0</span> });
+    gsap.<span class="hljs-title function_">set</span>(all[index], { <span class="hljs-attr">zIndex</span>: <span class="hljs-number">1</span> });
+    gsap.<span class="hljs-title function_">set</span>(all[next], { <span class="hljs-attr">zIndex</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">xPercent</span>: <span class="hljs-number">0</span> });
+    gsap.<span class="hljs-title function_">timeline</span>({ <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.9</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.inOut&quot;</span> } })
+      .<span class="hljs-title function_">fromTo</span>(all[next], { <span class="hljs-attr">clipPath</span>: start }, { <span class="hljs-attr">clipPath</span>: <span class="hljs-string">&quot;inset(0% 0% 0% 0%)&quot;</span> })
+      .<span class="hljs-title function_">fromTo</span>(all[next].<span class="hljs-property">firstElementChild</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">1.3</span>, <span class="hljs-attr">xPercent</span>: <span class="hljs-number">15</span> * step }, { <span class="hljs-attr">scale</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">xPercent</span>: <span class="hljs-number">0</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">to</span>(all[index], { <span class="hljs-attr">xPercent</span>: -<span class="hljs-number">20</span> * step }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">set</span>(all[index], { <span class="hljs-attr">xPercent</span>: <span class="hljs-number">0</span> });
+    <span class="hljs-title function_">setIndex</span>(next);
+  });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-full max-w-md&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative h-64 overflow-hidden rounded-3xl&quot;</span>&gt;</span>
+        {slides.map((slide, i) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{slide.name}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">slide</span> <span class="hljs-attr">absolute</span> <span class="hljs-attr">inset-0</span> <span class="hljs-attr">overflow-hidden</span> ${<span class="hljs-attr">i</span> === <span class="hljs-string">0</span> ? &quot;<span class="hljs-attr">z-1</span>&quot; <span class="hljs-attr">:</span> &quot;&quot;}`}&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">size-full</span> <span class="hljs-attr">bg-linear-to-br</span> ${<span class="hljs-attr">slide.art</span>}`} /&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-4 flex items-center justify-between&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> go(-1)} className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;&gt;Back<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span>{slides[index].name}, {index + 1} of {slides.length}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> go(1)} className=&quot;rounded-lg bg-slate-900 px-4 py-2 text-sm text-white&quot;&gt;Next<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>gsap.utils.wrap(0, 3, index)</code> goes from the last to the first.</li>
+<li><code>clipPath</code> opens the new picture.</li>
+<li>The old picture moves a little to the other side.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>Three movements start together: the window opens, the new picture settles, and the old one steps back. Together they give depth.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Use a <code>circle()</code> that starts at the button.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Letting the user click during the change. We check <code>isTweening</code>. Do not make the change longer than one second.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add swipe with Observer.</p>
+</dd></div></dl>
+<h2 id="9-svg-animation">9. SVG animation</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A flower that grows from its pot and moves in the wind.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Drawings, icons, and empty pages.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=adv/svg-animation" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/svg-animation" title="Live demo: svg animation" loading="lazy" style="height:350px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>svg-animation.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SvgAnimation</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">timeline</span>({ <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;back.out(1.7)&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.6</span> } })
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.pot&quot;</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-string">&quot;50% 100%&quot;</span> })
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.stem&quot;</span>, { <span class="hljs-attr">scaleY</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-string">&quot;50% 100%&quot;</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.out&quot;</span> }, <span class="hljs-string">&quot;-=0.2&quot;</span>)
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.leaf&quot;</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-function">(<span class="hljs-params">i</span>) =&gt;</span> (i % <span class="hljs-number">2</span> ? <span class="hljs-string">&quot;0% 100%&quot;</span> : <span class="hljs-string">&quot;100% 100%&quot;</span>), <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.12</span> }, <span class="hljs-string">&quot;-=0.3&quot;</span>)
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.flower&quot;</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">rotation</span>: -<span class="hljs-number">120</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-string">&quot;50% 50%&quot;</span> }, <span class="hljs-string">&quot;-=0.2&quot;</span>)
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.plant&quot;</span>, { <span class="hljs-attr">rotation</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">svgOrigin</span>: <span class="hljs-string">&quot;100 190&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1.5</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;sine.inOut&quot;</span>, <span class="hljs-attr">repeat</span>: <span class="hljs-number">5</span>, <span class="hljs-attr">yoyo</span>: <span class="hljs-literal">true</span> });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 200 260&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-72&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;img&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;A flower grows from a pot&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">g</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;plant&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">rect</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;stem&quot;</span> <span class="hljs-attr">x</span>=<span class="hljs-string">&quot;97&quot;</span> <span class="hljs-attr">y</span>=<span class="hljs-string">&quot;80&quot;</span> <span class="hljs-attr">width</span>=<span class="hljs-string">&quot;6&quot;</span> <span class="hljs-attr">height</span>=<span class="hljs-string">&quot;112&quot;</span> <span class="hljs-attr">rx</span>=<span class="hljs-string">&quot;3&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#2f7d54&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;leaf&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M97 160 C60 160 50 135 48 125 C75 122 95 138 97 160z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#3fa36f&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;leaf&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M103 135 C140 135 150 110 152 100 C125 97 105 113 103 135z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#3fa36f&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">g</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;flower&quot;</span>&gt;</span>
+            {[0, 60, 120, 180, 240, 300].map((turn) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">ellipse</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{turn}</span> <span class="hljs-attr">cx</span>=<span class="hljs-string">&quot;100&quot;</span> <span class="hljs-attr">cy</span>=<span class="hljs-string">&quot;50&quot;</span> <span class="hljs-attr">rx</span>=<span class="hljs-string">&quot;13&quot;</span> <span class="hljs-attr">ry</span>=<span class="hljs-string">&quot;22&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#f59e0b&quot;</span> <span class="hljs-attr">transform</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">rotate</span>(${<span class="hljs-attr">turn</span>} <span class="hljs-attr">100</span> <span class="hljs-attr">72</span>)`} /&gt;</span>)}
+            <span class="hljs-tag">&lt;<span class="hljs-name">circle</span> <span class="hljs-attr">cx</span>=<span class="hljs-string">&quot;100&quot;</span> <span class="hljs-attr">cy</span>=<span class="hljs-string">&quot;72&quot;</span> <span class="hljs-attr">r</span>=<span class="hljs-string">&quot;13&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#78350f&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">g</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">g</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;pot&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M62 190 H138 L128 250 H72z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#c2410c&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>transformOrigin</code> works in percent of the <strong>part</strong>.</li>
+<li><code>svgOrigin: &quot;100 190&quot;</code> is a point in the <strong>whole</strong> SVG. The plant swings around the top of the pot.</li>
+<li><code>(i) =&gt; ...</code> gives the left and right leaf a different fixed point.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The parts grow from bottom to top, like a real plant. The wind starts when the flower is finished.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Change the back ease from 1.7 to 3 for a cartoon look.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>One flat SVG from a design tool. Ask for groups with clear names, or add your own class names.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a sun that turns slowly behind the flower.</p>
+</dd></div></dl>
+<h2 id="10-svg-path-drawing">10. SVG path drawing</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A path that draws itself while a dot walks on it.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>A timeline, a route, or &quot;how it works&quot;.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/svg-draw&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/svg-draw&amp;full" title="Live demo: svg draw" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>svg-draw.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">DrawSVGPlugin</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/DrawSVGPlugin&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">MotionPathPlugin</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/MotionPathPlugin&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>, <span class="hljs-title class_">DrawSVGPlugin</span>, <span class="hljs-title class_">MotionPathPlugin</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SvgDraw</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">timeline</span>({
+      <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span> },
+      <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.trail&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top 60%&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom 60%&quot;</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-number">1</span> },
+    })
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.road&quot;</span>, { <span class="hljs-attr">drawSVG</span>: <span class="hljs-string">&quot;0%&quot;</span> })
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.walker&quot;</span>, { <span class="hljs-attr">motionPath</span>: { <span class="hljs-attr">path</span>: <span class="hljs-string">&quot;.road&quot;</span>, <span class="hljs-attr">align</span>: <span class="hljs-string">&quot;.road&quot;</span>, <span class="hljs-attr">alignOrigin</span>: [<span class="hljs-number">0.5</span>, <span class="hljs-number">0.5</span>] } }, <span class="hljs-number">0</span>)
+      .<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.stop&quot;</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-string">&quot;50% 50%&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.08</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.3</span> }, <span class="hljs-number">0.1</span>);
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;grid h-[60vh] place-items-center text-lg&quot;</span>&gt;</span>Scroll to walk<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 300 900&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;trail mx-auto w-full max-w-xs&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;none&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M150 20 C 320 160, 20 260, 150 420 S 280 680, 150 880&quot;</span> <span class="hljs-attr">stroke</span>=<span class="hljs-string">&quot;#e2e8f0&quot;</span> <span class="hljs-attr">strokeWidth</span>=<span class="hljs-string">&quot;8&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;road&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M150 20 C 320 160, 20 260, 150 420 S 280 680, 150 880&quot;</span> <span class="hljs-attr">stroke</span>=<span class="hljs-string">&quot;#059669&quot;</span> <span class="hljs-attr">strokeWidth</span>=<span class="hljs-string">&quot;8&quot;</span> <span class="hljs-attr">strokeLinecap</span>=<span class="hljs-string">&quot;round&quot;</span> /&gt;</span>
+        {[[203, 119], [150, 420], [248, 635]].map(([x, y]) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">circle</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{y}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;stop&quot;</span> <span class="hljs-attr">cx</span>=<span class="hljs-string">{x}</span> <span class="hljs-attr">cy</span>=<span class="hljs-string">{y}</span> <span class="hljs-attr">r</span>=<span class="hljs-string">&quot;16&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#fff&quot;</span> <span class="hljs-attr">stroke</span>=<span class="hljs-string">&quot;#f59e0b&quot;</span> <span class="hljs-attr">strokeWidth</span>=<span class="hljs-string">&quot;6&quot;</span> /&gt;</span>)}
+        <span class="hljs-tag">&lt;<span class="hljs-name">circle</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;walker&quot;</span> <span class="hljs-attr">cx</span>=<span class="hljs-string">&quot;150&quot;</span> <span class="hljs-attr">cy</span>=<span class="hljs-string">&quot;20&quot;</span> <span class="hljs-attr">r</span>=<span class="hljs-string">&quot;12&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#0f172a&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-[60vh]&quot;</span> /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>drawSVG: &quot;0%&quot;</code> starts with no line.</li>
+<li><code>motionPath</code> moves the dot on the same path.</li>
+<li>Position <code>0</code> starts both at the beginning.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The line and the dot have the same duration and <code>ease: &quot;none&quot;</code>, so they always stay together. The circles pop when the line reaches them.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Put the text next to each circle, and fade it in with the same timing.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Different eases for the line and the dot. Then the dot leaves its line.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Let the dot become bigger at each stop.</p>
+</dd></div></dl>
+<h2 id="11-cursor">11. Cursor</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A round label that follows the mouse and changes its word.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Portfolios and agency sites. Not for shops or tools.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/cursor&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/cursor&amp;full" title="Live demo: cursor" loading="lazy" style="height:360px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>cursor.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Cursor</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">(<span class="hljs-params">_, contextSafe</span>) =&gt;</span> {
+    <span class="hljs-keyword">const</span> area = root.<span class="hljs-property">current</span>!;
+    gsap.<span class="hljs-title function_">set</span>(<span class="hljs-string">&quot;.cursor&quot;</span>, { <span class="hljs-attr">xPercent</span>: -<span class="hljs-number">50</span>, <span class="hljs-attr">yPercent</span>: -<span class="hljs-number">50</span> });
+
+    <span class="hljs-comment">// quickTo makes one tween and uses it again and again</span>
+    <span class="hljs-keyword">const</span> xTo = gsap.<span class="hljs-title function_">quickTo</span>(<span class="hljs-string">&quot;.cursor&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3&quot;</span> });
+    <span class="hljs-keyword">const</span> yTo = gsap.<span class="hljs-title function_">quickTo</span>(<span class="hljs-string">&quot;.cursor&quot;</span>, <span class="hljs-string">&quot;y&quot;</span>, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3&quot;</span> });
+
+    <span class="hljs-keyword">const</span> <span class="hljs-title function_">move</span> = (<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">PointerEvent</span></span>) =&gt; {
+      <span class="hljs-keyword">if</span> (event.<span class="hljs-property">pointerType</span> !== <span class="hljs-string">&quot;mouse&quot;</span>) <span class="hljs-keyword">return</span>;
+      <span class="hljs-keyword">const</span> box = area.<span class="hljs-title function_">getBoundingClientRect</span>();
+      <span class="hljs-title function_">xTo</span>(event.<span class="hljs-property">clientX</span> - box.<span class="hljs-property">left</span>);
+      <span class="hljs-title function_">yTo</span>(event.<span class="hljs-property">clientY</span> - box.<span class="hljs-property">top</span>);
+    };
+    <span class="hljs-keyword">const</span> over = contextSafe!(<span class="hljs-function">(<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">PointerEvent</span></span>) =&gt;</span> {
+      <span class="hljs-keyword">if</span> (event.<span class="hljs-property">pointerType</span> !== <span class="hljs-string">&quot;mouse&quot;</span>) <span class="hljs-keyword">return</span>;
+      <span class="hljs-keyword">const</span> label = (event.<span class="hljs-property">target</span> <span class="hljs-keyword">as</span> <span class="hljs-title class_">HTMLElement</span>).<span class="hljs-property">closest</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;[data-cursor]&quot;</span>)?.<span class="hljs-property">dataset</span>.<span class="hljs-property">cursor</span>;
+      <span class="hljs-keyword">if</span> (label) area.<span class="hljs-title function_">querySelector</span>(<span class="hljs-string">&quot;.cursor&quot;</span>)!.<span class="hljs-property">textContent</span> = label;
+      gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.cursor&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: label ? <span class="hljs-number">1</span> : <span class="hljs-number">0</span>, <span class="hljs-attr">scale</span>: label ? <span class="hljs-number">1</span> : <span class="hljs-number">0.3</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.3</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.out&quot;</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-string">&quot;auto&quot;</span> });
+    });
+    <span class="hljs-keyword">const</span> leave = contextSafe!(<span class="hljs-function">() =&gt;</span> { gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.cursor&quot;</span>, { <span class="hljs-attr">autoAlpha</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.2</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-string">&quot;auto&quot;</span> }); });
+
+    area.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&quot;pointermove&quot;</span>, move);
+    area.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&quot;pointerover&quot;</span>, over);
+    area.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&quot;pointerleave&quot;</span>, leave);
+    <span class="hljs-keyword">return</span> <span class="hljs-function">() =&gt;</span> {
+      area.<span class="hljs-title function_">removeEventListener</span>(<span class="hljs-string">&quot;pointermove&quot;</span>, move);
+      area.<span class="hljs-title function_">removeEventListener</span>(<span class="hljs-string">&quot;pointerover&quot;</span>, over);
+      area.<span class="hljs-title function_">removeEventListener</span>(<span class="hljs-string">&quot;pointerleave&quot;</span>, leave);
+    };
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;relative grid min-h-screen grid-cols-2 items-center gap-5 overflow-hidden bg-stone-100 p-8&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;#film&quot;</span> <span class="hljs-attr">data-cursor</span>=<span class="hljs-string">&quot;Play&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-56 rounded-3xl bg-linear-to-br from-amber-200 to-orange-600&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Play the film&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;#case&quot;</span> <span class="hljs-attr">data-cursor</span>=<span class="hljs-string">&quot;Open&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;h-56 rounded-3xl bg-linear-to-br from-teal-200 to-emerald-800&quot;</span> <span class="hljs-attr">aria-label</span>=<span class="hljs-string">&quot;Open the project&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">aria-hidden</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;cursor pointer-events-none invisible absolute left-0 top-0 grid size-20 place-items-center rounded-full bg-slate-950 text-sm text-white&quot;</span>&gt;</span>Open<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>gsap.quickTo()</code> keeps one tween and only changes its end. It is much faster than a new <code>gsap.to()</code> on each move.</li>
+<li><code>overwrite: &quot;auto&quot;</code> does not touch the <code>x</code> and <code>y</code> tweens.</li>
+<li><code>pointer-events-none</code> lets the click go through.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>There is no timeline. The pointer gives a new goal many times each second, and <code>quickTo</code> always travels to the newest one.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>A duration of 0.2 feels tight. 0.8 feels heavy.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Hiding the real cursor. The custom one is always a little late, so clicking becomes harder.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Make the circle smaller while the mouse button is down.</p>
+</dd></div></dl>
+<h2 id="12-magnetic-button">12. Magnetic button</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A button that is pulled toward the pointer.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>One important button.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=adv/magnetic" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/magnetic" title="Live demo: magnetic" loading="lazy" style="height:230px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>magnetic.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Magnetic</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> area = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> move = useRef&lt;{ <span class="hljs-attr">x</span>: gsap.<span class="hljs-property">QuickToFunc</span>; <span class="hljs-attr">y</span>: gsap.<span class="hljs-property">QuickToFunc</span> }&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.8</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;elastic.out(1, 0.4)&quot;</span> };
+    move.<span class="hljs-property">current</span> = { <span class="hljs-attr">x</span>: gsap.<span class="hljs-title function_">quickTo</span>(<span class="hljs-string">&quot;.pull&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>, options), <span class="hljs-attr">y</span>: gsap.<span class="hljs-title function_">quickTo</span>(<span class="hljs-string">&quot;.pull&quot;</span>, <span class="hljs-string">&quot;y&quot;</span>, options) };
+  }, { <span class="hljs-attr">scope</span>: area });
+
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">follow</span> = (<span class="hljs-params"><span class="hljs-attr">event</span>: <span class="hljs-title class_">React</span>.<span class="hljs-title class_">PointerEvent</span></span>) =&gt; {
+    <span class="hljs-keyword">if</span> (event.<span class="hljs-property">pointerType</span> !== <span class="hljs-string">&quot;mouse&quot;</span>) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">const</span> box = area.<span class="hljs-property">current</span>!.<span class="hljs-title function_">getBoundingClientRect</span>(); <span class="hljs-comment">// the outer box never moves</span>
+    move.<span class="hljs-property">current</span>?.<span class="hljs-title function_">x</span>((event.<span class="hljs-property">clientX</span> - box.<span class="hljs-property">left</span> - box.<span class="hljs-property">width</span> / <span class="hljs-number">2</span>) * <span class="hljs-number">0.35</span>);
+    move.<span class="hljs-property">current</span>?.<span class="hljs-title function_">y</span>((event.<span class="hljs-property">clientY</span> - box.<span class="hljs-property">top</span> - box.<span class="hljs-property">height</span> / <span class="hljs-number">2</span>) * <span class="hljs-number">0.35</span>);
+  };
+  <span class="hljs-keyword">const</span> <span class="hljs-title function_">release</span> = (<span class="hljs-params"></span>) =&gt; { move.<span class="hljs-property">current</span>?.<span class="hljs-title function_">x</span>(<span class="hljs-number">0</span>); move.<span class="hljs-property">current</span>?.<span class="hljs-title function_">y</span>(<span class="hljs-number">0</span>); };
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{area}</span> <span class="hljs-attr">onPointerMove</span>=<span class="hljs-string">{follow}</span> <span class="hljs-attr">onPointerLeave</span>=<span class="hljs-string">{release}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;p-12&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;pull rounded-full bg-emerald-700 px-9 py-5 text-lg text-white&quot;</span>&gt;</span>Start a project<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>elastic.out(1, 0.4)</code> gives the soft swing back.</li>
+<li>We multiply by <code>0.35</code>, so the button follows only a part of the way.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>We measure from the center of the <strong>outer</strong> box to the pointer. On leave, both values go to 0.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>More padding on the outer box means that it reacts from farther away.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Measuring the button that moves. The measure changes all the time and the button shakes.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Move the text inside a little more than the button itself.</p>
+</dd></div></dl>
+<h2 id="13-interactive-product">13. Interactive product</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A lamp that you can color and switch on.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Product pages.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo</strong><button type="button">Play again</button><a href="demo.html?d=adv/product" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/product" title="Live demo: product" loading="lazy" style="height:440px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>product.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef, useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP);
+
+<span class="hljs-keyword">const</span> finishes = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Clay&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-string">&quot;#c2643f&quot;</span>, <span class="hljs-attr">room</span>: <span class="hljs-string">&quot;#f6e3d7&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Moss&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-string">&quot;#4b7355&quot;</span>, <span class="hljs-attr">room</span>: <span class="hljs-string">&quot;#dfeadd&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Ink&quot;</span>, <span class="hljs-attr">body</span>: <span class="hljs-string">&quot;#27364f&quot;</span>, <span class="hljs-attr">room</span>: <span class="hljs-string">&quot;#dbe2ee&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Product</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+  <span class="hljs-keyword">const</span> [finish, setFinish] = <span class="hljs-title function_">useState</span>(<span class="hljs-number">0</span>);
+  <span class="hljs-keyword">const</span> [on, setOn] = <span class="hljs-title function_">useState</span>(<span class="hljs-literal">true</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">timeline</span>({ <span class="hljs-attr">defaults</span>: { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.5</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.inOut&quot;</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-string">&quot;auto&quot;</span> } })
+      .<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.body&quot;</span>, { <span class="hljs-attr">fill</span>: finishes[finish].<span class="hljs-property">body</span> })
+      .<span class="hljs-title function_">to</span>(root.<span class="hljs-property">current</span>, { <span class="hljs-attr">backgroundColor</span>: finishes[finish].<span class="hljs-property">room</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>)
+      .<span class="hljs-title function_">fromTo</span>(<span class="hljs-string">&quot;.lamp&quot;</span>, { <span class="hljs-attr">rotation</span>: -<span class="hljs-number">5</span> }, { <span class="hljs-attr">rotation</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;elastic.out(1, 0.4)&quot;</span>, <span class="hljs-attr">svgOrigin</span>: <span class="hljs-string">&quot;150 10&quot;</span> }, <span class="hljs-string">&quot;&lt;&quot;</span>);
+  }, { <span class="hljs-attr">scope</span>: root, <span class="hljs-attr">dependencies</span>: [finish] });
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.light&quot;</span>, { <span class="hljs-attr">opacity</span>: on ? <span class="hljs-number">0.8</span> : <span class="hljs-number">0</span>, <span class="hljs-attr">scaleY</span>: on ? <span class="hljs-number">1</span> : <span class="hljs-number">0.6</span>, <span class="hljs-attr">transformOrigin</span>: <span class="hljs-string">&quot;50% 0%&quot;</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.35</span>, <span class="hljs-attr">overwrite</span>: <span class="hljs-string">&quot;auto&quot;</span> });
+  }, { <span class="hljs-attr">scope</span>: root, <span class="hljs-attr">dependencies</span>: [on] });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">backgroundColor:</span> <span class="hljs-attr">finishes</span>[<span class="hljs-attr">0</span>]<span class="hljs-attr">.room</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;w-full max-w-md rounded-3xl p-6 text-center&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">svg</span> <span class="hljs-attr">viewBox</span>=<span class="hljs-string">&quot;0 0 300 260&quot;</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mx-auto h-64&quot;</span> <span class="hljs-attr">aria-hidden</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">g</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;lamp&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;light&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M85 120 H215 L265 255 H35z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">&quot;#fff3bf&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M150 0 V60&quot;</span> <span class="hljs-attr">stroke</span>=<span class="hljs-string">&quot;#1e293b&quot;</span> <span class="hljs-attr">strokeWidth</span>=<span class="hljs-string">&quot;4&quot;</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">path</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;body&quot;</span> <span class="hljs-attr">d</span>=<span class="hljs-string">&quot;M120 58 H180 L222 122 H78z&quot;</span> <span class="hljs-attr">fill</span>=<span class="hljs-string">{finishes[0].body}</span> /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">g</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">svg</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;mt-4 flex justify-center gap-2&quot;</span>&gt;</span>
+        {finishes.map((item, i) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{item.name}</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setFinish(i)} aria-pressed={i === finish} className=&quot;rounded-full border border-slate-400 px-4 py-1.5 text-sm aria-pressed:bg-slate-900 aria-pressed:text-white&quot;&gt;{item.name}<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>)}
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{()</span> =&gt;</span> setOn(!on)} aria-pressed={on} className=&quot;ml-3 rounded-full border border-slate-400 bg-white px-4 py-1.5 text-sm&quot;&gt;Light {on ? &quot;on&quot; : &quot;off&quot;}<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>fill</code> can be animated on SVG parts.</li>
+<li><code>svgOrigin</code> lets the lamp swing from the top of its cable.</li>
+<li>Two <code>useGSAP</code> calls: one for the color, one for the light.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>State says what is true: <code>finish</code> and <code>on</code>. Each hook listens to its own state and moves the parts to the new look.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Use real photos and fade between them.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>Color as the only information. Always write the name of the color on the button.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a second lamp size. Which transform will you use?</p>
+</dd></div></dl>
+<h2 id="14-section-transitions">14. Section transitions</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>Each section stays and gets darker while the next one slides over it.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>Three to five big sections with little text.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/section-transition&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/section-transition&amp;full" title="Live demo: section transition" loading="lazy" style="height:460px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>section-transition.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>);
+
+<span class="hljs-keyword">const</span> panels = [
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Bake&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;bg-amber-300&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Share&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;bg-emerald-300&quot;</span> },
+  { <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Rest&quot;</span>, <span class="hljs-attr">color</span>: <span class="hljs-string">&quot;bg-sky-300&quot;</span> },
+];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">SectionTransition</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-keyword">const</span> all = gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.panel&quot;</span>);
+    all.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, -<span class="hljs-number">1</span>).<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">panel, i</span>) =&gt;</span> {
+      gsap.<span class="hljs-title function_">to</span>(panel.<span class="hljs-property">firstElementChild</span>, {
+        <span class="hljs-attr">scale</span>: <span class="hljs-number">0.86</span>,
+        <span class="hljs-attr">opacity</span>: <span class="hljs-number">0.4</span>,
+        <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>,
+        <span class="hljs-attr">scrollTrigger</span>: {
+          <span class="hljs-attr">trigger</span>: panel,
+          <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>,
+          <span class="hljs-attr">endTrigger</span>: all[i + <span class="hljs-number">1</span>],
+          <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;top top&quot;</span>,     <span class="hljs-comment">// until the next panel covers this one</span>
+          <span class="hljs-attr">pin</span>: <span class="hljs-literal">true</span>,
+          <span class="hljs-attr">pinSpacing</span>: <span class="hljs-literal">false</span>,  <span class="hljs-comment">// the next panel slides over</span>
+          <span class="hljs-attr">scrub</span>: <span class="hljs-literal">true</span>,
+        },
+      });
+    });
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;bg-slate-950&quot;</span>&gt;</span>
+      {panels.map((panel, i) =&gt; (
+        <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{panel.title}</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">zIndex:</span> <span class="hljs-attr">i</span> }} <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;panel relative h-screen&quot;</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">grid</span> <span class="hljs-attr">h-full</span> <span class="hljs-attr">place-items-center</span> <span class="hljs-attr">rounded-t-</span>[<span class="hljs-attr">2rem</span>] <span class="hljs-attr">text-7xl</span> <span class="hljs-attr">font-semibold</span> ${<span class="hljs-attr">panel.color</span>}`}&gt;</span>{panel.title}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      ))}
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li><code>pinSpacing: false</code> lets the next section slide over.</li>
+<li><code>endTrigger</code> ends the pin when the <strong>next</strong> panel reaches the top.</li>
+<li>We scale the <strong>child</strong>, not the pinned panel.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>The loop makes one trigger for each panel, but not for the last one, because nothing covers it.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Add <code>rotation: 2</code> or a <code>borderRadius</code> to the child.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>No <code>z-index</code>. A pinned panel gets <code>position: fixed</code> and is painted <strong>over</strong> the next one, so each panel has a higher <code>zIndex</code> than the one before. Also avoid sections that are taller than the screen. The pin starts at the top, so the user never sees the lower part. On phones, turn the pin off for long content.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Turn this effect on only for screens wider than 768px.</p>
+</dd></div></dl>
+<h2 id="15-many-sections-together">15. Many sections together</h2>
+<dl class="parts"><div><dt>What we build</dt><dd><p>A small page with an entrance, a pinned card stack, and an ending.</p>
+</dd></div><div><dt>Where it is useful</dt><dd><p>This is the plan for a complete landing page.</p>
+</dd></div></dl>
+<div class="demo"><div class="demo-bar"><strong>Live demo: scroll or move inside the box</strong><button type="button">Play again</button><a href="demo.html?d=adv/multi-section&amp;full" target="_blank" rel="noopener">Open full page</a></div><iframe src="demo.html?d=adv/multi-section&amp;full" title="Live demo: multi section" loading="lazy" style="height:480px"></iframe></div>
+<div class="code-block"><div class="code-label"><span>multi-section.tsx</span></div><pre tabindex="0"><code><span class="hljs-string">&quot;use client&quot;</span>;
+
+<span class="hljs-keyword">import</span> { useGSAP } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;@gsap/react&quot;</span>;
+<span class="hljs-keyword">import</span> { gsap } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">ScrollTrigger</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/ScrollTrigger&quot;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">SplitText</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;gsap/SplitText&quot;</span>;
+<span class="hljs-keyword">import</span> { useRef } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;react&quot;</span>;
+
+gsap.<span class="hljs-title function_">registerPlugin</span>(useGSAP, <span class="hljs-title class_">ScrollTrigger</span>, <span class="hljs-title class_">SplitText</span>);
+
+<span class="hljs-comment">/** Each function sets up one section. The main hook calls them in page order. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">intro</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-title class_">SplitText</span>.<span class="hljs-title function_">create</span>(<span class="hljs-string">&quot;.intro-title&quot;</span>, {
+    <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;lines&quot;</span>, <span class="hljs-attr">mask</span>: <span class="hljs-string">&quot;lines&quot;</span>, <span class="hljs-attr">autoSplit</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">onSplit</span>: <span class="hljs-function">(<span class="hljs-params">split</span>) =&gt;</span> gsap.<span class="hljs-title function_">from</span>(split.<span class="hljs-property">lines</span>, { <span class="hljs-attr">yPercent</span>: <span class="hljs-number">100</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power4.out&quot;</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.1</span> }),
+  });
+  gsap.<span class="hljs-title function_">to</span>(<span class="hljs-string">&quot;.intro-art&quot;</span>, { <span class="hljs-attr">scale</span>: <span class="hljs-number">1.2</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;none&quot;</span>, <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.intro&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">&quot;bottom top&quot;</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-literal">true</span> } });
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">steps</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> cards = gsap.<span class="hljs-property">utils</span>.<span class="hljs-property">toArray</span>&lt;<span class="hljs-title class_">HTMLElement</span>&gt;(<span class="hljs-string">&quot;.step-card&quot;</span>);
+  gsap.<span class="hljs-title function_">timeline</span>({ <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.steps&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top top&quot;</span>, <span class="hljs-attr">end</span>: <span class="hljs-string">`+=<span class="hljs-subst">${cards.length * <span class="hljs-number">500</span>}</span>`</span>, <span class="hljs-attr">pin</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">scrub</span>: <span class="hljs-number">1</span> } })
+    .<span class="hljs-title function_">from</span>(cards, { <span class="hljs-attr">yPercent</span>: <span class="hljs-number">140</span>, <span class="hljs-attr">rotation</span>: <span class="hljs-function">(<span class="hljs-params">i</span>) =&gt;</span> (i % <span class="hljs-number">2</span> ? <span class="hljs-number">12</span> : -<span class="hljs-number">12</span>), <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.6</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power2.out&quot;</span> })
+    .<span class="hljs-title function_">to</span>({}, { <span class="hljs-attr">duration</span>: <span class="hljs-number">0.4</span> });
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">ending</span>(<span class="hljs-params"></span>) {
+  gsap.<span class="hljs-title function_">from</span>(<span class="hljs-string">&quot;.end-word&quot;</span>, {
+    <span class="hljs-attr">yPercent</span>: <span class="hljs-number">60</span>, <span class="hljs-attr">opacity</span>: <span class="hljs-number">0</span>, <span class="hljs-attr">duration</span>: <span class="hljs-number">0.8</span>, <span class="hljs-attr">stagger</span>: <span class="hljs-number">0.12</span>, <span class="hljs-attr">ease</span>: <span class="hljs-string">&quot;power3.out&quot;</span>,
+    <span class="hljs-attr">scrollTrigger</span>: { <span class="hljs-attr">trigger</span>: <span class="hljs-string">&quot;.ending&quot;</span>, <span class="hljs-attr">start</span>: <span class="hljs-string">&quot;top 60%&quot;</span>, <span class="hljs-attr">toggleActions</span>: <span class="hljs-string">&quot;play none none reverse&quot;</span> },
+  });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">MultiSection</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> root = useRef&lt;<span class="hljs-title class_">HTMLDivElement</span>&gt;(<span class="hljs-literal">null</span>);
+
+  <span class="hljs-title function_">useGSAP</span>(<span class="hljs-function">() =&gt;</span> {
+    <span class="hljs-title function_">intro</span>();
+    <span class="hljs-title function_">steps</span>();
+    <span class="hljs-title function_">ending</span>();
+  }, { <span class="hljs-attr">scope</span>: root });
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">{root}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;overflow-x-clip&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;intro relative grid h-screen place-items-center overflow-hidden text-white&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;intro-art absolute inset-0 bg-linear-to-br from-emerald-700 to-slate-950&quot;</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;intro-title relative max-w-lg px-6 text-center text-5xl font-semibold leading-tight&quot;</span>&gt;</span>A kitchen that cleans itself<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;steps relative h-screen overflow-hidden bg-stone-100&quot;</span>&gt;</span>
+        {[&quot;Cook&quot;, &quot;Leave&quot;, &quot;Come back&quot;].map((name, i) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{name}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;step-card absolute inset-0 m-auto grid h-56 w-72 place-items-center rounded-3xl text-3xl font-semibold shadow-xl&quot;</span> <span class="hljs-attr">style</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">translate:</span> `${<span class="hljs-attr">i</span> * <span class="hljs-attr">14</span>}<span class="hljs-attr">px</span> ${<span class="hljs-attr">i</span> * <span class="hljs-attr">14</span>}<span class="hljs-attr">px</span>`, <span class="hljs-attr">background:</span> [&quot;#<span class="hljs-attr">fcd34d</span>&quot;, &quot;#<span class="hljs-attr">6ee7b7</span>&quot;, &quot;#<span class="hljs-attr">7dd3fc</span>&quot;][<span class="hljs-attr">i</span>] }}&gt;</span>{i + 1}. {name}<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;ending flex h-screen flex-wrap content-center justify-center gap-x-4 bg-slate-950 text-5xl font-semibold text-white&quot;</span>&gt;</span>
+        {[&quot;Go&quot;, &quot;sit&quot;, &quot;down.&quot;].map((word) =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{word}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;end-word&quot;</span>&gt;</span>{word}<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>)}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+  );
+}</code></pre></div>
+<dl class="parts"><div><dt>Important GSAP parts</dt><dd><ul>
+<li>One function for each section: <code>intro()</code>, <code>steps()</code>, <code>ending()</code>.</li>
+<li><code>useGSAP</code> runs them in the order of the page.</li>
+<li>The class names are found only inside <code>scope</code>.</li>
+</ul>
+</dd></div><div><dt>How the timeline works</dt><dd><p>Each section has its own trigger. They do not know about each other. Only the order matters, because the pin in <code>steps()</code> makes the page longer.</p>
+</dd></div><div><dt>How to change it</dt><dd><p>Remove one function call to turn off one section while you work.</p>
+</dd></div><div><dt>Common mistakes and fixes</dt><dd><p>One giant timeline for the full page. It is very hard to change. Use one timeline for each section.</p>
+</dd></div><div><dt>Your task</dt><dd><p>Add a section between the steps and the ending. Put its function in the right place.</p>
+</dd></div></dl>
+</article>
+<div class="lesson-end"><button type="button" class="mark-done" data-lesson="08-advanced-animations" aria-pressed="false">Mark lesson complete</button><span class="progress-note">Progress is saved in this browser.</span><span class="progress-status" role="status"></span></div>
+<nav class="pager" aria-label="Lesson pages"><a href="07-scrolltrigger.html"><small>← Previous</small>ScrollTrigger in detail</a><a href="09-gsap-with-nextjs.html"><small>Next →</small>GSAP with React and Next.js</a></nav></main></div>
+<footer class="site-footer">Watch it. Change one number. Explain what happened.<br><a href="index.html">Back to all chapters</a></footer>
+</body></html>

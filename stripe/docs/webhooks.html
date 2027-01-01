@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhooks | Stripe guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Pages"><button type="button">Menu</button><strong>Stripe guide</strong><div>
+<span>Learn</span><a href="index.html">Start here</a>
+<a href="fundamentals.html">Stripe basics</a>
+<a href="webhooks.html" aria-current="page">Webhooks</a>
+<a href="connect.html">Stripe Connect</a>
+<span>Build</span><a href="express-shop.html">1. Shop (Express)</a>
+<a href="nextjs-saas.html">2. Subscriptions (Next.js)</a>
+<a href="express-marketplace.html">3. Marketplace (Express)</a>
+<a href="nextjs-booking.html">4. Booking (Next.js)</a>
+<span>Look up</span><a href="cheatsheet.html">Cheat sheet</a>
+</div></nav>
+<main>
+<h1>Webhooks</h1>
+<p class="lead">A webhook is a message from Stripe to your server. Stripe sends it when something happens, like a payment or a refund.</p>
+
+<h2 id="why">Why you need them</h2>
+<p>Think of ordering food. You can call the restaurant every minute and ask "Is it ready?" Or they can call you when it is ready. A webhook is the restaurant calling you.</p>
+<p>New developers often mark the order as paid on the success page. This is wrong for three reasons:</p>
+<ul>
+<li>The customer can pay and close the tab. The success page never opens, and you lose the order.</li>
+<li>Anyone can type the success page address without paying.</li>
+<li>Some things happen with no browser open: monthly renewals, slow bank payments, refunds.</li>
+</ul>
+
+<h2 id="how">How it works</h2>
+<ol class="flow"><li><b>Stripe</b><span>Something happens. Stripe creates an <b>event</b>, like <code>checkout.session.completed</code>.</span></li><li><b>Stripe to your server</b><span>Sends a POST request to your webhook URL.</span></li><li><b class="key">Your server</b><span>Checks the <b>signature</b>. Is it really from Stripe?</span></li><li><b>Your server</b><span>Checks the event id. Did we do this one before?</span></li><li><b>Your server</b><span>Does the work, like marking the order as paid.</span></li><li><b>Your server to Stripe</b><span>Replies with status 200. This means "I got it."</span></li></ol>
+
+<h2 id="event">What an event looks like</h2>
+<figure class="code"><figcaption><span>A short example</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token punctuation">{</span>
+  <span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"evt_1abc"</span><span class="token punctuation">,</span>
+  <span class="token property">"type"</span><span class="token operator">:</span> <span class="token string">"checkout.session.completed"</span><span class="token punctuation">,</span>
+  <span class="token property">"data"</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+    <span class="token property">"object"</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+      <span class="token property">"id"</span><span class="token operator">:</span> <span class="token string">"cs_test_123"</span><span class="token punctuation">,</span>
+      <span class="token property">"payment_status"</span><span class="token operator">:</span> <span class="token string">"paid"</span><span class="token punctuation">,</span>
+      <span class="token property">"amount_total"</span><span class="token operator">:</span> <span class="token number">1200</span><span class="token punctuation">,</span>
+      <span class="token property">"metadata"</span><span class="token operator">:</span> <span class="token punctuation">{</span> <span class="token property">"orderId"</span><span class="token operator">:</span> <span class="token string">"order_123"</span> <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+  <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></figure>
+<ul>
+<li><code>id</code>: a unique id. Use it to find duplicates.</li>
+<li><code>type</code>: what happened.</li>
+<li><code>data.object</code>: the thing that changed. Here it is a Checkout Session.</li>
+</ul>
+
+<h2 id="express">Webhook in Express</h2>
+<p>Here is a small webhook you can read in one minute:</p>
+<figure class="code"><figcaption><span>Express</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token comment">// Put this route BEFORE app.use(express.json())</span>
+app<span class="token punctuation">.</span><span class="token function">post</span><span class="token punctuation">(</span><span class="token string">'/webhook'</span><span class="token punctuation">,</span> express<span class="token punctuation">.</span><span class="token function">raw</span><span class="token punctuation">(</span><span class="token punctuation">{</span> <span class="token literal-property property">type</span><span class="token operator">:</span> <span class="token string">'application/json'</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token punctuation">(</span><span class="token parameter">req<span class="token punctuation">,</span> res</span><span class="token punctuation">)</span> <span class="token operator">=></span> <span class="token punctuation">{</span>
+  <span class="token keyword">let</span> event<span class="token punctuation">;</span>
+
+  <span class="token comment">// 1. Is it really from Stripe?</span>
+  <span class="token keyword">try</span> <span class="token punctuation">{</span>
+    event <span class="token operator">=</span> stripe<span class="token punctuation">.</span>webhooks<span class="token punctuation">.</span><span class="token function">constructEvent</span><span class="token punctuation">(</span>
+      req<span class="token punctuation">.</span>body<span class="token punctuation">,</span> <span class="token comment">// raw body</span>
+      req<span class="token punctuation">.</span>headers<span class="token punctuation">[</span><span class="token string">'stripe-signature'</span><span class="token punctuation">]</span><span class="token punctuation">,</span>
+      process<span class="token punctuation">.</span>env<span class="token punctuation">.</span><span class="token constant">STRIPE_WEBHOOK_SECRET</span>
+    <span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span> <span class="token keyword">catch</span> <span class="token punctuation">(</span>err<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> res<span class="token punctuation">.</span><span class="token function">status</span><span class="token punctuation">(</span><span class="token number">400</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token function">send</span><span class="token punctuation">(</span><span class="token string">'Bad signature'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+
+  <span class="token comment">// 2. Do the work</span>
+  <span class="token keyword">if</span> <span class="token punctuation">(</span>event<span class="token punctuation">.</span>type <span class="token operator">===</span> <span class="token string">'checkout.session.completed'</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token keyword">const</span> session <span class="token operator">=</span> event<span class="token punctuation">.</span>data<span class="token punctuation">.</span>object<span class="token punctuation">;</span>
+    console<span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Paid order:'</span><span class="token punctuation">,</span> session<span class="token punctuation">.</span>metadata<span class="token punctuation">.</span>orderId<span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+
+  <span class="token comment">// 3. Say "I got it"</span>
+  res<span class="token punctuation">.</span><span class="token function">sendStatus</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></figure>
+
+<h2 id="nextjs">Webhook in Next.js</h2>
+<p>It is the same idea. Use <code>request.text()</code> to get the raw body.</p>
+<figure class="code"><figcaption><span>app/api/webhooks/stripe/route.ts</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token keyword">import</span> <span class="token keyword">type</span> <span class="token class-name">Stripe</span> <span class="token keyword">from</span> <span class="token string">'stripe'</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token punctuation">{</span> stripe <span class="token punctuation">}</span> <span class="token keyword">from</span> <span class="token string">'@/lib/stripe'</span><span class="token punctuation">;</span>
+
+<span class="token keyword">export</span> <span class="token keyword">async</span> <span class="token keyword">function</span> <span class="token constant">POST</span><span class="token punctuation">(</span>request<span class="token operator">:</span> Request<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">const</span> body <span class="token operator">=</span> <span class="token keyword">await</span> request<span class="token punctuation">.</span><span class="token function">text</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// not request.json()</span>
+  <span class="token keyword">const</span> signature <span class="token operator">=</span> request<span class="token punctuation">.</span>headers<span class="token punctuation">.</span><span class="token function">get</span><span class="token punctuation">(</span><span class="token string">'stripe-signature'</span><span class="token punctuation">)</span> <span class="token operator">??</span> <span class="token string">''</span><span class="token punctuation">;</span>
+
+  <span class="token keyword">let</span> event<span class="token operator">:</span> Stripe<span class="token punctuation">.</span>Event<span class="token punctuation">;</span>
+  <span class="token keyword">try</span> <span class="token punctuation">{</span>
+    event <span class="token operator">=</span> stripe<span class="token punctuation">.</span>webhooks<span class="token punctuation">.</span><span class="token function">constructEvent</span><span class="token punctuation">(</span>
+      body<span class="token punctuation">,</span> signature<span class="token punctuation">,</span> process<span class="token punctuation">.</span>env<span class="token punctuation">.</span><span class="token constant">STRIPE_WEBHOOK_SECRET</span><span class="token operator">!</span>
+    <span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span> <span class="token keyword">catch</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> <span class="token keyword">new</span> <span class="token class-name">Response</span><span class="token punctuation">(</span><span class="token string">'Bad signature'</span><span class="token punctuation">,</span> <span class="token punctuation">{</span> status<span class="token operator">:</span> <span class="token number">400</span> <span class="token punctuation">}</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+
+  <span class="token keyword">if</span> <span class="token punctuation">(</span>event<span class="token punctuation">.</span>type <span class="token operator">===</span> <span class="token string">'checkout.session.completed'</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token builtin">console</span><span class="token punctuation">.</span><span class="token function">log</span><span class="token punctuation">(</span><span class="token string">'Paid order:'</span><span class="token punctuation">,</span> event<span class="token punctuation">.</span>data<span class="token punctuation">.</span>object<span class="token punctuation">.</span>metadata<span class="token operator">?.</span>orderId<span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+
+  <span class="token keyword">return</span> <span class="token keyword">new</span> <span class="token class-name">Response</span><span class="token punctuation">(</span><span class="token string">'ok'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></figure>
+<div class="warn"><p><strong>Do you use login middleware (or <code>proxy.ts</code>) in Next.js?</strong> Let the webhook URL pass without login. Stripe cannot log in to your site.</p></div>
+
+<h2 id="raw">Why the raw body matters</h2>
+<p>Stripe makes the signature from the exact text it sends. If your framework turns the text into an object first, the exact text is lost. Even one changed space makes the check fail. This is the most common webhook problem.</p>
+
+<h2 id="rules">Five rules for safe webhooks</h2>
+<ol>
+<li><strong>Always check the signature.</strong> Without it, anyone can send you a fake "paid" message.</li>
+<li><strong>Expect duplicates.</strong> Stripe can send the same event more than once. Save the event id, and skip it next time.</li>
+<li><strong>Do not trust the order.</strong> "Updated" can come before "created". If the order matters, ask Stripe for the newest data. Project 2 does this.</li>
+<li><strong>Reply fast.</strong> Send 200 quickly. Do slow work, like emails or PDFs, in a background job.</li>
+<li><strong>Reply with an error only if you want a retry.</strong> If you do not reply with 200 to 299, Stripe sends the event again: for up to 3 days in live mode, and 3 times over a few hours in a sandbox.</li>
+</ol>
+
+<h3>Try it</h3>
+<p>This small demo works like your webhook code. Send an event, then send the same one again.</p>
+<div class="tool" id="hook-demo">
+<button type="button" id="send">Send new event</button><button type="button" id="again">Send same event again</button><button type="button" id="fake">Send fake event</button><button type="button" id="clear">Clear</button>
+<ol aria-live="polite"></ol>
+</div>
+
+<h3 id="dedupe">Duplicates in a real database</h3>
+<p>The projects use a small JSON file. With a real database and many servers, let the database stop duplicates. Save the event id and do the work in one transaction:</p>
+<figure class="code"><figcaption><span>Example with PostgreSQL (pg)</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="token comment">// CREATE TABLE stripe_events (id text PRIMARY KEY);</span>
+
+<span class="token keyword">const</span> db <span class="token operator">=</span> <span class="token keyword">await</span> pool<span class="token punctuation">.</span><span class="token function">connect</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token keyword">try</span> <span class="token punctuation">{</span>
+  <span class="token keyword">await</span> db<span class="token punctuation">.</span><span class="token function">query</span><span class="token punctuation">(</span><span class="token string">'BEGIN'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+  <span class="token keyword">const</span> saved <span class="token operator">=</span> <span class="token keyword">await</span> db<span class="token punctuation">.</span><span class="token function">query</span><span class="token punctuation">(</span>
+    <span class="token string">'INSERT INTO stripe_events (id) VALUES ($1) ON CONFLICT DO NOTHING'</span><span class="token punctuation">,</span>
+    <span class="token punctuation">[</span>event<span class="token punctuation">.</span>id<span class="token punctuation">]</span>
+  <span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+  <span class="token keyword">if</span> <span class="token punctuation">(</span>saved<span class="token punctuation">.</span>rowCount <span class="token operator">===</span> <span class="token number">1</span><span class="token punctuation">)</span> <span class="token punctuation">{</span> <span class="token comment">// 0 means: we did this event before</span>
+    <span class="token keyword">await</span> db<span class="token punctuation">.</span><span class="token function">query</span><span class="token punctuation">(</span><span class="token string">"UPDATE orders SET status = 'paid' WHERE id = $1"</span><span class="token punctuation">,</span> <span class="token punctuation">[</span>orderId<span class="token punctuation">]</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+  <span class="token punctuation">}</span>
+
+  <span class="token keyword">await</span> db<span class="token punctuation">.</span><span class="token function">query</span><span class="token punctuation">(</span><span class="token string">'COMMIT'</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span> <span class="token keyword">catch</span> <span class="token punctuation">(</span>err<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+  <span class="token keyword">await</span> db<span class="token punctuation">.</span><span class="token function">query</span><span class="token punctuation">(</span><span class="token string">'ROLLBACK'</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// the id is not saved, so the retry works</span>
+  <span class="token keyword">throw</span> err<span class="token punctuation">;</span>
+<span class="token punctuation">}</span> <span class="token keyword">finally</span> <span class="token punctuation">{</span>
+  db<span class="token punctuation">.</span><span class="token function">release</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></figure>
+
+<h2 id="local">Test on your computer</h2>
+<p>Stripe cannot reach <code>localhost</code>. The Stripe CLI brings the events to you.</p>
+<figure class="code"><figcaption><span>Terminal 2 (your app runs in terminal 1)</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code>stripe listen --all-snapshot --forward-to localhost:4242/webhook</code></pre></figure>
+<p>It prints a secret that starts with <code>whsec_</code>. Put it in your <code>.env</code> file as <code>STRIPE_WEBHOOK_SECRET</code>, then restart your app. Keep this terminal open.</p>
+<p>You can also send a sample event:</p>
+<figure class="code"><figcaption><span>Terminal 3</span><button type="button">Copy</button></figcaption><pre tabindex="0"><code>stripe trigger checkout.session.completed</code></pre></figure>
+<div class="note"><p>A sample event does not have your <code>orderId</code> in it, so your code should ignore it safely. To test the full flow, pay with a test card.</p></div>
+
+<h2 id="live">Use webhooks on a real server</h2>
+<ol>
+<li>Put your app online with HTTPS.</li>
+<li>In the Stripe Dashboard, open the Webhooks page and add a destination.</li>
+<li>Enter your URL, like <code>https://mysite.com/webhook</code>.</li>
+<li>Choose only the events your code uses.</li>
+<li>Copy the new <code>whsec_</code> secret to your server settings. It is different from the CLI secret.</li>
+</ol>
+<p>The Dashboard shows every delivery and its error. You can send an event again from there.</p>
+
+<h2 id="which">Which events do I need?</h2>
+<div class="table"><table>
+<thead><tr><th>You are building</th><th>Listen to</th></tr></thead>
+<tbody>
+<tr><td>One-time payment with Checkout</td><td><code>checkout.session.completed</code><br><code>checkout.session.async_payment_succeeded</code><br><code>checkout.session.async_payment_failed</code></td></tr>
+<tr><td>Your own card form</td><td><code>payment_intent.succeeded</code><br><code>payment_intent.payment_failed</code></td></tr>
+<tr><td>Subscriptions</td><td><code>checkout.session.completed</code><br><code>customer.subscription.updated</code><br><code>customer.subscription.deleted</code><br><code>invoice.paid</code><br><code>invoice.payment_failed</code></td></tr>
+<tr><td>Refunds and disputes</td><td><code>charge.refunded</code><br><code>charge.dispute.created</code></td></tr>
+<tr><td>Connect sellers</td><td><code>v2.core.account[...]</code> events. These are thin events.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="thin">Snapshot events and thin events</h2>
+<p>Stripe has two styles of events. A <strong>snapshot</strong> event has the full object inside. A <strong>thin</strong> event has only the id of the thing that changed, so you ask Stripe for the newest data.</p>
+<div class="table"><table>
+<thead><tr><th></th><th>Snapshot</th><th>Thin</th></tr></thead>
+<tbody>
+<tr><td>Used for</td><td>Payments, subscriptions, most things</td><td>Newer v2 features, like Connect accounts</td></tr>
+<tr><td>Check it with</td><td><code>stripe.webhooks.constructEvent()</code></td><td><code>stripe.parseEventNotification()</code></td></tr>
+<tr><td>CLI option</td><td><code>--all-snapshot</code></td><td><code>--all-thin</code></td></tr>
+</tbody>
+</table></div>
+<p>One URL cannot get both styles. If you need both, make two URLs. <a href="express-marketplace.html#webhooks">Project 3</a> shows this.</p>
+<div class="next"><a href="fundamentals.html">Back: Stripe basics</a><a href="connect.html">Next: Stripe Connect</a></div>
+</main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

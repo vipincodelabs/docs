@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coffee shop</title>
+  <style>body { font: 18px system-ui; max-width: 500px; margin: 40px auto; padding: 0 16px }</style>
+</head>
+<body>
+  <h1>Coffee shop</h1>
+  <div id="products"></div>
+  <p id="error" role="alert"></p>
+
+  <script type="module">
+    const products = await (await fetch('/api/products')).json();
+
+    for (const product of products) {
+      const button = document.createElement('button');
+      button.textContent = `Buy ${product.name}: $${(product.price / 100).toFixed(2)}`;
+      button.onclick = () => buy(product.id, button);
+
+      const row = document.createElement('p');
+      row.append(button);
+      document.querySelector('#products').append(row);
+    }
+
+    async function buy(productId, button) {
+      button.disabled = true; // stops double clicks
+
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, quantity: 1 }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        window.location = data.url; // go to Stripe's payment page
+      } else {
+        document.querySelector('#error').textContent = data.error;
+        button.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
